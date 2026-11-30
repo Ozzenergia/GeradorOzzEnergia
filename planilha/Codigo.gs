@@ -25,17 +25,17 @@ const ABA_USUARIOS = 'Usuários';
 const COLS_USUARIOS = ['E-mail', 'Nome', 'Perfil', 'Ativo'];
 
 /* Perfis (coluna Perfil da aba Usuários) e as áreas do portal que cada um usa.
-   ger = Geradores (propostas e termos) · pos = Pós-venda. O TI ainda pode "ver como" outro perfil no portal. */
+   ger = Geradores (propostas) · ter = Termo de Adesão (o vendedor não faz) · pos = Pós-venda. O TI ainda pode "ver como" outro perfil no portal. */
 const PERFIS_ = {
-  ti:             { nome: 'TI',             areas: ['ger', 'pos', 'ana', 'cli', 'rat'] },   // rat = Rateio e Leitor de faturas (TI e Admin)
-  admin:          { nome: 'Admin',          areas: ['ger', 'pos', 'ana', 'cli', 'rat'] },
-  administrativo: { nome: 'Administrativo', areas: ['ger', 'cli'] },
+  ti:             { nome: 'TI',             areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'rat'] },   // rat = Rateio e Leitor de faturas (TI e Admin)
+  admin:          { nome: 'Admin',          areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'rat'] },
+  administrativo: { nome: 'Administrativo', areas: ['ger', 'ter', 'cli'] },
   vendedor:       { nome: 'Vendedor',       areas: ['ger', 'pos', 'cli'] }
 };
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
-const AREA_DA_ACAO_ = { proposta: 'ger', termo: 'ger', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
+const AREA_DA_ACAO_ = { proposta: 'ger', termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
   cli_listar: 'cli', cli_salvar: 'cli', cli_excluir: 'cli', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cli', importar_status: 'cli', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger' };
-const NOME_AREA_ = { ger: 'Geradores', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
+const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
 const ABA_CADASTRO = 'Clientes';
@@ -177,7 +177,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '52 (atualização automática em etapas, de hora em hora)';
+const VERSAO_SCRIPT = '53 (Termo de Adesão só para TI, Admin e Administrativo)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
