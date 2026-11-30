@@ -34,7 +34,7 @@ const PERFIS_ = {
 };
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 const AREA_DA_ACAO_ = { proposta: 'ger', termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cli', cli_excluir: 'cli', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cli', importar_status: 'cli', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger' };
+  cli_listar: 'cli', cli_salvar: 'cli', cli_excluir: 'cli', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cli', importar_status: 'cli', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', asaas_agora: 'ana', asaas_resolver: 'ana' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -177,7 +177,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '53 (Termo de Adesão só para TI, Admin e Administrativo)';
+const VERSAO_SCRIPT = '54 (Asaas: o portal marca a cobrança paga quando o cliente paga no Asaas)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -296,6 +296,14 @@ function doPost(e) {
     if (req.acao === 'cob_portal_ajustar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(cobPortalAjustar(req.cobranca || {}, usuario));
+    }
+    if (req.acao === 'asaas_agora') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      return json(asaasAgora(usuario));
+    }
+    if (req.acao === 'asaas_resolver') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      return json(asaasResolver(req.asaas || {}, usuario));
     }
     if (req.acao === 'ctl_marcar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -1060,6 +1068,302 @@ function ctlMarcar(d, usuario) {
   return { ok: true, k: k, c: c, and: a, aviso: aviso };
 }
 
+/* ===================== ASAAS (versão 54): o portal fica sabendo quando o cliente paga =====================
+ * A chave de API do Asaas fica nas Propriedades do script (ASAAS_API_KEY), nunca no site nem no GitHub.
+ * Na atualização automática (e no botão "Consultar o Asaas agora") o script LÊ os pagamentos recebidos no Asaas
+ * (só leitura: nunca cria, altera ou cancela nada lá) e liga cada um à cobrança do portal:
+ *   1. o cliente: CPF/CNPJ do cliente no Asaas = CPF/CNPJ do cadastro do portal (ou do Rateio / da fatura lida);
+ *      sem CPF/CNPJ igual, pelo nome igual (aí só liga se valor e vencimento baterem exatos);
+ *   2. a cobrança: valor igual (até 0,5%) e vencimento perto (até 7 dias) ou no mesmo mês.
+ * Bateu uma só → marca "Paga" (Paga por = Asaas) na aba Cobranças Andamento. Senão vai para "Conferir" na tela.
+ * Tudo que foi lido fica na aba "Asaas Pagamentos" (o ID do Asaas não é lido duas vezes). */
+const ABA_ASAAS = 'Asaas Pagamentos';
+const COLS_ASAAS = ['ID Asaas', 'Cliente (Asaas)', 'CPF/CNPJ', 'Valor (R$)', 'Valor pago (R$)', 'Vencimento', 'Pago em', 'Forma', 'Situação no Asaas',
+  'Descrição', 'Link da cobrança', 'Resultado', 'UC (chave)', 'Mês', 'Cliente (portal)', 'Motivo', 'Lido em', 'Resolvido por', 'Ref. externa'];
+const ASAAS_RES_ = { marcada: 'Marcada', conferir: 'Conferir', ignorada: 'Ignorada', ja: 'Já estava paga' };
+
+function asaasChave_() { return String(PropertiesService.getScriptProperties().getProperty('ASAAS_API_KEY') || '').trim(); }
+function asaasBase_(chave) { return /^\$?aact_hmlg_/.test(chave) ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3'; }
+
+/** GET na API do Asaas. Erro de chave / acesso vira exceção com texto em português. */
+function asaasGet_(caminho, chave) {
+  const r = UrlFetchApp.fetch(asaasBase_(chave) + caminho, { method: 'get', muteHttpExceptions: true,
+    headers: { access_token: chave, 'Content-Type': 'application/json', 'User-Agent': 'portal-ozz' } });
+  const st = r.getResponseCode();
+  if (st === 401) throw new Error('o Asaas recusou a chave de API (chave errada, desativada ou expirada)');
+  if (st === 403) throw new Error('o Asaas negou o acesso (a chave não tem permissão para consultar cobranças)');
+  if (st === 429) throw new Error('o Asaas pediu para esperar (muitas consultas); tenta de novo na próxima atualização');
+  if (st >= 300) throw new Error('o Asaas respondeu ' + st + ': ' + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText());
+}
+
+/** Pagamentos recebidos desde "desde" (AAAA-MM-DD): recebidos (boleto/PIX), recebidos em dinheiro e cartão confirmado. */
+function asaasPagamentos_(chave, desde) {
+  const out = [], vistos = {};
+  const buscas = [
+    'status=RECEIVED&paymentDate%5Bge%5D=' + desde,
+    'status=RECEIVED_IN_CASH&paymentDate%5Bge%5D=' + desde,
+    'status=CONFIRMED&dueDate%5Bge%5D=' + mesesAntes_(desde, 2)
+  ];
+  buscas.forEach(q => {
+    for (let off = 0, voltas = 0; voltas < 50; voltas++) {
+      const r = asaasGet_('/payments?' + q + '&limit=100&offset=' + off, chave);
+      (r.data || []).forEach(p => { if (p && p.id && !vistos[p.id] && !p.deleted) { vistos[p.id] = true; out.push(p); } });
+      if (!r.hasMore || !(r.data || []).length) break;
+      off += (r.data || []).length;
+    }
+  });
+  return out;
+}
+function mesesAntes_(iso, n) { const d = new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1 - n, Number(iso.slice(8, 10)), 12);
+  return Utilities.formatDate(d, 'America/Sao_Paulo', 'yyyy-MM-dd'); }
+
+/** Cliente do Asaas (nome e CPF/CNPJ), guardado 6 h no cache. */
+function asaasCliente_(id, chave, memo) {
+  if (!id) return { nome: '', doc: '', ext: '' };
+  if (memo[id]) return memo[id];
+  const cache = CacheService.getScriptCache(), ck = 'asaas_cus_' + id;
+  try { const c = cache.get(ck); if (c) return (memo[id] = JSON.parse(c)); } catch (e) {}
+  let o = { nome: '', doc: '', ext: '' };
+  try { const r = asaasGet_('/customers/' + encodeURIComponent(id), chave); o = { nome: String(r.name || ''), doc: String(r.cpfCnpj || '').replace(/\D/g, ''), ext: String(r.externalReference || '') }; }
+  catch (e) { if (/chave|acesso/.test(e.message)) throw e; }
+  try { cache.put(ck, JSON.stringify(o), 21600); } catch (e) {}
+  return (memo[id] = o);
+}
+
+const asaasNome_ = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\b(LTDA|ME|EPP|EIRELI|S\/?A|MEI)\b/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim();
+
+/** Tudo que o casamento precisa, lido das abas DESTA planilha: cobranças por cliente, CPF/CNPJ → cliente e nome → cliente. */
+function asaasDadosCasamento_() {
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : '';
+  const dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, ''), t = x => String(x == null ? '' : x).trim();
+  const num = x => typeof x === 'number' && isFinite(x) ? x : null;
+  const ucK = {}, nomeK = {}, docK = {}, nomeDe = {};
+  const addNome = (n, k) => { const s = asaasNome_(n); if (s.length >= 5) (nomeK[s] = nomeK[s] || {})[k] = true; };
+  lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).forEach(o => {
+    const k = dig(o['UC (chave)']); if (k.length < 7) return;
+    [k, dig(o['UC']), dig(o['UC antiga'])].forEach(u => { if (u.length >= 7 && !ucK[u]) ucK[u] = k; });
+    nomeDe[k] = t(o['Cliente']); addNome(o['Cliente'], k);
+  });
+  const kDe = u => ucK[dig(u)] || (dig(u).length >= 7 ? dig(u) : '');
+  const addDoc = (doc, uc) => { const d = dig(doc), k = kDe(uc); if ((d.length === 11 || d.length === 14) && k) (docK[d] = docK[d] || {})[k] = true; };
+  try { cadastroLinhas_(abaCadastro_()).forEach(r => { if (!t(r[0])) return; const o = cadastroObj_(r);
+    [o.uc, o.ucAntiga].forEach(u => { addDoc(o.doc, u); const k = kDe(u); if (k) { addNome(o.nome, k); if (!nomeDe[k]) nomeDe[k] = o.nome; } }); }); } catch (e) {}
+  try { ratLer_('benef').forEach(b => addDoc(b.doc, b.uc)); } catch (e) {}
+  try { lerAbaCob_(ss.getSheetByName('Faturas Lidas')).forEach(o => { if (!/\*/.test(t(o['CPF/CNPJ']))) addDoc(o['CPF/CNPJ'], o['UC']); }); } catch (e) {}
+  // cobranças: k|mês → valores e vencimentos possíveis (planilha, portal e o que foi marcado)
+  const cob = {}, pega = (k, c) => (cob[k + '|' + c] = cob[k + '|' + c] || { k: k, c: c, vals: [], vencs: [], paga: '' });
+  lerAbaCob_(ss.getSheetByName(ABA_COB)).forEach(o => {
+    const k = dig(o['UC (chave)']), c = mesTxt_(o['Mês']); if (k.length < 7 || !/^\d{4}-\d{2}$/.test(c) || t(o['Aba']) === '(fora das abas)') return;
+    const x = pega(k, c), v = num(o['Fatura (R$)']), vc = iso(o['Cobrança']);
+    if (v > 0) x.vals.push(v); if (vc) x.vencs.push(vc);
+  });
+  try { cobPortalLer_().forEach(p => { if (!p.k || !p.c) return; const x = pega(ucK[p.k] || p.k, p.c), v = p.aj != null ? p.aj : p.calc;
+    if (v > 0) x.vals.push(v); if (p.venc) x.vencs.push(p.venc); }); } catch (e) {}
+  const and = lerAndamento_();
+  Object.keys(and).forEach(ch => { const a = and[ch], i = ch.lastIndexOf('|'), x = pega(ch.slice(0, i), ch.slice(i + 1));
+    if (a.valor > 0) x.vals.unshift(a.valor); if (a.venc) x.vencs.unshift(a.venc); x.paga = a.paga || ''; x.pagaPor = a.pagaPor || ''; });
+  const porK = {}; Object.keys(cob).forEach(ch => { const x = cob[ch]; (porK[x.k] = porK[x.k] || []).push(x); });
+  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe };
+}
+
+/** Liga um pagamento (p = { valor, venc, pago, doc, nome, ext }) a uma cobrança. Devolve { res, k, c, motivo }. */
+function asaasCasar_(p, B) {
+  const dias = (a, b) => Math.abs(Date.parse(a + 'T12:00:00') - Date.parse(b + 'T12:00:00')) / 864e5;
+  let ks = [], via = '';
+  const extUc = String(p.ext || '').replace(/\D/g, '');
+  if (extUc.length >= 7 && B.ucK[extUc]) { ks = [B.ucK[extUc]]; via = 'referência externa'; }
+  if (!ks.length && p.doc && B.docK[p.doc]) { ks = Object.keys(B.docK[p.doc]); via = 'CPF/CNPJ'; }
+  if (!ks.length && B.nomeK[asaasNome_(p.nome)]) { ks = Object.keys(B.nomeK[asaasNome_(p.nome)]); via = 'nome'; }
+  if (!ks.length) return { res: 'conferir', motivo: 'cliente do Asaas não encontrado no portal' + (p.doc ? ' (o CPF/CNPJ não está no cadastro)' : '') };
+  const tol = Math.max(0.05, p.valor * 0.005), mesV = p.venc.slice(0, 7);
+  const ok = x => x.vals.some(v => Math.abs(v - p.valor) <= tol);
+  const mi = s => Number(s.slice(0, 4)) * 12 + Number(s.slice(5, 7));
+  const perto = x => x.vencs.some(v => dias(v, p.venc) <= 7) || x.c === mesV || (!x.vencs.length && Math.abs(mi(x.c) - mi(mesV)) <= 1);
+  const exato = x => x.vencs.some(v => v === p.venc);
+  const todas = [].concat.apply([], ks.map(k => B.porK[k] || []));
+  const abertas = todas.filter(x => !x.paga), cand = abertas.filter(x => ok(x) && perto(x));
+  let esc = null;
+  if (cand.length === 1) esc = cand[0];
+  else if (cand.length > 1) { const ex = cand.filter(exato); if (ex.length === 1) esc = ex[0]; }
+  if (esc && via === 'nome' && !(ok(esc) && exato(esc))) esc = null;   // só pelo nome: exige valor e vencimento exatos
+  if (esc) return { res: 'marcada', k: esc.k, c: esc.c, motivo: 'pelo ' + via + ', valor e vencimento' };
+  const jaPaga = todas.filter(x => x.paga && ok(x) && perto(x));
+  if (jaPaga.length === 1 && /^Asaas/.test(jaPaga[0].pagaPor || '')) return { res: 'conferir', k: jaPaga[0].k, motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' };
+  if (jaPaga.length === 1) return { res: 'ja', k: jaPaga[0].k, c: jaPaga[0].c, motivo: 'a cobrança já estava marcada paga em ' + jaPaga[0].paga.split('-').reverse().join('/') };
+  const k1 = ks.length === 1 ? ks[0] : '';
+  if (cand.length > 1) return { res: 'conferir', k: k1, motivo: 'mais de uma cobrança do cliente com esse valor e vencimento' };
+  if (abertas.some(perto)) return { res: 'conferir', k: k1, motivo: 'cliente achado pelo ' + via + ', mas o valor não bate com a cobrança do mês' };
+  return { res: 'conferir', k: k1, motivo: 'cliente achado pelo ' + via + ', mas não há cobrança em aberto perto desse vencimento' };
+}
+
+/** Grava "Paga" em várias cobranças de uma vez (aba Cobranças Andamento). lista = [{ k, c, pago, nome }]. Chamar com o lock. */
+function asaasMarcarPagas_(lista, quem) {
+  if (!lista.length) return;
+  const sh = abaCob_(ABA_COB_AND, COLS_COB_AND);
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), col = n => cab.indexOf(n) + 1;
+  const linhas = {}; lerAbaCob_(sh).forEach(o => { const ch = String(o['Chave']).trim(); if (ch) linhas[ch] = o; });
+  const dt = s => new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)), 12);
+  const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + ' · ' + quem;
+  let prox = Math.max(sh.getLastRow(), 1) + 1;
+  lista.forEach(x => {
+    const ch = x.k + '|' + x.c; let o = linhas[ch], ln;
+    if (o) { if (o['Paga em'] instanceof Date || String(o['Paga em'] || '').trim()) return; ln = o._linha; }
+    else {
+      ln = prox++;
+      sh.getRange(ln, col('Chave')).setValue(ch); sh.getRange(ln, col('UC (chave)')).setValue("'" + x.k);
+      sh.getRange(ln, col('Mês')).setValue("'" + x.c); sh.getRange(ln, col('Cliente')).setValue(x.nome || '');
+      linhas[ch] = { _linha: ln };
+    }
+    sh.getRange(ln, col('Paga em')).setValue(dt(x.pago)).setNumberFormat('dd/MM/yyyy');
+    sh.getRange(ln, col('Paga por')).setValue(quem);
+    sh.getRange(ln, col('Atualizado em')).setValue(agora);
+  });
+}
+
+/**
+ * Consulta o Asaas e liga os pagamentos novos. Também tenta de novo os que ficaram em "Conferir".
+ * simular = true: não grava nada (para testar a chave e ver quantos seriam ligados).
+ */
+function asaasSincronizar_(simular) {
+  const chave = asaasChave_();
+  if (!chave) return { ok: false, semChave: true, erro: 'falta a chave de API do Asaas (Propriedades do script: ASAAS_API_KEY)' };
+  const props = PropertiesService.getScriptProperties(), tz = 'America/Sao_Paulo';
+  const hoje = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  let desde = props.getProperty('ASAAS_DESDE') || '';
+  desde = desde ? mesesAntes_(desde, 0) : Utilities.formatDate(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1, 12), tz, 'yyyy-MM-dd');
+  const desdeBusca = Utilities.formatDate(new Date(Date.parse(desde + 'T12:00:00') - 5 * 864e5), tz, 'yyyy-MM-dd');   // 5 dias de folga
+  let pags;
+  try { pags = asaasPagamentos_(chave, desdeBusca); }
+  catch (e) { if (!simular) props.setProperty('ASAAS_ERRO', JSON.stringify({ em: Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm'), erro: e.message })); return { ok: false, erro: e.message }; }
+  const sh = simular ? SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS) : abaCob_(ABA_ASAAS, COLS_ASAAS);
+  const ja = {}; lerAbaCob_(sh).forEach(o => { const id = String(o['ID Asaas'] || '').trim(); if (id) ja[id] = o; });
+  const B = asaasDadosCasamento_(), memo = {}, novas = [], marcar = [], res = { marcada: 0, conferir: 0, ja: 0, novos: 0, revistos: 0 };
+  const sTz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, sTz, 'yyyy-MM-dd') : String(x || '').trim();
+  const dt = s => s ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)), 12) : '';
+  const lerEm = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm');
+  const reservadas = {};   // duas cobranças do Asaas não ligam na mesma cobrança do portal na mesma rodada
+  const casar = p => { const r = asaasCasar_(p, B); if (r.res === 'marcada') { const ch = r.k + '|' + r.c; if (reservadas[ch]) return { res: 'conferir', k: r.k, motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' }; reservadas[ch] = true; } return r; };
+  pags.forEach(p => {
+    if (ja[p.id]) return;
+    const cl = asaasCliente_(p.customer, chave, memo);
+    const pago = String(p.clientPaymentDate || p.paymentDate || p.confirmedDate || '').slice(0, 10) || hoje;
+    const d = { valor: Number(p.value) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || '') };
+    if (!d.venc) d.venc = pago;
+    const r = casar(d);
+    res.novos++; res[r.res]++;
+    if (r.res === 'marcada') marcar.push({ k: r.k, c: r.c, pago: pago, nome: B.nomeDe[r.k] || cl.nome });
+    novas.push([p.id, cl.nome, cl.doc, d.valor, Number(p.netValue) || '', dt(d.venc), dt(pago), String(p.billingType || ''), String(p.status || ''),
+      String(p.description || '').slice(0, 300), String(p.invoiceUrl || ''), ASAAS_RES_[r.res], r.k ? "'" + r.k : '', r.c ? "'" + r.c : '',
+      r.k ? (B.nomeDe[r.k] || '') : '', r.motivo || '', lerEm, r.res === 'marcada' ? 'Asaas (automático)' : '', d.ext]);
+  });
+  // os que estavam em "Conferir": a cobrança pode ter aparecido depois (fatura lida, cálculo novo)
+  const revisar = [];
+  Object.keys(ja).forEach(id => {
+    const o = ja[id]; if (String(o['Resultado']).trim() !== ASAAS_RES_.conferir || String(o['Resolvido por'] || '').trim()) return;
+    const d = { valor: Number(o['Valor (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
+      nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || '') };
+    const r = casar(d);
+    if (r.res === 'conferir') return;
+    res.revistos++; res[r.res]++;
+    if (r.res === 'marcada') marcar.push({ k: r.k, c: r.c, pago: d.pago, nome: B.nomeDe[r.k] || d.nome });
+    revisar.push({ linha: o._linha, r: r });
+  });
+  if (simular) return { ok: true, simulado: true, desde: desdeBusca, lidos: pags.length, res: res };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, erro: 'a planilha está gravando agora; tenta de novo em 1 minuto' };
+  try {
+    asaasMarcarPagas_(marcar, 'Asaas');
+    if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, COLS_ASAAS.length).setValues(novas);
+    if (novas.length) sh.getRange(sh.getLastRow() - novas.length + 1, 6, novas.length, 2).setNumberFormat('dd/MM/yyyy');
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), col = n => cab.indexOf(n) + 1;
+    revisar.forEach(x => {
+      sh.getRange(x.linha, col('Resultado')).setValue(ASAAS_RES_[x.r.res]);
+      sh.getRange(x.linha, col('UC (chave)')).setValue("'" + x.r.k); sh.getRange(x.linha, col('Mês')).setValue("'" + x.r.c);
+      sh.getRange(x.linha, col('Cliente (portal)')).setValue(B.nomeDe[x.r.k] || ''); sh.getRange(x.linha, col('Motivo')).setValue(x.r.motivo + ' (revisto em ' + lerEm + ')');
+      if (x.r.res === 'marcada') sh.getRange(x.linha, col('Resolvido por')).setValue('Asaas (automático)');
+    });
+  } finally { lock.releaseLock(); }
+  props.setProperty('ASAAS_DESDE', hoje);
+  props.setProperty('ASAAS_ULTIMA', JSON.stringify({ em: lerEm, lidos: pags.length, res: res }));
+  props.deleteProperty('ASAAS_ERRO');
+  return { ok: true, desde: desdeBusca, lidos: pags.length, res: res };
+}
+
+/** Rode no editor do Apps Script para testar a chave: mostra quantos pagamentos acharia e quantos ligaria, sem gravar nada. */
+function asaasTestar() {
+  const r = asaasSincronizar_(true);
+  Logger.log(r.ok ? 'Asaas OK. Desde ' + r.desde + ': ' + r.lidos + ' pagamento(s) lido(s); ' + r.res.marcada + ' seriam marcados pagos, '
+    + r.res.ja + ' já estavam pagos, ' + r.res.conferir + ' iriam para Conferir. (Nada foi gravado.)' : 'Asaas: ' + r.erro);
+  return r;
+}
+
+/** O que a tela mostra: situação da ligação e os pagamentos dos últimos 120 dias. */
+function asaasDados_() {
+  const props = PropertiesService.getScriptProperties(), ligado = !!asaasChave_();
+  let ult = null, err = null; try { ult = JSON.parse(props.getProperty('ASAAS_ULTIMA') || 'null'); } catch (e) {}
+  try { err = JSON.parse(props.getProperty('ASAAS_ERRO') || 'null'); } catch (e) {}
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : '', t = x => String(x == null ? '' : x).trim();
+  const lim = Utilities.formatDate(new Date(Date.now() - 120 * 864e5), tz, 'yyyy-MM-dd');
+  const doc = d => { d = String(d || '').replace(/\D/g, ''); return d.length === 11 ? '***.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-**' : d.length === 14 ? d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5, 8) + '/' + d.slice(8, 12) + '-' + d.slice(12) : ''; };
+  const pags = lerAbaCob_(ss.getSheetByName(ABA_ASAAS)).filter(o => t(o['ID Asaas'])).map(o => ({
+    id: t(o['ID Asaas']), n: t(o['Cliente (Asaas)']), doc: doc(o['CPF/CNPJ']), v: typeof o['Valor (R$)'] === 'number' ? o['Valor (R$)'] : null,
+    venc: iso(o['Vencimento']), pago: iso(o['Pago em']), forma: t(o['Forma']), desc: t(o['Descrição']), link: /^https:\/\//.test(t(o['Link da cobrança'])) ? t(o['Link da cobrança']) : '',
+    res: t(o['Resultado']), k: t(o['UC (chave)']).replace(/\D/g, ''), c: mesTxt_(o['Mês']), cliP: t(o['Cliente (portal)']), motivo: t(o['Motivo']), por: t(o['Resolvido por']) }))
+    .filter(p => p.res === ASAAS_RES_.conferir || (p.pago || p.venc) >= lim);
+  return { ligado: ligado, ultima: ult, erro: err, pags: pags };
+}
+
+/** A equipe resolve um pagamento: ligar = { id, k, c } marca a cobrança paga; ignorar = { id, motivo }; desfazer = { id } volta para Conferir. */
+function asaasResolver(d, usuario) {
+  const id = String(d && d.id || '').trim(), acao = String(d && d.acao || ''), quem = usuario.nome || usuario.email || '';
+  if (!id || ['ligar', 'ignorar', 'desfazer'].indexOf(acao) < 0) return { ok: false, erro: 'pedido inválido' };
+  const k = String(d.k || '').replace(/\D/g, ''), c = String(d.c || '').trim();
+  if (acao === 'ligar' && (k.length < 7 || !/^\d{4}-\d{2}$/.test(c))) return { ok: false, erro: 'escolha a cobrança' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const sh = abaCob_(ABA_ASAAS, COLS_ASAAS), o = lerAbaCob_(sh).find(x => String(x['ID Asaas']).trim() === id);
+    if (!o) return { ok: false, erro: 'pagamento não encontrado na aba ' + ABA_ASAAS };
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => sh.getRange(o._linha, cab.indexOf(n) + 1).setValue(v);
+    const tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone(), agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+    const pago = o['Pago em'] instanceof Date ? Utilities.formatDate(o['Pago em'], tz, 'yyyy-MM-dd') : Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+    if (acao === 'ligar') {
+      const cli = lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_COB_CLI)).find(x => String(x['UC (chave)']).replace(/\D/g, '') === k) || {};
+      asaasMarcarPagas_([{ k: k, c: c, pago: pago, nome: cli['Cliente'] || '' }], 'Asaas (ligado por ' + quem + ')');
+      put('Resultado', ASAAS_RES_.marcada); put('UC (chave)', "'" + k); put('Mês', "'" + c); put('Cliente (portal)', cli['Cliente'] || '');
+      put('Motivo', 'ligado à mão em ' + agora); put('Resolvido por', quem);
+    }
+    if (acao === 'ignorar') { put('Resultado', ASAAS_RES_.ignorada); put('Motivo', String(d.motivo || 'não é cobrança de energia').slice(0, 200) + ' (' + agora + ')'); put('Resolvido por', quem); }
+    if (acao === 'desfazer') {
+      // tira o "Paga" que o Asaas pôs (só se foi o Asaas que marcou)
+      const kk = String(o['UC (chave)'] || '').replace(/\D/g, ''), cc = mesTxt_(o['Mês']);
+      if (String(o['Resultado']).trim() === ASAAS_RES_.marcada && kk && cc) {
+        const shA = abaCob_(ABA_COB_AND, COLS_COB_AND), a = lerAbaCob_(shA).find(x => String(x['Chave']).trim() === kk + '|' + cc);
+        if (a && /^Asaas/.test(String(a['Paga por'] || ''))) {
+          const cA = shA.getRange(1, 1, 1, shA.getLastColumn()).getValues()[0].map(x => String(x).trim());
+          shA.getRange(a._linha, cA.indexOf('Paga em') + 1).setValue(''); shA.getRange(a._linha, cA.indexOf('Paga por') + 1).setValue('');
+          shA.getRange(a._linha, cA.indexOf('Atualizado em') + 1).setValue(agora + ' · ' + quem + ' (desfez o Asaas)');
+        }
+      }
+      put('Resultado', ASAAS_RES_.conferir); put('Motivo', 'desfeito por ' + quem + ' em ' + agora); put('Resolvido por', quem);
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: true, asaas: asaasDados_(), and: lerAndamentoLimpo_() };
+}
+function asaasDadosSeguro_() { try { return asaasDados_(); } catch (e) { return { ligado: false, erro: { erro: e.message }, pags: [] }; } }
+function lerAndamentoLimpo_() { const a = lerAndamento_(); Object.keys(a).forEach(ch => { delete a[ch]._linha; }); return a; }
+
+/** Botão "Consultar o Asaas agora" do site. */
+function asaasAgora(usuario) {
+  const r = asaasSincronizar_(false);
+  if (!r.ok) return r;
+  return { ok: true, res: r.res, lidos: r.lidos, asaas: asaasDados_(), and: lerAndamentoLimpo_() };
+}
+
 function abaCob_(nome, cols) {
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(nome);
@@ -1481,7 +1785,7 @@ function cobDados_() {
   const faturas = fatLidasCob_();
   let portal = []; try { portal = cobPortalLer_(); portal.forEach(p => { p.and = and[p.k + '|' + p.c] || null; }); } catch (e) { console.error('Cobranças do portal: ' + e.message); }
   return { ok: true, hoje: Utilities.formatDate(agora, 'America/Sao_Paulo', 'yyyy-MM-dd'), lidoEm: sync.em || '', avisos: sync.avisos || [],
-    prazoDias: PRAZO_1A_FATURA_DIAS, meses: Object.keys(meses).sort().map(c => ({ comp: c, aba: meses[c] })), clientes: cobComCadastro_(clientes, cobs, meses, and), cobrancas: cobs, faturas: faturas, portal: portal, diasAntes: cobDiasAntes_() };
+    prazoDias: PRAZO_1A_FATURA_DIAS, meses: Object.keys(meses).sort().map(c => ({ comp: c, aba: meses[c] })), clientes: cobComCadastro_(clientes, cobs, meses, and), cobrancas: cobs, faturas: faturas, portal: portal, diasAntes: cobDiasAntes_(), asaas: asaasDadosSeguro_() };
 }
 
 /** Pedido do site. Sem forcar: devolve o que está nas abas (e começa a primeira cópia se estiverem vazias).
@@ -2275,6 +2579,8 @@ function atualizarCacheProgramacao(e) {
       i = (i + 1) % ATUALIZA_ETAPAS_.length;
       props.setProperty('ATUALIZA_PROX', String(i));
     }
+    // Asaas: pagamentos novos dos clientes (rápido: só os dos últimos dias)
+    if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
   } finally { cache.remove('ATUALIZANDO'); }
 }
 function atualizaEtapa_(et) {
