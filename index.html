@@ -3911,7 +3911,7 @@ $('cbCmpRecalc').onclick=async()=>{const b=$('cbCmpRecalc');b.disabled=true;b.te
 const CB_AS={conf:'Para conferir',marc:'Marcadas pagas',outr:'Ignoradas e já pagas'};
 const cbAsGrupo=p=>p.res==='Conferir'?'conf':p.res==='Marcada'?'marc':'outr';
 function cbAsBotao(){const a=cb.dados&&cb.dados.asaas,b=$('cbAsBtn');if(!b)return;const n=a?a.pags.filter(p=>p.res==='Conferir').length:0;
-  b.textContent='Asaas'+(n?' ('+n+')':'');b.classList.toggle('hidden',!a)}
+  b.textContent='Asaas'+(n?' ('+n+')':'')}   // sempre visível: sem o script 54 a vista explica o que falta
 /* cobranças que podem receber este pagamento: do mesmo cliente primeiro, depois as de valor igual, depois as do mês */
 function cbAsOpcoes(p){
   const d=u=>String(u||'').replace(/\D/g,''),semPaga=x=>!(x.and&&x.and.paga)&&!x.fora,aberta=x=>semPaga(x)&&x.e!=='pago';   // o PAGO da planilha é da conta da RGE: para o cliente do pagamento vale só o que o portal marcou
@@ -3927,7 +3927,8 @@ function cbAsOpcoes(p){
 }
 function cbRenderAsaas(){
   const E=anaEsc,a=cb.dados.asaas;
-  if(!a){$('cbAsCorpo').innerHTML='<tr><td colspan="6" class="ana-vazio">Atualize o script da planilha do portal para a versão 54.</td></tr>';return}
+  if(!a){$('cbAsSt').innerHTML='⚙️ <b>O script da planilha do portal ainda não tem o Asaas.</b> Cole o Codigo.gs novo (versão 54) no Apps Script e publique uma <b>nova versão</b> (Implantar → Gerenciar implantações → editar → Nova versão). Depois clique em ↻ Atualizar aqui em cima.';
+    $('cbAsAgora').classList.add('hidden');$('cbAsTipos').innerHTML='';$('cbAsRodape').innerHTML='';$('cbAsCorpo').innerHTML='<tr><td colspan="6" class="ana-vazio">Sem dados do Asaas ainda.</td></tr>';return}
   const st=$('cbAsSt');
   if(!a.ligado)st.innerHTML='⚙️ <b>Asaas ainda não ligado.</b> Falta colar a chave de API do Asaas nas propriedades do script da planilha do portal (nome <code>ASAAS_API_KEY</code>). Depois disso o portal consulta os pagamentos sozinho a cada atualização.';
   else st.innerHTML='✅ <b>Asaas ligado.</b> '+(a.ultima?'Última consulta em '+E(a.ultima.em)+'. ':'Ainda não consultou. ')+(a.erro?'<span class="fx-neg">⚠️ Erro em '+E(a.erro.em||'')+': '+E(a.erro.erro)+'</span> ':'')+
