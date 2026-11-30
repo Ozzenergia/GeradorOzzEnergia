@@ -68,6 +68,18 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   mesmo e ficam na aba Cobranças Andamento do portal; marcar "RGE paga" também marca PAGO na PROGRAMAÇÃO (mesma UC e
   vencimento). O que já está marcado na planilha aparece como "planilha". Totais do mês (faturado, recebido, contas da RGE
   pagas, lucro estimado), filtros e "Baixar o mês (Excel)". Sem fatura lida no portal, usa LUCRO e INVESTIDOR da aba.
+- **Asaas: o portal sabe quando o cliente paga** (Cobranças → vista **Asaas**). Na atualização automática (e no botão
+  "Consultar o Asaas agora") o script da planilha do portal **lê** os pagamentos recebidos no Asaas (boleto, PIX, dinheiro e
+  cartão confirmado) e liga cada um à cobrança do portal: cliente pelo **CPF/CNPJ** (cadastro, Rateio Beneficiárias ou fatura
+  lida), ou pelo nome igual; cobrança pelo **valor** (até 0,5%) e **vencimento** (até 7 dias ou o mesmo mês). Bateu uma só →
+  a cobrança fica **Paga** ("pagamento recebido no Asaas"). Se não der para ter certeza (cliente não achado, valor diferente,
+  duas cobranças iguais, pagamento em duplicidade) vai para **Para conferir**: escolhe a cobrança e clica em **Ligar**, ou
+  **Ignorar**. "Desfazer" tira o Paga que o Asaas pôs. Os pendentes também aparecem no "O que fazer hoje". Tudo que foi lido
+  fica na aba **Asaas Pagamentos** da planilha do portal. O portal só consulta: nunca cria, altera ou cancela nada no Asaas.
+  **Para ligar:** no Asaas, Integrações → Chave de API → Gerar chave (nome "Portal OZZ", **sem** marcar "operações de saque").
+  No Apps Script da planilha do portal: ⚙️ Configurações do projeto → Propriedades do script → Adicionar propriedade
+  `ASAAS_API_KEY` com a chave. Para testar sem gravar nada, rode a função `asaasTestar` no editor (mostra no registro quantos
+  pagamentos acharia e quantos marcaria). A chave fica só no script: não vai para o site nem para o GitHub.
 - **PROGRAMAÇÃO acompanha as abas dos meses:** a cada 10 minutos, a conta da RGE marcada **PAGO** na coluna RGE da aba do
   mês também fica **PAGO** na aba PROGRAMAÇÃO da planilha de controle (mesma UC, nova ou antiga, e mesma data de vencimento),
   com uma nota na célula dizendo de qual aba veio. Só marca PAGO: nunca desfaz nem muda outra situação. Para desligar,

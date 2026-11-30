@@ -403,6 +403,7 @@ main.wide.xl{max-width:1560px}
 .cb-ac-dica{font-size:13px!important;color:var(--muted);margin:-4px 0 10px!important;line-height:1.45}
 .cb-calc td{padding:7px 16px}.cb-calc tr.tot td{border-top:1px solid var(--line)}.cb-calc tr.cb-ok td{color:var(--primary);font-size:15px}
 .cb-calc small{display:inline!important}.cb-dif{color:var(--err)!important;font-weight:700}
+.cb-as-acao{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.cb-as-acao select{max-width:320px;flex:1 1 220px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .cb-portal{font-size:12px;color:var(--muted);display:block}.cb-portal.dif{color:var(--err);font-weight:700}.cb-portal.ok{color:var(--ok,#11643a)}
 .cb-cmp-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .cb-cmp-top p{margin:0;font-size:13.5px;color:var(--muted);max-width:760px}
@@ -1345,6 +1346,7 @@ body.locked{overflow:hidden}
       <button type="button" data-v="grade" aria-pressed="false">Por cliente (meses)</button>
       <button type="button" data-v="faturas" aria-pressed="false">Faturas da RGE</button>
       <button type="button" data-v="cmp" aria-pressed="false">Planilha × portal</button>
+      <button type="button" data-v="asaas" aria-pressed="false" id="cbAsBtn">Asaas</button>
     </div>
   </div>
   <div class="fx-tipos" id="cbTipos"></div>
@@ -1366,6 +1368,17 @@ body.locked{overflow:hidden}
       <thead><tr><th>Cliente</th><th>Mês</th><th class="num">Planilha</th><th class="num">Portal</th><th class="num">Diferença</th><th>Vencimento (portal)</th><th>Observação</th></tr></thead>
       <tbody id="cbCmpCorpo"></tbody>
     </table></div><div class="ana-rodape" id="cbCmpRodape"></div></div>
+  </div>
+  <div class="hidden" id="cbAsBox">
+    <div class="cb-cmp-top">
+      <p id="cbAsSt">O portal consulta os pagamentos recebidos no Asaas e marca a cobrança como paga sozinho.</p>
+      <button class="btn sec sm" type="button" id="cbAsAgora">↻ Consultar o Asaas agora</button>
+    </div>
+    <div class="fx-tipos" id="cbAsTipos"></div>
+    <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
+      <thead><tr><th>Cliente no Asaas</th><th class="num">Valor</th><th>Vencimento</th><th>Pago em</th><th>Resultado</th><th>O que fazer</th></tr></thead>
+      <tbody id="cbAsCorpo"></tbody>
+    </table></div><div class="ana-rodape" id="cbAsRodape"></div></div>
   </div>
   <div class="hidden" id="cbFatBox">
     <div class="cb-fat-top">
@@ -3549,7 +3562,7 @@ function cbPrazo(x,c){
 function cbMotivo(x,hoje){
   const E=anaEsc,c=x.cli,p=[],a=x.and||{};
   if(a.emitida||a.enviada||a.paga){
-    if(a.paga)p.push('<span class="ok">Paga em '+anaDataBR(a.paga)+'</span> (marcado no portal por '+E(a.pagaPor)+').');
+    if(a.paga)p.push('<span class="ok">Paga em '+anaDataBR(a.paga)+'</span> '+(/^Asaas/.test(a.pagaPor||'')?'(pagamento recebido no Asaas'+(/ligado por/.test(a.pagaPor)?', '+E(a.pagaPor.replace(/^Asaas \(|\)$/g,'')):'')+').':'(marcado no portal por '+E(a.pagaPor)+').'));
     else if(a.enviada)p.push('Enviada ao cliente em '+anaDataBR(a.enviada)+' por '+E(a.enviadaPor)+'.');
     else p.push('Emitida no portal em '+anaDataBR(a.emitida)+' por '+E(a.emitidaPor)+(a.valor!=null?' ('+brl(a.valor)+')':'')+': falta enviar ao cliente.');
     if(a.paga||(a.enviada&&x.e==='aguardando')||(a.emitida&&!a.enviada&&x.e==='enviar')){x.motBase=p.join(' ');if(c.nota)p.push('📝 '+E(c.nota));return p.join(' ')}
@@ -3673,6 +3686,10 @@ function hjCartoes(){
     C.push({k:'semg',cls:'av',tit:'🆕 Clientes novos sem Anexo G enviado',itens:semG,sub:'sem data de entrada no rateio: gerar o rateio e enviar o Anexo G',ir:hjPode('rat')?['Abrir o Rateio',()=>abrir('ana','rateio')]:null});
     C.push({k:'primeira',cls:'urg',tit:'⌛ 1ª fatura atrasada',itens:primeira,sub:'passou de '+cb.prazo+' dias da entrada no rateio sem fatura com crédito'});
     C.push({k:'conferir',cls:'av',tit:'⚠️ Cobranças do portal para conferir',itens:conferir,sub:'sem plano do cliente ou com aviso no cálculo'});
+    const as=cb.dados.asaas;
+    if(as&&as.ligado){const l=as.pags.filter(p=>p.res==='Conferir').sort((x,y)=>(y.pago||'')<(x.pago||'')?-1:1)
+      .map(p=>it(p.n||'(sem nome)',(p.pago?'pago em '+anaDataBR(p.pago)+' · ':'')+E(p.motivo),p.v!=null?brl(p.v):'',()=>{cb.vista='asaas';cb.asF='conf';abrir('cli','cobrancas')}));
+      C.push({k:'asaas',cls:'av',tit:'💳 Pagamentos do Asaas para conferir',itens:l,sub:'o portal não conseguiu ligar à cobrança sozinho',ir:['Abrir',()=>{cb.vista='asaas';cb.asF='conf';abrir('cli','cobrancas')}]})}
   }
   if(ana.dados){
     const ct=ana.dados.contas.filter(c=>!/^PAGO/i.test(c.situacao||'')&&c.dias!=null&&c.dias<=3).sort((a,b)=>a.dias-b.dias);
@@ -3806,8 +3823,9 @@ function cbRender(){
   $('cbTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{cb.grupo=b.dataset.g;cbRender()});
   document.querySelectorAll('.cb-vistas button').forEach(b=>{const on=b.dataset.v===cb.vista;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('cbListaBox').classList.toggle('hidden',cb.vista!=='lista');$('cbGradeBox').classList.toggle('hidden',cb.vista!=='grade');
-  $('cbFatBox').classList.toggle('hidden',cb.vista!=='faturas');$('cbTipos').classList.toggle('hidden',cb.vista==='faturas'||cb.vista==='cmp');$('cbMes').classList.toggle('hidden',cb.vista==='faturas');
-  $('cbCmpBox').classList.toggle('hidden',cb.vista!=='cmp');
+  $('cbFatBox').classList.toggle('hidden',cb.vista!=='faturas');$('cbTipos').classList.toggle('hidden',cb.vista==='faturas'||cb.vista==='cmp'||cb.vista==='asaas');$('cbMes').classList.toggle('hidden',cb.vista==='faturas'||cb.vista==='asaas');
+  $('cbCmpBox').classList.toggle('hidden',cb.vista!=='cmp');$('cbAsBox').classList.toggle('hidden',cb.vista!=='asaas');cbAsBotao();
+  if(cb.vista==='asaas'){$('cbDica').textContent='Pagamentos recebidos no Asaas. Os que o portal não conseguiu ligar sozinho ficam em "Para conferir": escolha a cobrança e clique em Ligar.';cbRenderAsaas();return}
   if(cb.vista==='cmp'){$('cbDica').textContent='Compare a cobrança calculada pelo portal com a da planilha de controle. Clique num cliente para ver a ficha.';cbRenderCmp();return}
   if(cb.vista==='faturas'){$('cbDica').textContent='Para cada cliente ativo: a fatura da RGE do mês de referência já foi lida no portal? Clique num cliente para ver os detalhes.';cbRenderFaturas();return}
   $('cbDica').textContent=cb.vista==='lista'?'Clique num cliente para ver todos os meses dele.':'Cada coluna é uma aba da planilha (mês da cobrança). Clique num cliente para ver os detalhes.';
@@ -3889,6 +3907,71 @@ $('cbCmpRecalc').onclick=async()=>{const b=$('cbCmpRecalc');b.disabled=true;b.te
   const r=await sheetApi('cob_portal_gerar',{},{espera:90000});b.disabled=false;b.textContent='↻ Recalcular cobranças do portal';
   if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível recalcular';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 45';alert('⚠️ '+e);return}
   cbCarregar()};
+/* ===== Asaas: pagamentos recebidos (o script consulta o Asaas e liga cada pagamento à cobrança do portal) ===== */
+const CB_AS={conf:'Para conferir',marc:'Marcadas pagas',outr:'Ignoradas e já pagas'};
+const cbAsGrupo=p=>p.res==='Conferir'?'conf':p.res==='Marcada'?'marc':'outr';
+function cbAsBotao(){const a=cb.dados&&cb.dados.asaas,b=$('cbAsBtn');if(!b)return;const n=a?a.pags.filter(p=>p.res==='Conferir').length:0;
+  b.textContent='Asaas'+(n?' ('+n+')':'');b.classList.toggle('hidden',!a)}
+/* cobranças que podem receber este pagamento: do mesmo cliente primeiro, depois as de valor igual, depois as do mês */
+function cbAsOpcoes(p){
+  const d=u=>String(u||'').replace(/\D/g,''),semPaga=x=>!(x.and&&x.and.paga)&&!x.fora,aberta=x=>semPaga(x)&&x.e!=='pago';   // o PAGO da planilha é da conta da RGE: para o cliente do pagamento vale só o que o portal marcou
+  const mi=s=>s?+s.slice(0,4)*12+ +s.slice(5,7):0,mp=mi(p.venc||p.pago);
+  const ck=p.k&&(cb.cli[p.k]?p.k:(Object.values(cb.cli).find(c=>[c.k,c.uc,c.ucA].some(u=>d(u)===p.k))||{}).k);
+  const vis={},lin=x=>{vis[x.k+'|'+x.c]=1;return `<option value="${x.k}|${x.c}">${anaEsc(x.cli.n)} · ${fxMesNome(x.c)}${x.v>0?' · '+brl(x.v):''}${x.cob?' · venc. '+cbDM(x.cob):''}</option>`};
+  const L=cb.L.filter(x=>aberta(x)&&Math.abs(mi(x.c)-mp)<=2);
+  const g1=ck?cb.L.filter(x=>x.k===ck&&semPaga(x)&&Math.abs(mi(x.c)-mp)<=3):[];
+  const g2=p.v>0?L.filter(x=>x.v>0&&Math.abs(x.v-p.v)<=Math.max(1,p.v*0.01)&&!g1.includes(x)):[];
+  const g3=L.filter(x=>!g1.includes(x)&&!g2.includes(x)).sort((a,b)=>String(a.cli.n).localeCompare(String(b.cli.n),'pt-BR'));
+  const grp=(t,l)=>l.length?`<optgroup label="${t}">${l.map(lin).join('')}</optgroup>`:'';
+  return '<option value="">Escolha a cobrança…</option>'+grp('Deste cliente',g1)+grp('Com o mesmo valor',g2)+grp('Outras cobranças em aberto perto desse mês',g3);
+}
+function cbRenderAsaas(){
+  const E=anaEsc,a=cb.dados.asaas;
+  if(!a){$('cbAsCorpo').innerHTML='<tr><td colspan="6" class="ana-vazio">Atualize o script da planilha do portal para a versão 54.</td></tr>';return}
+  const st=$('cbAsSt');
+  if(!a.ligado)st.innerHTML='⚙️ <b>Asaas ainda não ligado.</b> Falta colar a chave de API do Asaas nas propriedades do script da planilha do portal (nome <code>ASAAS_API_KEY</code>). Depois disso o portal consulta os pagamentos sozinho a cada atualização.';
+  else st.innerHTML='✅ <b>Asaas ligado.</b> '+(a.ultima?'Última consulta em '+E(a.ultima.em)+'. ':'Ainda não consultou. ')+(a.erro?'<span class="fx-neg">⚠️ Erro em '+E(a.erro.em||'')+': '+E(a.erro.erro)+'</span> ':'')+
+    'O portal marca <b>Paga</b> quando o CPF/CNPJ (ou o nome), o valor e o vencimento batem com uma cobrança; o resto fica para conferir.';
+  $('cbAsAgora').classList.toggle('hidden',!a.ligado);
+  if(!cb.asF||!CB_AS[cb.asF])cb.asF=a.pags.some(p=>p.res==='Conferir')?'conf':'marc';
+  const n=g=>a.pags.filter(p=>cbAsGrupo(p)===g).length;
+  $('cbAsTipos').innerHTML=Object.keys(CB_AS).map(g=>`<button type="button" data-f="${g}" class="${cb.asF===g?'on':''}" aria-pressed="${cb.asF===g}">${CB_AS[g]} (${n(g)})</button>`).join('');
+  $('cbAsTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{cb.asF=b.dataset.f;cbRenderAsaas()});
+  const l=a.pags.filter(p=>cbAsGrupo(p)===cb.asF).sort((x,y)=>(y.pago||y.venc||'')<(x.pago||x.venc||'')?-1:1);
+  const cliP=p=>{const c=p.k&&(cb.cli[p.k]||Object.values(cb.cli).find(c=>[c.k,c.uc,c.ucA].some(u=>String(u||'').replace(/\D/g,'')===p.k)));return c?c.n:p.cliP};
+  $('cbAsCorpo').innerHTML=l.length?l.slice(0,400).map(p=>{const g=cbAsGrupo(p);
+    const res=g==='marc'?`<span class="cb-st pago">Paga</span><small>${E(cliP(p)||'')} · ${p.c?fxMesNome(p.c):''}</small><small>${E(p.motivo)}</small>`
+      :g==='conf'?`<span class="cb-st atrasado">Conferir</span><small>${E(p.motivo)}</small>`:`<span class="cb-st nao_emitiu">${E(p.res)}</span><small>${E(p.motivo)}</small>`;
+    const acao=g==='conf'?`<div class="cb-as-acao"><select data-sel="${E(p.id)}" aria-label="Cobrança do portal">${cbAsOpcoes(p)}</select><button class="btn pri sm" type="button" data-ligar="${E(p.id)}">Ligar</button><button class="btn sec sm" type="button" data-ign="${E(p.id)}">Ignorar</button></div>`
+      :g==='marc'?`<button class="btn sec sm" type="button" data-desf="${E(p.id)}">Desfazer</button>`:'';
+    return `<tr><td><b>${E(p.n||'(sem nome)')}</b><small>${E(p.doc||'')}${p.forma?' · '+E(p.forma):''}${p.link?` · <a href="${E(p.link)}" target="_blank" rel="noopener">ver no Asaas</a>`:''}</small>${p.desc?`<small>${E(p.desc)}</small>`:''}</td>
+      <td class="num" data-l="Valor">${p.v!=null?brl(p.v):'—'}</td><td data-l="Vencimento">${p.venc?anaDataBR(p.venc):'—'}</td><td data-l="Pago em">${p.pago?anaDataBR(p.pago):'—'}</td>
+      <td data-l="Resultado">${res}</td><td data-l="O que fazer">${acao}</td></tr>`}).join('')
+    :`<tr><td colspan="6" class="ana-vazio">${a.ligado?'Nada aqui.':'Nenhum pagamento lido ainda.'}</td></tr>`;
+  $('cbAsRodape').innerHTML=`<span>${l.length} pagamento${l.length===1?'':'s'}${l.length>400?' (mostrando 400)':''}</span><span>últimos 120 dias · os pagamentos ficam na aba "Asaas Pagamentos" da planilha do portal</span>`;
+  const corpo=$('cbAsCorpo');
+  corpo.querySelectorAll('[data-ligar]').forEach(b=>b.onclick=()=>{const v=corpo.querySelector(`select[data-sel="${CSS.escape(b.dataset.ligar)}"]`).value;
+    if(!v){alert('Escolha a cobrança do portal que este pagamento quita.');return}const [k,c]=v.split('|');cbAsResolver(b,{id:b.dataset.ligar,acao:'ligar',k,c})});
+  corpo.querySelectorAll('[data-ign]').forEach(b=>b.onclick=()=>{const m=prompt('Por que ignorar este pagamento? (ex.: não é cobrança de energia)','não é cobrança de energia');if(m==null)return;cbAsResolver(b,{id:b.dataset.ign,acao:'ignorar',motivo:m})});
+  corpo.querySelectorAll('[data-desf]').forEach(b=>b.onclick=()=>{if(!confirm('Desfazer? A cobrança volta a ficar em aberto e o pagamento vai para "Para conferir".'))return;cbAsResolver(b,{id:b.dataset.desf,acao:'desfazer'})});
+}
+/* resposta do script: novos pagamentos do Asaas e o andamento das cobranças (o que ficou pago) */
+function cbAsAplicar(r){
+  if(r.asaas)cb.dados.asaas=r.asaas;
+  if(r.and){cb.L.forEach(x=>{x.and=r.and[x.k+'|'+x.c]||null;cbAplicaAnd(x)});Object.values(cb.cli).forEach(cbCalcCliente)}
+  cbRender();
+}
+async function cbAsResolver(btn,d){
+  btn.disabled=true;const t=btn.textContent;btn.textContent='…';
+  const r=await sheetApi('asaas_resolver',{asaas:d},{espera:40000});
+  btn.disabled=false;btn.textContent=t;
+  if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 54';alert('⚠️ '+e);return}
+  cbAsAplicar(r);
+}
+$('cbAsAgora').onclick=async()=>{const b=$('cbAsAgora');b.disabled=true;b.textContent='Consultando o Asaas…';
+  const r=await sheetApi('asaas_agora',{},{espera:120000});b.disabled=false;b.textContent='↻ Consultar o Asaas agora';
+  if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível consultar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 54';alert('⚠️ '+e);return}
+  cbAsAplicar(r);const s=r.res||{};alert('Asaas: '+(s.novos||0)+' pagamento(s) novo(s). '+(s.marcada||0)+' marcado(s) pago(s), '+(s.conferir||0)+' para conferir.')};
 /* Faturas da RGE: checklist do mês de referência (lida no Leitor / chegou no e-mail e falta ler / não chegou) */
 const CB_FAT={email:{nome:'Chegou no e-mail, falta ler',cls:'enviar',pri:0},falta:{nome:'Ainda não chegou',cls:'nao_emitiu',pri:1},
   novo:{nome:'Cliente novo',cls:'aguarda_1a',pri:2},lida:{nome:'Lida',cls:'pago',pri:3}};
