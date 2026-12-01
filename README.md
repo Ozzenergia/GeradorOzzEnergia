@@ -7,6 +7,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
 ## O que tem
 
 - **Gerador de Propostas** — usa o modelo padrão de Energia por Assinatura (não precisa carregar), lê a fatura em PDF ou **foto** (layout RGE/CPFL; a foto é lida no próprio navegador com Tesseract.js), calcula média de consumo, plano de desconto, custo e economia, e gera a proposta preenchida. Outro modelo pode ser importado pelo ícone ⇪ ao lado de "Modelo: Padrão OZZ".
+- **Cadastro sem plano:** o campo Plano saiu do Registrar cliente e da ficha; na Tabela de clientes a coluna virou **Desconto** (% e sobre o quê). O plano que já estava gravado continua na planilha e não é apagado ao editar o cliente. O plano é escolhido na hora da proposta.
 - **Estado padrão RS:** no Registrar cliente e na proposta o campo UF já vem com **RS**. Se a fatura lida for de outro estado, vale a UF da fatura.
 - **Termo pela UC:** na 1ª tela do Termo de Adesão, "Buscar a proposta salva pela UC" (ou pelo nº da proposta). O portal procura na aba Propostas da planilha do portal, mostra se a proposta está salva (nº, data, consultor, plano e desconto), avisa se a UC tem mais de uma proposta e se **já existe termo** gerado para ela, e "Usar esta proposta no termo" abre o termo preenchido, sem enviar arquivo. A fatura pode ser adicionada depois para o dia da leitura e do vencimento.
 - **Municípios com acento:** a RGE/CPFL escreve a cidade sem acento ("SAO GABRIEL"). Ao ler a fatura (proposta, termo e cadastro) o portal troca pela grafia oficial do IBGE ("São Gabriel", "Ijuí", "Não-Me-Toque"), com a lista dos municípios do RS, SC, PR e SP. Cidade digitada sem acento na proposta também sai certa.
@@ -63,7 +64,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   UCs novas (as que nunca estiveram num rateio enviado e ainda não têm data). Quem já tinha data não muda; UC fora do cadastro
   é cadastrada com a usina. As Cobranças passam a mostrar esses clientes como "Aguardando 1ª fatura".
 - **Cadastro → proposta:** ao salvar um cliente novo em Registrar cliente, o portal pergunta "Gerar a proposta agora?".
-  Sim abre Geradores → Propostas já preenchida com o cadastro (nome, documento, endereço, UC, distribuidora e o plano escolhido)
+  Sim abre Geradores → Propostas já preenchida com o cadastro (nome, documento, endereço, UC e distribuidora; o plano é escolhido na proposta)
   e com a mesma fatura usada no cadastro, se houver (consumo e histórico). Sem fatura, é só anexar na proposta.
 - **Controle do mês** (Clientes → Controle do mês): a aba do mês da planilha dentro do site. Escolhe o mês e aparece uma
   linha por cliente: fatura, conta da RGE, investidor (R$), lucro, cobrança, vencimento da RGE, situação (com os botões
