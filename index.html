@@ -304,6 +304,7 @@ main.wide.xl{max-width:1560px}
 .cli-fatura span{flex:1;min-width:200px;line-height:1.45}
 .cli-fatura span.ok{color:var(--ink)}.cli-fatura span.err{color:var(--err)}
 .cli-grid .f input.da-fatura,.cli-grid .f select.da-fatura{background:var(--primary-soft);border-color:var(--primary-line)}
+body.sem-cli .cli-pick,body.sem-cli #ppComCliente,body.sem-cli #tmComCliente{display:none!important}
 .cli-pick{background:var(--primary-soft);border:1px solid var(--primary-line);border-radius:12px;padding:12px 14px;margin:0 0 14px}
 .cli-pick label{display:block;font-weight:600;font-size:14px;margin-bottom:6px;color:var(--ink)}
 .cli-pick input{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
@@ -1823,7 +1824,7 @@ const PERFIS={
   ti:{nome:'TI',areas:['ger','ter','pos','ana','cli','cad','rat'],verComo:true},   // rat = Rateio e Leitor (TI e Admin) · ter = Termo de Adesão (o vendedor não faz)
   admin:{nome:'Admin',areas:['ger','ter','pos','ana','cli','cad','rat']},
   administrativo:{nome:'Administrativo',areas:['ger','ter','cli','cad']},
-  vendedor:{nome:'Vendedor',areas:['ger','pos','cli']}
+  vendedor:{nome:'Vendedor',areas:['ger','pos']}   // sem Clientes: o vendedor não consulta a base de clientes
 };
 function normPerfil(p){const t=String(p||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z ]/g,'').trim();
   if(/^ti$|^ti |^tecnologia/.test(t))return 'ti';if(/^administrativ/.test(t))return 'administrativo';if(/^admin/.test(t))return 'admin';return 'vendedor'}
@@ -1840,6 +1841,7 @@ function aplicarPerfil(){
   const vc=$('vendoComo');
   if(r&&v!==r){vc.innerHTML=`👁 Você está vendo o portal como <b>${PERFIS[v].nome}</b>. <button type="button" id="vcVoltar">Voltar para ${PERFIS[r].nome}</button>`;vc.classList.remove('hidden');$('vcVoltar').onclick=()=>verComo(r)}
   else vc.classList.add('hidden');
+  document.body.classList.toggle('sem-cli',!areasPermitidas().includes('cli'));   // sem Clientes: some o "começar por um cliente cadastrado"
   try{
     const ok=areasPermitidas();
     document.querySelectorAll('.mcat').forEach(m=>m.classList.toggle('sem-acesso',!ok.includes(m.dataset.cat)));
@@ -2131,6 +2133,7 @@ aplicarTema(temaAtual());
 /* ===== Tipo de UC: usina geradora ou unidade consumidora (beneficiária) — a mesma regra do script (tiposUc_) ===== */
 const ucT={mapa:null,em:0,pedido:null};
 function ucTiposCarregar(forcar){
+  if(!areasPermitidas().includes('cli'))return Promise.resolve(ucT.mapa);   // perfil sem Clientes: sem as etiquetas usina/beneficiária
   if(!forcar&&ucT.mapa&&Date.now()-ucT.em<600000)return Promise.resolve(ucT.mapa);
   if(ucT.pedido)return ucT.pedido;
   ucT.pedido=sheetApi('uc_tipos',{},{espera:60000}).then(r=>{ucT.pedido=null;if(r&&r.ok){ucT.mapa=r.mapa||{};ucT.em=Date.now()}return ucT.mapa}).catch(()=>{ucT.pedido=null;return ucT.mapa});
