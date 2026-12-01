@@ -763,7 +763,7 @@ body.locked{overflow:hidden}
           <div class="f wide"><label>Endereço (rua, nº, bairro)</label><input id="fx_endereco"></div>
           <div class="f"><label>CEP</label><input id="fx_cep" inputmode="numeric"></div>
           <div class="f"><label>Cidade</label><input id="fx_cidade"></div>
-          <div class="f"><label>UF</label><input id="fx_uf" maxlength="2"></div>
+          <div class="f"><label>UF</label><input id="fx_uf" maxlength="2" placeholder="RS"></div>
           <div class="f"><label>Nº unidade consumidora</label><input id="fx_codigo_uc"></div>
           <div class="f"><label>Distribuidora</label><input id="fx_distribuidora"></div>
           <div class="f wide"><label>Tensão nominal (V)</label>
@@ -2134,6 +2134,7 @@ function cliEditar(c){cli.fatArq=null;try{$('cliOferta').classList.add('hidden')
   $('cliRegSub').textContent=c?'Alterando: '+c.nome:'Os dados ficam na aba Clientes da planilha do portal';
   $('cliSalvar').textContent=c?'Salvar alterações':'Salvar cliente';
   CLI_CAMPOS.forEach(k=>{$('cl_'+k).value=c?(c[k]||''):'';cliErroCampo(k,'');$('cl_'+k).classList.remove('da-fatura','unsure')});
+  $('cl_uf').dataset.padrao='';if(!$('cl_uf').value){$('cl_uf').value='RS';$('cl_uf').dataset.padrao='1'}   // estado padrão: RS (a fatura pode trocar)
   $('cliFatSt').textContent='PDF ou foto da conta de energia: preenche nome, documento, endereço, UC e distribuidora.';$('cliFatSt').className='';
   cliUsinas(c?c.ug:'',c?c.usina:'');
   $('cl_descPct').value=c&&c.descPct?String(c.descPct).replace('.',','):'';$('cl_vlKwh').value=c&&c.vlKwh?String(c.vlKwh).replace('.',','):'';
@@ -2191,6 +2192,7 @@ $('cliForm').addEventListener('submit',async e=>{
 });
 /* Preencher o cadastro pela fatura (mesmo leitor do gerador de propostas: PDF ou foto) */
 $('cliFatBtn').onclick=()=>$('cliFatFile').click();
+$('cl_uf').addEventListener('input',()=>{$('cl_uf').dataset.padrao=''});
 $('cliFatFile').addEventListener('change',async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
   cli.fatArq=file;   // a mesma fatura serve para a proposta, se o vendedor quiser gerar logo depois de salvar
@@ -2207,7 +2209,7 @@ $('cliFatFile').addEventListener('change',async e=>{
   const CHAVE_INC={nome:'titular',doc:d.cnpj?'cnpj':'cpf',uc:'codigo_uc'};
   const pos=[],dif=[],falta=[];
   Object.keys(achados).forEach(k=>{
-    const el=$('cl_'+k),novo=String(achados[k]).replace(/\s+/g,' ').trim(),atual=el.value.trim();
+    const el=$('cl_'+k),novo=String(achados[k]).replace(/\s+/g,' ').trim(),atual=k==='uf'&&el.dataset.padrao==='1'?'':el.value.trim();   // o RS padrão não segura a UF da fatura
     if(!novo){falta.push(ROT[k]);return}
     if(!atual){el.value=novo;el.classList.add('da-fatura');el.classList.toggle('unsure',inc.has(CHAVE_INC[k]||k));cliErroCampo(k,'');pos.push(ROT[k])}
     else if(soDig(atual)!==soDig(novo)||(!soDig(novo)&&atual.toLowerCase()!==novo.toLowerCase()))dif.push(`${ROT[k]} (na fatura: ${novo})`);
@@ -4608,7 +4610,7 @@ cfg.min=Math.min(...cfg.planos.map(p=>p.min));renderRules();
 Object.assign(KNOWN,{
   cpf:{label:'CPF',alias:['cpf','cpfcliente']},
   cnpj:{label:'CNPJ',alias:['cnpj','cnpjcliente']},
-  uf:{label:'UF',alias:['uf','estado']},
+  uf:{label:'UF',alias:['uf','estado'],def:'RS'},   // estado padrão: RS (a fatura lida, quando traz outro, vale mais)
   consumo_te:{label:'Consumo TE',alias:['consumote','te']},
   inj_te:{label:'Injeção TE',alias:['injte','injecao','injecaote','injetado']},
   plano:{label:'Plano',alias:['plano','planodesconto','nomeplano']},

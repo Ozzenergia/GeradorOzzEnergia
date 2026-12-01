@@ -7,6 +7,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
 ## O que tem
 
 - **Gerador de Propostas** — usa o modelo padrão de Energia por Assinatura (não precisa carregar), lê a fatura em PDF ou **foto** (layout RGE/CPFL; a foto é lida no próprio navegador com Tesseract.js), calcula média de consumo, plano de desconto, custo e economia, e gera a proposta preenchida. Outro modelo pode ser importado pelo ícone ⇪ ao lado de "Modelo: Padrão OZZ".
+- **Estado padrão RS:** no Registrar cliente e na proposta o campo UF já vem com **RS**. Se a fatura lida for de outro estado, vale a UF da fatura.
 - **Municípios com acento:** a RGE/CPFL escreve a cidade sem acento ("SAO GABRIEL"). Ao ler a fatura (proposta, termo e cadastro) o portal troca pela grafia oficial do IBGE ("São Gabriel", "Ijuí", "Não-Me-Toque"), com a lista dos municípios do RS, SC, PR e SP. Cidade digitada sem acento na proposta também sai certa.
 - **Gerador de Termo de Adesão** — lê a proposta aprovada e gera o Termo no modelo oficial. Campos não preenchidos saem destacados em amarelo no Word. Só os perfis TI, Admin e Administrativo veem o Termo; o Vendedor não tem acesso.
 
