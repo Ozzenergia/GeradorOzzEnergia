@@ -34,7 +34,7 @@ const PERFIS_ = {
 };
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
-const AREA_DA_ACAO_ = { proposta: 'ger', termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
+const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
   cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ter', asaas_agora: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
@@ -182,7 +182,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '65 (Termo: fatura da proposta guardada até a proposta vencer, dia da leitura/vencimento, consulta SERASA; pedidos com recusa justificada)';
+const VERSAO_SCRIPT = '53 (proposta em PDF para o vendedor)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -211,6 +211,10 @@ function doPost(e) {
       return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não tem acesso a ' + NOME_AREA_[[].concat(area)[0]], perfil: true });
     if (usuario.nome && req.dados) req.dados.consultor = usuario.nome; // o nome vem do login, não do navegador
     if (req.acao === 'proposta') return json(registrarProposta(req.dados || {}));
+    if (req.acao === 'docx_pdf') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      return json(docxParaPdf_(req.docx, req.nome));
+    }
     if (req.acao === 'ped_arquivo') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(pedArquivo(req.pedido || {}));
@@ -4034,4 +4038,30 @@ function faturasSalvar(lista, usuario) {
 
 function json(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+
+/* Word → PDF pelo Google Drive: sobe o .docx convertendo para Google Docs, exporta em PDF e apaga o temporário.
+   Usado na proposta do vendedor (ele sempre recebe o PDF, que não dá para editar). Precisa da autorização do Drive. */
+function docxParaPdf_(b64, nome) {
+  if (!b64) return { ok: false, erro: 'arquivo vazio' };
+  if (b64.length > 14e6) return { ok: false, erro: 'arquivo grande demais para converter' };
+  const MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, b = 'ozz' + Utilities.getUuid().replace(/-/g, '');
+  const meta = { name: 'tmp-pdf-' + String(nome || 'proposta').slice(0, 60), mimeType: 'application/vnd.google-apps.document' };
+  const corpo = [].concat(
+    Utilities.newBlob('--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + b + '\r\nContent-Type: ' + MIME + '\r\n\r\n').getBytes(),
+    Utilities.base64Decode(b64),
+    Utilities.newBlob('\r\n--' + b + '--').getBytes());
+  const up = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+    method: 'post', contentType: 'multipart/related; boundary=' + b, payload: corpo, headers: auth, muteHttpExceptions: true });
+  if (up.getResponseCode() !== 200) return { ok: false, erro: 'o Google Drive recusou a conversão (' + up.getResponseCode() + '): ' + up.getContentText().slice(0, 200) + ' — rode "autorizar" no editor do Apps Script' };
+  const id = JSON.parse(up.getContentText()).id;
+  try {
+    const pdf = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=application/pdf', { headers: auth, muteHttpExceptions: true });
+    if (pdf.getResponseCode() !== 200) return { ok: false, erro: 'não consegui exportar o PDF (' + pdf.getResponseCode() + ')' };
+    return { ok: true, pdf: Utilities.base64Encode(pdf.getContent()) };
+  } finally {
+    try { UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id, { method: 'delete', headers: auth, muteHttpExceptions: true }); } catch (e) {}
+  }
 }

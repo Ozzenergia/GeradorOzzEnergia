@@ -867,7 +867,7 @@ body.locked{overflow:hidden}
 
         <div class="consult"><span class="consult-rot">👤 Consultor</span><span id="consultorP" class="consultor consultor-fixo" title="Nome do seu login (aba Usuários da planilha): não pode ser trocado"></span></div>
         <div class="rv-actions">
-          <button class="btn pri big" id="propGen">Gerar proposta .docx ✨</button>
+          <button class="btn pri big" id="propGen">Gerar proposta ✨</button>
           <button class="btn sec" id="propBack">Recomeçar</button>
         </div>
       </div>
@@ -879,9 +879,11 @@ body.locked{overflow:hidden}
           <div class="big">🎉</div>
           <h3>Proposta <span id="propNumOut"></span> gerada!</h3>
           <div class="sheet-st" id="propSheetSt"></div>
-          <div class="note">💜 Confira a proposta no Word antes de enviar ao cliente. Campos que ficaram sem dado aparecem como <b>______</b>.</div>
+          <div class="note" id="propNote">💜 Confira a proposta antes de enviar ao cliente. Campos que ficaram sem dado aparecem como <b>______</b>.</div>
+          <div class="sheet-st" id="propPdfSt" aria-live="polite"></div>
           <div class="actions" style="justify-content:center">
             <a class="btn pri" id="propDl" href="#">⬇️ Baixar Proposta (.docx)</a>
+            <button class="btn sec" id="propPdf" type="button">📄 Baixar em PDF</button>
             <button class="btn sec" id="propNew">➕ Nova proposta</button>
           </div>
         </div>
@@ -3040,6 +3042,38 @@ function fmtEndereco(s){
   const out=n?[tipo+fmtNomeProprio(n[1]),n[2].toUpperCase().replace('SN','S/N')].concat(n[3]?[fmtNomeProprio(n[3])]:[]):[tipo+fmtNomeProprio(l)];
   partes.slice(1).forEach(p=>out.push(/^\d+[A-Za-z]?$|^S\/?N$/i.test(p)?p.toUpperCase():fmtNomeProprio(p)));
   return out.join(', ');
+}
+/* Proposta em PDF: o vendedor sempre recebe só o PDF (o Word fica com TI, Admin e Administrativo, que também podem baixar em PDF).
+   A conversão é feita pelo Google Drive, no script da planilha (ação docx_pdf). */
+let propPdfDados=null;
+function propPdfPreparar(blob,nome){
+  const vend=perfilVisto()==='vendedor';
+  propPdfDados={blob,nome,pdf:null};
+  $('propDl').style.display=vend?'none':'';
+  $('propPdf').style.display='';$('propPdf').disabled=false;$('propPdf').textContent=vend?'⬇️ Baixar Proposta (PDF)':'📄 Baixar em PDF';
+  $('propPdf').className=vend?'btn pri':'btn sec';
+  $('propNote').innerHTML=vend?'💜 Confira a proposta antes de enviar ao cliente.':'💜 Confira a proposta no Word antes de enviar ao cliente. Campos que ficaram sem dado aparecem como <b>______</b>.';
+  $('propPdfSt').textContent='';
+  if(vend)propPdfGerar(false);
+}
+async function propPdfGerar(baixar){
+  const d=propPdfDados;if(!d)return;
+  const bt=$('propPdf'),st=$('propPdfSt');
+  if(d.pdf){if(baixar)rgBaixar(d.pdf,d.nome);return}
+  if(d.gerando)return;d.gerando=true;
+  const txt=bt.textContent;bt.disabled=true;bt.textContent='⏳ Gerando o PDF…';st.textContent='';
+  try{
+    const b64=await new Promise((ok,erro)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=()=>erro(fr.error);fr.readAsDataURL(d.blob)});
+    const r=await sheetApi('docx_pdf',{docx:b64,nome:d.nome},{espera:120000});
+    if(!r||!r.ok){let e=(r&&r.erro)||'sem resposta da planilha';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 53';
+      st.innerHTML='⚠️ Não consegui gerar o PDF: '+anaEsc(e)+'. Clique no botão para tentar de novo.';bt.textContent=txt;return}
+    const bin=atob(r.pdf),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    d.pdf=new Blob([u],{type:'application/pdf'});
+    bt.textContent=perfilVisto()==='vendedor'?'⬇️ Baixar Proposta (PDF)':'📄 Baixar em PDF';
+    st.textContent='✅ PDF pronto.';
+    if(baixar)rgBaixar(d.pdf,d.nome);
+  }catch(err){st.textContent='⚠️ Não consegui gerar o PDF: '+err.message;bt.textContent=txt}
+  finally{d.gerando=false;bt.disabled=false}
 }
 function nomeDocOzz(num,doc,uc){const n=String(num||'').trim().replace(/[\\/:*?"<>|]+/g,''),u=String(uc||'').replace(/\D/g,'');
   return (n?n+'-':'')+doc+(u?'. UC '+u:'')+'.docx'}
@@ -5250,6 +5284,7 @@ function historicoParaPlanilha(){
     return {mes:k<0||!isFinite(y)?0:(2000+y)*100+k+1,kwh:h[i]}}).filter(x=>x.mes&&isFinite(x.kwh)&&x.kwh!==null&&x.kwh>=0);
 }
 $('propBack').onclick=()=>{$('fatOk').style.display='none';propStep(1)};
+$('propPdf').addEventListener('click',()=>propPdfGerar(true));
 $('propNew').onclick=()=>{$('fatOk').style.display='none';propStep(1)};
 $('propGen').onclick=async()=>{
   const e=$('propErr');e.style.display='none';
@@ -5270,7 +5305,7 @@ $('propGen').onclick=async()=>{
         // o que mais a fatura trouxe: guardado na planilha (o histórico também alimenta o Rateio)
         classe_uc:propData.classe_uc||'',bairro:propData.bairro||'',email:V.email||'',celular:V.celular||'',tarifa:V.tarifa||'',
         consumo_te:propData.consumo_te||'',inj_te:propData.inj_te||'',historico:historicoParaPlanilha(),validade_dias:parseInt(V.validade_dias)||15,dia_leitura:propData.dia_leitura||'',dia_vencimento:propData.dia_vencimento||''}});   // o mesmo prazo que vai no documento
-      btn.disabled=false;btn.textContent='Gerar proposta .docx ✨';
+      btn.disabled=false;btn.textContent='Gerar proposta ✨';
       if(reg.ok&&reg.numero){V.numero_proposta=propData.numero_proposta=String(reg.numero);if(reg.validaAte)V.validade=reg.validaAte;propFaturaEnviar(String(reg.numero))}
       else if(!confirm('Não foi possível registrar na planilha ('+reg.erro+').\n\nGerar mesmo assim com o número '+V.numero_proposta+' do contador deste computador? Confira o número depois.'))return;
     }
@@ -5287,11 +5322,12 @@ $('propGen').onclick=async()=>{
     $('propDl').href=URL.createObjectURL(blob);
     $('propDl').download=nomeDocOzz(n,'PROPOSTA',V.codigo_uc);
     $('propNumOut').textContent=n;
+    propPdfPreparar(blob,nomeDocOzz(n,'PROPOSTA',V.codigo_uc).replace(/\.docx$/,'.pdf'));
     if(!(reg.ok&&reg.numero)){cfg.next=Number(cfg.next)+1;store.set('ozz_cfg',cfg)}
     sheetStatus('propSheetSt',reg,'✅ Registrada na planilha com o número '+n+'.'+(reg.consumo&&reg.consumo.novos?` Histórico de consumo guardado (${reg.consumo.novos} ${reg.consumo.novos===1?'mês':'meses'}).`:''));
     propStep(3);
   }catch(err){
-    btn.disabled=false;btn.textContent='Gerar proposta .docx ✨';
+    btn.disabled=false;btn.textContent='Gerar proposta ✨';
     propStep(3);$('propSheetSt').textContent='';
     const msg=err.properties&&err.properties.errors?err.properties.errors.map(x=>x.properties.explanation).join('; '):err.message;
     e.textContent='⚠️ Erro ao gerar a proposta: '+msg;e.style.display='block';
