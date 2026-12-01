@@ -18,7 +18,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
 - **Sino de notificações:** quem faz o termo (TI, Admin, Administrativo) tem um **🔔 no topo do portal** com o número de pedidos de termo **esperando** (situação Aberto). Clicando, aparece a lista (quem pediu, cliente, nº da proposta, data); clicar num pedido abre Pedidos de termo. O portal confere a cada 2 minutos enquanto está aberto; pedido novo faz o sino balançar e o número aparece também no título da aba. Opcional: "Avisar também no computador" liga a notificação do navegador. O número baixa sozinho quando a administradora clica em Fazer o termo.
 - **Termo de Adesão: fatura, SERASA e representante** (script 65):
   - A fatura usada na proposta fica **guardada no Drive até a proposta vencer** (data "Válida até"; pasta *Faturas das propostas (portal OZZ)*), junto com o **dia da leitura** e o **dia do vencimento** (colunas novas na aba Propostas). Vencida a proposta, o arquivo vai para a lixeira sozinho (na atualização automática) e a coluna *Fatura (Drive)* fica "apagada em …".
-  - Ao usar a proposta salva no termo, o portal **puxa a fatura do Drive sozinho**, preenche o que falta e mostra o botão **📄 Ver a fatura**.
+  - Sempre que o termo acha a proposta na planilha (pela busca da UC **ou** enviando o arquivo da proposta), o portal **puxa a fatura do Drive sozinho**, preenche o que falta e mostra o botão **📄 Ver a fatura**.
   - **Modalidade de cobrança** vem sempre **Única** (dá para trocar para Dupla).
   - O **e-mail do cliente** entra no pedido de termo e vai direto para o termo.
   - Representante legal: só **nome** e **CPF** (saíram cargo/qualificação e RG, inclusive do modelo Word).
