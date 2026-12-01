@@ -2977,6 +2977,30 @@ async function ratGTitular(g){   // guarda o que foi digitado no cadastro da usi
 const rgNomeArq=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').slice(0,40);
 /* Nome dos documentos: "701865-PROPOSTA. UC 20202020420.docx" (nº, documento, UC só com números).
    O Windows não aceita ":" em nome de arquivo, por isso "UC 2020…" em vez de "UC:2020…". */
+/* Endereço nos documentos Word: "R RIO DE JANEIRO 192, CENTRO" → "Rua Rio de Janeiro, 192, Centro"
+   (abreviação do logradouro por extenso, maiúsculas só no começo das palavras, vírgula antes do número). */
+const LOGR_={R:'Rua',RUA:'Rua',AV:'Avenida',AVEN:'Avenida',AVENIDA:'Avenida',TV:'Travessa',TRAV:'Travessa',TRAVESSA:'Travessa',AL:'Alameda',ALAMEDA:'Alameda',
+  EST:'Estrada',ESTR:'Estrada',ESTRADA:'Estrada',ROD:'Rodovia',RODOVIA:'Rodovia',PC:'Praça',PCA:'Praça',PRACA:'Praça',PRAÇA:'Praça',LGO:'Largo',LG:'Largo',
+  LINHA:'Linha',LOC:'Localidade',VL:'Vila',VILA:'Vila',BC:'Beco',ESC:'Escadaria',CAM:'Caminho',SERV:'Servidão',PSG:'Passagem',VIA:'Via',DIST:'Distrito'};
+function fmtNomeProprio(t){
+  return String(t||'').toLowerCase().replace(/(^|[\s(\/-])([a-zà-ü])/g,(m,a,b)=>a+b.toUpperCase())
+    .replace(/(?!^)\b(De|Da|Do|Das|Dos|E)\b/g,w=>w.toLowerCase())
+    .replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii|Xv|Xx|Br|Rs|Ers|Rsc|Sc|Km|Cep)\b/g,w=>w.toUpperCase())
+    .replace(/\b(\d+)(º|ª|o|a)\b/gi,(m,n,o)=>n+(/[oº]/i.test(o)?'º':'ª'));
+}
+function fmtEndereco(s){
+  const partes=String(s||'').replace(/\s+/g,' ').trim().split(/\s*,\s*/).filter(Boolean);
+  if(!partes.length)return '';
+  let l=partes[0],tipo='';
+  const m=l.match(/^([A-Za-zÀ-ü]+)\.?\s+(.*)$/);   // tipo do logradouro abreviado (R, AV, TV…)
+  if(m&&LOGR_[m[1].toUpperCase()]){tipo=LOGR_[m[1].toUpperCase()]+' ';l=m[2]}
+  // número depois do nome, sem vírgula ("Rio de Janeiro 192", "Vargas 1500 Ap 302"); rodovia e estrada têm número no próprio nome
+  const via=/^(Rodovia|Estrada) $/.test(tipo);
+  const n=via?null:l.match(/^(.*?[A-Za-zÀ-ü.])\s+(\d+[A-Za-z]?|S\/?N)(?:\s+(.+))?$/i);
+  const out=n?[tipo+fmtNomeProprio(n[1]),n[2].toUpperCase().replace('SN','S/N')].concat(n[3]?[fmtNomeProprio(n[3])]:[]):[tipo+fmtNomeProprio(l)];
+  partes.slice(1).forEach(p=>out.push(/^\d+[A-Za-z]?$|^S\/?N$/i.test(p)?p.toUpperCase():fmtNomeProprio(p)));
+  return out.join(', ');
+}
 function nomeDocOzz(num,doc,uc){const n=String(num||'').trim().replace(/[\\/:*?"<>|]+/g,''),u=String(uc||'').replace(/\D/g,'');
   return (n?n+'-':'')+doc+(u?'. UC '+u:'')+'.docx'}
 function rgBaixar(blob,nome){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
@@ -5022,7 +5046,8 @@ function buildValues(){
   o.cidade_uf=[cidOk,propData.uf].filter(Boolean).join(' - ').toUpperCase();
   o.consumo=propData.consumo;
   o.consumo_anual=isFinite(m)?fmtBR(Math.round(m*12)):'';
-  o.cidade=(cidOk||'').toUpperCase();
+  o.cidade=cidOk?municipioCorreto(fmtNomeProprio(cidOk),propData.uf):'';   // "…, CEP 98910-000, município de Três de Maio – RS" (o cabeçalho continua em maiúsculas: cidade_uf)
+  o.endereco=fmtEndereco(propData.endereco);
   o.plano=v.p.nome;o.desconto=fmtBR(v.p.desc,v.p.desc%1?1:0);
   o.custo_mensal=o.valor_mensal=brl(v.cm);o.custo_anual=o.valor_anual=brl(v.ca);
   o.economia_mensal=brl(v.em);o.economia_anual=brl(v.ea);
@@ -5770,6 +5795,8 @@ function termoValues(){
   const o={};ALL.forEach(f=>o[f.id]=tv(f.id));
   o.modalidade_txt=o.modalidade==='Única'?'(X) Única   ( ) Dupla':o.modalidade==='Dupla'?'( ) Única   (X) Dupla':'(__) Única   (__) Dupla';
   o.data_assinatura_ext=dataExt(o.data_assinatura);
+  o.endereco=fmtEndereco(o.endereco);o.bairro=fmtNomeProprio(o.bairro);
+  {const c=String(o.cidade||'').match(/^(.*?)\s*[\/–-]\s*([A-Za-z]{2})$/);o.cidade=c?municipioCorreto(fmtNomeProprio(c[1]),c[2].toUpperCase())+'/'+c[2].toUpperCase():fmtNomeProprio(o.cidade)}
   o.rep_endereco=[o.endereco,o.bairro&&('Bairro '+o.bairro),o.cep&&('CEP '+o.cep),o.cidade].filter(Boolean).join(', ');
   // CPF ou CNPJ: o modelo escreve a procuração da empresa (representada pelo sócio) ou da pessoa física
   const dg=String(o.documento||'').replace(/\D/g,'');
