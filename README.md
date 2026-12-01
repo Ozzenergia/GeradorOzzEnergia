@@ -20,7 +20,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   - A fatura usada na proposta fica **guardada no Drive até a proposta vencer** (data "Válida até"; pasta *Faturas das propostas (portal OZZ)*), junto com o **dia da leitura** e o **dia do vencimento** (colunas novas na aba Propostas). Vencida a proposta, o arquivo vai para a lixeira sozinho (na atualização automática) e a coluna *Fatura (Drive)* fica "apagada em …".
   - Sempre que o termo acha a proposta na planilha (pela busca da UC **ou** enviando o arquivo da proposta), o portal **puxa a fatura do Drive sozinho**, preenche o que falta e mostra o botão **📄 Ver a fatura**.
   - **Modalidade de cobrança** vem sempre **Única** (dá para trocar para Dupla).
-  - O **e-mail do cliente** entra no pedido de termo e vai direto para o termo.
+  - O termo **não tem mais e-mail** (saiu da tela, do pedido de termo e do modelo Word).
   - Representante legal: só **nome** e **CPF** (saíram cargo/qualificação e RG, inclusive do modelo Word).
   - Caixa obrigatória **"Realizei a consulta no SERASA"** antes de gerar o termo; fica registrado na coluna *Consulta SERASA* da aba Termos (quem e quando).
 - **Vendedor acompanha os pedidos de termo:** em **Geradores → Pedidos de termo** (ou **📨 Acompanhar minhas solicitações** em Propostas salvas) o vendedor vê as solicitações dele e a situação. **Recusar exige o motivo** (pelo menos 10 letras, escrito na própria linha); o vendedor recebe o aviso no **🔔 sino** com o motivo, e também quando o **termo fica pronto**. Na recusa, "Abrir a proposta e pedir de novo" leva à proposta para corrigir e pedir outra vez.
