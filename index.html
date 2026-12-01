@@ -655,6 +655,24 @@ body.sem-cli .cli-pick,body.sem-cli #ppComCliente,body.sem-cli #tmComCliente{dis
 .lg-legal{text-align:center;font-size:12px;margin-top:10px}.lg-legal a{color:var(--muted)}
 .lg-foot{font-size:12.5px;color:var(--muted);text-align:center;margin-top:18px;line-height:1.45}
 .hd-right{display:flex;align-items:center;gap:10px}
+.sino{position:relative}
+.sino-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:34px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;cursor:pointer}
+.sino-btn:hover{background:rgba(255,255,255,.18)}.sino-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sino-btn.tem svg{animation:sinoBalanca 1.2s ease-in-out 2}
+@keyframes sinoBalanca{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.sino-btn.tem svg{animation:none}}
+.sino-n{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#e5484d;color:#fff;font:700 11px/18px Outfit,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--p2,#3a0a8c)}
+.sino-menu{position:absolute;right:0;top:calc(100% + 8px);width:min(360px,calc(100vw - 32px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);z-index:60;overflow:hidden}
+.sino-menu h4{margin:0;padding:12px 14px;font-size:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.sino-menu h4 span{font-weight:400;font-size:12px;color:var(--muted)}
+.sino-l{max-height:340px;overflow:auto}
+.sino-i{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:13.5px;padding:10px 14px;cursor:pointer;line-height:1.4}
+.sino-i:hover,.sino-i:focus-visible{background:var(--primary-soft,#f1ecfb)}
+.sino-i b{display:block}.sino-i small{color:var(--muted);font-size:12px}
+.sino-vazio{padding:18px 14px;font-size:13.5px;color:var(--muted);text-align:center}
+.sino-pe{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 14px;font-size:12.5px}
+@media(max-width:600px){.sino-menu{position:fixed;left:16px;right:16px;width:auto}}   /* celular: o menu ocupa a largura, com a margem de 16px */
+.sino-pe button{border:0;background:none;color:var(--primary,#3a0a8c);font:600 12.5px Outfit,sans-serif;cursor:pointer;padding:2px 0}
 .tema-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;
   font:600 13px Outfit,sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .tema-btn:hover{background:rgba(255,255,255,.18)}
@@ -717,6 +735,13 @@ body.locked{overflow:hidden}
       </div>
     </div>
     <div class="hd-right">
+      <div class="sino hidden" id="sino">
+        <button class="sino-btn" id="sinoBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Pedidos de termo">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="sino-n hidden" id="sinoN"></span>
+        </button>
+        <div class="sino-menu hidden" id="sinoMenu" role="dialog" aria-label="Pedidos de termo"></div>
+      </div>
       <button class="tema-btn" id="temaBtn" type="button"><span class="ic" aria-hidden="true">☀️</span><span class="tx">Claro</span></button>
       <label class="ver-como hidden" id="verComoBox" title="Só muda o que aparece na tela; as permissões da planilha continuam as suas"><span>👁 Ver como</span><select id="verComo"></select></label>
       <div class="user-chip hidden" id="userChip"><span id="userName">👤 Visitante</span><span class="perfil-tag" id="perfilTag"></span><button id="lgOut" type="button">Sair</button></div>
@@ -1837,6 +1862,7 @@ function perfilVisto(){const r=perfilReal();if(r!=='ti')return r;let v='';try{v=
 function areasPermitidas(){const p=perfilVisto();return p?PERFIS[p].areas:['ger','ter','pos','ana','cli','cad','rat']}   // sem login a tela de entrada cobre tudo; o perfil é aplicado ao entrar
 function aplicarPerfil(){
   const r=perfilReal(),v=perfilVisto();
+  try{sinoIniciar()}catch(e){}
   $('perfilTag').textContent=r?PERFIS[r].nome:'';$('perfilTag').classList.toggle('hidden',!r);
   const sel=$('verComo');
   $('verComoBox').classList.toggle('hidden',!(r&&PERFIS[r].verComo));
@@ -5422,7 +5448,7 @@ async function pdAbrir(forcar){
 const PD_F={abertos:'Abertos',feitos:'Termo feito',recusados:'Recusados',todos:'Todos'};
 const pdNoF=(x,f)=>f==='todos'||(f==='abertos'?x.sit==='Aberto'||x.sit==='Em andamento':f==='feitos'?x.sit==='Termo feito':x.sit==='Recusado');
 function pdRender(){
-  if(!pd.lista)return;const E=anaEsc;
+  if(!pd.lista)return;try{sinoRender()}catch(e){}const E=anaEsc;
   $('pdTipos').innerHTML=Object.keys(PD_F).map(f=>`<button type="button" data-f="${f}" class="${pd.f===f?'on':''}" aria-pressed="${pd.f===f}">${PD_F[f]} (${pd.lista.filter(x=>pdNoF(x,f)).length})</button>`).join('');
   $('pdTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{pd.f=b.dataset.f;pdRender()});
   const l=pd.lista.filter(x=>pdNoF(x,pd.f));
@@ -5436,7 +5462,7 @@ function pdRender(){
     :`<tr><td colspan="6" class="ana-vazio">${pd.f==='abertos'?'Nenhum pedido aberto 🎉':'Nada aqui.'}</td></tr>`;
   $('pdRodape').innerHTML=`<span>${l.length} pedido${l.length===1?'':'s'}</span><span>ficam na aba "Pedidos de Termo" da planilha do portal</span>`;
   const atual=async(b,id,sit,resp)=>{b.disabled=true;const r=await sheetApi('ped_atualizar',{pedido:{id,sit,resp}},{espera:40000});b.disabled=false;
-    if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não foi possível salvar'));return null}pd.lista=r.pedidos||[];return r};
+    if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não foi possível salvar'));return null}pd.lista=r.pedidos||[];try{sinoRender()}catch(e){}return r};
   $('pdCorpo').querySelectorAll('[data-arq]').forEach(b=>b.onclick=async()=>{
     const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Abrindo o arquivo…</p>');
     b.disabled=true;const r=await sheetApi('ped_arquivo',{pedido:{id:b.dataset.id,qual:b.dataset.arq}},{espera:60000});b.disabled=false;
@@ -5451,6 +5477,53 @@ function pdRender(){
   $('pdCorpo').querySelectorAll('[data-reab]').forEach(b=>b.onclick=async()=>{if(await atual(b,b.dataset.reab,'Aberto'))pdRender()});
 }
 $('pdAtualizar').onclick=()=>pdAbrir(true);
+/* ===== Sino: pedidos de termo esperando (para quem faz o termo: TI, Admin, Administrativo) =====
+   Confere a cada 2 minutos enquanto o portal está aberto (e quando a aba volta a aparecer).
+   O número é de pedidos "Aberto": some sozinho quando a administradora clica em "Fazer o termo". */
+const sino={timer:null,ultimos:null,carregando:false};
+const sinoPode=()=>isGoogle()&&areasPermitidas().includes('ter');
+function sinoIniciar(){
+  const pode=sinoPode();$('sino').classList.toggle('hidden',!pode);
+  if(!pode){clearInterval(sino.timer);sino.timer=null;return}
+  if(!sino.timer){sino.timer=setInterval(sinoAtualizar,120000);sinoAtualizar()}
+}
+async function sinoAtualizar(){
+  if(!sinoPode()||sino.carregando||document.hidden)return;sino.carregando=true;
+  const r=await sheetApi('ped_listar',{},{espera:40000});sino.carregando=false;
+  if(r&&r.ok){pd.lista=r.pedidos||[];sinoRender();if(!$('tab-ped').classList.contains('hidden'))pdRender()}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sino.timer)sinoAtualizar()});
+function sinoRender(){
+  if(!sinoPode()||!pd.lista)return;const E=anaEsc;
+  const abertos=pd.lista.filter(x=>x.sit==='Aberto');
+  const n=abertos.length,b=$('sinoBtn');
+  $('sinoN').textContent=n>9?'9+':String(n);$('sinoN').classList.toggle('hidden',!n);
+  b.setAttribute('aria-label',n?n+' pedido'+(n===1?'':'s')+' de termo esperando':'Pedidos de termo: nenhum esperando');
+  b.title=n?n+' pedido'+(n===1?'':'s')+' de Termo de Adesão esperando':'Nenhum pedido de termo esperando';
+  // pedido novo desde a última olhada: balança o sino e, se a pessoa deixou, avisa no computador
+  const ids=abertos.map(x=>x.id),novos=sino.ultimos?ids.filter(i=>!sino.ultimos.includes(i)):[];
+  if(novos.length){b.classList.remove('tem');void b.offsetWidth;b.classList.add('tem');
+    try{if('Notification' in window&&Notification.permission==='granted'){const x=abertos.find(o=>o.id===novos[0]);
+      new Notification(novos.length===1?'Novo pedido de termo':novos.length+' novos pedidos de termo',{body:x?x.vend+' pediu o termo de '+x.cliente+' (proposta nº '+x.numero+')':'',icon:'img/favicon.png',tag:'ozz-pedido-termo'})}}catch(e){}}
+  sino.ultimos=ids;
+  try{const base=document.title.replace(/^\(\d+\+?\)\s*/,'');document.title=(n?'('+(n>9?'9+':n)+') ':'')+base}catch(e){}
+  const podeAvisar='Notification' in window&&Notification.permission==='default';
+  $('sinoMenu').innerHTML=`<h4>Pedidos de termo<span>${n?n+' esperando':'nada esperando'}</span></h4>
+    <div class="sino-l">${n?abertos.map(x=>`<button type="button" class="sino-i" data-id="${E(x.id)}"><b>${E(x.vend)} pediu o termo</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>${E(x.em)}${x.tipo?' · '+E(x.tipo):''}</small></button>`).join('')
+      :'<div class="sino-vazio">Nenhum pedido esperando 🎉</div>'}</div>
+    <div class="sino-pe"><button type="button" id="sinoTodos">Ver todos os pedidos →</button>${podeAvisar?'<button type="button" id="sinoAvisar">🔔 Avisar também no computador</button>':''}</div>`;
+  $('sinoMenu').querySelectorAll('.sino-i').forEach(el=>el.onclick=()=>{sinoFechar();pd.f='abertos';abrir('ger','pedidos')});
+  $('sinoTodos').onclick=()=>{sinoFechar();pd.f='abertos';abrir('ger','pedidos')};
+  if($('sinoAvisar'))$('sinoAvisar').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}sinoRender()};
+}
+function sinoFechar(){$('sinoMenu').classList.add('hidden');$('sinoBtn').setAttribute('aria-expanded','false')}
+$('sinoBtn').onclick=e=>{e.stopPropagation();const abre=$('sinoMenu').classList.contains('hidden');
+  if(abre){sinoRender();if(!pd.lista)$('sinoMenu').innerHTML='<h4>Pedidos de termo</h4><div class="sino-vazio">Carregando…</div>';sinoAtualizar()}
+  $('sinoMenu').classList.toggle('hidden',!abre);$('sinoBtn').setAttribute('aria-expanded',abre);
+  if(abre&&innerWidth<=600)$('sinoMenu').style.top=Math.round($('sinoBtn').getBoundingClientRect().bottom+8)+'px';else $('sinoMenu').style.top=''};
+document.addEventListener('click',e=>{if(!$('sino').contains(e.target))sinoFechar()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sinoMenu').classList.contains('hidden')){sinoFechar();$('sinoBtn').focus()}});
+try{sinoIniciar()}catch(e){}   // a 1ª aplicação do perfil acontece antes deste trecho carregar
 /* registro da proposta na planilha → campos do Termo */
 function termoDaPropostaSalva(x){
   const dist=x.distribuidora?((/RGE|CPFL/i.test(x.distribuidora)&&!/^CPFL/i.test(x.distribuidora)?'CPFL - ':'')+x.distribuidora.toUpperCase()+(x.uf&&!/\/[A-Z]{2}$/.test(x.distribuidora)?'/'+x.uf:'')):'';
