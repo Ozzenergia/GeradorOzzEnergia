@@ -2519,6 +2519,7 @@ function itensFatura(t){
     if(/^Cred\.? Adc\.? Band/i.test(s)&&(m=s.match(/([\d.]+,\d{2})-/))){x.bandeiraCred+=n(m[1]);continue}
     if(/Custeio IP|Ilumina[çc][ãa]o P[úu]blica|\bCIP\b/i.test(s)&&(m=s.match(/([\d.]+,\d{2})(-?)$/))){x.cip+=n(m[1])*(m[2]?-1:1);continue}
     if(/kWh|^Total|^D[ÉE]BITOS|^CR[ÉE]DITOS|CDE Escassez|^(ICMS|PIS|COFINS)\b/i.test(s))continue;   // resumo dos impostos: já estão nas tarifas
+    if(/R\$|^\d{2}\/\d{2}\/\d{2,4}\b/.test(s))continue;   // aviso de débito em atraso ("10/11/26 R$ 571,39") e outros textos: não são linhas da conta
     if((m=s.match(/^(.*?[A-Za-zÀ-ú].*?)\s+([\d.]+,\d{2})(-?)$/))){
       const desc=m[1].trim(),valor=n(m[2])*(m[3]?-1:1);
       // padrão (conferido com a ASSINATURA): parcelamento da distribuidora (Art. 321/323) e ajuste de saldo não vão para o cliente
@@ -4387,7 +4388,7 @@ $('cbIrLeitor').onclick=()=>window.abrirTab&&window.abrirTab('leitor');
    desconto = % × (TUSD + TE + bandeira)  ou, "sobre o injetado", % × (injetado × (tarifa TUSD + tarifa TE) + bandeira)
    cobrança = sem a OZZ − desconto · investidor = injetado × R$/kWh · lucro = cobrança − conta da RGE − investidor
    Parcelamento da distribuidora (Art. 321/323) e "Ajuste Saldo" não são repassados (como na ASSINATURA). */
-const CB_NAO_REPASSA=/Art\.?\s*32[13]|Ajuste Saldo/i;
+const CB_NAO_REPASSA=/Art\.?\s*32[13]|Ajuste Saldo|R\$|^\d{2}\/\d{2}\/\d{2,4}\b/i;   // parcelamento, ajuste de saldo e avisos lidos por engano ("10/11/26 R$ …") não vão para o cliente
 function cbCalcFatura(f,plano){
   if(!f||!f.itens||!plano||plano.pct==null)return null;
   const it=f.itens,outros=(it.outros||[]).map(o=>({...o,repassa:!CB_NAO_REPASSA.test(o.desc)}));
