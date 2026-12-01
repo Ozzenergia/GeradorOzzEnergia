@@ -623,7 +623,8 @@ body.sem-cli .cli-pick,body.sem-cli #ppComCliente,body.sem-cli #tmComCliente{dis
 .icon-btn{width:28px;height:28px;border-radius:50%;border:none;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;cursor:pointer}
 .icon-btn:hover{filter:brightness(.95)}
 .consult{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:14px;color:var(--muted)}
-.consult label{font-weight:600;white-space:nowrap}
+.consult label,.consult-rot{font-weight:600;white-space:nowrap}
+.consultor-fixo{font:600 15px Outfit,sans-serif;color:var(--ink);user-select:none}
 .consult input{flex:1;max-width:280px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;font:15px Outfit,sans-serif;background:var(--card);color:var(--ink)}
 .sheet-st{font-size:13.5px;margin:-4px auto 14px;max-width:520px}
 .sheet-st.ok{color:var(--ok)}.sheet-st.warn{color:var(--warn)}
@@ -821,7 +822,7 @@ body.locked{overflow:hidden}
           <div class="grid" id="propGrid"></div>
         </div>
 
-        <div class="consult"><label for="consultorP">👤 Consultor</label><input id="consultorP" class="consultor" placeholder="Seu nome" readonly></div>
+        <div class="consult"><span class="consult-rot">👤 Consultor</span><span id="consultorP" class="consultor consultor-fixo" title="Nome do seu login (aba Usuários da planilha): não pode ser trocado"></span></div>
         <div class="rv-actions">
           <button class="btn pri big" id="propGen">Gerar proposta .docx ✨</button>
           <button class="btn sec" id="propBack">Recomeçar</button>
@@ -1011,7 +1012,7 @@ body.locked{overflow:hidden}
       <div class="note">💡 Estes dados não constam na proposta. Se deixados em branco, ficarão destacados em amarelo no Word.</div>
       <div class="grid" id="g-rep"></div>
     </div>
-    <div class="consult"><label for="consultorT">👤 Consultor</label><input id="consultorT" class="consultor" placeholder="Seu nome" readonly></div>
+    <div class="consult"><span class="consult-rot">👤 Consultor</span><span id="consultorT" class="consultor consultor-fixo" title="Nome do seu login (aba Usuários da planilha): não pode ser trocado"></span></div>
     <div class="actions">
       <button class="btn pri" id="btnGen">✅ Confirmar e gerar Termo</button>
       <button class="btn sec" id="btnBack">← Voltar</button>
@@ -1867,8 +1868,8 @@ function aplicarSessao(){
   // consultor: vem do login; visitante digita
   document.querySelectorAll('.consultor').forEach(el=>{
     // o nome vem sempre do login (aba Usuários): ninguém troca
-    if(ses&&ses.tipo==='google'){el.value=ses.nome;el.readOnly=true;el.title='Nome do seu login (aba Usuários da planilha)'}
-    else{el.readOnly=LOGIN_ATIVO;el.title='';el.value=LOGIN_ATIVO?'':getConsultor()}
+    // texto fixo (não é mais caixa de digitar): o nome vem do login e ninguém troca
+    el.textContent=ses&&ses.tipo==='google'?(ses.nome||ses.email||''):'';
   });
   if(typeof refreshNumBadge==='function')refreshNumBadge();
   aplicarPerfil();
@@ -1964,7 +1965,7 @@ async function sheetApi(acao,payload,opts){
 }
 /* Consultor: lembrado no navegador, igual nas duas abas */
 const getConsultor=()=>{try{return localStorage.getItem('ozz_consultor')||''}catch(e){return ''}};
-function syncConsultor(v){try{localStorage.setItem('ozz_consultor',v)}catch(e){}document.querySelectorAll('.consultor').forEach(el=>{if(el.value!==v)el.value=v})}
+function syncConsultor(v){try{localStorage.setItem('ozz_consultor',v)}catch(e){}}
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('consultor')&&!e.target.readOnly)syncConsultor(e.target.value.trim())});
 const consultorAtual=()=>isGoogle()?sessao().nome:getConsultor();
 function sheetStatus(id,res,okMsg){
