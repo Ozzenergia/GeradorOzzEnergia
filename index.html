@@ -407,6 +407,8 @@ main.wide.xl{max-width:1560px}
 .cb-calc small{display:inline!important}.cb-dif{color:var(--err)!important;font-weight:700}
 .ps-st{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .ps-st.val{background:var(--ok-soft);color:var(--ok)}.ps-st.venc{background:var(--err-soft);color:var(--err)}.ps-st.hoje{background:var(--warn-soft);color:var(--warn)}
+.ps-st.ped{background:#e7effa;color:#1f4b8a}.ps-ped{margin-top:12px}.ps-ped textarea{width:100%;min-height:70px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ps-st.ped{background:#16263d;color:#93c5fd}}:root[data-theme="dark"] .ps-st.ped{background:#16263d;color:#93c5fd}
 .ps-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 18px}
 .ps-grade div{font-size:14px;word-break:break-word}.ps-grade small{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .tb-card h3{margin-bottom:4px}.tb-dica{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
@@ -886,9 +888,23 @@ body.locked{overflow:hidden}
     </div>
   </div>
   <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
-    <thead><tr><th>Nº</th><th>Feita em</th><th>Válida até</th><th>Cliente</th><th>Consultor</th><th>Plano</th><th class="num">Consumo</th><th class="num">Economia/mês</th></tr></thead>
+    <thead><tr><th>Nº</th><th>Feita em</th><th>Válida até</th><th>Cliente</th><th>Consultor</th><th>Plano</th><th class="num">Consumo</th><th>Termo</th></tr></thead>
     <tbody id="psCorpo"><tr><td colspan="8" class="ana-vazio">Carregando…</td></tr></tbody>
   </table></div><div class="ana-rodape" id="psRodape"></div></div>
+</section>
+
+<!-- =================== PEDIDOS DE TERMO =================== -->
+<section id="tab-ped" class="hidden">
+  <div class="ana-top">
+    <div><h2>Pedidos de termo</h2><p>Os vendedores escolhem a proposta e pedem o Termo de Adesão. Faça o termo e o pedido fecha sozinho.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="pdAtualizar" type="button">↻ Atualizar</button></div>
+  </div>
+  <div class="alert" id="pdErro"></div>
+  <div class="fx-tipos" id="pdTipos"></div>
+  <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
+    <thead><tr><th>Pedido</th><th>Proposta</th><th>Cliente</th><th>Observação</th><th>Situação</th><th>O que fazer</th></tr></thead>
+    <tbody id="pdCorpo"><tr><td colspan="6" class="ana-vazio">Carregando…</td></tr></tbody>
+  </table></div><div class="ana-rodape" id="pdRodape"></div></div>
 </section>
 
 <section id="tab-termo" class="hidden">
@@ -1086,7 +1102,7 @@ body.locked{overflow:hidden}
   <div class="ficha" role="dialog" aria-modal="true" aria-labelledby="psMNome" tabindex="-1">
     <div class="ficha-top">
       <div><h2 id="psMNome">Proposta</h2><p id="psMSub"></p></div>
-      <div class="acts"><button class="btn pri sm hidden" id="psMTermo" type="button">Usar no Termo →</button><button class="ficha-x" id="psMFechar" type="button" aria-label="Fechar">×</button></div>
+      <div class="acts"><button class="btn pri sm hidden" id="psMTermo" type="button">Usar no Termo →</button><button class="btn pri sm hidden" id="psMPedir" type="button">📨 Pedir Termo de Adesão</button><button class="ficha-x" id="psMFechar" type="button" aria-label="Fechar">×</button></div>
     </div>
     <div class="ficha-corpo" id="psMCorpo"></div>
   </div>
@@ -4446,6 +4462,7 @@ const MENU={
   ger:{nome:'📄 Geradores',itens:[
     {id:'prop',ic:'📊',nome:'Propostas',desc:'Fatura → proposta preenchida em segundos',sec:'tab-prop'},
     {id:'salvas',ic:'🗂️',nome:'Propostas salvas',desc:'Ver as propostas já feitas, com a data e a validade',sec:'tab-psal',largo:true,aoAbrir:()=>psAbrir()},
+    {id:'pedidos',ic:'📨',nome:'Pedidos de termo',desc:'Propostas que os vendedores pediram para virar termo',sec:'tab-ped',largo:true,area:'ter',aoAbrir:()=>pdAbrir()},
     {id:'termo',ic:'📄',nome:'Termo de Adesão',desc:'Termo preenchido a partir da proposta ou da fatura',sec:'tab-termo',area:'ter'}]},
   cli:{nome:'👥 Clientes',itens:[
     {id:'uc',ic:'🔎',nome:'Consultar UC',desc:'Tudo de uma UC ou usina numa tela só',sec:'tab-uc',largo:true,aoAbrir:()=>ucAbrir()},
@@ -5258,11 +5275,17 @@ function psRender(){
     <td data-l="Nº"><b>${E(d['Nº proposta'])}</b></td><td data-l="Feita em">${p.criada?anaDataBR(p.criada):E(d['Data/hora'])}</td><td data-l="Válida até">${psValidade(p)}</td>
     <td><b>${E(d['Cliente'])}</b><small>${E(d['UC']?'UC '+d['UC']:'')}${d['Cidade']?' · '+E(d['Cidade']+(d['UF']?'/'+d['UF']:'')):''}</small></td>
     <td data-l="Consultor">${E(d['Consultor'])}</td><td data-l="Plano">${E(d['Plano'])}${d['Desconto (%)']?'<small>'+E(d['Desconto (%)'])+'%</small>':''}</td>
-    <td class="num" data-l="Consumo">${d['Consumo médio (kWh)']?E(d['Consumo médio (kWh)'])+' kWh':'—'}</td><td class="num" data-l="Economia/mês">${E(d['Economia mensal'])||'—'}</td></tr>`}).join('')
+    <td class="num" data-l="Consumo">${d['Consumo médio (kWh)']?E(d['Consumo médio (kWh)'])+' kWh':'—'}</td><td data-l="Termo">${psTermoTag(p)}</td></tr>`}).join('')
     :`<tr><td colspan="8" class="ana-vazio">${ps.lista.length?'Nenhuma proposta com esses filtros.':'Nenhuma proposta salva ainda.'}</td></tr>`;
   const venc=ps.lista.filter(p=>p.vencida).length;
   $('psRodape').innerHTML=`<span>${l.length} proposta${l.length===1?'':'s'}${l.length>500?' (mostrando 500)':''}</span><span>${ps.lista.length-venc} válida${ps.lista.length-venc===1?'':'s'} · ${venc} vencida${venc===1?'':'s'}</span>`;
   $('psCorpo').querySelectorAll('tr[data-l]').forEach(tr=>{const f=()=>psDetalhe(+tr.dataset.l);tr.onclick=f;tr.onkeydown=e=>{if(e.key==='Enter')f()}});
+}
+function psTermoTag(p){
+  if(p.termoFeito)return '<span class="ps-st val">Termo feito ✓</span>';
+  const x=p.pedido;if(!x)return '<span class="ps-st">—</span>';
+  const cls={'Aberto':'ped','Em andamento':'hoje','Termo feito':'val','Recusado':'venc'}[x.sit]||'';
+  return `<span class="ps-st ${cls}">${x.sit==='Aberto'?'Pedido aberto':anaEsc(x.sit)}</span><small>${anaEsc(x.em.slice(0,10))}</small>`;
 }
 function psDetalhe(linha){
   const p=ps.lista.find(x=>x.linha===linha);if(!p)return;const E=anaEsc,d=p.d;
@@ -5274,6 +5297,26 @@ function psDetalhe(linha){
     chaves.filter(k=>String(val(k)||'').trim()).map(k=>`<div><small>${E(k)}</small>${E(val(k))}</div>`).join('')}</div></section>`;
   const podeTermo=areasPermitidas().includes('ter');
   $('psMTermo').classList.toggle('hidden',!podeTermo);
+  // pedido de termo: quem não faz o termo (vendedor) pede para a administradora
+  const x=p.pedido,aberto=x&&(x.sit==='Aberto'||x.sit==='Em andamento');
+  $('psMPedir').classList.toggle('hidden',podeTermo||p.termoFeito||!!aberto);
+  let ped='';
+  if(p.termoFeito)ped='<p class="ps-ped">✅ O Termo de Adesão desta proposta já foi feito.</p>';
+  else if(x)ped=`<p class="ps-ped">📨 Pedido de termo <b>${E(x.sit)}</b> · aberto em ${E(x.em)}${x.por?' · atendido por '+E(x.por):''}${x.resp?'<br>Resposta: '+E(x.resp):''}</p>`;
+  $('psMCorpo').insertAdjacentHTML('afterbegin',ped?`<section class="ficha-bloco"><h3>Termo de Adesão</h3>${ped}</section>`:'');
+  $('psMPedir').onclick=()=>{
+    if($('psPedBox'))return;
+    $('psMCorpo').insertAdjacentHTML('afterbegin',`<section class="ficha-bloco" id="psPedBox"><h3>Pedir o Termo de Adesão</h3><div class="ps-ped">
+      <label for="psPedObs" style="font-size:13px;color:var(--muted)">Observação para a administradora (opcional): forma de assinatura, representante, dia combinado…</label>
+      <textarea id="psPedObs" maxlength="500"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn pri sm" type="button" id="psPedEnviar">Enviar pedido</button><span id="psPedSt" style="font-size:13px"></span></div></div></section>`);
+    $('psPedObs').focus();
+    $('psPedEnviar').onclick=async()=>{const b=$('psPedEnviar');b.disabled=true;$('psPedSt').textContent='Enviando…';
+      const r=await sheetApi('ped_abrir',{pedido:{numero:d['Nº proposta'],obs:$('psPedObs').value}},{espera:40000});b.disabled=false;
+      if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível enviar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 58';$('psPedSt').textContent='⚠️ '+e;return}
+      const novo=(r.pedidos||[]).find(o=>o.numero===d['Nº proposta']);if(novo)p.pedido={id:novo.id,sit:novo.sit,em:novo.em,resp:novo.resp,por:novo.por};
+      psRender();psDetalhe(linha)};
+  };
   $('psMTermo').onclick=()=>{psFechar();abrir('ger','termo');setTimeout(()=>{$('tbUc').value=d['Nº proposta']||d['UC']||'';$('tbForm').requestSubmit()},50)};
   $('psModal').classList.remove('hidden');document.body.style.overflow='hidden';setTimeout(()=>$('psModal').querySelector('.ficha').focus(),0);
 }
@@ -5284,6 +5327,39 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('psModal').class
 $('psAtualizar').onclick=()=>psAbrir(true);
 $('psBusca').addEventListener('input',e=>{ps.busca=e.target.value;psRender()});
 document.querySelectorAll('#psFiltro button').forEach(b=>b.onclick=()=>{ps.f=b.dataset.f;psRender()});
+/* ===== Pedidos de termo (administradora): fazer o termo, recusar ou reabrir ===== */
+const pd={lista:null,f:'abertos',carregando:false};
+async function pdAbrir(forcar){
+  if(pd.lista&&!forcar){pdRender();return}
+  if(pd.carregando)return;pd.carregando=true;$('pdErro').className='alert';
+  const r=await sheetApi('ped_listar',{},{espera:40000});pd.carregando=false;
+  if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 58';
+    $('pdErro').className='alert err';$('pdErro').style.display='block';$('pdErro').textContent='⚠️ '+e;$('pdCorpo').innerHTML='<tr><td colspan="6" class="ana-vazio">Sem dados.</td></tr>';return}
+  pd.lista=r.pedidos||[];pdRender();
+}
+const PD_F={abertos:'Abertos',feitos:'Termo feito',recusados:'Recusados',todos:'Todos'};
+const pdNoF=(x,f)=>f==='todos'||(f==='abertos'?x.sit==='Aberto'||x.sit==='Em andamento':f==='feitos'?x.sit==='Termo feito':x.sit==='Recusado');
+function pdRender(){
+  if(!pd.lista)return;const E=anaEsc;
+  $('pdTipos').innerHTML=Object.keys(PD_F).map(f=>`<button type="button" data-f="${f}" class="${pd.f===f?'on':''}" aria-pressed="${pd.f===f}">${PD_F[f]} (${pd.lista.filter(x=>pdNoF(x,f)).length})</button>`).join('');
+  $('pdTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{pd.f=b.dataset.f;pdRender()});
+  const l=pd.lista.filter(x=>pdNoF(x,pd.f));
+  const cls={'Aberto':'ped','Em andamento':'hoje','Termo feito':'val','Recusado':'venc'};
+  $('pdCorpo').innerHTML=l.length?l.map(x=>`<tr><td><b>${E(x.vend)}</b><small>${E(x.em)}</small></td><td data-l="Proposta">nº ${E(x.numero)}</td>
+    <td><b>${E(x.cliente)}</b><small>${x.uc?'UC '+E(x.uc):''}</small></td><td class="cb-motivo" data-l="Observação">${E(x.obs)||'—'}${x.resp?'<small>Resposta: '+E(x.resp)+'</small>':''}</td>
+    <td data-l="Situação"><span class="ps-st ${cls[x.sit]||''}">${E(x.sit)}</span>${x.por?'<small>'+E(x.por)+' · '+E(x.atual)+'</small>':''}</td>
+    <td data-l="O que fazer"><div class="cb-as-acao">${x.sit==='Aberto'||x.sit==='Em andamento'?`<button class="btn pri sm" type="button" data-fazer="${E(x.id)}">Fazer o termo →</button><button class="btn sec sm" type="button" data-rec="${E(x.id)}">Recusar</button>`:`<button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`}</div></td></tr>`).join('')
+    :`<tr><td colspan="6" class="ana-vazio">${pd.f==='abertos'?'Nenhum pedido aberto 🎉':'Nada aqui.'}</td></tr>`;
+  $('pdRodape').innerHTML=`<span>${l.length} pedido${l.length===1?'':'s'}</span><span>ficam na aba "Pedidos de Termo" da planilha do portal</span>`;
+  const atual=async(b,id,sit,resp)=>{b.disabled=true;const r=await sheetApi('ped_atualizar',{pedido:{id,sit,resp}},{espera:40000});b.disabled=false;
+    if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não foi possível salvar'));return null}pd.lista=r.pedidos||[];return r};
+  $('pdCorpo').querySelectorAll('[data-fazer]').forEach(b=>b.onclick=async()=>{const x=pd.lista.find(o=>o.id===b.dataset.fazer);
+    if(x.sit==='Aberto'&&!await atual(b,x.id,'Em andamento'))return;
+    abrir('ger','termo');setTimeout(()=>{$('tbUc').value=x.numero;$('tbForm').requestSubmit()},50)});
+  $('pdCorpo').querySelectorAll('[data-rec]').forEach(b=>b.onclick=async()=>{const m=prompt('Motivo da recusa (o vendedor vai ver):','');if(m==null)return;if(await atual(b,b.dataset.rec,'Recusado',m))pdRender()});
+  $('pdCorpo').querySelectorAll('[data-reab]').forEach(b=>b.onclick=async()=>{if(await atual(b,b.dataset.reab,'Aberto'))pdRender()});
+}
+$('pdAtualizar').onclick=()=>pdAbrir(true);
 /* registro da proposta na planilha → campos do Termo */
 function termoDaPropostaSalva(x){
   const dist=x.distribuidora?((/RGE|CPFL/i.test(x.distribuidora)&&!/^CPFL/i.test(x.distribuidora)?'CPFL - ':'')+x.distribuidora.toUpperCase()+(x.uf&&!/\/[A-Z]{2}$/.test(x.distribuidora)?'/'+x.uf:'')):'';
@@ -5415,7 +5491,8 @@ $('btnGen').onclick=async()=>{
     const reg=await sheetApi('termo',{dados:{num_proposta:V.num_proposta,consultor:consultorAtual(),titular:V.titular,documento:V.documento,codigo_uc:V.codigo_uc,
       distribuidora:V.distribuidora,classe_uc:V.classe_uc,endereco:V.endereco,cidade:V.cidade,consumo:V.consumo,modalidade:V.modalidade,
       data_assinatura:dataBR(V.data_assinatura),rep_nome:V.rep_nome,celular:V.celular||'',email:V.email||'',cep:V.cep||'',bairro:V.bairro||''}});
-    sheetStatus('termoSheetSt',reg,'✅ Registrado na planilha.'+({criado:' Cliente adicionado ao cadastro, com o desconto da proposta.',completado:' Cadastro do cliente completado (desconto da proposta e consumo onde estavam vazios).',igual:' Cliente já estava no cadastro.'}[reg&&reg.cadastro]||''));
+    try{pd.lista=null;ps.lista=null}catch(e){}   // pedidos e propostas mudaram (o pedido daquela proposta fecha sozinho)
+    sheetStatus('termoSheetSt',reg,'✅ Registrado na planilha.'+(reg&&reg.pedidos?' Pedido de termo do vendedor fechado.':'')+({criado:' Cliente adicionado ao cadastro, com o desconto da proposta.',completado:' Cadastro do cliente completado (desconto da proposta e consumo onde estavam vazios).',igual:' Cliente já estava no cadastro.'}[reg&&reg.cadastro]||''));
     if(reg&&(reg.cadastro==='criado'||reg.cadastro==='completado'))cli.lista=null;   // a Tabela de clientes relê na próxima vez
     $('load3').style.display='none';$('done').classList.remove('hidden');
   }catch(e){$('load3').style.display='none';$('err3').textContent='⚠️ Erro ao gerar o documento: '+e.message;$('err3').style.display='block'}
