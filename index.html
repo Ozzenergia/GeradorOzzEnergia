@@ -1756,9 +1756,9 @@ async function finishLogin(pl){
 }
 /* ===== Perfis (coluna Perfil da aba Usuários) — o mesmo quadro está no script da planilha ===== */
 const PERFIS={
-  ti:{nome:'TI',areas:['ger','ter','pos','ana','cli','rat'],verComo:true},   // rat = Rateio e Leitor (TI e Admin) · ter = Termo de Adesão (o vendedor não faz)
-  admin:{nome:'Admin',areas:['ger','ter','pos','ana','cli','rat']},
-  administrativo:{nome:'Administrativo',areas:['ger','ter','cli']},
+  ti:{nome:'TI',areas:['ger','ter','pos','ana','cli','cad','rat'],verComo:true},   // rat = Rateio e Leitor (TI e Admin) · ter = Termo de Adesão (o vendedor não faz)
+  admin:{nome:'Admin',areas:['ger','ter','pos','ana','cli','cad','rat']},
+  administrativo:{nome:'Administrativo',areas:['ger','ter','cli','cad']},
   vendedor:{nome:'Vendedor',areas:['ger','pos','cli']}
 };
 function normPerfil(p){const t=String(p||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z ]/g,'').trim();
@@ -1766,7 +1766,7 @@ function normPerfil(p){const t=String(p||'').normalize('NFD').replace(/[\u0300-\
 function perfilReal(){const s=sessao();return s?normPerfil(s.perfil):null}
 // TI pode simular outro perfil (só a tela; a planilha continua conferindo o perfil verdadeiro)
 function perfilVisto(){const r=perfilReal();if(r!=='ti')return r;let v='';try{v=sessionStorage.getItem('ozz_vercomo')||''}catch(e){}return PERFIS[v]?v:r}
-function areasPermitidas(){const p=perfilVisto();return p?PERFIS[p].areas:['ger','ter','pos','ana','cli','rat']}   // sem login a tela de entrada cobre tudo; o perfil é aplicado ao entrar
+function areasPermitidas(){const p=perfilVisto();return p?PERFIS[p].areas:['ger','ter','pos','ana','cli','cad','rat']}   // sem login a tela de entrada cobre tudo; o perfil é aplicado ao entrar
 function aplicarPerfil(){
   const r=perfilReal(),v=perfilVisto();
   $('perfilTag').textContent=r?PERFIS[r].nome:'';$('perfilTag').classList.toggle('hidden',!r);
@@ -2122,6 +2122,8 @@ function cliAbrirRegistro(){
 }
 function cliRender(){
   $('cliCompletar').classList.toggle('hidden',!cliContrato());
+  const podeCad=areasPermitidas().includes('cad');   // registrar, alterar e excluir: o vendedor só consulta
+  $('cliNovo').classList.toggle('hidden',!podeCad);try{$('fichaEditar').classList.toggle('hidden',!podeCad)}catch(e){}
   if(!cli.lista)return;
   const sem=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const q=sem(cli.busca),qd=soDig(cli.busca);
@@ -2137,7 +2139,7 @@ function cliRender(){
       <td data-l="Desconto">${c.descPct?`${anaEsc(String(c.descPct).replace('.',','))}%<small>sobre ${c.descSobre==='injetado'?'o injetado':'o total'}</small>`:'—'}</td>
       <td data-l="Status">${c.status?`<span class="cli-st ${/CONECTAD/i.test(c.status)?'ok':/CANCEL/i.test(c.status)?'err':''}">${anaEsc(c.status)}</span>`:''}${c.usina?`<small>${anaEsc(c.usina)}</small>`:''}</td>
       <td data-l="Vendedor">${anaEsc(c.vendedor)}</td>
-      <td><div class="ana-acoes"><button type="button" data-fi="${anaEsc(c.id)}">Ficha</button><button type="button" data-ed="${anaEsc(c.id)}">Editar</button><button type="button" class="perigo" data-ex="${anaEsc(c.id)}">Excluir</button></div></td>
+      <td><div class="ana-acoes"><button type="button" data-fi="${anaEsc(c.id)}">Ficha</button>${podeCad?`<button type="button" data-ed="${anaEsc(c.id)}">Editar</button><button type="button" class="perigo" data-ex="${anaEsc(c.id)}">Excluir</button>`:''}</div></td>
     </tr>`).join(''):`<tr><td colspan="8" class="ana-vazio">${cli.lista.length?'Nenhum cliente com essa busca.':'Nenhum cliente cadastrado ainda. Clique em “＋ Registrar cliente”.'}</td></tr>`;
   $('cliRodape').innerHTML=`<span>${lista.length} de ${cli.lista.length} cliente${cli.lista.length===1?'':'s'}</span><span></span>`;
 }
@@ -3126,6 +3128,7 @@ const ficha={id:null,cache:{},volta:null};
 function fichaAbrir(id){
   const c=(cli.lista||[]).find(x=>x.id===id);if(!c)return;
   ficha.id=id;ficha.volta=document.activeElement;
+  $('fichaEditar').classList.toggle('hidden',!areasPermitidas().includes('cad'));   // o vendedor só consulta
   $('fichaNome').textContent=c.nome;
   $('fichaSub').innerHTML=anaEsc([c.doc,c.uc?'UC '+c.uc:''].filter(Boolean).join(' · '))+ucTag(c.uc||c.ucAntiga);
   if(!ucT.mapa)ucTiposCarregar().then(()=>{$('fichaSub').innerHTML=anaEsc([c.doc,c.uc?'UC '+c.uc:''].filter(Boolean).join(' · '))+ucTag(c.uc||c.ucAntiga)});
@@ -4406,9 +4409,9 @@ const MENU={
   cli:{nome:'👥 Clientes',itens:[
     {id:'uc',ic:'🔎',nome:'Consultar UC',desc:'Tudo de uma UC ou usina numa tela só',sec:'tab-uc',largo:true,aoAbrir:()=>ucAbrir()},
     {id:'tabela',ic:'🗂️',nome:'Tabela de clientes',desc:'Consultar, buscar, alterar e excluir clientes',sec:'tab-clientes',largo:true,aoAbrir:()=>cliAbrir()},
-    {id:'registrar',ic:'➕',nome:'Registrar cliente',desc:'Cadastrar um cliente novo (dá para preencher pela fatura)',sec:'tab-cli-reg',largo:true,aoAbrir:()=>cliAbrirRegistro()},
+    {id:'registrar',ic:'➕',nome:'Registrar cliente',desc:'Cadastrar um cliente novo (dá para preencher pela fatura)',sec:'tab-cli-reg',largo:true,area:'cad',aoAbrir:()=>cliAbrirRegistro()},   // cad = registrar/alterar clientes (o vendedor não faz)
     // area: só aparece para quem tem acesso à Análise (TI e Admin), porque mostra valores da empresa
-    {id:'importar',ic:'📥',nome:'Importar contas',desc:'Puxa agora as contas novas da CPFL que chegaram no e-mail',sec:'tab-importar',aoAbrir:()=>impAbrir()},
+    {id:'importar',ic:'📥',nome:'Importar contas',desc:'Puxa agora as contas novas da CPFL que chegaram no e-mail',sec:'tab-importar',area:'cad',aoAbrir:()=>impAbrir()},
     {id:'contas',ic:'🗓️',nome:'Contas a pagar',desc:'Contas de energia: vencimentos, valores e usinas',sec:'tab-analise',largo:true,area:'ana',aoAbrir:()=>{anaAbrir();ucTiposCarregar().then(()=>{try{if(ana.dados)anaRender()}catch(e){}})}},
     {id:'mes',ic:'📆',nome:'Controle do mês',desc:'A aba do mês no site: cobrança, conta da RGE, PGTO e conferência de cada cliente',sec:'tab-ctl',largo:true,xl:true,area:'ana',aoAbrir:()=>ctlAbrir()},
     {id:'cobrancas',ic:'🧾',nome:'Cobranças',desc:'O que falta emitir, enviar e receber, de todos os meses',sec:'tab-cob',largo:true,area:'ana',aoAbrir:()=>cbAbrir()}]},
