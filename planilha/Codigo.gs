@@ -34,7 +34,7 @@ const PERFIS_ = {
 };
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 const AREA_DA_ACAO_ = { proposta: 'ger', termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', asaas_agora: 'ana', asaas_resolver: 'ana' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', asaas_agora: 'ana', asaas_resolver: 'ana' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -64,7 +64,9 @@ const COLS_PROPOSTAS = ['Data/hora', 'Nº proposta', 'Consultor', 'Cliente', 'CP
   'Endereço', 'CEP', 'Cidade', 'UF', 'Tensão', 'Consumo médio (kWh)', 'Plano', 'Desconto (%)',
   'Custo mensal', 'Custo anual', 'Economia mensal', 'Economia anual', 'Modelo',
   // a partir da versão 16: o que mais a fatura trouxe (o histórico também vai para a aba Rateio Consumo)
-  'Classe', 'Bairro', 'E-mail', 'Celular', 'Tarifa (R$/kWh)', 'Mês da fatura', 'Consumo TE do mês (kWh)', 'Injeção TE (kWh)', 'Histórico 12 meses (kWh)'];
+  'Classe', 'Bairro', 'E-mail', 'Celular', 'Tarifa (R$/kWh)', 'Mês da fatura', 'Consumo TE do mês (kWh)', 'Injeção TE (kWh)', 'Histórico 12 meses (kWh)',
+  // a partir da versão 57: validade da proposta
+  'Validade (dias)', 'Válida até'];
 const COLS_TERMOS = ['Data/hora', 'Nº proposta', 'Consultor', 'Titular', 'CPF/CNPJ', 'UC', 'Distribuidora',
   'Classe', 'Endereço', 'Cidade/UF', 'Consumo médio (kWh)', 'Modalidade', 'Data de assinatura', 'Representante',
   'Celular', 'E-mail'];
@@ -177,7 +179,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '56 (Vendedor sem Registrar cliente e Importar contas)';
+const VERSAO_SCRIPT = '57 (Propostas salvas: ver as propostas antigas e a validade)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -202,6 +204,10 @@ function doPost(e) {
       return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não tem acesso a ' + NOME_AREA_[area], perfil: true });
     if (usuario.nome && req.dados) req.dados.consultor = usuario.nome; // o nome vem do login, não do navegador
     if (req.acao === 'proposta') return json(registrarProposta(req.dados || {}));
+    if (req.acao === 'prop_listar') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google para ver as propostas', auth: true });
+      return json(propostasListar(usuario));
+    }
     if (req.acao === 'termo') {
       const r = registrarTermo(req.dados || {});
       // o cliente do termo entra sozinho no cadastro (nunca impede o registro do termo)
@@ -406,15 +412,18 @@ function registrarProposta(d) {
     const hist = historicoValido_(d.historico);
     const mesFat = hist.length ? hist[hist.length - 1].mes : '';
     const histTxt = hist.map(h => String(h.mes).slice(4) + '/' + String(h.mes).slice(0, 4) + ': ' + h.kwh).join(' · ');
+    // validade: o dia em que a proposta deixa de valer (data de hoje + dias de validade da tela da proposta)
+    const validadeDias = Math.max(1, Math.min(365, parseInt(d.validade_dias, 10) || 10));
+    const hj = new Date(), validaAte = new Date(hj.getFullYear(), hj.getMonth(), hj.getDate() + validadeDias, 12);
     sh.appendRow([new Date(), numero, d.consultor, d.titular, d.cpf, d.cnpj, d.codigo_uc, d.distribuidora,
       d.endereco, d.cep, d.cidade, d.uf, d.tensao, d.consumo, d.plano, d.desconto,
       d.custo_mensal, d.custo_anual, d.economia_mensal, d.economia_anual, d.modelo,
       d.classe_uc, d.bairro, d.email, d.celular, d.tarifa, mesFat ? String(mesFat).slice(4) + '/' + String(mesFat).slice(0, 4) : '',
-      d.consumo_te, d.inj_te, histTxt].map(limpa));
+      d.consumo_te, d.inj_te, histTxt, validadeDias, validaAte].map(limpa));
     SpreadsheetApp.flush();
     let consumo = null;
     try { consumo = consumoDaProposta_(d.codigo_uc, hist, numero); } catch (e) { console.error('Consumo da proposta: ' + e.message); }
-    return { ok: true, numero: numero, consumo: consumo };
+    return { ok: true, numero: numero, consumo: consumo, validaAte: Utilities.formatDate(validaAte, 'America/Sao_Paulo', 'dd/MM/yyyy') };
   } finally {
     lock.releaseLock();
   }
@@ -497,6 +506,44 @@ function buscarPorUC(uc, numero) {
   return { ok: true, encontrada: true, numero: t(1), data: dt, plano: t(14), consultor: t(2), desconto: t(15), qtd: qtd, termo: termo,
     dados: { titular: t(3), cpf: t(4), cnpj: t(5), codigo_uc: t(6), distribuidora: t(7), endereco: t(8), cep: t(9), cidade: t(10), uf: t(11),
       consumo: t(13), classe_uc: t(21), bairro: t(22), email: t(23), celular: t(24) } };
+}
+
+/**
+ * Propostas salvas (aba Propostas), da mais nova para a mais antiga, com todas as colunas e a validade.
+ * Vendedor vê só as dele (coluna Consultor = nome do usuário); os outros perfis veem todas.
+ * Proposta antiga sem "Válida até" usa a data + 10 dias (marcada como estimada).
+ */
+function propostasListar(usuario) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PROPOSTAS);
+  if (!sh || sh.getLastRow() < 2) return { ok: true, propostas: [], cols: [] };
+  const v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues(), cab = v[0].map(x => String(x).trim());
+  const tz = 'America/Sao_Paulo', norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+  const soMinhas = usuario && usuario.perfil === 'vendedor', eu = norm(usuario && usuario.nome);
+  const iDt = cab.indexOf('Data/hora'), iCons = cab.indexOf('Consultor'), iVal = cab.indexOf('Válida até'), iDias = cab.indexOf('Validade (dias)');
+  const hoje = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const out = [];
+  for (let r = v.length - 1; r >= 1; r--) {
+    const row = v[r];
+    if (!String(row[1] || '').trim() && !String(row[3] || '').trim()) continue;
+    if (soMinhas && norm(row[iCons]) !== eu) continue;
+    const o = {};
+    cab.forEach((c, j) => {
+      if (!c) return; const x = row[j];
+      o[c] = x instanceof Date ? Utilities.formatDate(x, tz, c === 'Data/hora' ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy') : (x == null ? '' : String(x).trim());
+    });
+    const dt = row[iDt] instanceof Date ? row[iDt] : null;
+    let ate = iVal >= 0 ? row[iVal] : '', est = false;
+    if (!(ate instanceof Date)) {
+      const m = String(ate || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) ate = new Date(+m[3], +m[2] - 1, +m[1], 12);
+      else if (dt) { ate = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 10, 12); est = true; }
+      else ate = null;
+    }
+    const ateIso = ate ? Utilities.formatDate(ate, tz, 'yyyy-MM-dd') : '';
+    out.push({ linha: r + 1, d: o, criada: dt ? Utilities.formatDate(dt, tz, 'yyyy-MM-dd') : '', ate: ateIso, estimada: est,
+      dias: iDias >= 0 ? String(row[iDias] || '') : '', vencida: !!ateIso && ateIso < hoje });
+  }
+  return { ok: true, propostas: out, cols: cab.filter(Boolean), hoje: hoje, soMinhas: soMinhas };
 }
 
 /**
