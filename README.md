@@ -69,6 +69,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   mesmo e ficam na aba Cobranças Andamento do portal; marcar "RGE paga" também marca PAGO na PROGRAMAÇÃO (mesma UC e
   vencimento). O que já está marcado na planilha aparece como "planilha". Totais do mês (faturado, recebido, contas da RGE
   pagas, lucro estimado), filtros e "Baixar o mês (Excel)". Sem fatura lida no portal, usa LUCRO e INVESTIDOR da aba.
+- **Enviar cobrança → Aguardando pagamento:** a situação "Enviar" das Cobranças agora se chama **Enviar cobrança** (a fatura da RGE já chegou ou o portal já calculou). O botão **Cobrança enviada ✓** marca a cobrança como enviada ao cliente (com o valor e o vencimento da linha, num clique) e ela passa para **Aguardando pagamento**. Sem valor ou vencimento na linha, abre a janela para preencher.
 - **Asaas: o portal sabe quando o cliente paga** (Cobranças → vista **Asaas**). Na atualização automática (e no botão
   "Consultar o Asaas agora") o script da planilha do portal **lê** os pagamentos recebidos no Asaas (boleto, PIX, dinheiro e
   cartão confirmado) e liga cada um à cobrança do portal: cliente pelo **CPF/CNPJ** (cadastro, Rateio Beneficiárias ou fatura
