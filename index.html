@@ -4208,8 +4208,10 @@ function calcAbrir(k,ref){
   const cons=f.cons!=null?f.cons:(it.tusdTarifa?it.tusd/it.tusdTarifa:null),inj=it.injKwh||0;
   const rep=cc.outros.filter(o=>o.repassa),nrep=cc.outros.filter(o=>!o.repassa);
   const pct=Math.round(pl.pct*10000)/100,lucro=cc.lucro,perc=lucro!=null&&cc.semDesc?lucro/cc.semDesc:null;
-  calcAtual={c,f,cc,cons,inj,rep,nrep,pct,lucro,perc};
-  $('calcSub').textContent=`${c.n} · UC ${c.uc||c.k} · fatura ref. ${cbRef(f.ref)}${f.venc?' · venc. '+anaDataBR(f.venc):''}`;
+  // mês da cobrança (a aba da planilha / "Mes/Ref" da ASSINATURA): a linha com esta referência; sem ela, o mês seguinte ao da fatura
+  const xl=c.lista.find(o=>o.ref===f.ref&&!o.fora),mesCob=xl?xl.c:cbMaisUm(f.ref);
+  calcAtual={c,f,cc,cons,inj,rep,nrep,pct,lucro,perc,mesCob};
+  $('calcSub').textContent=`${c.n} · UC ${c.uc||c.k} · cobrança de ${fxMesNome(mesCob)} · referente à fatura da RGE de ${fxMesNome(f.ref)}${f.venc?' (venc. '+anaDataBR(f.venc)+')':''}`;
   const L=(a,b,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${a}</td><td class="n">${b}</td></tr>`;
   $('calcCorpo').innerHTML=`<div class="calc-grade">
     <div class="calc-bl"><h4>Valores da fatura</h4><table>
@@ -4237,7 +4239,7 @@ $('calcCopiar').onclick=async()=>{
   const a=calcAtual;if(!a)return;const {c,f,cc,cons,inj,rep}=a,it=f.itens,pl=c.plano;
   const nb=v=>v==null||v===''?'':String(Math.round(v*1e8)/1e8).replace('.',',');
   const L=[];const linha=(...x)=>L.push(x.map(v=>v==null?'':v).join('\t'));
-  linha('Cliente',c.n);linha('Mes/Ref',cbRef(f.ref));linha('UC',soDig(c.uc||c.k));linha();
+  linha('Cliente',c.n);linha('Mes/Ref',fxMesNome(a.mesCob),'','REFERENTE A FATURA DE '+fxMesNome(f.ref).toUpperCase());linha('UC',soDig(c.ucA||c.uc||c.k),'',c.ucA?c.uc:'');linha();
   linha('Descrição','Valores','','COM ENERGIA POR ASSINATURA','','','','','SEM ENERGIA POR ASSINATURA','','','','','FECHAMENTO FINANCEIRO','');
   linha('tusd',nb(it.tusdTarifa),'','energia injetada',nb(inj),'','','','tusd',nb(cons),nb(it.tusdTarifa),nb(it.tusd),'','fatura minima',nb(f.valor));
   linha('te',nb(it.teTarifa),'','','','','','','te',nb(cons),nb(it.teTarifa),nb(it.te),'','kwh consumo',nb(inj));
