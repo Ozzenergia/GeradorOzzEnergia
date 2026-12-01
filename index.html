@@ -4779,7 +4779,7 @@ const COVERED=new Set([...FX,'documento','consumo','consumo_anual','plano','desc
 $('histGrid').innerHTML=Array.from({length:12},(_,i)=>`<div class="f"><label>Mês ${i+1}</label><input id="h${i}" inputmode="numeric"></div>`).join('');
 
 let propData={},planSel=-1;
-/* A fatura da proposta vai para o Drive por 10 dias (o Termo de Adesão puxa de lá). Não trava a proposta: se falhar, só avisa. */
+/* A fatura da proposta vai para o Drive e fica até a proposta vencer (o Termo de Adesão puxa de lá). Não trava a proposta: se falhar, só avisa. */
 let propFatArq=null;
 async function propFaturaEnviar(numero){
   const f=propFatArq;if(!f||!numero)return;
@@ -4797,7 +4797,7 @@ async function propLerFatura(file){   // devolve true se a fatura foi lida
   $('fatName').textContent=file.name;$('fatOk').style.display='flex';$('fatLoad').style.display='block';
   try{
     const r=await lerFatura(file,t=>$('fatProg').textContent=t);
-    propFatArq=file;   // vai para o Drive junto com a proposta (10 dias), para o Termo de Adesão puxar
+    propFatArq=file;   // vai para o Drive junto com a proposta (até ela vencer), para o Termo de Adesão puxar
     openReview(r.d,r.aviso,r);return true;
   }catch(err){e.textContent='⚠️ Não foi possível ler a fatura: '+err.message;e.style.display='block';return false}
   finally{$('fatLoad').style.display='none';$('fatProg').textContent='Extraindo dados do cliente, da UC e do consumo';$('fatFile').value=''}
@@ -5621,7 +5621,7 @@ $('tbForm').addEventListener('submit',async e=>{
     const temDias=d.dia_leitura&&d.dia_vencimento;
     openTermo(d,'proposta','Dados da proposta nº '+r.numero+' salva na planilha'+(r.fatura?' e da fatura guardada com ela':temDias?'':'. Adicione a fatura para o dia da leitura e do vencimento')+'. Confira tudo antes de gerar.',map);
     try{const v=$('compVer');if(v)v.remove()}catch(e){}
-    if(r.fatura)termoPuxarFatura(r.numero,r.fatura.ate);   // fatura guardada no Drive com a proposta (10 dias)
+    if(r.fatura)termoPuxarFatura(r.numero,r.fatura.ate);   // fatura guardada no Drive com a proposta (até ela vencer)
   };
 });
 async function lookupProposta(){
@@ -5714,7 +5714,7 @@ async function termoAplicarFatura(file,guardada){
   }catch(e){$('compTxt').textContent='⚠️ Não foi possível ler a fatura: '+e.message}
   finally{$('compLoad').style.display='none'}
 }
-/* fatura guardada com a proposta (Drive, 10 dias): o termo puxa sozinho, preenche o que falta e mostra o PDF */
+/* fatura guardada com a proposta (Drive, até a proposta vencer): o termo puxa sozinho, preenche o que falta e mostra o PDF */
 const b64Blob=(b64,tipo)=>{const bin=atob(b64),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);return new Blob([u8],{type:tipo||'application/pdf'})};
 async function termoPuxarFatura(numero,ate){
   $('compFat').classList.remove('hidden');$('compTxt').textContent='Buscando a fatura guardada com a proposta…';$('compLoad').style.display='block';
