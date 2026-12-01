@@ -27,15 +27,16 @@ const COLS_USUARIOS = ['E-mail', 'Nome', 'Perfil', 'Ativo'];
 /* Perfis (coluna Perfil da aba Usuários) e as áreas do portal que cada um usa.
    ger = Geradores (propostas) · ter = Termo de Adesão (o vendedor não faz) · cad = registrar/alterar clientes e importar contas (o vendedor não faz) · pos = Pós-venda. O TI ainda pode "ver como" outro perfil no portal. */
 const PERFIS_ = {
-  ti:             { nome: 'TI',             areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'rat'] },   // rat = Rateio e Leitor de faturas (TI e Admin)
-  admin:          { nome: 'Admin',          areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'rat'] },
-  administrativo: { nome: 'Administrativo', areas: ['ger', 'ter', 'cli', 'cad'] },
+  ti:             { nome: 'TI',             areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'cob', 'lei', 'rat'] },   // rat = Rateio e Leitor de faturas (TI e Admin)
+  admin:          { nome: 'Admin',          areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'cob', 'lei', 'rat'] },
+  administrativo: { nome: 'Administrativo', areas: ['ger', 'ter', 'cli', 'cad', 'cob', 'lei'] },   // cob = Cobranças · lei = Leitor de faturas (versão 64)
   vendedor:       { nome: 'Vendedor',       areas: ['ger', 'pos'] }   // sem Clientes (versão 62)
 };
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
+function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ter', asaas_agora: 'ana', asaas_resolver: 'ana' };
-const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ter', asaas_agora: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
+const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
 const ABA_CADASTRO = 'Clientes';
@@ -66,10 +67,12 @@ const COLS_PROPOSTAS = ['Data/hora', 'Nº proposta', 'Consultor', 'Cliente', 'CP
   // a partir da versão 16: o que mais a fatura trouxe (o histórico também vai para a aba Rateio Consumo)
   'Classe', 'Bairro', 'E-mail', 'Celular', 'Tarifa (R$/kWh)', 'Mês da fatura', 'Consumo TE do mês (kWh)', 'Injeção TE (kWh)', 'Histórico 12 meses (kWh)',
   // a partir da versão 57: validade da proposta
-  'Validade (dias)', 'Válida até'];
+  'Validade (dias)', 'Válida até',
+  // a partir da versão 65: o que o termo precisa da fatura e a própria fatura (guardada 10 dias no Drive)
+  'Dia da leitura', 'Dia do vencimento', 'Fatura (Drive)', 'Fatura guardada até'];
 const COLS_TERMOS = ['Data/hora', 'Nº proposta', 'Consultor', 'Titular', 'CPF/CNPJ', 'UC', 'Distribuidora',
   'Classe', 'Endereço', 'Cidade/UF', 'Consumo médio (kWh)', 'Modalidade', 'Data de assinatura', 'Representante',
-  'Celular', 'E-mail'];
+  'Celular', 'E-mail', 'Consulta SERASA'];
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('OZZ Gerador')
@@ -179,7 +182,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '62 (Vendedor sem a área Clientes; nome travado e termos só do vendedor)';
+const VERSAO_SCRIPT = '65 (Termo: fatura da proposta guardada 10 dias, dia da leitura/vencimento, consulta SERASA; pedidos com recusa justificada)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -203,8 +206,9 @@ function doPost(e) {
       return json({ ok: true, email: usuario.email, nome: usuario.nome, perfil: usuario.perfil, sessao: ses });
     }
     const area = AREA_DA_ACAO_[req.acao];
-    if (usuario.email && area && PERFIS_[usuario.perfil].areas.indexOf(area) < 0)
-      return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não tem acesso a ' + NOME_AREA_[area], perfil: true });
+    // a ação pode valer para mais de uma área (ex.: as cobranças servem a Cobranças e ao Controle do mês)
+    if (usuario.email && area && ![].concat(area).some(a => PERFIS_[usuario.perfil].areas.indexOf(a) >= 0))
+      return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não tem acesso a ' + NOME_AREA_[[].concat(area)[0]], perfil: true });
     if (usuario.nome && req.dados) req.dados.consultor = usuario.nome; // o nome vem do login, não do navegador
     if (req.acao === 'proposta') return json(registrarProposta(req.dados || {}));
     if (req.acao === 'ped_arquivo') {
@@ -220,6 +224,10 @@ function doPost(e) {
     if (req.acao === 'usuarios_nomes') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json({ ok: true, usuarios: nomesUsuarios_() });
+    }
+    if (req.acao === 'prop_fatura' || req.acao === 'prop_fatura_ler') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      return json(req.acao === 'prop_fatura' ? propFaturaSalvar(req.fatura || {}, usuario) : propFaturaLer(req.fatura || {}, usuario));
     }
     if (req.acao === 'prop_listar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google para ver as propostas', auth: true });
@@ -257,9 +265,9 @@ function doPost(e) {
       if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o rateio é só para TI e Admin', perfil: true });
       return json(ratUsinaSalvar(req.usina || {}, usuario));
     }
-    if (req.acao === 'pos_visitas') {   // ficha do cliente (Cobranças e Clientes): quem vê pós-venda, análise ou clientes
+    if (req.acao === 'pos_visitas') {   // ficha do cliente (Cobranças e Clientes): só quem vê pós-venda ou análise (versão 63: Clientes sozinho não basta)
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
-      if (!PERFIS_[usuario.perfil].areas.some(a => a === 'pos' || a === 'ana' || a === 'cli'))
+      if (!PERFIS_[usuario.perfil].areas.some(a => a === 'pos' || a === 'ana'))
         return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não vê o pós-venda', perfil: true });
       return json(visitasDoCliente(req.ucs || [], req.nome || ''));
     }
@@ -268,19 +276,19 @@ function doPost(e) {
       return json({ ok: true, mapa: tiposUc_() });
     }
     if (req.acao === 'fat_nl') {
-      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI e Admin', perfil: true });
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
       return json(fatNaoLidas(req.nl || {}, usuario));
     }
     if (req.acao === 'fat_pasta_listar' || req.acao === 'fat_pasta_baixar') {
-      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI e Admin', perfil: true });
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
       return json(req.acao === 'fat_pasta_listar' ? fatPastaListar(req.dados || {}) : fatPastaBaixar(req.dados || {}));
     }
     if (req.acao === 'fat_pdf_organizar') {
-      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'só para TI e Admin', perfil: true });
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'só para quem usa o Leitor de faturas', perfil: true });
       return json(fatPdfOrganizar(usuario));
     }
     if (req.acao === 'fat_pdf') {
-      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI e Admin', perfil: true });
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
       return json(faturaPdfSalvar(req.pdf || {}, usuario));
     }
     if (req.acao === 'fat_pdf_ler') {
@@ -288,7 +296,7 @@ function doPost(e) {
       return json(faturaPdfLer(req.fatura || {}));
     }
     if (req.acao === 'fat_salvar') {
-      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI e Admin', perfil: true });
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
       return json(faturasSalvar(req.faturas, usuario));
     }
     if (req.acao === 'rat_enviado') {
@@ -487,7 +495,7 @@ function registrarProposta(d) {
       d.endereco, d.cep, d.cidade, d.uf, d.tensao, d.consumo, d.plano, d.desconto,
       d.custo_mensal, d.custo_anual, d.economia_mensal, d.economia_anual, d.modelo,
       d.classe_uc, d.bairro, d.email, d.celular, d.tarifa, mesFat ? String(mesFat).slice(4) + '/' + String(mesFat).slice(0, 4) : '',
-      d.consumo_te, d.inj_te, histTxt, validadeDias, validaAte].map(limpa));
+      d.consumo_te, d.inj_te, histTxt, validadeDias, validaAte, String(d.dia_leitura || '').replace(/\D/g, '').slice(0, 2), String(d.dia_vencimento || '').replace(/\D/g, '').slice(0, 2), '', ''].map(limpa));
     SpreadsheetApp.flush();
     let consumo = null;
     try { consumo = consumoDaProposta_(d.codigo_uc, hist, numero); } catch (e) { console.error('Consumo da proposta: ' + e.message); }
@@ -536,7 +544,8 @@ function registrarTermo(d) {
   if (!sh) throw new Error('planilha não configurada (rode a função "configurar")');
   completaCabecalho_(sh, COLS_TERMOS);
   sh.appendRow([new Date(), d.num_proposta, d.consultor, d.titular, d.documento, d.codigo_uc, d.distribuidora,
-    d.classe_uc, d.endereco, d.cidade, d.consumo, d.modalidade, d.data_assinatura, d.rep_nome, d.celular, d.email].map(limpa));
+    d.classe_uc, d.endereco, d.cidade, d.consumo, d.modalidade, d.data_assinatura, d.rep_nome, d.celular, d.email,
+    d.serasa ? 'Sim · ' + (d.consultor || '') + ' · ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''].map(limpa));
   let pedidos = 0; try { pedidos = pedFecharPeloTermo_(d.num_proposta, d.consultor); } catch (e) { console.error('Pedidos de termo: ' + e.message); }
   return { ok: true, pedidos: pedidos };
 }
@@ -549,7 +558,8 @@ const ABA_PEDIDOS = 'Pedidos de Termo';
 const COLS_PEDIDOS = ['ID', 'Aberto em', 'Vendedor', 'E-mail do vendedor', 'Nº proposta', 'Cliente', 'UC', 'Observação do vendedor',
   'Situação', 'Atendido por', 'Atualizado em', 'Resposta',
   // versão 59: o que o vendedor precisa mandar para poder pedir o termo
-  'Tipo (CPF/CNPJ)', 'WhatsApp', 'Representante legal', 'CPF do representante', 'Documento de identificação (Drive)', 'Contrato social (Drive)'];
+  'Tipo (CPF/CNPJ)', 'WhatsApp', 'Representante legal', 'CPF do representante', 'Documento de identificação (Drive)', 'Contrato social (Drive)',
+  'E-mail do cliente'];   // versão 65
 const PASTA_PEDIDOS_NOME = 'Pedidos de Termo (portal OZZ)';
 function pastaPedidos_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_PEDIDOS');
@@ -577,7 +587,7 @@ function pedLer_() {
     por: t(o['Atendido por']), atual: t(o['Atualizado em']), resp: t(o['Resposta']), _linha: o._linha,
     tipo: t(o['Tipo (CPF/CNPJ)']), whats: t(o['WhatsApp']), repNome: t(o['Representante legal']), repCpf: t(o['CPF do representante']),
     temDoc: /\/d\//.test(t(o['Documento de identificação (Drive)'])), temContrato: /\/d\//.test(t(o['Contrato social (Drive)'])),
-    _doc: t(o['Documento de identificação (Drive)']), _contrato: t(o['Contrato social (Drive)']) }));
+    _doc: t(o['Documento de identificação (Drive)']), _contrato: t(o['Contrato social (Drive)']), emailCli: t(o['E-mail do cliente']) }));
 }
 const podeTermo_ = u => { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('ter') >= 0); };
 
@@ -599,6 +609,8 @@ function pedAbrir(d, usuario) {
     const whats = String(d.whats || '').replace(/\D/g, ''), repNome = String(d.repNome || '').trim(), repCpf = String(d.repCpf || '').replace(/\D/g, '');
     const arq = d.arquivos || {}, falta = [];
     if (whats.length < 10 || whats.length > 13) falta.push('WhatsApp');
+    const emailCli = String(d.email || '').trim().toLowerCase().slice(0, 120);
+    if (emailCli && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailCli)) falta.push('e-mail do cliente (completo)');
     if (!arq.doc || !arq.doc.b64) falta.push('documento de identificação');
     if (pj) {
       if (!arq.contrato || !arq.contrato.b64) falta.push('contrato social');
@@ -623,7 +635,7 @@ function pedAbrir(d, usuario) {
     } catch (e) { return { ok: false, erro: 'não consegui guardar os arquivos no Drive: ' + e.message }; }
     sh.appendRow([id, new Date(), usuario.nome || usuario.email, usuario.email || '', "'" + numero, (prop.dados || {}).titular || '', "'" + ((prop.dados || {}).codigo_uc || ''),
       obs, 'Aberto', '', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), '',
-      pj ? 'CNPJ' : 'CPF', whats, pj ? repNome : '', pj ? repCpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : '', urls.doc || '', urls.contrato || ''].map(limpa));
+      pj ? 'CNPJ' : 'CPF', whats, pj ? repNome : '', pj ? repCpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : '', urls.doc || '', urls.contrato || '', emailCli].map(limpa));
     sh.getRange(sh.getLastRow(), 2).setNumberFormat('dd/MM/yyyy HH:mm');
   } finally { lock.releaseLock(); }
   return pedListar(usuario);
@@ -640,6 +652,8 @@ function pedListar(usuario) {
 function pedAtualizar(d, usuario) {
   const id = String(d && d.id || '').trim(), sit = String(d && d.sit || '').trim();
   if (!id || PED_SIT_.indexOf(sit) < 0) return { ok: false, erro: 'pedido inválido' };
+  // recusar exige o motivo: o vendedor recebe o aviso com ele
+  if (sit === 'Recusado' && String(d.resp || '').trim().length < 10) return { ok: false, erro: 'escreva o motivo da recusa (pelo menos 10 letras): o vendedor vai receber esse retorno' };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
   try {
@@ -674,6 +688,84 @@ function pedFecharPeloTermo_(numero, quem) {
   return l.length;
 }
 
+/* ===================== FATURA DA PROPOSTA (versão 65) =====================
+ * A fatura usada para fazer a proposta fica guardada no Drive por PROP_FATURA_DIAS_ dias (pasta "Faturas das propostas
+ * (portal OZZ)"), para o Termo de Adesão puxar sozinho (dia da leitura, vencimento, classe…) e a administradora ver o PDF.
+ * Depois disso o arquivo vai para a lixeira (limpeza na atualização automática). */
+const PROP_FATURA_DIAS_ = 10;
+const PASTA_FAT_PROP_NOME = 'Faturas das propostas (portal OZZ)';
+function pastaFatProp_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_FAT_PROP');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const f = DriveApp.createFolder(PASTA_FAT_PROP_NOME);
+  props.setProperty('PASTA_FAT_PROP', f.getId());
+  return f;
+}
+/** { ate: 'dd/MM/yyyy' } se a fatura desta linha da aba Propostas ainda está guardada; senão null. */
+function propFaturaInfo_(r, cP) {
+  const iU = cP('Fatura (Drive)'), iA = cP('Fatura guardada até');
+  if (iU < 0 || !/\/d\//.test(String(r[iU] || ''))) return null;
+  const ate = r[iA] instanceof Date ? r[iA] : null;
+  if (!ate || ate.getTime() < Date.now()) return null;
+  return { ate: Utilities.formatDate(ate, 'America/Sao_Paulo', 'dd/MM/yyyy') };
+}
+/** Linha da proposta pelo número (e o cabeçalho), ou null. */
+function propLinha_(numero) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PROPOSTAS);
+  if (!sh || sh.getLastRow() < 2) return null;
+  completaCabecalho_(sh, COLS_PROPOSTAS);
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+  const nums = sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues();
+  for (let i = nums.length - 1; i >= 0; i--) if (String(nums[i][0]).trim() === String(numero).trim()) {
+    return { sh: sh, cab: cab, linha: i + 2, row: sh.getRange(i + 2, 1, 1, cab.length).getValues()[0] };
+  }
+  return null;
+}
+const PROP_FAT_TIPOS_ = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+/** O site manda a fatura logo depois de registrar a proposta. d = { numero, tipo, b64 } */
+function propFaturaSalvar(d, usuario) {
+  const numero = String(d && d.numero || '').trim(), tipo = String(d && d.tipo || '').toLowerCase(), ext = PROP_FAT_TIPOS_[tipo];
+  if (!numero || !d.b64) return { ok: false, erro: 'faltou a fatura' };
+  if (!ext) return { ok: false, erro: 'a fatura precisa ser PDF, JPG ou PNG' };
+  const bytes = Utilities.base64Decode(d.b64);
+  if (bytes.length > 10 * 1024 * 1024) return { ok: false, erro: 'a fatura passa de 10 MB' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo' };
+  try {
+    const p = propLinha_(numero);
+    if (!p) return { ok: false, erro: 'proposta nº ' + numero + ' não encontrada' };
+    if (usuario.perfil === 'vendedor' && normNome_(p.row[p.cab.indexOf('Consultor')]) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
+    const nome = numero + ' - ' + String(p.row[p.cab.indexOf('Cliente')] || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.' + ext;
+    const f = pastaFatProp_().createFile(Utilities.newBlob(bytes, tipo, nome));
+    try { f.setDescription('Fatura da proposta nº ' + numero + ' (portal OZZ). Vai para a lixeira depois de ' + PROP_FATURA_DIAS_ + ' dias.'); } catch (e) {}
+    const ate = new Date(Date.now() + PROP_FATURA_DIAS_ * 864e5);
+    p.sh.getRange(p.linha, p.cab.indexOf('Fatura (Drive)') + 1).setValue(f.getUrl());
+    p.sh.getRange(p.linha, p.cab.indexOf('Fatura guardada até') + 1).setValue(ate).setNumberFormat('dd/MM/yyyy');
+    return { ok: true, ate: Utilities.formatDate(ate, 'America/Sao_Paulo', 'dd/MM/yyyy') };
+  } catch (e) { return { ok: false, erro: 'não consegui guardar a fatura no Drive: ' + e.message }; }
+  finally { lock.releaseLock(); }
+}
+/** O termo (ou a tela da proposta) abre a fatura guardada. d = { numero } */
+function propFaturaLer(d, usuario) {
+  const p = propLinha_(String(d && d.numero || ''));
+  if (!p) return { ok: false, erro: 'proposta não encontrada' };
+  if (usuario.perfil === 'vendedor' && normNome_(p.row[p.cab.indexOf('Consultor')]) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
+  if (!propFaturaInfo_(p.row, n => p.cab.indexOf(n))) return { ok: false, erro: 'a fatura desta proposta não está mais guardada (fica ' + PROP_FATURA_DIAS_ + ' dias)' };
+  const m = String(p.row[p.cab.indexOf('Fatura (Drive)')] || '').match(/\/d\/([\w-]{20,})/);
+  try { const b = DriveApp.getFileById(m[1]).getBlob(); return { ok: true, nome: b.getName(), tipo: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) }; }
+  catch (e) { return { ok: false, erro: 'não consegui abrir a fatura no Drive: ' + e.message }; }
+}
+/** Limpeza: faturas das propostas com mais de PROP_FATURA_DIAS_ dias vão para a lixeira. Roda na atualização automática. */
+function propFaturasLimpar_() {
+  const id = PropertiesService.getScriptProperties().getProperty('PASTA_FAT_PROP');
+  if (!id) return 0;
+  let pasta; try { pasta = DriveApp.getFolderById(id); } catch (e) { return 0; }
+  const limite = Date.now() - PROP_FATURA_DIAS_ * 864e5, fs = pasta.getFiles();
+  let n = 0;
+  while (fs.hasNext()) { const f = fs.next(); if (f.getDateCreated().getTime() < limite) { f.setTrashed(true); n++; } }
+  return n;
+}
+
 /** Devolve só o número, a data e o plano da proposta mais recente dessa UC (nenhum dado pessoal). */
 /** Proposta registrada: pelo número (quando vem do PDF) ou pela UC (a mais recente). Devolve também os dados do cliente
     que a proposta guardou, para o Termo completar o que o PDF não traz. */
@@ -683,7 +775,8 @@ function buscarPorUC(uc, numero) {
   if (uc.length < 5 && !numero) return { ok: true, encontrada: false };
   const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PROPOSTAS);
   if (!sh || sh.getLastRow() < 2) return { ok: true, encontrada: false };
-  const larg = Math.min(sh.getLastColumn(), 25), v = sh.getRange(2, 1, sh.getLastRow() - 1, larg).getValues();
+  const larg = sh.getLastColumn(), v = sh.getRange(2, 1, sh.getLastRow() - 1, larg).getValues();
+  const cabP = sh.getRange(1, 1, 1, larg).getValues()[0].map(x => String(x).trim()), cP = n => cabP.indexOf(n);
   const achar = f => { for (let i = v.length - 1; i >= 0; i--) if (f(v[i])) return v[i]; return null; };
   const r = (numero && achar(x => String(x[1]).trim() === numero)) || (uc.length >= 5 && achar(x => String(x[6]).replace(/\D/g, '') === uc));
   if (!r) return { ok: true, encontrada: false };
@@ -706,8 +799,10 @@ function buscarPorUC(uc, numero) {
     }
   } catch (e) {}
   return { ok: true, encontrada: true, numero: t(1), data: dt, plano: t(14), consultor: t(2), desconto: t(15), qtd: qtd, termo: termo,
+    fatura: propFaturaInfo_(r, cP),
     dados: { titular: t(3), cpf: t(4), cnpj: t(5), codigo_uc: t(6), distribuidora: t(7), endereco: t(8), cep: t(9), cidade: t(10), uf: t(11),
-      consumo: t(13), classe_uc: t(21), bairro: t(22), email: t(23), celular: t(24) } };
+      consumo: t(13), classe_uc: t(21), bairro: t(22), email: t(23), celular: t(24),
+      dia_leitura: cP('Dia da leitura') >= 0 ? t(cP('Dia da leitura')) : '', dia_vencimento: cP('Dia do vencimento') >= 0 ? t(cP('Dia do vencimento')) : '' } };
 }
 
 /**
@@ -2568,6 +2663,11 @@ function cadastroSalvar(d, usuario) {
     const valores = CAMPOS_CADASTRO.map(c => limpa(novo[c]));
     // R$/kWh do investidor: quem não é TI/Admin não vê o campo, então o valor gravado continua
     if (!contrato) ex.vlKwh = iAtual >= 0 ? String(linhas[iAtual][CAD_X_ + CAMPOS_CADASTRO_EXTRA.indexOf('vlKwh')]) : '';
+    // usina e entrada no rateio: quem não tem o Rateio (Administrativo) não vê nem muda; o que estava gravado continua
+    if (!temRat_(usuario)) ['ug', 'usina', 'entrada'].forEach(c => {
+      const v = iAtual >= 0 ? linhas[iAtual][CAD_X_ + CAMPOS_CADASTRO_EXTRA.indexOf(c)] : '';
+      ex[c] = v instanceof Date ? Utilities.formatDate(v, 'America/Sao_Paulo', 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
+    });
     if (iAtual >= 0 && !ex.origem) ex.origem = String(linhas[iAtual][CAD_X_ + CAMPOS_CADASTRO_EXTRA.indexOf('origem')] || '');
     if (iAtual < 0 && !ex.origem) ex.origem = 'Portal';
     const extras = CAMPOS_CADASTRO_EXTRA.map(c => {
@@ -2862,6 +2962,8 @@ function atualizarCacheProgramacao(e) {
       i = (i + 1) % ATUALIZA_ETAPAS_.length;
       props.setProperty('ATUALIZA_PROX', String(i));
     }
+    // faturas das propostas com mais de 10 dias: lixeira
+    try { const n = propFaturasLimpar_(); if (n) Logger.log('Faturas das propostas: ' + n + ' arquivo(s) com mais de ' + PROP_FATURA_DIAS_ + ' dias foram para a lixeira'); } catch (err) { Logger.log('Faturas das propostas: ' + err.message); }
     // Asaas: pagamentos novos dos clientes (rápido: só os dos últimos dias)
     if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
   } finally { cache.remove('ATUALIZANDO'); }
