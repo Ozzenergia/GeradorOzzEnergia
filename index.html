@@ -442,6 +442,7 @@ body.sem-cli .cli-pick,body.sem-cli #ppComCliente,body.sem-cli #tmComCliente{dis
 .modal .card.rg-card{max-width:640px}
 #calcModal{z-index:30}   /* abre por cima da ficha de cobranças */
 .modal .card.calc-card{max-width:980px}
+#fcTot td{font-weight:800;background:var(--bg);border-top:2px solid var(--line)}.fc-dif{color:var(--err);font-weight:700}.fc-ok{color:var(--ok)}
 .calc-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.calc-top h3{margin:0}.calc-top p{margin:2px 0 12px;color:var(--muted);font-size:13.5px}
 .calc-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .calc-bl{border:1px solid var(--line);border-radius:12px;overflow:hidden}.calc-bl h4{margin:0;padding:8px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;background:var(--primary-soft,#f1ecfb);color:var(--ink)}
@@ -1453,6 +1454,27 @@ body.locked{overflow:hidden}
     <tbody id="ctlCorpo"><tr><td colspan="12" class="ana-vazio">Lendo as cobranças…</td></tr></tbody><tfoot id="ctlTot"></tfoot>
   </table></div></div>
 </section>
+<!-- =================== FECHAMENTO FINANCEIRO =================== -->
+<section id="tab-fech" class="hidden">
+  <div class="ana-top">
+    <div><h2>Fechamento financeiro</h2><p id="fcSub">O cálculo de cada cliente pela fatura da RGE lida no portal, como o bloco da aba ASSINATURA</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="fcCsv" type="button">⬇️ Baixar o mês (Excel)</button><button class="btn sec sm" id="fcAtualizar" type="button">↻ Atualizar</button></div>
+  </div>
+  <div class="alert" id="fcErro"></div>
+  <div class="ana-kpis" id="fcKpis"></div>
+  <div class="ana-filtros">
+    <select id="fcMes" aria-label="Mês de referência da fatura da RGE"></select>
+    <input id="fcBusca" type="search" placeholder="Buscar cliente, UC ou investidor" aria-label="Buscar" style="flex:1 1 240px">
+    <select id="fcInv" aria-label="Investidor"></select>
+  </div>
+  <div class="fx-tipos" id="fcTipos"></div>
+  <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
+    <thead><tr><th>Cliente</th><th class="num">Conta RGE</th><th class="num">Sem desconto</th><th class="num">Desconto</th><th class="num">Cobrança</th><th class="num">Investidor</th><th class="num">Lucro</th><th class="num">%</th><th>Planilha</th><th></th></tr></thead>
+    <tbody id="fcCorpo"><tr><td colspan="10" class="ana-vazio">Carregando…</td></tr></tbody>
+    <tfoot id="fcTot"></tfoot>
+  </table></div><div class="ana-rodape" id="fcRodape"></div></div>
+</section>
+
 <section id="tab-cob" class="hidden">
   <div class="ana-top">
     <div><h2>Cobranças</h2><p id="cbSub">Todas as abas dos meses da planilha de controle numa tela só</p></div>
@@ -4237,6 +4259,72 @@ const calcFechar=()=>{$('calcModal').classList.add('hidden')};
 $('calcFechar').onclick=calcFechar;
 $('calcModal').addEventListener('click',e=>{if(e.target===$('calcModal'))calcFechar()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('calcModal').classList.contains('hidden')){e.stopPropagation();calcFechar()}},true);
+/* ===== Fechamento financeiro: o bloco da ASSINATURA de todos os clientes do mês (fatura lida + plano), com totais ===== */
+const fc={mes:'',busca:'',inv:'',f:'ok'};
+const FC_F={ok:'Calculados',sem:'Sem plano ou sem as linhas da fatura',dif:'Diferente da planilha',todos:'Todos'};
+async function fcAbrir(){
+  if(!cb.dados){$('fcCorpo').innerHTML='<tr><td colspan="10" class="ana-vazio">Lendo as cobranças e as faturas…</td></tr>';await cbCarregar();await hjEspera(()=>!cb.carregando)}   // a leitura pode já estar em andamento
+  if(!cb.dados){$('fcErro').className='alert err';$('fcErro').style.display='block';$('fcErro').textContent='⚠️ Não consegui ler as cobranças. Clique em Atualizar.';return}
+  fcRender();
+}
+function fcLinhas(){
+  const out=[];
+  Object.values(cb.cli).forEach(c=>(c.fats||[]).forEach(f=>{
+    if(f.ref!==fc.mes)return;
+    const cc=cbCalcFatura(f,c.plano);
+    const x=c.lista.find(o=>o.ref===f.ref&&!o.fora)||null,vPlan=x?(x.vPlan!=null?x.vPlan:(x.soPortal?null:x.v0)):null;
+    out.push({c,f,cc,x,vPlan,dif:cc&&vPlan>0?Math.round((cc.cobranca-vPlan)*100)/100:null});
+  }));
+  return out.sort((a,b)=>String(a.c.n).localeCompare(String(b.c.n),'pt-BR'));
+}
+function fcRender(){
+  if(!cb.dados)return;const E=anaEsc;$('fcErro').style.display='none';
+  // meses: os das faturas lidas (referência da conta da RGE), do mais novo ao mais velho
+  const meses=[...new Set(Object.values(cb.cli).flatMap(c=>(c.fats||[]).map(f=>f.ref)))].sort().reverse();
+  if(!fc.mes||!meses.includes(fc.mes))fc.mes=meses[0]||'';
+  $('fcMes').innerHTML=meses.map(m=>`<option value="${m}">Fatura de ${fxMesNome(m)}</option>`).join('')||'<option value="">Nenhuma fatura lida</option>';$('fcMes').value=fc.mes;
+  const todas=fcLinhas(),sem=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),q=sem(fc.busca),qd=fc.busca.replace(/\D/g,'');
+  const invs=[...new Set(todas.map(l=>l.c.inv).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  $('fcInv').innerHTML='<option value="">Todos os investidores</option>'+invs.map(v=>`<option${v===fc.inv?' selected':''}>${E(v)}</option>`).join('');
+  const base=todas.filter(l=>(!fc.inv||l.c.inv===fc.inv)&&(!q||sem([l.c.n,l.c.inv].join(' ')).includes(q)||(qd.length>=3&&[l.c.k,l.c.uc,l.c.ucA].some(u=>soDig(u).includes(qd)))));
+  const no={ok:l=>!!l.cc,sem:l=>!l.cc,dif:l=>l.dif!=null&&Math.abs(l.dif)>0.05,todos:()=>true};
+  $('fcTipos').innerHTML=Object.keys(FC_F).map(f=>`<button type="button" data-f="${f}" class="${fc.f===f?'on':''}" aria-pressed="${fc.f===f}">${FC_F[f]} (${base.filter(no[f]).length})</button>`).join('');
+  $('fcTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{fc.f=b.dataset.f;fcRender()});
+  const l=base.filter(no[fc.f]),ok=base.filter(x=>x.cc);
+  const S=k=>ok.reduce((t,x)=>t+(x.cc[k]||0),0),conta=ok.reduce((t,x)=>t+(x.f.valor||0),0),inv=ok.reduce((t,x)=>t+(x.c.plano&&x.c.plano.vlKwh!=null?x.cc.investidor:0),0),luc=ok.reduce((t,x)=>t+(x.cc.lucro||0),0);
+  const kp=(t,v,s)=>`<div class="ana-kpi"><small>${t}</small><b>${v}</b><span>${s}</span></div>`;
+  $('fcKpis').innerHTML=kp('Clientes calculados',ok.length,(base.length-ok.length)?(base.length-ok.length)+' sem plano ou sem as linhas da fatura':'todos com cálculo')+
+    kp('Cobrança (fatura c/ desconto)',brl(S('cobranca')),'desconto dado: '+brl(S('desconto')))+kp('Conta da RGE',brl(conta),'paga pela OZZ')+
+    kp('Investidores',brl(inv),'energia injetada × R$/kWh')+kp('Lucro',brl(luc),S('semDesc')?((luc/S('semDesc'))*100).toFixed(2).replace('.',',')+'% da fatura sem desconto':'');
+  const pc=x=>x.cc&&x.cc.lucro!=null&&x.cc.semDesc?((x.cc.lucro/x.cc.semDesc)*100).toFixed(2).replace('.',',')+'%':'—';
+  $('fcCorpo').innerHTML=l.length?l.map(x=>{const c=x.c,cc=x.cc;
+    if(!cc)return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.inv?' · '+E(c.inv):''}</small></td><td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td colspan="7" class="cb-motivo">${!x.f.itens?'A fatura foi lida antes das linhas da conta: leia de novo no Leitor.':'Sem plano (% de desconto): preencha na ficha do cliente.'}</td><td></td></tr>`;
+    const d=x.dif;
+    return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.inv?' · '+E(c.inv):''}</small></td>
+      <td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td class="num" data-l="Sem desconto">${brl(cc.semDesc)}</td>
+      <td class="num" data-l="Desconto">${brl(cc.desconto)}<small>${Math.round(c.plano.pct*1000)/10}%${c.plano.sobre==='injetado'?' inj.':''}</small></td>
+      <td class="num" data-l="Cobrança"><b>${brl(cc.cobranca)}</b></td><td class="num" data-l="Investidor">${c.plano.vlKwh!=null?brl(cc.investidor):'—'}</td>
+      <td class="num" data-l="Lucro">${cc.lucro!=null?brl(cc.lucro):'—'}</td><td class="num" data-l="%">${pc(x)}</td>
+      <td data-l="Planilha">${x.vPlan>0?(Math.abs(d)<=0.05?`<span class="fc-ok">✓ ${brl(x.vPlan)}</span>`:`<span class="fc-dif">${brl(x.vPlan)}</span><small>${d>0?'+':''}${brl(d)}</small>`):'<small>—</small>'}</td>
+      <td><button type="button" class="cb-passo sec fc-calc" data-k="${E(c.k)}">🧮 Cálculo</button></td></tr>`}).join('')
+    :`<tr><td colspan="10" class="ana-vazio">${fc.mes?'Nada aqui com esses filtros.':'Nenhuma fatura lida no Leitor ainda.'}</td></tr>`;
+  $('fcTot').innerHTML=ok.length?`<tr><td>Total (${ok.length} calculado${ok.length===1?'':'s'})</td><td class="num">${brl(conta)}</td><td class="num">${brl(S('semDesc'))}</td><td class="num">${brl(S('desconto'))}</td><td class="num">${brl(S('cobranca'))}</td><td class="num">${brl(inv)}</td><td class="num">${brl(luc)}</td><td class="num">${S('semDesc')?((luc/S('semDesc'))*100).toFixed(2).replace('.',',')+'%':''}</td><td></td><td></td></tr>`:'';
+  $('fcRodape').innerHTML=`<span>${l.length} cliente${l.length===1?'':'s'}</span><span>fatura de ${fc.mes?fxMesNome(fc.mes):'—'} · os totais somam só os calculados${fc.inv||fc.busca?' (com os filtros)':''}</span>`;
+  $('fcCorpo').querySelectorAll('.fc-calc').forEach(b=>b.onclick=e=>{e.stopPropagation();calcAbrir(b.dataset.k,fc.mes)});
+  $('fcCorpo').querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button'))return;cbDetalhe(tr.dataset.k,tr)});
+}
+$('fcMes').onchange=e=>{fc.mes=e.target.value;fcRender()};
+$('fcInv').onchange=e=>{fc.inv=e.target.value;fcRender()};
+$('fcBusca').addEventListener('input',e=>{fc.busca=e.target.value;fcRender()});
+$('fcAtualizar').onclick=async()=>{await cbCarregar(true);fcRender()};
+$('fcCsv').onclick=()=>{
+  const c=v=>{const t=String(v==null?'':v);return /[;"\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t},n=v=>v==null||v===''?'':String(Math.round(v*100)/100).replace('.',',');
+  const cab=['Cliente','UC','Investidor','Ref. fatura','Conta RGE (fatura mínima)','TUSD','TE','Bandeira','Custeio','Outros repassados','Fatura sem desconto','Desconto %','Desconto sobre','Desconto','Fatura com desconto','R$/kWh investidor','kWh injetado','Investidor','Lucro','Percentual','Na planilha'];
+  const lin=fcLinhas().filter(x=>x.cc).map(x=>{const it=x.f.itens,cc=x.cc,pl=x.c.plano;
+    return [x.c.n,x.c.uc||x.c.k,x.c.inv,cbRef(x.f.ref),n(x.f.valor),n(it.tusd),n(it.te),n(it.bandeira),n(it.cip),n(cc.repassado),n(cc.semDesc),String(Math.round(pl.pct*10000)/100).replace('.',','),pl.sobre==='injetado'?'injetado':'total',n(cc.desconto),n(cc.cobranca),pl.vlKwh!=null?String(pl.vlKwh).replace('.',','):'',Math.round(it.injKwh||0),pl.vlKwh!=null?n(cc.investidor):'',n(cc.lucro),cc.lucro!=null&&cc.semDesc?String(Math.round(cc.lucro/cc.semDesc*10000)/100).replace('.',','):'',n(x.vPlan)].map(c).join(';')});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[cab.join(';'),...lin].join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='fechamento-'+fc.mes+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+};
 /* Faturas da RGE: checklist do mês de referência (lida no Leitor / chegou no e-mail e falta ler / não chegou) */
 const CB_FAT={email:{nome:'Chegou no e-mail, falta ler',cls:'enviar',pri:0},falta:{nome:'Ainda não chegou',cls:'nao_emitiu',pri:1},
   novo:{nome:'Cliente novo',cls:'aguarda_1a',pri:2},lida:{nome:'Lida',cls:'pago',pri:3}};
@@ -4645,7 +4733,8 @@ const MENU={
     {id:'importar',ic:'📥',nome:'Importar contas',desc:'Puxa agora as contas novas da CPFL que chegaram no e-mail',sec:'tab-importar',area:'cad',aoAbrir:()=>impAbrir()},
     {id:'contas',ic:'🗓️',nome:'Contas a pagar',desc:'Contas de energia: vencimentos, valores e usinas',sec:'tab-analise',largo:true,area:'ana',aoAbrir:()=>{anaAbrir();ucTiposCarregar().then(()=>{try{if(ana.dados)anaRender()}catch(e){}})}},
     {id:'mes',ic:'📆',nome:'Controle do mês',desc:'A aba do mês no site: cobrança, conta da RGE, PGTO e conferência de cada cliente',sec:'tab-ctl',largo:true,xl:true,area:'ana',aoAbrir:()=>ctlAbrir()},
-    {id:'cobrancas',ic:'🧾',nome:'Cobranças',desc:'O que falta emitir, enviar e receber, de todos os meses',sec:'tab-cob',largo:true,area:'cob',aoAbrir:()=>cbAbrir()}]},
+    {id:'cobrancas',ic:'🧾',nome:'Cobranças',desc:'O que falta emitir, enviar e receber, de todos os meses',sec:'tab-cob',largo:true,area:'cob',aoAbrir:()=>cbAbrir()},
+    {id:'fechamento',ic:'📊',nome:'Fechamento financeiro',desc:'O cálculo de cada cliente no mês (como a aba ASSINATURA), com os totais',sec:'tab-fech',largo:true,xl:true,area:'cob',aoAbrir:()=>fcAbrir()}]},
   pos:{nome:'🤝 Pós-venda',itens:[
     {id:'visitas',ic:'📝',nome:'Visita e feedback',desc:'Registro da visita, pesquisa e avaliação do cliente',sec:'tab-visitas',iframe:'posvenda/'}]},
   ana:{nome:'📈 Análise',itens:[
