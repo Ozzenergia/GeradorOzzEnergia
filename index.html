@@ -3425,10 +3425,10 @@ $('fxCustos').onchange=e=>{fx.custos=e.target.checked;if(!fx.custos&&fx.tipo==='
    Junta as abas dos meses (uma linha por UC e aba) e mostra o que falta emitir, enviar e receber.
    "Mês" = a aba da planilha (mês da cobrança); "ref. RGE" = a coluna REF* (mês da conta da RGE). */
 const cb={dados:null,L:[],cli:{},meses:[],mes:null,grupo:'pend',vista:'lista',busca:'',vend:'',inv:'',carregando:false};
-const CB_ST={pago:'Pago',atrasado:'Atrasado',vencida:'Vencida',aguardando:'Aguardando',enviar:'Disponível upload da fatura',tem_fatura:'Enviar',pendente:'Pendente',nao_emitiu:'Não emitida',sem_fatura:'Sem fatura',sem_status:'Sem status',outro:'Outro',aguarda_1a:'Aguardando 1ª fatura'};
+const CB_ST={pago:'Pago',atrasado:'Atrasado',vencida:'Vencida',aguardando:'Aguardando',enviar:'Disponível upload da fatura',tem_fatura:'Enviar cobrança',pendente:'Pendente',nao_emitiu:'Não emitida',sem_fatura:'Sem fatura',sem_status:'Sem status',outro:'Outro',aguarda_1a:'Aguardando 1ª fatura'};
 const CB_CURTO={pago:'Pago',atrasado:'Atras.',vencida:'Venc.',aguardando:'Aguard.',enviar:'Upload',tem_fatura:'Enviar',pendente:'Pend.',nao_emitiu:'Não emit.',sem_fatura:'Sem fat.',sem_status:'S/ status',outro:'?',aguarda_1a:'1ª fat.'};
 const CB_GRUPOS={pend:{nome:'Em aberto',e:['atrasado','vencida','pendente','nao_emitiu','sem_fatura','tem_fatura','enviar','aguardando','sem_status','outro']},
-  nemit:{nome:'Não emitidas',e:['nao_emitiu','sem_fatura']},pdt:{nome:'Pendentes',e:['pendente']},tf:{nome:'Enviar',e:['tem_fatura']},env:{nome:'Disponível upload da fatura',e:['enviar']},agu:{nome:'Aguardando pagamento',e:['aguardando','sem_status','outro']},
+  nemit:{nome:'Não emitidas',e:['nao_emitiu','sem_fatura']},pdt:{nome:'Pendentes',e:['pendente']},tf:{nome:'Enviar cobrança',e:['tem_fatura']},env:{nome:'Disponível upload da fatura',e:['enviar']},agu:{nome:'Aguardando pagamento',e:['aguardando','sem_status','outro']},
   atr:{nome:'Atrasadas',e:['atrasado','vencida']},novo:{nome:'Aguardando 1ª fatura',e:['aguarda_1a']},pago:{nome:'Pagas',e:['pago']},todas:{nome:'Todas',e:null}};
 const CB_PRI={atrasado:0,vencida:0,pendente:1,tem_fatura:1,enviar:2,aguardando:3,sem_status:3,outro:3,nao_emitiu:4,sem_fatura:4,aguarda_1a:6,pago:9};
 const cbRef=r=>r?r.slice(5,7)+'/'+r.slice(0,4):'';
@@ -3830,7 +3830,7 @@ function cbRender(){
   const k=(g,cls,tit,l,sub)=>`<button type="button" class="ana-kpi ${cls}${cb.grupo===g?' on':''}" data-g="${g}"><small>${tit}</small><b>${l.length}</b><span>${sub}</span></button>`;
   $('cbKpis').innerHTML=k('nemit','k-nemit','Não emitidas',ne,'no prazo da RGE'+(nov.length?' · '+nov.length+' cliente'+(nov.length===1?' novo':'s novos')+' no prazo':''))+
     k('pdt','k-atr','Pendentes',pdt,pdt.length?'passaram da próxima leitura':'nenhuma')+
-    k('tf','k-env','Enviar',tf,tf.length?'já têm a fatura da RGE':'nenhuma')+
+    k('tf','k-env','Enviar cobrança',tf,tf.length?'já têm a fatura da RGE':'nenhuma')+
     k('env','k-env','Disponível upload da fatura',env,env.length?brl(soma(env))+' em faturas prontas':'nenhuma')+
     k('agu','k-agu','Aguardando pagamento',agu,brl(soma(agu)))+
     k('atr','k-atr','Atrasadas',atr,brl(soma(atr)));
@@ -4074,6 +4074,7 @@ const cbBtPdf=f=>f&&f.pdf?`<button type="button" class="cb-passo sec cb-pdf" dat
 /* ===== Fluxo da cobrança no portal: emitida → enviada → paga (aba Cobranças Andamento da planilha do portal) ===== */
 function cbProximo(x){
   if(x.e==='pago'||x.fora&&!(x.v>0)&&x.e==='aguarda_1a')return null;
+  if(x.f==='tem_fatura')return 'enviada';   // Enviar cobrança → (botão) → Aguardando pagamento
   if(['nao_emitiu','sem_fatura','aguarda_1a','sem_status','outro'].includes(x.e))return x.e==='aguarda_1a'?null:'emitida';
   if(x.e==='enviar')return 'enviada';
   if(['aguardando','vencida','atrasado'].includes(x.e))return 'paga';
@@ -4082,10 +4083,22 @@ function cbProximo(x){
 const CB_AC={emitida:'Marcar emitida',enviada:'Marcar enviada',paga:'Marcar paga'};
 function cbBotoes(x,comDesfazer){
   const p=cbProximo(x),a=x.and||{},tem=a.emitida||a.enviada||a.paga;
-  return (p?`<button type="button" class="cb-passo" data-i="${x.i}" data-ac="${p}">${CB_AC[p]}</button>`:'')+
+  const rot=p==='enviada'&&x.f==='tem_fatura'?'Cobrança enviada ✓':CB_AC[p];
+  return (p?`<button type="button" class="cb-passo" data-i="${x.i}" data-ac="${p}"${x.f==='tem_fatura'?' title="Marca a cobrança como enviada ao cliente: ela passa para Aguardando pagamento"':''}>${rot}</button>`:'')+
     (comDesfazer&&tem?`<button type="button" class="cb-passo sec" data-i="${x.i}" data-ac="desfazer" title="Volta o último passo marcado no portal">Desfazer</button>`:'');
 }
-function cbLigaBotoes(raiz){raiz.querySelectorAll('.cb-passo').forEach(b=>b.onclick=e=>{e.stopPropagation();cbAcao(cb.L[+b.dataset.i],b.dataset.ac)})}
+function cbLigaBotoes(raiz){raiz.querySelectorAll('.cb-passo').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=cb.L[+b.dataset.i],ac=b.dataset.ac;
+  if(ac==='enviada'&&x&&x.f==='tem_fatura'&&x.cob&&x.v>0)cbEnviarDireto(x,b);else cbAcao(x,ac)})}
+/* "Cobrança enviada ✓" em Enviar cobrança: o valor e o vencimento já estão na linha, então marca de uma vez
+   (emitida + enviada) e a cobrança passa para Aguardando pagamento. Sem valor ou vencimento, abre a janela para preencher. */
+async function cbEnviarDireto(x,b){
+  b.disabled=true;const t=b.textContent;b.textContent='Salvando…';
+  const r=await sheetApi('cob_marcar',{cobranca:{k:x.k,c:x.c,acao:'enviada',data:x.cob,valor:x.v}},{espera:40000});
+  if(!r||!r.ok){b.disabled=false;b.textContent=t;let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 33';alert('⚠️ '+e);return}
+  x.cli.lista.forEach(o=>{if(o.c===x.c){o.and=r.and;cbAplicaAnd(o)}});
+  cbCalcCliente(x.cli);cbRender();
+  if(!$('cbModal').classList.contains('hidden'))cbDetalhe(x.k,cb.volta);
+}
 let cbAcAtual=null;
 function cbAcao(x,ac){
   if(!x)return;const E=anaEsc;cbAcAtual={x,ac};
