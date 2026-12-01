@@ -218,7 +218,8 @@ td.num{font-variant-numeric:tabular-nums;font-weight:700}
     var p=norm(s.perfil);if(p==='ti'){try{var vc=sessionStorage.getItem('ozz_vercomo');if(vc)p=vc}catch(e){}}
     if(p==='administrativo'){document.documentElement.style.visibility='hidden';location.replace('../#ger/prop');return}
   }
-  var recente=logado&&s.validadoEm&&(Date.now()-s.validadoEm<8*3600e3);
+  var passe=false;try{var ps=JSON.parse(localStorage.getItem('ozz_sess')||'null');passe=!!(ps&&ps.t&&ps.exp*1000>Date.now())}catch(e){}
+  var recente=logado&&(passe||(s.validadoEm&&(Date.now()-s.validadoEm<8*3600e3)));   // com o passe da sessão (30 dias) não precisa entrar de novo
   if(logado&&(recente||!navigator.onLine))return;
   if(!navigator.onLine){
     document.addEventListener('DOMContentLoaded',function(){var o=document.createElement('div');

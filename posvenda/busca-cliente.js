@@ -9,15 +9,18 @@
 
   function portal(){try{if(window.parent!==window&&typeof window.parent.sheetApi==="function")return window.parent}catch(e){}return null}
   function tokenDaAba(){try{var x=JSON.parse(sessionStorage.getItem("ozz_idtok")||"null");if(x&&x.exp*1000>Date.now()+60000)return x.t}catch(e){}return null}
+  // passe da sessão do portal (30 dias, entregue pela planilha depois do login): vale também fora do portal
+  function passeSessao(){try{var x=JSON.parse(localStorage.getItem("ozz_sess")||"null");if(x&&x.t&&x.exp*1000>Date.now()+60000)return x.t}catch(e){}return null}
   function urlPlanilha(){try{var c=JSON.parse(localStorage.getItem("ozz_cfg")||"{}");if(c.sheetUrl&&String(c.sheetUrl).indexOf("AKfycbxvWor5qxhAuoRinvKDT5picANh9fmn3vCCTfC0XAdberp1OxpWSGMNg7YYZ6FWo0_F")<0)return String(c.sheetUrl).trim()}catch(e){}return SHEET_URL_PADRAO}
 
   function buscar(q){
     var p=portal();
     if(p)return p.sheetApi("clientes",{q:q},{espera:60000});
-    var t=tokenDaAba();
-    if(!t)return Promise.resolve({ok:false,relogin:true,erro:"para buscar clientes, abra o pós-venda pelo Portal (o login desta aba expirou)"});
+    var ps=passeSessao(),t=ps?null:tokenDaAba();
+    if(!ps&&!t)return Promise.resolve({ok:false,relogin:true,erro:"para buscar clientes, abra o pós-venda pelo Portal (o login desta aba expirou)"});
     var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},60000);
-    return fetch(urlPlanilha(),{method:"POST",body:JSON.stringify({acao:"clientes",q:q,idToken:t}),signal:ctl.signal})
+    var corpo={acao:"clientes",q:q};if(ps)corpo.sessao=ps;else corpo.idToken=t;
+    return fetch(urlPlanilha(),{method:"POST",body:JSON.stringify(corpo),signal:ctl.signal})
       .then(function(r){return r.json()})
       .catch(function(e){return {ok:false,erro:e.name==="AbortError"?"a planilha demorou para responder":"sem conexão com a planilha"}})
       .finally(function(){clearTimeout(to)});
