@@ -3734,7 +3734,7 @@ function cbPreparar(r){
   meses.sort();
   // faturas da RGE lidas pelo Leitor: ligadas ao cliente pela UC nova ou antiga
   const porDig={};Object.values(cli).forEach(c=>{c.fats=[];[c.k,c.uc,c.ucA].forEach(u=>{const d=String(u||'').replace(/\D/g,'');if(d.length>=7)porDig[d]=c})});
-  cb.fatSemCliente=0;cb.fatUsinas=0;(r.faturas||[]).forEach(f=>{if(f.tipo==='usina'){cb.fatUsinas++;return}const c=porDig[f.uc];if(c)c.fats.push(f);else cb.fatSemCliente++});
+  cb.fatSemCliente=0;cb.fatUsinas=0;cb.fatSoltas=[];(r.faturas||[]).forEach(f=>{if(f.tipo==='usina'){cb.fatUsinas++;return}const c=porDig[f.uc];if(c)c.fats.push(f);else{cb.fatSemCliente++;(cb.fatSoltas=cb.fatSoltas||[]).push(f)}});
   Object.values(cli).forEach(c=>c.fats.sort((a,b)=>a.ref<b.ref?-1:1));
   ult=meses[meses.length-1];
   cb.dados=r;cb.L=L;cb.cli=cli;cb.meses=meses;cb.hoje=hoje;cb.prazo=r.prazoDias||90;cb.pcs=pcs;
@@ -4277,12 +4277,14 @@ function fcLinhas(){
     // está na planilha com esta referência, mas a fatura da RGE deste mês não passou pelo Leitor: aparece para não sumir
     if(x&&!/CANCEL/i.test(c.stCli||''))out.push({c,f:null,cc:null,x,vPlan,dif:null,semFat:true});
   });
+  // fatura lida de uma UC que não está no cadastro nem na planilha: entra pela fatura (falta só o plano do cliente)
+  (cb.fatSoltas||[]).filter(f=>f.ref===fc.mes).forEach(f=>out.push({c:{k:f.uc,n:'UC '+(f.ucTxt||f.uc),uc:f.ucTxt||f.uc,inv:'',lista:[],plano:null},f,cc:null,x:null,vPlan:null,dif:null,solta:true}));
   return out.sort((a,b)=>String(a.c.n).localeCompare(String(b.c.n),'pt-BR'));
 }
 function fcRender(){
   if(!cb.dados)return;const E=anaEsc;$('fcErro').style.display='none';
   // meses: os das faturas lidas (referência da conta da RGE), do mais novo ao mais velho
-  const meses=[...new Set(Object.values(cb.cli).flatMap(c=>(c.fats||[]).map(f=>f.ref).concat(c.lista.map(x=>x.ref).filter(Boolean))))].filter(m=>/^\d{4}-\d{2}$/.test(m)).sort().reverse();
+  const meses=[...new Set(Object.values(cb.cli).flatMap(c=>(c.fats||[]).map(f=>f.ref).concat(c.lista.map(x=>x.ref).filter(Boolean))).concat((cb.fatSoltas||[]).map(f=>f.ref)))].filter(m=>/^\d{4}-\d{2}$/.test(m)).sort().reverse();
   if(!fc.mes||!meses.includes(fc.mes))fc.mes=meses[0]||'';
   $('fcMes').innerHTML=meses.map(m=>`<option value="${m}">Fatura de ${fxMesNome(m)} (ref. RGE)</option>`).join('')||'<option value="">Nenhuma fatura lida</option>';$('fcMes').value=fc.mes;
   const todas=fcLinhas(),sem=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),q=sem(fc.busca),qd=fc.busca.replace(/\D/g,'');
@@ -4304,7 +4306,7 @@ function fcRender(){
     if(x.semFat)return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.ucA?' · antiga '+E(c.ucA):''}${c.inv?' · '+E(c.inv):''}</small></td><td class="num" data-l="Conta RGE">${x.x&&x.x.vr?'<small>venc. '+anaDataBR(x.x.vr)+'</small>':'—'}</td>
       <td colspan="6" class="cb-motivo"><span class="fc-dif">A fatura da RGE de ${fxMesNome(fc.mes)} não foi lida no Leitor</span>: sem ela o portal não calcula. ${c.rge&&c.rge.ref===fc.mes&&c.rge.link?`<a href="${E(c.rge.link)}" target="_blank" rel="noopener">Abrir a conta ↗</a>`:''}</td>
       <td data-l="Planilha">${x.vPlan>0?brl(x.vPlan):'<small>—</small>'}</td><td>${areasPermitidas().includes('lei')?'<button type="button" class="cb-passo sec fc-ler">📄 Ler no Leitor</button>':''}</td></tr>`;
-    if(!cc)return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.inv?' · '+E(c.inv):''}</small></td><td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td colspan="6" class="cb-motivo">${!x.f.itens?'A fatura foi lida antes das linhas da conta: leia de novo no Leitor.':'Sem plano (% de desconto): preencha na ficha do cliente.'}</td><td data-l="Planilha">${x.vPlan>0?brl(x.vPlan):'<small>—</small>'}</td><td></td></tr>`;
+    if(!cc)return `<tr${x.solta?'':` data-k="${E(c.k)}"`}><td><b>${E(c.n)}</b><small>${x.solta?'fatura lida · cliente não encontrado':E(c.uc||c.k)+(c.inv?' · '+E(c.inv):'')}</small></td><td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td colspan="6" class="cb-motivo">${x.solta?'Esta UC não está no cadastro do portal nem na planilha: cadastre o cliente com o plano (% de desconto) para o portal calcular.':!x.f.itens?'A fatura foi lida antes das linhas da conta: leia de novo no Leitor.':'Sem plano (% de desconto): preencha na ficha do cliente.'}</td><td data-l="Planilha">${x.vPlan>0?brl(x.vPlan):'<small>—</small>'}</td><td></td></tr>`;
     const d=x.dif;
     return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.inv?' · '+E(c.inv):''}</small></td>
       <td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td class="num" data-l="Sem desconto">${brl(cc.semDesc)}</td>
