@@ -5115,6 +5115,23 @@ const FIELDS={
   ]
 };
 const ALL=[...FIELDS.uc,...FIELDS.cons,...FIELDS.prop,...FIELDS.rep];
+/* Máscaras de CPF, CNPJ e celular nos formulários: CPF só 11 dígitos, CNPJ 14, celular DDD + 9 (ex.: (55) 98112-9622).
+   Vale para quem digita, cola ou preenche e sai do campo. (O pedido de termo do pós-venda tem a máscara dele.) */
+const MASK_CAMPOS={fx_cpf:'cpf',rg_respCpf:'cpf',t_rep_cpf:'cpf',fx_cnpj:'cnpj',rg_doc:'doc',cl_doc:'doc',t_documento:'doc',cl_telefone:'tel',t_celular:'tel'};
+const MASK_MAX={cpf:14,cnpj:18,doc:18,tel:15};
+function mascara(tipo,v){
+  let d=String(v||'').replace(/\D/g,'');
+  if(tipo==='tel'){if((d.length===12||d.length===13)&&d.startsWith('55'))d=d.slice(2);d=d.slice(0,11);
+    return d.length<=2?(d?'('+d:''):d.length<=6?'('+d.slice(0,2)+') '+d.slice(2):d.length<=10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7)}
+  if(tipo==='doc')tipo=d.length>11?'cnpj':'cpf';
+  if(tipo==='cpf'){d=d.slice(0,11);return d.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/,'.$1-$2')}
+  d=d.slice(0,14);return d.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d{1,2})$/,'$1-$2');
+}
+['input','change','focusout'].forEach(ev=>document.addEventListener(ev,e=>{
+  const el=e.target,tipo=el&&el.id&&MASK_CAMPOS[el.id];if(!tipo||el.tagName!=='INPUT')return;
+  el.maxLength=MASK_MAX[tipo];if(tipo==='tel')el.inputMode='numeric';
+  const f=mascara(tipo,el.value);if(f!==el.value){el.value=f;if(ev==='focusout')el.dispatchEvent(new Event('input',{bubbles:true}))}
+},true));
 const tid=id=>'t_'+id;
 (function renderFields(){
   for(const[g,list]of Object.entries(FIELDS)){
@@ -5314,7 +5331,7 @@ function psRender(){
   $('psCorpo').querySelectorAll('tr[data-l]').forEach(tr=>{const f=()=>psDetalhe(+tr.dataset.l);tr.onclick=f;tr.onkeydown=e=>{if(e.key==='Enter')f()}});
 }
 /* telefone: (DD) 99999-9999 ou (DD) 9999-9999; tira o 55 do país e para em 11 dígitos */
-const fmtFone=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length>11&&d.startsWith('55'))d=d.slice(2);d=d.slice(0,11);
+const fmtFone=v=>{let d=String(v||'').replace(/\D/g,'');if((d.length===12||d.length===13)&&d.startsWith('55'))d=d.slice(2);d=d.slice(0,11);
   if(d.length<=2)return d?'('+d:'';if(d.length<=6)return '('+d.slice(0,2)+') '+d.slice(2);
   return d.length<=10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7)};
 const cpfOk=c=>{c=String(c||'').replace(/\D/g,'');if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;const dv=n=>{let s=0;for(let i=0;i<n;i++)s+=+c[i]*(n+1-i);const r=s*10%11;return r===10?0:r};return dv(9)===+c[9]&&dv(10)===+c[10]};
