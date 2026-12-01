@@ -1777,9 +1777,15 @@ let sessaoMem=null;
 const sessao=()=>getSessao()||sessaoMem;
 const isGoogle=()=>{const s=sessao();return !!(s&&s.tipo==='google')};
 const isVisitor=()=>LOGIN_ATIVO&&!isGoogle();
-// O login do Google vale ~1 hora; fica só nesta aba do navegador e é renovado sozinho
+// O login do Google vale ~1 hora e fica só nesta aba; depois do 1º login o portal usa o passe da sessão (30 dias, ver sessTok)
 let idTok=null,tokWait=[],loginEmAndamento=false;
 try{const x=JSON.parse(sessionStorage.getItem('ozz_idtok')||'null');if(x&&x.exp*1000>Date.now()+60000)idTok=x}catch(e){}
+// Sessão do portal: depois do 1º login, o script da planilha entrega um passe de 30 dias (renovado a cada abertura).
+// Com ele o portal não depende do login do Google, que vale só 1 hora e nem sempre renova sozinho.
+const SESS_K='ozz_sess';
+function sessTok(){try{const x=JSON.parse(localStorage.getItem(SESS_K)||'null');if(x&&x.t&&x.exp*1000>Date.now()+60000)return x.t}catch(e){}return null}
+function sessGuardar(s){try{if(s&&s.t&&s.exp)localStorage.setItem(SESS_K,JSON.stringify({t:s.t,exp:s.exp}))}catch(e){}}
+function sessLimpar(){try{localStorage.removeItem(SESS_K)}catch(e){}}
 function jwtPayload(t){try{return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
 function onCredential(resp){
   const pl=jwtPayload(resp&&resp.credential);if(!pl)return;
@@ -1806,7 +1812,7 @@ async function finishLogin(pl){
     // bloqueia só quando a planilha recusa o e-mail/login ou não responde
     const transicao=!r.ok&&/ação desconhecida|código de sincronização/.test(r.erro||'');
     if(!r.ok&&!transicao){loginEmAndamento=false;m.className='lg-msg';m.textContent='⚠️ '+(r.erro||'não foi possível confirmar seu acesso')+'.';
-      try{google.accounts.id.disableAutoSelect()}catch(e){}idTok=null;try{sessionStorage.removeItem('ozz_idtok')}catch(e){}return}
+      try{google.accounts.id.disableAutoSelect()}catch(e){}idTok=null;sessLimpar();try{sessionStorage.removeItem('ozz_idtok')}catch(e){}return}
     if(r.nome)nome=r.nome;perfil=r.perfil||'';
   }
   const v={tipo:'google',email:String(pl.email||'').toLowerCase(),nome,perfil,foto:pl.picture||'',validadoEm:Date.now()};
@@ -1867,8 +1873,9 @@ function aplicarSessao(){
 /* reconfere, a cada abertura, se quem está logado ainda tem acesso (aba Usuários da planilha) */
 async function revalidarSessao(){
   if(!isGoogle()||!sheetUrl())return;
-  const t=await ensureToken();if(!t)return;            // sem login renovado: os registros pedem para entrar de novo
-  const r=await sheetApi('eu',{},{idToken:t});
+  // com o passe da sessão não precisa do Google; sem ele, renova o login do Google (se não der, os registros pedem para entrar de novo)
+  let o={};if(!sessTok()){const t=await ensureToken();if(!t)return;o={idToken:t}}
+  const r=await sheetApi('eu',{},o);
   const transicao=!r.ok&&/ação desconhecida|código de sincronização/.test(r.erro||'');
   if(r.ok&&r.email&&r.email!==sessao().email){sairComMotivo('O login mudou de conta. Entre de novo.');return}
   if(!r.ok&&!transicao&&(r.auth||/não tem acesso|outro aplicativo|login/.test(r.erro||''))){sairComMotivo(r.erro);return}
@@ -1884,7 +1891,7 @@ function voltarSePedido(){
 }
 function sairComMotivo(msg){
   try{cacheLocal.limpar();cb.dados=null;cb.doCache=null}catch(e){}
-  sessaoMem=null;setSessao(null);idTok=null;try{sessionStorage.removeItem('ozz_idtok');sessionStorage.removeItem('ozz_vercomo');localStorage.removeItem('ozz_pv_salvos')}catch(e){}
+  sessaoMem=null;setSessao(null);idTok=null;sessLimpar();try{sessionStorage.removeItem('ozz_idtok');sessionStorage.removeItem('ozz_vercomo');localStorage.removeItem('ozz_pv_salvos')}catch(e){}
   try{ana.dados=null;$('anaCorpo').innerHTML='';$('anaKpis').innerHTML='';$('anaRodape').innerHTML='';fx.dados=null;['fxCorpo','fxKpis','fxMeses','fxMesesTot','fxRodape'].forEach(i=>$(i).innerHTML='');cli.lista=null;$('cliCorpo').innerHTML='';$('cliRodape').innerHTML='';cliFechar()}catch(e){}
   try{google.accounts.id.disableAutoSelect()}catch(e){}
   aplicarSessao();const m=$('lgMsg');m.className='lg-msg';m.textContent='⚠️ '+msg+'.';
@@ -1894,11 +1901,12 @@ function iniciarGoogle(){
     $('gOff').classList.remove('hidden');$('gBtn').classList.add('hidden');
     return}
   $('gOff').classList.add('hidden');$('gBtn').classList.remove('hidden');
+  if(isGoogle()&&sessTok())revalidarSessao();   // com o passe da sessão: renova o passe e reconfere o acesso sem esperar o Google
   const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
   sc.onload=()=>{
     google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:onCredential,auto_select:true,use_fedcm_for_prompt:true,itp_support:true});
     google.accounts.id.renderButton($('gBtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',locale:'pt-BR',width:300});
-    if(isGoogle())revalidarSessao();   // já entrou antes: renova o login e reconfere o acesso na planilha
+    if(isGoogle()&&!sessTok())revalidarSessao();   // já entrou antes, sem passe: renova o login do Google e reconfere o acesso
   };
   sc.onerror=()=>{$('gOff').classList.remove('hidden');$('gOff').textContent='⚠️ Não foi possível carregar o login do Google. Verifique a internet.'};
   document.head.appendChild(sc);
@@ -1907,7 +1915,7 @@ function iniciarGoogle(){
 (function(){const v=getSessao();if(v&&v.tipo!=='google')setSessao(null)})();
 $('lgOut').onclick=()=>{
   try{cacheLocal.limpar();cb.dados=null;cb.doCache=null}catch(e){}
-  sessaoMem=null;setSessao(null);idTok=null;try{sessionStorage.removeItem('ozz_idtok');sessionStorage.removeItem('ozz_vercomo');localStorage.removeItem('ozz_pv_salvos')}catch(e){}
+  sessaoMem=null;setSessao(null);idTok=null;sessLimpar();try{sessionStorage.removeItem('ozz_idtok');sessionStorage.removeItem('ozz_vercomo');localStorage.removeItem('ozz_pv_salvos')}catch(e){}
   try{ana.dados=null;$('anaCorpo').innerHTML='';$('anaKpis').innerHTML='';$('anaRodape').innerHTML='';fx.dados=null;['fxCorpo','fxKpis','fxMeses','fxMesesTot','fxRodape'].forEach(i=>$(i).innerHTML='');cli.lista=null;$('cliCorpo').innerHTML='';$('cliRodape').innerHTML='';cliFechar()}catch(e){}
   try{google.accounts.id.disableAutoSelect()}catch(e){}
   $('lgMsg').textContent='';aplicarSessao();
@@ -1929,9 +1937,11 @@ async function sheetApi(acao,payload,opts){
   if(opts&&opts.idToken)body.idToken=opts.idToken;
   else if(LOGIN_ATIVO){
     if(!isGoogle())return {ok:false,off:true,visitante:true};
-    const t=await ensureToken();
-    if(!t)return {ok:false,erro:'seu login do Google expirou: clique em Sair e entre de novo'};
-    body.idToken=t;
+    const st=sessTok();
+    if(st)body.sessao=st;
+    else{const t=await ensureToken();
+      if(!t)return {ok:false,erro:'seu login do Google expirou: clique em Sair e entre de novo'};
+      body.idToken=t}
   }else{
     if(!sheetCode())return {ok:false,erro:'falta o código de sincronização neste computador (configurar numeração → Código de sincronização)'};
   }
@@ -1942,6 +1952,9 @@ async function sheetApi(acao,payload,opts){
     const j=await r.json();if(!j||typeof j!=='object')return {ok:false,erro:'resposta inválida'};
     // "senha inválida" só existe na 1ª versão do script: a implantação não foi atualizada
     if(j.erro==='senha inválida')j.erro='a planilha está com o script antigo publicado. No Apps Script: Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar';
+    if(j.sessao)sessGuardar(j.sessao);
+    // passe recusado (vencido, ou "desconectar todos"): esquece e tenta uma vez com o login do Google
+    if(j.auth&&body.sessao&&!(opts&&opts.semRepetir)){sessLimpar();clearTimeout(t);return sheetApi(acao,payload,{...(opts||{}),semRepetir:true})}
     return j;
   }catch(e){return {ok:false,erro:e.name==='AbortError'?'a planilha demorou para responder':'sem conexão com a planilha'}}
   finally{clearTimeout(t)}

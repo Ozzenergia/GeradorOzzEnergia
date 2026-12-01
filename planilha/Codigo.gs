@@ -179,7 +179,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '59 (Pedido de termo: documentos, WhatsApp e representante legal obrigatórios)';
+const VERSAO_SCRIPT = '60 (Sessão do portal de 30 dias: não desconecta mais a cada hora)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -198,7 +198,10 @@ function doPost(e) {
   try { usuario = autenticar_(req); } catch (err) { return json({ ok: false, erro: String(err.message || err), auth: true }); }
   try {
     if (req.acao === 'ping') return json({ ok: true, planilha: SpreadsheetApp.getActive().getName() });
-    if (req.acao === 'eu') return json({ ok: true, email: usuario.email, nome: usuario.nome, perfil: usuario.perfil });
+    if (req.acao === 'eu') {   // também entrega (ou renova) o passe da sessão do portal
+      let ses = null; try { if (usuario.email && clientId_()) ses = sessaoNova_(usuario.email); } catch (e) {}
+      return json({ ok: true, email: usuario.email, nome: usuario.nome, perfil: usuario.perfil, sessao: ses });
+    }
     const area = AREA_DA_ACAO_[req.acao];
     if (usuario.email && area && PERFIS_[usuario.perfil].areas.indexOf(area) < 0)
       return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não tem acesso a ' + NOME_AREA_[area], perfil: true });
@@ -362,9 +365,13 @@ function clientId_() {
 function autenticar_(req) {
   const cid = clientId_();
   if (cid) {
-    if (!req.idToken) throw new Error('faça login com Google para registrar');
-    const email = verificarGoogle_(req.idToken, cid);
-    const u = buscarUsuario_(email);
+    // sessão do portal (versão 60): depois do 1º login com o Google, o portal mantém a pessoa conectada por SESSAO_DIAS_
+    let email = req.sessao ? sessaoEmail_(req.sessao) : '';
+    if (!email) {
+      if (!req.idToken) throw new Error(req.sessao ? 'sua sessão expirou, entre novamente' : 'faça login com Google para registrar');
+      email = verificarGoogle_(req.idToken, cid);
+    }
+    const u = buscarUsuario_(email);   // conferido a cada pedido: quem sai da aba Usuários perde o acesso na hora
     if (!u) throw new Error('o e-mail ' + email + ' não tem acesso. Peça ao administrador para incluir na aba Usuários');
     return u;
   }
@@ -372,6 +379,43 @@ function autenticar_(req) {
   if (!cod) throw new Error('a planilha ainda não tem código de sincronização (menu OZZ Gerador → Configurar planilha)');
   if (String(req.token || '').trim().toUpperCase() !== cod) throw new Error('código de sincronização inválido');
   return { email: '', nome: '', perfil: '' };
+}
+
+/* ---------- Sessão do portal ----------
+ * O login do Google (ID token) vale só 1 hora e a renovação automática falha em muitos navegadores, o que desconectava a equipe.
+ * Depois que o Google confirma o e-mail uma vez, o script entrega um "passe" assinado (HMAC com um segredo que só o script
+ * conhece, nas Propriedades do script) válido por SESSAO_DIAS_ dias e renovado a cada vez que o portal abre.
+ * Para desconectar todo mundo de uma vez (ex.: celular perdido), rode a função "desconectarTodos" no editor. */
+const SESSAO_DIAS_ = 30;
+function sessaoSegredo_() {
+  const props = PropertiesService.getScriptProperties();
+  let s = props.getProperty('SESSAO_SEGREDO');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('SESSAO_SEGREDO', s); }
+  return s;
+}
+function sessaoVersao_() { return PropertiesService.getScriptProperties().getProperty('SESSAO_VERSAO') || '1'; }
+function sessaoAssinar_(txt) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(txt, sessaoSegredo_())).replace(/=+$/, ''); }
+/** Novo passe para o e-mail: { t, exp (segundos) }. */
+function sessaoNova_(email) {
+  const exp = Math.floor(Date.now() / 1000) + SESSAO_DIAS_ * 86400;
+  const corpo = Utilities.base64EncodeWebSafe(JSON.stringify({ e: String(email).toLowerCase(), x: exp, v: sessaoVersao_() })).replace(/=+$/, '');
+  return { t: corpo + '.' + sessaoAssinar_(corpo), exp: exp };
+}
+/** E-mail do passe, ou '' se for falso, vencido ou de antes do "desconectarTodos". */
+function sessaoEmail_(tok) {
+  const p = String(tok || '').split('.');
+  if (p.length !== 2 || !p[0] || sessaoAssinar_(p[0]) !== p[1]) return '';
+  try {
+    const o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(p[0] + '==='.slice((p[0].length + 3) % 4))).getDataAsString());
+    if (!o || !o.e || !(Number(o.x) > Date.now() / 1000) || String(o.v) !== sessaoVersao_()) return '';
+    return String(o.e).toLowerCase();
+  } catch (e) { return ''; }
+}
+/** Rode no editor para desconectar todos os aparelhos (cada um precisa entrar com o Google de novo). */
+function desconectarTodos() {
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('SESSAO_VERSAO', String(Number(sessaoVersao_()) + 1));
+  Logger.log('Pronto: todos os aparelhos vão precisar entrar com o Google de novo.');
 }
 
 /** Confere com o Google se o login é verdadeiro, recente e feito para este portal. */
