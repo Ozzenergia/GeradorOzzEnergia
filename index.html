@@ -3571,9 +3571,9 @@ const cb={dados:null,L:[],cli:{},meses:[],mes:null,grupo:'pend',vista:'lista',bu
 const CB_ST={pago:'Pago',atrasado:'Atrasado',vencida:'Vencida',aguardando:'Aguardando',enviar:'Disponível upload da fatura',tem_fatura:'Enviar cobrança',pendente:'Pendente',nao_emitiu:'Não emitida',sem_fatura:'Sem fatura',sem_status:'Sem status',outro:'Outro',aguarda_1a:'Aguardando 1ª fatura'};
 const CB_CURTO={pago:'Pago',atrasado:'Atras.',vencida:'Venc.',aguardando:'Aguard.',enviar:'Upload',tem_fatura:'Enviar',pendente:'Pend.',nao_emitiu:'Não emit.',sem_fatura:'Sem fat.',sem_status:'S/ status',outro:'?',aguarda_1a:'1ª fat.'};
 const CB_GRUPOS={pend:{nome:'Em aberto',e:['atrasado','vencida','pendente','nao_emitiu','sem_fatura','tem_fatura','enviar','aguardando','sem_status','outro']},
-  nemit:{nome:'Não emitidas',e:['nao_emitiu','sem_fatura']},pdt:{nome:'Pendentes',e:['pendente']},tf:{nome:'Enviar cobrança',e:['tem_fatura']},env:{nome:'Disponível upload da fatura',e:['enviar']},agu:{nome:'Aguardando pagamento',e:['aguardando','sem_status','outro']},
+  nemit:{nome:'Não emitidas',e:['nao_emitiu','sem_fatura']},pdt:{nome:'Pendentes',e:['pendente']},env:{nome:'Disponível upload da fatura',e:['enviar']},tf:{nome:'Enviar cobrança',e:['tem_fatura']},agu:{nome:'Aguardando pagamento',e:['aguardando','sem_status','outro']},
   atr:{nome:'Atrasadas',e:['atrasado','vencida']},novo:{nome:'Aguardando 1ª fatura',e:['aguarda_1a']},pago:{nome:'Pagas',e:['pago']},todas:{nome:'Todas',e:null}};
-const CB_PRI={atrasado:0,vencida:0,pendente:1,tem_fatura:1,enviar:2,aguardando:3,sem_status:3,outro:3,nao_emitiu:4,sem_fatura:4,aguarda_1a:6,pago:9};
+const CB_PRI={atrasado:0,vencida:0,pendente:1,enviar:1,tem_fatura:2,aguardando:3,sem_status:3,outro:3,nao_emitiu:4,sem_fatura:4,aguarda_1a:6,pago:9};
 const cbRef=r=>r?r.slice(5,7)+'/'+r.slice(0,4):'';
 const cbMaisUm=r=>{let y=+r.slice(0,4),m=+r.slice(5,7)+1;if(m>12){m=1;y++}return y+'-'+String(m).padStart(2,'0')};
 const cbDias=(a,b)=>Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/864e5);
@@ -3973,8 +3973,8 @@ function cbRender(){
   const k=(g,cls,tit,l,sub)=>`<button type="button" class="ana-kpi ${cls}${cb.grupo===g?' on':''}" data-g="${g}"><small>${tit}</small><b>${l.length}</b><span>${sub}</span></button>`;
   $('cbKpis').innerHTML=k('nemit','k-nemit','Não emitidas',ne,'no prazo da RGE'+(nov.length?' · '+nov.length+' cliente'+(nov.length===1?' novo':'s novos')+' no prazo':''))+
     k('pdt','k-atr','Pendentes',pdt,pdt.length?'passaram da próxima leitura':'nenhuma')+
+    k('env','k-env','Disponível upload da fatura',env,env.length?brl(soma(env))+' em faturas prontas':'nenhuma')+   // 1º a fatura fica disponível, depois envia a cobrança
     k('tf','k-env','Enviar cobrança',tf,tf.length?'já têm a fatura da RGE':'nenhuma')+
-    k('env','k-env','Disponível upload da fatura',env,env.length?brl(soma(env))+' em faturas prontas':'nenhuma')+
     k('agu','k-agu','Aguardando pagamento',agu,brl(soma(agu)))+
     k('atr','k-atr','Atrasadas',atr,brl(soma(atr)));
   $('cbKpis').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{cb.grupo=cb.grupo===b.dataset.g?'pend':b.dataset.g;cbRender()});
