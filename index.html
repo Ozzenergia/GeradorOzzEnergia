@@ -1024,7 +1024,7 @@ body.locked{overflow:hidden}
   </div>
   <div class="ana-tabela">
     <div class="ana-scroll"><table>
-      <thead><tr><th data-ord="nome">Cliente</th><th data-ord="telefone">Contato</th><th data-ord="cidade">Cidade</th><th data-ord="uc">UC</th><th data-ord="plano">Plano</th><th data-ord="status">Status</th><th data-ord="vendedor">Vendedor</th><th></th></tr></thead>
+      <thead><tr><th data-ord="nome">Cliente</th><th data-ord="telefone">Contato</th><th data-ord="cidade">Cidade</th><th data-ord="uc">UC</th><th data-ord="descPct">Desconto</th><th data-ord="status">Status</th><th data-ord="vendedor">Vendedor</th><th></th></tr></thead>
       <tbody id="cliCorpo"></tbody>
     </table></div>
     <div class="ana-rodape" id="cliRodape"></div>
@@ -1117,7 +1117,7 @@ body.locked{overflow:hidden}
       <div class="f c1"><label for="cl_uf">UF</label><input id="cl_uf" maxlength="2" style="text-transform:uppercase"><small></small></div>
       <div class="f c2"><label for="cl_uc">UC (unidade consumidora)</label><input id="cl_uc" maxlength="20" placeholder="1.234.567.001-00"><small></small></div>
       <div class="f c2"><label for="cl_distribuidora">Distribuidora</label><input id="cl_distribuidora" list="cliDists" maxlength="60"><datalist id="cliDists"><option>RGE</option><option>CPFL</option><option>CEEE Equatorial</option><option>CELESC</option></datalist><small></small></div>
-      <div class="f c2"><label for="cl_plano">Plano</label><select id="cl_plano"></select><small></small></div>
+      <div class="f c2 hidden" aria-hidden="true"><label for="cl_plano">Plano</label><select id="cl_plano" tabindex="-1"></select><small></small></div><!-- plano saiu do cadastro: o campo fica escondido só para não apagar o que já estava gravado -->
       <div class="f c2"><label for="cl_vendedor">Vendedor</label><input id="cl_vendedor" maxlength="100"><small></small></div>
     </div>
     <h3 class="cli-sec">Contrato e rateio <span>é o que as Cobranças, o cálculo da cobrança e o Rateio usam</span></h3>
@@ -2126,7 +2126,7 @@ function cliRender(){
   const sem=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const q=sem(cli.busca),qd=soDig(cli.busca);
   const lista=cli.lista.filter(c=>!q||sem([c.nome,c.cidade,c.vendedor,c.email,c.plano,c.distribuidora,c.status,c.usina,c.responsavel].join(' ')).includes(q)||(qd.length>=3&&(soDig(c.doc)+' '+soDig(c.uc)+' '+soDig(c.ucAntiga)+' '+soDig(c.telefone)).includes(qd)));
-  lista.sort((a,b)=>sem(a[cli.ord]).localeCompare(sem(b[cli.ord]),'pt-BR')*(cli.desc?-1:1)||sem(a.nome).localeCompare(sem(b.nome),'pt-BR'));
+  lista.sort((a,b)=>sem(a[cli.ord]).localeCompare(sem(b[cli.ord]),'pt-BR',{numeric:true})*(cli.desc?-1:1)||sem(a.nome).localeCompare(sem(b.nome),'pt-BR'));
   document.querySelectorAll('#tab-clientes th[data-ord]').forEach(th=>{const on=th.dataset.ord===cli.ord;th.setAttribute('aria-sort',on?(cli.desc?'descending':'ascending'):'none');
     th.textContent=th.textContent.replace(/ [▲▼]$/,'')+(on?(cli.desc?' ▼':' ▲'):'')});
   $('cliCorpo').innerHTML=lista.length?lista.map(c=>`<tr data-id="${anaEsc(c.id)}">
@@ -2134,7 +2134,7 @@ function cliRender(){
       <td data-l="Contato">${anaEsc(c.telefone)}${c.email?`<small>${anaEsc(c.email)}</small>`:''}</td>
       <td data-l="Cidade">${anaEsc(c.cidade)}${c.uf?'/'+anaEsc(c.uf):''}</td>
       <td class="uc" data-l="UC">${anaEsc(c.uc)}${c.distribuidora?`<small>${anaEsc(c.distribuidora)}</small>`:''}</td>
-      <td data-l="Plano">${anaEsc(c.plano)}${c.descPct?`<small>${anaEsc(String(c.descPct).replace('.',','))}% sobre ${c.descSobre==='injetado'?'o injetado':'o total'}</small>`:''}</td>
+      <td data-l="Desconto">${c.descPct?`${anaEsc(String(c.descPct).replace('.',','))}%<small>sobre ${c.descSobre==='injetado'?'o injetado':'o total'}</small>`:'—'}</td>
       <td data-l="Status">${c.status?`<span class="cli-st ${/CONECTAD/i.test(c.status)?'ok':/CANCEL/i.test(c.status)?'err':''}">${anaEsc(c.status)}</span>`:''}${c.usina?`<small>${anaEsc(c.usina)}</small>`:''}</td>
       <td data-l="Vendedor">${anaEsc(c.vendedor)}</td>
       <td><div class="ana-acoes"><button type="button" data-fi="${anaEsc(c.id)}">Ficha</button><button type="button" data-ed="${anaEsc(c.id)}">Editar</button><button type="button" class="perigo" data-ex="${anaEsc(c.id)}">Excluir</button></div></td>
@@ -2234,7 +2234,7 @@ $('cliFatFile').addEventListener('change',async e=>{
   if(dif.length)partes.push('Mantive o que já estava em: '+dif.join('; ')+'.');
   if(falta.length)partes.push('Não achei na fatura: '+falta.join(', ')+(falta.includes('CPF/CNPJ')&&/\*/.test(docBruto)?' (o CPF vem escondido na conta)':'')+'.');
   if(r&&r.origem&&r.origem!=='pdf'&&pos.length)partes.push('Os dados vieram de uma foto: confira tudo antes de salvar'+([...inc].length?', principalmente os campos em amarelo':'')+'.');
-  partes.push('Telefone, e-mail, plano e vendedor não vêm na fatura.');
+  partes.push('Telefone, e-mail e vendedor não vêm na fatura.');
   st.className=pos.length?'ok':'err';
   st.textContent=pos.length||dif.length?partes.join(' '):'⚠️ Não reconheci os dados nessa fatura. Preencha à mão ou tente outro arquivo.';
 });
@@ -3194,7 +3194,7 @@ function fichaRender(r){
   h+=`<section class="ficha-bloco"><h3>Dados do cadastro<span>${E(c.criadoEm?'desde '+c.criadoEm.slice(0,10):'')}</span></h3><div class="ficha-dados">
     ${campo('Telefone',fone)}${campo('E-mail',c.email?`<a href="mailto:${E(c.email)}">${E(c.email)}</a>`:'')}
     ${campo('CPF/CNPJ',E(c.doc))}${campo('Endereço',E(c.endereco))}${campo('Cidade',E([c.cidade,c.uf].filter(Boolean).join('/')))}${campo('CEP',E(c.cep))}
-    ${campo('UC',E(c.uc))}${campo('UC antiga',E(c.ucAntiga))}${campo('Distribuidora',E(c.distribuidora))}${campo('Plano',E(c.plano))}${campo('Vendedor',E(c.vendedor))}
+    ${campo('UC',E(c.uc))}${campo('UC antiga',E(c.ucAntiga))}${campo('Distribuidora',E(c.distribuidora))}${campo('Vendedor',E(c.vendedor))}
     ${campo('Status',E(c.status))}${campo('Entrada no rateio',c.entrada?anaDataBR(c.entrada):'')}${campo('Usina (investidor)',E(c.usina))}${campo('Responsável',E(c.responsavel))}
     ${campo('Desconto',c.descPct?E(String(c.descPct).replace('.',','))+'% sobre '+(c.descSobre==='injetado'?'o injetado':'o total'):'')}${campo('Investidor (R$/kWh)',c.vlKwh?E(String(c.vlKwh).replace('.',',')):'')}
     ${campo('Consumo médio',c.consumo?E(c.consumo)+' kWh':'')}${campo('Tipo de fornecimento',E(c.fornecimento))}${campo('Origem do cadastro',E(c.origem))}
