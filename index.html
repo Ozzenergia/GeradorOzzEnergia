@@ -4260,8 +4260,8 @@ $('calcFechar').onclick=calcFechar;
 $('calcModal').addEventListener('click',e=>{if(e.target===$('calcModal'))calcFechar()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('calcModal').classList.contains('hidden')){e.stopPropagation();calcFechar()}},true);
 /* ===== Fechamento financeiro: o bloco da ASSINATURA de todos os clientes do mês (fatura lida + plano), com totais ===== */
-const fc={mes:'',busca:'',inv:'',f:'ok'};
-const FC_F={ok:'Calculados',sem:'Sem plano ou sem as linhas da fatura',dif:'Diferente da planilha',todos:'Todos'};
+const fc={mes:'',busca:'',inv:'',f:'todos'};   // abre em Todos: quem está sem fatura lida também aparece
+const FC_F={todos:'Todos',ok:'Calculados',semfat:'Fatura não lida',sem:'Sem plano ou sem as linhas da fatura',dif:'Diferente da planilha'};
 async function fcAbrir(){
   if(!cb.dados){$('fcCorpo').innerHTML='<tr><td colspan="10" class="ana-vazio">Lendo as cobranças e as faturas…</td></tr>';await cbCarregar();await hjEspera(()=>!cb.carregando)}   // a leitura pode já estar em andamento
   if(!cb.dados){$('fcErro').className='alert err';$('fcErro').style.display='block';$('fcErro').textContent='⚠️ Não consegui ler as cobranças. Clique em Atualizar.';return}
@@ -4269,36 +4269,42 @@ async function fcAbrir(){
 }
 function fcLinhas(){
   const out=[];
-  Object.values(cb.cli).forEach(c=>(c.fats||[]).forEach(f=>{
-    if(f.ref!==fc.mes)return;
-    const cc=cbCalcFatura(f,c.plano);
-    const x=c.lista.find(o=>o.ref===f.ref&&!o.fora)||null,vPlan=x?(x.vPlan!=null?x.vPlan:(x.soPortal?null:x.v0)):null;
-    out.push({c,f,cc,x,vPlan,dif:cc&&vPlan>0?Math.round((cc.cobranca-vPlan)*100)/100:null});
-  }));
+  const vDe=x=>x?(x.vPlan!=null?x.vPlan:(x.soPortal?null:x.v0)):null;
+  Object.values(cb.cli).forEach(c=>{
+    const f=(c.fats||[]).find(o=>o.ref===fc.mes);
+    const x=c.lista.find(o=>o.ref===fc.mes&&!o.fora)||null,vPlan=vDe(x);
+    if(f){const cc=cbCalcFatura(f,c.plano);out.push({c,f,cc,x,vPlan,dif:cc&&vPlan>0?Math.round((cc.cobranca-vPlan)*100)/100:null});return}
+    // está na planilha com esta referência, mas a fatura da RGE deste mês não passou pelo Leitor: aparece para não sumir
+    if(x&&!/CANCEL/i.test(c.stCli||''))out.push({c,f:null,cc:null,x,vPlan,dif:null,semFat:true});
+  });
   return out.sort((a,b)=>String(a.c.n).localeCompare(String(b.c.n),'pt-BR'));
 }
 function fcRender(){
   if(!cb.dados)return;const E=anaEsc;$('fcErro').style.display='none';
   // meses: os das faturas lidas (referência da conta da RGE), do mais novo ao mais velho
-  const meses=[...new Set(Object.values(cb.cli).flatMap(c=>(c.fats||[]).map(f=>f.ref)))].sort().reverse();
+  const meses=[...new Set(Object.values(cb.cli).flatMap(c=>(c.fats||[]).map(f=>f.ref).concat(c.lista.map(x=>x.ref).filter(Boolean))))].filter(m=>/^\d{4}-\d{2}$/.test(m)).sort().reverse();
   if(!fc.mes||!meses.includes(fc.mes))fc.mes=meses[0]||'';
-  $('fcMes').innerHTML=meses.map(m=>`<option value="${m}">Fatura de ${fxMesNome(m)}</option>`).join('')||'<option value="">Nenhuma fatura lida</option>';$('fcMes').value=fc.mes;
+  $('fcMes').innerHTML=meses.map(m=>`<option value="${m}">Fatura de ${fxMesNome(m)} (ref. RGE)</option>`).join('')||'<option value="">Nenhuma fatura lida</option>';$('fcMes').value=fc.mes;
   const todas=fcLinhas(),sem=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),q=sem(fc.busca),qd=fc.busca.replace(/\D/g,'');
   const invs=[...new Set(todas.map(l=>l.c.inv).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   $('fcInv').innerHTML='<option value="">Todos os investidores</option>'+invs.map(v=>`<option${v===fc.inv?' selected':''}>${E(v)}</option>`).join('');
   const base=todas.filter(l=>(!fc.inv||l.c.inv===fc.inv)&&(!q||sem([l.c.n,l.c.inv].join(' ')).includes(q)||(qd.length>=3&&[l.c.k,l.c.uc,l.c.ucA].some(u=>soDig(u).includes(qd)))));
-  const no={ok:l=>!!l.cc,sem:l=>!l.cc,dif:l=>l.dif!=null&&Math.abs(l.dif)>0.05,todos:()=>true};
+  const no={ok:l=>!!l.cc,semfat:l=>!!l.semFat,sem:l=>!l.cc&&!l.semFat,dif:l=>l.dif!=null&&Math.abs(l.dif)>0.05,todos:()=>true};
   $('fcTipos').innerHTML=Object.keys(FC_F).map(f=>`<button type="button" data-f="${f}" class="${fc.f===f?'on':''}" aria-pressed="${fc.f===f}">${FC_F[f]} (${base.filter(no[f]).length})</button>`).join('');
   $('fcTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{fc.f=b.dataset.f;fcRender()});
   const l=base.filter(no[fc.f]),ok=base.filter(x=>x.cc);
   const S=k=>ok.reduce((t,x)=>t+(x.cc[k]||0),0),conta=ok.reduce((t,x)=>t+(x.f.valor||0),0),inv=ok.reduce((t,x)=>t+(x.c.plano&&x.c.plano.vlKwh!=null?x.cc.investidor:0),0),luc=ok.reduce((t,x)=>t+(x.cc.lucro||0),0);
   const kp=(t,v,s)=>`<div class="ana-kpi"><small>${t}</small><b>${v}</b><span>${s}</span></div>`;
-  $('fcKpis').innerHTML=kp('Clientes calculados',ok.length,(base.length-ok.length)?(base.length-ok.length)+' sem plano ou sem as linhas da fatura':'todos com cálculo')+
+  const nSemFat=base.filter(x=>x.semFat).length,nSemPl=base.filter(x=>!x.cc&&!x.semFat).length;
+  $('fcKpis').innerHTML=kp('Clientes calculados',ok.length+' de '+base.length,[nSemFat&&nSemFat+' com a fatura não lida',nSemPl&&nSemPl+' sem plano ou sem as linhas'].filter(Boolean).join(' · ')||'todos com cálculo')+
     kp('Cobrança (fatura c/ desconto)',brl(S('cobranca')),'desconto dado: '+brl(S('desconto')))+kp('Conta da RGE',brl(conta),'paga pela OZZ')+
     kp('Investidores',brl(inv),'energia injetada × R$/kWh')+kp('Lucro',brl(luc),S('semDesc')?((luc/S('semDesc'))*100).toFixed(2).replace('.',',')+'% da fatura sem desconto':'');
   const pc=x=>x.cc&&x.cc.lucro!=null&&x.cc.semDesc?((x.cc.lucro/x.cc.semDesc)*100).toFixed(2).replace('.',',')+'%':'—';
   $('fcCorpo').innerHTML=l.length?l.map(x=>{const c=x.c,cc=x.cc;
-    if(!cc)return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.inv?' · '+E(c.inv):''}</small></td><td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td colspan="7" class="cb-motivo">${!x.f.itens?'A fatura foi lida antes das linhas da conta: leia de novo no Leitor.':'Sem plano (% de desconto): preencha na ficha do cliente.'}</td><td></td></tr>`;
+    if(x.semFat)return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.ucA?' · antiga '+E(c.ucA):''}${c.inv?' · '+E(c.inv):''}</small></td><td class="num" data-l="Conta RGE">${x.x&&x.x.vr?'<small>venc. '+anaDataBR(x.x.vr)+'</small>':'—'}</td>
+      <td colspan="6" class="cb-motivo"><span class="fc-dif">A fatura da RGE de ${fxMesNome(fc.mes)} não foi lida no Leitor</span>: sem ela o portal não calcula. ${c.rge&&c.rge.ref===fc.mes&&c.rge.link?`<a href="${E(c.rge.link)}" target="_blank" rel="noopener">Abrir a conta ↗</a>`:''}</td>
+      <td data-l="Planilha">${x.vPlan>0?brl(x.vPlan):'<small>—</small>'}</td><td>${areasPermitidas().includes('lei')?'<button type="button" class="cb-passo sec fc-ler">📄 Ler no Leitor</button>':''}</td></tr>`;
+    if(!cc)return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.inv?' · '+E(c.inv):''}</small></td><td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td colspan="6" class="cb-motivo">${!x.f.itens?'A fatura foi lida antes das linhas da conta: leia de novo no Leitor.':'Sem plano (% de desconto): preencha na ficha do cliente.'}</td><td data-l="Planilha">${x.vPlan>0?brl(x.vPlan):'<small>—</small>'}</td><td></td></tr>`;
     const d=x.dif;
     return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.inv?' · '+E(c.inv):''}</small></td>
       <td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td class="num" data-l="Sem desconto">${brl(cc.semDesc)}</td>
@@ -4308,9 +4314,11 @@ function fcRender(){
       <td data-l="Planilha">${x.vPlan>0?(Math.abs(d)<=0.05?`<span class="fc-ok">✓ ${brl(x.vPlan)}</span>`:`<span class="fc-dif">${brl(x.vPlan)}</span><small>${d>0?'+':''}${brl(d)}</small>`):'<small>—</small>'}</td>
       <td><button type="button" class="cb-passo sec fc-calc" data-k="${E(c.k)}">🧮 Cálculo</button></td></tr>`}).join('')
     :`<tr><td colspan="10" class="ana-vazio">${fc.mes?'Nada aqui com esses filtros.':'Nenhuma fatura lida no Leitor ainda.'}</td></tr>`;
+  if(fc.busca&&!base.length)$('fcCorpo').innerHTML=`<tr><td colspan="10" class="ana-vazio">Nenhum cliente com "${E(fc.busca)}" em ${fxMesNome(fc.mes)}. Confira o mês (o fechamento é pelo mês da fatura da RGE: a coluna REF* da planilha).</td></tr>`;
   $('fcTot').innerHTML=ok.length?`<tr><td>Total (${ok.length} calculado${ok.length===1?'':'s'})</td><td class="num">${brl(conta)}</td><td class="num">${brl(S('semDesc'))}</td><td class="num">${brl(S('desconto'))}</td><td class="num">${brl(S('cobranca'))}</td><td class="num">${brl(inv)}</td><td class="num">${brl(luc)}</td><td class="num">${S('semDesc')?((luc/S('semDesc'))*100).toFixed(2).replace('.',',')+'%':''}</td><td></td><td></td></tr>`:'';
   $('fcRodape').innerHTML=`<span>${l.length} cliente${l.length===1?'':'s'}</span><span>fatura de ${fc.mes?fxMesNome(fc.mes):'—'} · os totais somam só os calculados${fc.inv||fc.busca?' (com os filtros)':''}</span>`;
   $('fcCorpo').querySelectorAll('.fc-calc').forEach(b=>b.onclick=e=>{e.stopPropagation();calcAbrir(b.dataset.k,fc.mes)});
+  $('fcCorpo').querySelectorAll('.fc-ler').forEach(b=>b.onclick=e=>{e.stopPropagation();abrir('ana','leitor')});
   $('fcCorpo').querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button'))return;cbDetalhe(tr.dataset.k,tr)});
 }
 $('fcMes').onchange=e=>{fc.mes=e.target.value;fcRender()};
