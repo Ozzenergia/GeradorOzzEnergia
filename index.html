@@ -867,7 +867,7 @@ body.locked{overflow:hidden}
 
         <div class="consult"><span class="consult-rot">👤 Consultor</span><span id="consultorP" class="consultor consultor-fixo" title="Nome do seu login (aba Usuários da planilha): não pode ser trocado"></span></div>
         <div class="rv-actions">
-          <button class="btn pri big" id="propGen">Gerar proposta .docx ✨</button>
+          <button class="btn pri big" id="propGen">Gerar proposta ✨</button>
           <button class="btn sec" id="propBack">Recomeçar</button>
         </div>
       </div>
@@ -879,9 +879,11 @@ body.locked{overflow:hidden}
           <div class="big">🎉</div>
           <h3>Proposta <span id="propNumOut"></span> gerada!</h3>
           <div class="sheet-st" id="propSheetSt"></div>
-          <div class="note">💜 Confira a proposta no Word antes de enviar ao cliente. Campos que ficaram sem dado aparecem como <b>______</b>.</div>
+          <div class="note" id="propNote">💜 Confira a proposta antes de enviar ao cliente. Campos que ficaram sem dado aparecem como <b>______</b>.</div>
+          <div class="sheet-st" id="propPdfSt" aria-live="polite"></div>
           <div class="actions" style="justify-content:center">
             <a class="btn pri" id="propDl" href="#">⬇️ Baixar Proposta (.docx)</a>
+            <button class="btn sec" id="propPdf" type="button">📄 Baixar em PDF</button>
             <button class="btn sec" id="propNew">➕ Nova proposta</button>
           </div>
         </div>
@@ -2529,11 +2531,15 @@ function itensFatura(t){
   }
   return x;
 }
+/* tipos de desconto (como na ASSINATURA): total = padrão (TUSD + TE + bandeira, sem custeio e multa · ex.: Vendruscolo);
+   fatura = sobre o valor total (a fatura sem a OZZ inteira, com custeio e multa · ex.: Posto Dal Ri); injetado = sobre o injetado (ex.: Celio) */
+const DESC_SOBRE={total:'TUSD + TE + bandeira',fatura:'o valor total da fatura (com custeio e multa)',injetado:'o injetado'};
+const descSobre=s=>DESC_SOBRE[s]||DESC_SOBRE.total;
 function calcCobranca(x,plano){
   const r2=v=>Math.round(v*100)/100;
   const tt=x.tusd.valor+x.te.valor,rep=x.outros.filter(o=>o.repassa).reduce((a,o)=>a+o.valor,0);
   const semDesc=tt+x.bandeira+x.cip+rep;
-  const base=plano.sobre==='injetado'?x.injKwh*(x.tusd.tarifa+x.te.tarifa)+x.bandeira:tt+x.bandeira;
+  const base=plano.sobre==='injetado'?x.injKwh*(x.tusd.tarifa+x.te.tarifa)+x.bandeira:plano.sobre==='fatura'?semDesc:tt+x.bandeira;   // ver DESC_SOBRE
   const desconto=plano.pct*base,cobranca=semDesc-desconto,investidor=x.injKwh*plano.vlKwh;
   return {semDesc:r2(semDesc),desconto:r2(desconto),cobranca:r2(cobranca),investidor:r2(investidor),repassado:r2(rep)};
 }
@@ -3041,6 +3047,38 @@ function fmtEndereco(s){
   const out=n?[tipo+fmtNomeProprio(n[1]),n[2].toUpperCase().replace('SN','S/N')].concat(n[3]?[fmtNomeProprio(n[3])]:[]):[tipo+fmtNomeProprio(l)];
   partes.slice(1).forEach(p=>out.push(/^\d+[A-Za-z]?$|^S\/?N$/i.test(p)?p.toUpperCase():fmtNomeProprio(p)));
   return out.join(', ');
+}
+/* Proposta em PDF: o vendedor sempre recebe só o PDF (o Word fica com TI, Admin e Administrativo, que também podem baixar em PDF).
+   A conversão é feita pelo Google Drive, no script da planilha (ação docx_pdf). */
+let propPdfDados=null;
+function propPdfPreparar(blob,nome){
+  const vend=perfilVisto()==='vendedor';
+  propPdfDados={blob,nome,pdf:null};
+  $('propDl').style.display=vend?'none':'';
+  $('propPdf').style.display='';$('propPdf').disabled=false;$('propPdf').textContent=vend?'⬇️ Baixar Proposta (PDF)':'📄 Baixar em PDF';
+  $('propPdf').className=vend?'btn pri':'btn sec';
+  $('propNote').innerHTML=vend?'💜 Confira a proposta antes de enviar ao cliente.':'💜 Confira a proposta no Word antes de enviar ao cliente. Campos que ficaram sem dado aparecem como <b>______</b>.';
+  $('propPdfSt').textContent='';
+  if(vend)propPdfGerar(false);
+}
+async function propPdfGerar(baixar){
+  const d=propPdfDados;if(!d)return;
+  const bt=$('propPdf'),st=$('propPdfSt');
+  if(d.pdf){if(baixar)rgBaixar(d.pdf,d.nome);return}
+  if(d.gerando)return;d.gerando=true;
+  const txt=bt.textContent;bt.disabled=true;bt.textContent='⏳ Gerando o PDF…';st.textContent='';
+  try{
+    const b64=await new Promise((ok,erro)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=()=>erro(fr.error);fr.readAsDataURL(d.blob)});
+    const r=await sheetApi('docx_pdf',{docx:b64,nome:d.nome},{espera:120000});
+    if(!r||!r.ok){let e=(r&&r.erro)||'sem resposta da planilha';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 53';
+      st.innerHTML='⚠️ Não consegui gerar o PDF: '+anaEsc(e)+'. Clique no botão para tentar de novo.';bt.textContent=txt;return}
+    const bin=atob(r.pdf),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    d.pdf=new Blob([u],{type:'application/pdf'});
+    bt.textContent=perfilVisto()==='vendedor'?'⬇️ Baixar Proposta (PDF)':'📄 Baixar em PDF';
+    st.textContent='✅ PDF pronto.';
+    if(baixar)rgBaixar(d.pdf,d.nome);
+  }catch(err){st.textContent='⚠️ Não consegui gerar o PDF: '+err.message;bt.textContent=txt}
+  finally{d.gerando=false;bt.disabled=false}
 }
 function nomeDocOzz(num,doc,uc){const n=String(num||'').trim().replace(/[\\/:*?"<>|]+/g,''),u=String(uc||'').replace(/\D/g,'');
   return (n?n+'-':'')+doc+(u?'. UC '+u:'')+'.docx'}
@@ -3983,7 +4021,7 @@ function ucMostrar(e){
   if(cad||c){const o=cad||{};
     h+=`<section class="ficha-bloco"><h3>Cadastro<span>${cad?'cadastro do portal':'planilha de controle'}</span></h3><div class="ficha-dados">
       ${campo('Status',E(o.status||(c&&c.stCli)))}${campo('Usina / investidor',E(o.usina||(c&&c.inv)))}${campo('Entrada no rateio',o.entrada?anaDataBR(o.entrada):c&&c.anexo?anaDataBR(c.anexo):'')}
-      ${campo('Desconto',o.descPct?E(String(o.descPct).replace('.',','))+'% sobre '+(o.descSobre==='injetado'?'o injetado':'o total'):c&&c.plano&&c.plano.pct!=null?Math.round(c.plano.pct*1000)/10+'% sobre '+(c.plano.sobre==='injetado'?'o injetado':'o total'):'')}
+      ${campo('Desconto',o.descPct?E(String(o.descPct).replace('.',','))+'% sobre '+descSobre(o.descSobre):c&&c.plano&&c.plano.pct!=null?Math.round(c.plano.pct*1000)/10+'% sobre '+descSobre(c.plano.sobre):'')}
       ${campo('Vendedor',E(o.vendedor||(c&&c.vend)))}${campo('Telefone',E(o.telefone||(c&&c.tel)))}${campo('E-mail',E(o.email))}${campo('Consumo médio',o.consumo?E(o.consumo)+' kWh':'')}
     </div></section>`}
   // usina: geração e beneficiárias
@@ -4121,7 +4159,7 @@ function cbRenderCmp(){
   const l=all.filter(o=>o.st===cb.cmpF).sort((a,b)=>(a.c<b.c?1:a.c>b.c?-1:0)||String(a.cli.n).localeCompare(String(b.cli.n),'pt-BR'));
   const obs=o=>{const p=o.p;if(!p)return 'O portal não tem esta cobrança: a fatura da RGE de '+(o.x.ref?cbRef(o.x.ref):'referência')+' deste cliente não foi lida no Leitor (ou ele não tem plano).';
     return [p.sit==='Falta o plano'?'Falta o % de desconto do cliente.':'',p.aj!=null?'Ajustada por '+E(p.ajPor)+': '+E(p.motivo)+'.':'',p.aviso?E(p.aviso)+'.':'',
-      p.pct!=null?Math.round(p.pct*1000)/10+'% sobre '+(p.sobre==='injetado'?'o injetado':'o total')+(p.planoDe?' ('+E(p.planoDe)+')':''):'',p.semCliente?'Cliente não encontrado nas Cobranças.':''].filter(Boolean).join(' ')};
+      p.pct!=null?Math.round(p.pct*1000)/10+'% sobre '+descSobre(p.sobre)+(p.planoDe?' ('+E(p.planoDe)+')':''):'',p.semCliente?'Cliente não encontrado nas Cobranças.':''].filter(Boolean).join(' ')};
   $('cbCmpCorpo').innerHTML=l.length?l.slice(0,500).map(o=>{const p=o.p,d=p&&p.valor!=null&&o.vp!=null?p.valor-o.vp:null;
     return `<tr data-k="${E(o.cli.k||'')}"><td><b>${E(o.cli.n||'')}</b><small>${E(o.cli.uc||'')}</small></td><td data-l="Mês">${fxMesNome(o.c)}${p&&p.ref?'<small>ref. RGE '+cbRef(p.ref)+'</small>':''}</td>
       <td class="num" data-l="Planilha">${o.vp!=null?brl(o.vp):'—'}</td><td class="num" data-l="Portal">${p&&p.valor!=null?brl(p.valor):'—'}</td>
@@ -4228,7 +4266,7 @@ function calcAbrir(k,ref){
       ${L('Valor total',brl(cc.semDesc),'tot')}</table></div>
     <div class="calc-bl"><h4>Fechamento financeiro</h4><table>
       ${L('Fatura mínima (conta da RGE)',f.valor!=null?brl(f.valor):'—')}${L('kWh injetado',kw(inj))}${L('Fatura sem desconto',brl(cc.semDesc))}
-      ${L(`Desconto <small>${String(pct).replace('.',',')}% sobre ${pl.sobre==='injetado'?'o injetado':'TUSD + TE + bandeira'}</small>`,brl(cc.desconto))}
+      ${L(`Desconto <small>${String(pct).replace('.',',')}% sobre ${descSobre(pl.sobre)}</small>`,brl(cc.desconto))}
       ${L('R$/kWh investidor',pl.vlKwh!=null?n4(pl.vlKwh):'—')}${L('Investidor',pl.vlKwh!=null?brl(cc.investidor):'—')}
       ${L('Lucro',lucro!=null?brl(lucro):'—')}${L('Percentual',perc!=null?(perc*100).toFixed(2).replace('.',',')+'%':'—')}
       ${L('Fatura com desconto (cobrança)',brl(cc.cobranca),'fim')}</table></div></div>
@@ -4313,7 +4351,7 @@ function fcRender(){
     const d=x.dif;
     return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.inv?' · '+E(c.inv):''}</small></td>
       <td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td class="num" data-l="Sem desconto">${brl(cc.semDesc)}</td>
-      <td class="num" data-l="Desconto">${brl(cc.desconto)}<small>${Math.round(c.plano.pct*1000)/10}%${c.plano.sobre==='injetado'?' inj.':''}</small></td>
+      <td class="num" data-l="Desconto">${brl(cc.desconto)}<small>${Math.round(c.plano.pct*1000)/10}%${c.plano.sobre==='injetado'?' inj.':c.plano.sobre==='fatura'?' total':''}</small></td>
       <td class="num" data-l="Cobrança"><b>${brl(cc.cobranca)}</b></td><td class="num" data-l="Investidor">${c.plano.vlKwh!=null?brl(cc.investidor):'—'}</td>
       <td class="num" data-l="Lucro">${cc.lucro!=null?brl(cc.lucro):'—'}</td><td class="num" data-l="%">${pc(x)}</td>
       <td data-l="Planilha">${x.vPlan>0?(Math.abs(d)<=0.05?`<span class="fc-ok">✓ ${brl(x.vPlan)}</span>`:`<span class="fc-dif">${brl(x.vPlan)}</span><small>${d>0?'+':''}${brl(d)}</small>`):'<small>—</small>'}</td>
@@ -4456,7 +4494,7 @@ function cbAcao(x,ac){
   const cc=(ac==='emitida'||ac==='enviada')?cbCalcDe(x):null;
   const val=x.v>0?String(x.v.toFixed(2)):cc?String(cc.cobranca.toFixed(2)):'';
   const pdica=x.pc&&x.pc.valor!=null&&(ac==='emitida'||ac==='enviada')?`<p class="cb-ac-dica">Cobrança criada pelo portal: <b>${brl(x.pc.valor)}</b>${x.pc.aj!=null?' (ajustada: '+E(x.pc.motivo)+')':''}${x.pc.venc?', vence em '+anaDataBR(x.pc.venc):''}${x.vPlan>0?' · planilha de controle: <b>'+brl(x.vPlan)+'</b>':''}</p>`:'';
-  const dica=cc?`<p class="cb-ac-dica">Calculado pelo portal: <b>${brl(cc.cobranca)}</b> (fatura de ${cbRef(cc.f.ref)}, ${Math.round(cc.plano.pct*100)}% sobre ${cc.plano.sobre==='injetado'?'o injetado':'o total'})${x.v>0?' · planilha de controle: <b>'+brl(x.v)+'</b>':''}</p>`
+  const dica=cc?`<p class="cb-ac-dica">Calculado pelo portal: <b>${brl(cc.cobranca)}</b> (fatura de ${cbRef(cc.f.ref)}, ${Math.round(cc.plano.pct*100)}% sobre ${descSobre(cc.plano.sobre)})${x.v>0?' · planilha de controle: <b>'+brl(x.v)+'</b>':''}</p>`
     :(ac==='emitida'&&!(x.v>0)?'<p class="cb-ac-dica">Sem cálculo: '+(!cbFaturaDa(x)?'a fatura da RGE deste mês ainda não foi lida no Leitor.':!x.cli.plano?'o plano do cliente (% de desconto) não está preenchido na ficha.':'leia a fatura de novo no Leitor (versão nova).')+'</p>':'');
   $('cbAcCampos').innerHTML=ac==='emitida'?`<label>Valor da cobrança (R$)<input id="cbAcValor" inputmode="decimal" value="${E(val.replace('.',','))}" placeholder="0,00"></label>${pdica||dica}`
     :ac==='enviada'?`<label>Vencimento da cobrança<input type="date" id="cbAcData" value="${E(x.cob||'')}"></label>`+(x.and&&x.and.emitida?'':`<label>Valor da cobrança (R$)<input id="cbAcValor" inputmode="decimal" value="${E(val.replace('.',','))}" placeholder="0,00"></label>${pdica||dica}`)
@@ -4509,7 +4547,7 @@ function cbDetalhe(k,volta){
       lin('TUSD + TE do consumo',brl(it.tusd+it.te))+lin('Adicional de bandeira',brl(it.bandeira||0))+lin('Iluminação pública',brl(it.cip||0))+
       r.outros.map(o=>lin(E(o.desc)+(o.repassa?'':' <small>(não repassado)</small>'),o.repassa?brl(o.valor):'<s>'+brl(o.valor)+'</s>')).join('')+
       lin('<b>Fatura sem a OZZ</b>','<b>'+brl(r.semDesc)+'</b>','tot')+
-      lin('Desconto: '+Math.round(r.plano.pct*1000)/10+'% sobre '+(r.plano.sobre==='injetado'?'o injetado ('+Math.round(it.injKwh).toLocaleString('pt-BR')+' kWh × tarifas) + bandeira':'TUSD + TE + bandeira'),'− '+brl(r.desconto))+
+      lin('Desconto: '+Math.round(r.plano.pct*1000)/10+'% sobre '+(r.plano.sobre==='injetado'?'o injetado ('+Math.round(it.injKwh).toLocaleString('pt-BR')+' kWh × tarifas) + bandeira':descSobre(r.plano.sobre)),'− '+brl(r.desconto))+
       lin('<b>Cobrança da OZZ</b>','<b>'+brl(r.cobranca)+'</b>','tot cb-ok')+
       (naPlan?lin('Na planilha de controle (aba '+fxMesNome(naPlan.c)+')',brl(naPlan.v)+(Math.abs(naPlan.v-r.cobranca)>0.05?' <small class="cb-dif">diferença '+brl(r.cobranca-naPlan.v)+'</small>':' ✓')):'')+
       lin('Conta da RGE (paga pela OZZ)','− '+brl(r.contaRGE||0))+(r.plano.vlKwh!=null?lin('Investidor: '+Math.round(it.injKwh).toLocaleString('pt-BR')+' kWh × '+brl(r.plano.vlKwh),'− '+brl(r.investidor)):'')+
@@ -4529,7 +4567,7 @@ function cbDetalhe(k,volta){
     <p>Anexo G na planilha de controle: <b>${c.anexoG?anaDataBR(c.anexoG):(c.anexoManual||!c.anexo?'sem data':anaDataBR(c.anexo))}</b>. Preencha só para corrigir; vazio = vale o Anexo G. Cliente que nunca teve fatura fica em "Aguardando 1ª fatura" até ${cb.prazo} dias depois dessa data.</p>
     <div class="cb-plano"><b>Plano do cliente</b> <small>${pl.origem==='cadastro'?'do cadastro do cliente (Clientes → Tabela)':pl.mes?'da aba ASSINATURA (bloco de '+anaDataBR(pl.mes)+')':'não encontrado na ASSINATURA'}${pl.origem!=='cadastro'&&(pm.pct||pm.sobre||pm.vlKwh)?' · com ajuste manual':''} · salvar grava no cadastro do cliente</small>
       <div class="cb-plano-campos"><label>Desconto (%)<input id="cbEdPct" inputmode="decimal" value="${pl.pct!=null?String(Math.round(pl.pct*10000)/100).replace('.',','):''}"></label>
-      <label>Desconto sobre<select id="cbEdSobre"><option value="total"${pl.sobre!=='injetado'?' selected':''}>o total (TUSD + TE + bandeira)</option><option value="injetado"${pl.sobre==='injetado'?' selected':''}>o injetado</option></select></label>
+      <label>Desconto sobre<select id="cbEdSobre"><option value="total"${pl.sobre!=='injetado'&&pl.sobre!=='fatura'?' selected':''}>padrão: TUSD + TE + bandeira</option><option value="fatura"${pl.sobre==='fatura'?' selected':''}>o valor total da fatura (com custeio e multa)</option><option value="injetado"${pl.sobre==='injetado'?' selected':''}>o injetado</option></select></label>
       <label>Investidor (R$/kWh)<input id="cbEdVl" inputmode="decimal" value="${pl.vlKwh!=null?String(pl.vlKwh).replace('.',','):''}"></label></div></div>
     <label>Anotação<textarea id="cbEdNota" rows="3" maxlength="2000" placeholder="Ex.: liguei dia 25, prometeu pagar até sexta">${E(c.nota)}</textarea></label>
     <div class="cb-edit-acoes"><button class="btn sm" type="button" id="cbEdSalvar">Salvar</button><span id="cbEdMsg"></span></div>
@@ -5263,6 +5301,7 @@ function historicoParaPlanilha(){
     return {mes:k<0||!isFinite(y)?0:(2000+y)*100+k+1,kwh:h[i]}}).filter(x=>x.mes&&isFinite(x.kwh)&&x.kwh!==null&&x.kwh>=0);
 }
 $('propBack').onclick=()=>{$('fatOk').style.display='none';propStep(1)};
+$('propPdf').addEventListener('click',()=>propPdfGerar(true));
 $('propNew').onclick=()=>{$('fatOk').style.display='none';propStep(1)};
 $('propGen').onclick=async()=>{
   const e=$('propErr');e.style.display='none';
@@ -5283,7 +5322,7 @@ $('propGen').onclick=async()=>{
         // o que mais a fatura trouxe: guardado na planilha (o histórico também alimenta o Rateio)
         classe_uc:propData.classe_uc||'',bairro:propData.bairro||'',email:V.email||'',celular:V.celular||'',tarifa:V.tarifa||'',
         consumo_te:propData.consumo_te||'',inj_te:propData.inj_te||'',historico:historicoParaPlanilha(),validade_dias:parseInt(V.validade_dias)||15,dia_leitura:propData.dia_leitura||'',dia_vencimento:propData.dia_vencimento||''}});   // o mesmo prazo que vai no documento
-      btn.disabled=false;btn.textContent='Gerar proposta .docx ✨';
+      btn.disabled=false;btn.textContent='Gerar proposta ✨';
       if(reg.ok&&reg.numero){V.numero_proposta=propData.numero_proposta=String(reg.numero);if(reg.validaAte)V.validade=reg.validaAte;propFaturaEnviar(String(reg.numero))}
       else if(!confirm('Não foi possível registrar na planilha ('+reg.erro+').\n\nGerar mesmo assim com o número '+V.numero_proposta+' do contador deste computador? Confira o número depois.'))return;
     }
@@ -5300,11 +5339,12 @@ $('propGen').onclick=async()=>{
     $('propDl').href=URL.createObjectURL(blob);
     $('propDl').download=nomeDocOzz(n,'PROPOSTA',V.codigo_uc);
     $('propNumOut').textContent=n;
+    propPdfPreparar(blob,nomeDocOzz(n,'PROPOSTA',V.codigo_uc).replace(/\.docx$/,'.pdf'));
     if(!(reg.ok&&reg.numero)){cfg.next=Number(cfg.next)+1;store.set('ozz_cfg',cfg)}
     sheetStatus('propSheetSt',reg,'✅ Registrada na planilha com o número '+n+'.'+(reg.consumo&&reg.consumo.novos?` Histórico de consumo guardado (${reg.consumo.novos} ${reg.consumo.novos===1?'mês':'meses'}).`:''));
     propStep(3);
   }catch(err){
-    btn.disabled=false;btn.textContent='Gerar proposta .docx ✨';
+    btn.disabled=false;btn.textContent='Gerar proposta ✨';
     propStep(3);$('propSheetSt').textContent='';
     const msg=err.properties&&err.properties.errors?err.properties.errors.map(x=>x.properties.explanation).join('; '):err.message;
     e.textContent='⚠️ Erro ao gerar a proposta: '+msg;e.style.display='block';
