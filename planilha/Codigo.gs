@@ -30,7 +30,7 @@ const PERFIS_ = {
   ti:             { nome: 'TI',             areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'rat'] },   // rat = Rateio e Leitor de faturas (TI e Admin)
   admin:          { nome: 'Admin',          areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'rat'] },
   administrativo: { nome: 'Administrativo', areas: ['ger', 'ter', 'cli', 'cad'] },
-  vendedor:       { nome: 'Vendedor',       areas: ['ger', 'pos', 'cli'] }
+  vendedor:       { nome: 'Vendedor',       areas: ['ger', 'pos'] }   // sem Clientes (versão 62)
 };
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 const AREA_DA_ACAO_ = { proposta: 'ger', termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
@@ -179,7 +179,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '61 (Nome do vendedor só da lista de usuários; vendedor vê só os termos dele)';
+const VERSAO_SCRIPT = '62 (Vendedor sem a área Clientes; nome travado e termos só do vendedor)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
