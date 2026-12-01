@@ -2975,6 +2975,10 @@ async function ratGTitular(g){   // guarda o que foi digitado no cadastro da usi
   if(!r||!r.ok)$('ratGMsg').textContent='⚠️ Os dados do titular não foram guardados na planilha: '+((r&&r.erro&&/desconhecida/.test(r.erro))?'atualize o script para a versão 46':(r&&r.erro)||'erro')+'. O arquivo foi gerado mesmo assim.';
 }
 const rgNomeArq=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').slice(0,40);
+/* Nome dos documentos: "701865-PROPOSTA. UC 20202020420.docx" (nº, documento, UC só com números).
+   O Windows não aceita ":" em nome de arquivo, por isso "UC 2020…" em vez de "UC:2020…". */
+function nomeDocOzz(num,doc,uc){const n=String(num||'').trim().replace(/[\\/:*?"<>|]+/g,''),u=String(uc||'').replace(/\D/g,'');
+  return (n?n+'-':'')+doc+(u?'. UC '+u:'')+'.docx'}
 function rgBaixar(blob,nome){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 async function rgModelo(arq){const r=await fetch('modelos/'+arq,{cache:'no-cache'});if(!r.ok)throw new Error('não achei o modelo '+arq);return r.arrayBuffer()}
 $('ratGG2').onclick=async()=>{
@@ -5089,7 +5093,7 @@ $('propGen').onclick=async()=>{
     const blob=doc.getZip().generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
     const n=V.numero_proposta;
     $('propDl').href=URL.createObjectURL(blob);
-    $('propDl').download=`Proposta_OZZ_Energia_${n}_-_${(V.titular||'cliente').toUpperCase().replace(/[^\wÀ-ú]+/g,'_')}.docx`;
+    $('propDl').download=nomeDocOzz(n,'PROPOSTA',V.codigo_uc);
     $('propNumOut').textContent=n;
     if(!(reg.ok&&reg.numero)){cfg.next=Number(cfg.next)+1;store.set('ozz_cfg',cfg)}
     sheetStatus('propSheetSt',reg,'✅ Registrada na planilha com o número '+n+'.'+(reg.consumo&&reg.consumo.novos?` Histórico de consumo guardado (${reg.consumo.novos} ${reg.consumo.novos===1?'mês':'meses'}).`:''));
@@ -5747,7 +5751,7 @@ $('btnGen').onclick=async()=>{
   try{
     const blob=await buildTermo();
     $('dl').href=URL.createObjectURL(blob);
-    $('dl').download=`Termo_de_Adesao_${(tv('titular')||'consorciado').replace(/[^\wÀ-ú]+/g,'_')}.docx`;
+    $('dl').download=nomeDocOzz(tv('num_proposta'),'TERMO DE ADESAO',tv('codigo_uc'));
     const V=termoValues();
     const reg=await sheetApi('termo',{dados:{num_proposta:V.num_proposta,consultor:consultorAtual(),titular:V.titular,documento:V.documento,codigo_uc:V.codigo_uc,
       distribuidora:V.distribuidora,classe_uc:V.classe_uc,endereco:V.endereco,cidade:V.cidade,consumo:V.consumo,modalidade:V.modalidade,
