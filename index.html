@@ -440,6 +440,16 @@ body.sem-cli .cli-pick,body.sem-cli #ppComCliente,body.sem-cli #tmComCliente{dis
 .cb-ac-msg{min-height:1em;font-size:13px!important;color:var(--err)!important}
 .cb-ac-bts{display:flex;justify-content:flex-end;gap:8px}
 .modal .card.rg-card{max-width:640px}
+#calcModal{z-index:30}   /* abre por cima da ficha de cobranças */
+.modal .card.calc-card{max-width:980px}
+.calc-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.calc-top h3{margin:0}.calc-top p{margin:2px 0 12px;color:var(--muted);font-size:13.5px}
+.calc-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.calc-bl{border:1px solid var(--line);border-radius:12px;overflow:hidden}.calc-bl h4{margin:0;padding:8px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;background:var(--primary-soft,#f1ecfb);color:var(--ink)}
+.calc-bl table{width:100%;border-collapse:collapse;font-size:13px}.calc-bl td{padding:5px 12px;border-top:1px solid var(--line);vertical-align:top}.calc-bl td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.calc-bl tr.tot td{font-weight:700;background:var(--bg)}.calc-bl tr.fim td{font-weight:800;font-size:14px;color:var(--primary,#3a0a8c)}.calc-bl small{color:var(--muted)}
+.calc-acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}#calcMsg{font-size:13px;color:var(--ok)}
+.calc-aviso{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+@media print{body.imprimindo-calc>*:not(#calcModal){display:none!important}body.imprimindo-calc #calcModal{position:static;background:none;padding:0}body.imprimindo-calc .calc-acoes,body.imprimindo-calc #calcFechar{display:none}}
 .rg-grid label{min-width:0}.rg-grid input{width:100%;box-sizing:border-box;min-width:0}
 .rg-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.rg-grid .c2{grid-column:1/-1}
 .rg-avisos{font-size:13px;margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);line-height:1.5}
@@ -886,6 +896,14 @@ body.locked{overflow:hidden}
 </section>
 
 <!-- Modal numeração -->
+<!-- Cálculo da cobrança no formato da aba ASSINATURA -->
+<div class="modal hidden" id="calcModal" role="dialog" aria-modal="true" aria-labelledby="calcTit">
+  <div class="card calc-card">
+    <div class="calc-top"><div><h3 id="calcTit">Cálculo da cobrança</h3><p id="calcSub"></p></div><button class="ficha-x" type="button" id="calcFechar" aria-label="Fechar">×</button></div>
+    <div id="calcCorpo"></div>
+    <div class="calc-acoes"><button class="btn pri sm" type="button" id="calcCopiar">📋 Copiar no formato da ASSINATURA</button><button class="btn sec sm" type="button" id="calcImprimir">🖨️ Imprimir</button><span id="calcMsg" aria-live="polite"></span></div>
+  </div>
+</div>
 <div class="modal hidden" id="numModal">
   <div class="card">
     <h3>🔢 Numeração e regras</h3>
@@ -4160,6 +4178,65 @@ $('cbAsAgora').onclick=async()=>{const b=$('cbAsAgora');b.disabled=true;b.textCo
   const r=await sheetApi('asaas_agora',{},{espera:120000});b.disabled=false;b.textContent='↻ Consultar o Asaas agora';
   if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível consultar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 54';alert('⚠️ '+e);return}
   cbAsAplicar(r);const s=r.res||{};alert('Asaas: '+(s.novos||0)+' pagamento(s) novo(s). '+(s.marcada||0)+' marcado(s) pago(s), '+(s.conferir||0)+' para conferir.')};
+/* ===== Cálculo da cobrança montado como o bloco da aba ASSINATURA (tudo da fatura lida + o plano do cliente) ===== */
+let calcAtual=null;
+function calcAbrir(k,ref){
+  const c=cb.cli[k];if(!c)return;const f=(c.fats||[]).find(x=>x.ref===ref),cc=cbCalcFatura(f,c.plano);if(!cc)return;
+  const E=anaEsc,it=f.itens,pl=c.plano,n4=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:8}),kw=v=>v==null?'—':Math.round(v).toLocaleString('pt-BR');
+  const cons=f.cons!=null?f.cons:(it.tusdTarifa?it.tusd/it.tusdTarifa:null),inj=it.injKwh||0;
+  const rep=cc.outros.filter(o=>o.repassa),nrep=cc.outros.filter(o=>!o.repassa);
+  const pct=Math.round(pl.pct*10000)/100,lucro=cc.lucro,perc=lucro!=null&&cc.semDesc?lucro/cc.semDesc:null;
+  calcAtual={c,f,cc,cons,inj,rep,nrep,pct,lucro,perc};
+  $('calcSub').textContent=`${c.n} · UC ${c.uc||c.k} · fatura ref. ${cbRef(f.ref)}${f.venc?' · venc. '+anaDataBR(f.venc):''}`;
+  const L=(a,b,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${a}</td><td class="n">${b}</td></tr>`;
+  $('calcCorpo').innerHTML=`<div class="calc-grade">
+    <div class="calc-bl"><h4>Valores da fatura</h4><table>
+      ${L('TUSD (R$/kWh)',n4(it.tusdTarifa))}${L('TE (R$/kWh)',n4(it.teTarifa))}${L('Bandeira',brl(it.bandeira||0))}${L('Custeio (iluminação pública)',brl(it.cip||0))}
+      ${rep.map(o=>L(E(o.desc),brl(o.valor))).join('')}${nrep.map(o=>L(E(o.desc)+' <small>(não repassa)</small>',brl(o.valor))).join('')}
+      ${L('Consumo',kw(cons)+' kWh')}${L('Energia injetada',kw(inj)+' kWh')}</table></div>
+    <div class="calc-bl"><h4>Com energia por assinatura</h4><table>
+      ${L('Energia injetada (compensada)',kw(inj)+' kWh')}${L('Conta da RGE (valor da fatura)',f.valor!=null?brl(f.valor):'—','tot')}
+      </table><p class="calc-aviso" style="padding:0 12px 10px">É o que a RGE cobra com a compensação: a "fatura mínima" da aba ASSINATURA.</p></div>
+    <div class="calc-bl"><h4>Sem energia por assinatura</h4><table>
+      ${L(`TUSD <small>${kw(cons)} kWh × ${n4(it.tusdTarifa)}</small>`,brl(it.tusd))}${L(`TE <small>${kw(cons)} kWh × ${n4(it.teTarifa)}</small>`,brl(it.te))}
+      ${L('Bandeira',brl(it.bandeira||0))}${L('Custeio (iluminação pública)',brl(it.cip||0))}${rep.map(o=>L(E(o.desc),brl(o.valor))).join('')}
+      ${L('Valor total',brl(cc.semDesc),'tot')}</table></div>
+    <div class="calc-bl"><h4>Fechamento financeiro</h4><table>
+      ${L('Fatura mínima (conta da RGE)',f.valor!=null?brl(f.valor):'—')}${L('kWh injetado',kw(inj))}${L('Fatura sem desconto',brl(cc.semDesc))}
+      ${L(`Desconto <small>${String(pct).replace('.',',')}% sobre ${pl.sobre==='injetado'?'o injetado':'TUSD + TE + bandeira'}</small>`,brl(cc.desconto))}
+      ${L('R$/kWh investidor',pl.vlKwh!=null?n4(pl.vlKwh):'—')}${L('Investidor',pl.vlKwh!=null?brl(cc.investidor):'—')}
+      ${L('Lucro',lucro!=null?brl(lucro):'—')}${L('Percentual',perc!=null?(perc*100).toFixed(2).replace('.',',')+'%':'—')}
+      ${L('Fatura com desconto (cobrança)',brl(cc.cobranca),'fim')}</table></div></div>
+    <p class="calc-aviso">Tudo vem da fatura lida no Leitor; o plano (% de desconto, sobre o quê e R$/kWh do investidor) vem ${pl.origem==='cadastro'?'do cadastro do cliente':'da aba ASSINATURA / ajuste na ficha'}.</p>`;
+  $('calcMsg').textContent='';$('calcModal').classList.remove('hidden');setTimeout(()=>$('calcFechar').focus(),0);
+}
+/* copia no mesmo desenho da aba ASSINATURA (colunas B a P), para colar na planilha */
+$('calcCopiar').onclick=async()=>{
+  const a=calcAtual;if(!a)return;const {c,f,cc,cons,inj,rep}=a,it=f.itens,pl=c.plano;
+  const nb=v=>v==null||v===''?'':String(Math.round(v*1e8)/1e8).replace('.',',');
+  const L=[];const linha=(...x)=>L.push(x.map(v=>v==null?'':v).join('\t'));
+  linha('Cliente',c.n);linha('Mes/Ref',cbRef(f.ref));linha('UC',soDig(c.uc||c.k));linha();
+  linha('Descrição','Valores','','COM ENERGIA POR ASSINATURA','','','','','SEM ENERGIA POR ASSINATURA','','','','','FECHAMENTO FINANCEIRO','');
+  linha('tusd',nb(it.tusdTarifa),'','energia injetada',nb(inj),'','','','tusd',nb(cons),nb(it.tusdTarifa),nb(it.tusd),'','fatura minima',nb(f.valor));
+  linha('te',nb(it.teTarifa),'','','','','','','te',nb(cons),nb(it.teTarifa),nb(it.te),'','kwh consumo',nb(inj));
+  linha('Bandeira',nb(it.bandeira||0),'','','','','','','Bandeira','','',nb(it.bandeira||0),'','fatura sem desconto',nb(cc.semDesc));
+  linha('Custeio',nb(it.cip||0),'','','','','','','Custeio','','',nb(it.cip||0),'','','');
+  rep.forEach(o=>linha(o.desc,nb(o.valor),'','','','','','',o.desc,'','',nb(o.valor),'','',''));
+  linha('','','','','','','','','','','','','','desconto',nb(cc.desconto));
+  linha('Consumo kWh',nb(cons),'','','','','','','','','','','','kwh investidor',nb(pl.vlKwh));
+  linha('Energia Inj.',nb(inj),'','','','','','','','','','','','investidor',nb(pl.vlKwh!=null?cc.investidor:null));
+  linha('','','','','','','','','','','','','','lucro',nb(a.lucro));
+  linha('','','','','','','','','','','','','','Percentual',nb(a.perc));
+  linha('','','','Valor total','','',nb(f.valor),'','valor total','','',nb(cc.semDesc),'','fatura c/ desconto',nb(cc.cobranca));
+  const txt=L.join('\n');
+  try{await navigator.clipboard.writeText(txt);$('calcMsg').textContent='✓ Copiado. Na aba ASSINATURA, clique na coluna B da linha do "Cliente" e cole (Ctrl+V).'}
+  catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');$('calcMsg').textContent='✓ Copiado.'}catch(x){$('calcMsg').textContent='Não consegui copiar.'}ta.remove()}
+};
+$('calcImprimir').onclick=()=>{document.body.classList.add('imprimindo-calc');window.print();setTimeout(()=>document.body.classList.remove('imprimindo-calc'),500)};
+const calcFechar=()=>{$('calcModal').classList.add('hidden')};
+$('calcFechar').onclick=calcFechar;
+$('calcModal').addEventListener('click',e=>{if(e.target===$('calcModal'))calcFechar()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('calcModal').classList.contains('hidden')){e.stopPropagation();calcFechar()}},true);
 /* Faturas da RGE: checklist do mês de referência (lida no Leitor / chegou no e-mail e falta ler / não chegou) */
 const CB_FAT={email:{nome:'Chegou no e-mail, falta ler',cls:'enviar',pri:0},falta:{nome:'Ainda não chegou',cls:'nao_emitiu',pri:1},
   novo:{nome:'Cliente novo',cls:'aguarda_1a',pri:2},lida:{nome:'Lida',cls:'pago',pri:3}};
@@ -4361,7 +4438,7 @@ function cbDetalhe(k,volta){
     <thead><tr><th>Ref.</th><th>Vencimento</th><th class="num">Conta RGE</th><th class="num">Consumo</th><th class="num">Injetada</th><th class="num">Saldo</th><th class="num">Cobrança calculada</th><th></th></tr></thead><tbody>`+
     fs.map(f=>`<tr><td data-l="Ref."><b>${cbRef(f.ref)}</b></td><td data-l="Vencimento">${f.venc?anaDataBR(f.venc):'—'}</td><td class="num" data-l="Valor">${f.valor!=null?brl(f.valor):'—'}</td>
       <td class="num" data-l="Consumo">${kw(f.cons)} kWh</td><td class="num" data-l="Injetada">${kw(f.inj)} kWh</td><td class="num" data-l="Saldo">${kw(f.saldo)} kWh</td>
-      <td class="num" data-l="Cobrança calculada">${(()=>{const cc=cbCalcFatura(f,c.plano);return cc?brl(cc.cobranca):'<small>'+(f.itens?'sem plano':'ler de novo')+'</small>'})()}</td><td>${cbBtPdf(f)}</td></tr>`).join('')+'</tbody></table></div></div>'
+      <td class="num" data-l="Cobrança calculada">${(()=>{const cc=cbCalcFatura(f,c.plano);return cc?brl(cc.cobranca):'<small>'+(f.itens?'sem plano':'ler de novo')+'</small>'})()}</td><td>${cbCalcFatura(f,c.plano)?`<button type="button" class="cb-passo sec cb-calcbt" data-k="${E(c.k)}" data-ref="${E(f.ref)}" title="O cálculo completo, igual ao bloco da aba ASSINATURA">🧮 Cálculo</button>`:''}${cbBtPdf(f)}</td></tr>`).join('')+'</tbody></table></div></div>'
     :'<div class="ficha-vazio">Nenhuma fatura desta UC foi lida no Leitor de faturas ainda.</div>')+'</section>';
   const lista=c.lista.slice().reverse();
   h+=posBlocoHtml('cbPos');
@@ -4376,6 +4453,7 @@ function cbDetalhe(k,volta){
   $('cbMCorpo').innerHTML=h;
   $('cbEdSalvar').onclick=()=>cbSalvarCliente(c);
   cbLigaBotoes($('cbMCorpo'));cbLigaPdf($('cbMCorpo'));
+  $('cbMCorpo').querySelectorAll('.cb-calcbt').forEach(b=>b.onclick=e=>{e.stopPropagation();calcAbrir(b.dataset.k,b.dataset.ref)});
   $('cbMCorpo').querySelectorAll('button[data-aj]').forEach(b=>b.onclick=()=>cbAjustar(b.dataset.aj,c));
   posCarregar('cbPos',[c.uc,c.ucA],c.n);
   $('cbModal').classList.remove('hidden');document.body.style.overflow='hidden';
