@@ -68,7 +68,7 @@ const COLS_PROPOSTAS = ['Data/hora', 'Nº proposta', 'Consultor', 'Cliente', 'CP
   'Classe', 'Bairro', 'E-mail', 'Celular', 'Tarifa (R$/kWh)', 'Mês da fatura', 'Consumo TE do mês (kWh)', 'Injeção TE (kWh)', 'Histórico 12 meses (kWh)',
   // a partir da versão 57: validade da proposta
   'Validade (dias)', 'Válida até',
-  // a partir da versão 65: o que o termo precisa da fatura e a própria fatura (guardada 10 dias no Drive)
+  // a partir da versão 65: o que o termo precisa da fatura e a própria fatura (guardada no Drive até a proposta vencer)
   'Dia da leitura', 'Dia do vencimento', 'Fatura (Drive)', 'Fatura guardada até'];
 const COLS_TERMOS = ['Data/hora', 'Nº proposta', 'Consultor', 'Titular', 'CPF/CNPJ', 'UC', 'Distribuidora',
   'Classe', 'Endereço', 'Cidade/UF', 'Consumo médio (kWh)', 'Modalidade', 'Data de assinatura', 'Representante',
@@ -182,7 +182,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '65 (Termo: fatura da proposta guardada 10 dias, dia da leitura/vencimento, consulta SERASA; pedidos com recusa justificada)';
+const VERSAO_SCRIPT = '65 (Termo: fatura da proposta guardada até a proposta vencer, dia da leitura/vencimento, consulta SERASA; pedidos com recusa justificada)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -689,9 +689,10 @@ function pedFecharPeloTermo_(numero, quem) {
 }
 
 /* ===================== FATURA DA PROPOSTA (versão 65) =====================
- * A fatura usada para fazer a proposta fica guardada no Drive por PROP_FATURA_DIAS_ dias (pasta "Faturas das propostas
- * (portal OZZ)"), para o Termo de Adesão puxar sozinho (dia da leitura, vencimento, classe…) e a administradora ver o PDF.
- * Depois disso o arquivo vai para a lixeira (limpeza na atualização automática). */
+ * A fatura usada para fazer a proposta fica guardada no Drive (pasta "Faturas das propostas (portal OZZ)") ATÉ A PROPOSTA
+ * VENCER (coluna "Válida até"), para o Termo de Adesão puxar sozinho (dia da leitura, vencimento, classe…) e a administradora
+ * ver o PDF. Vencida a proposta, o arquivo vai para a lixeira (limpeza na atualização automática).
+ * Proposta sem "Válida até" (antiga): PROP_FATURA_DIAS_ dias a partir de quando a fatura foi guardada. */
 const PROP_FATURA_DIAS_ = 10;
 const PASTA_FAT_PROP_NOME = 'Faturas das propostas (portal OZZ)';
 function pastaFatProp_() {
@@ -737,8 +738,10 @@ function propFaturaSalvar(d, usuario) {
     if (usuario.perfil === 'vendedor' && normNome_(p.row[p.cab.indexOf('Consultor')]) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
     const nome = numero + ' - ' + String(p.row[p.cab.indexOf('Cliente')] || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.' + ext;
     const f = pastaFatProp_().createFile(Utilities.newBlob(bytes, tipo, nome));
-    try { f.setDescription('Fatura da proposta nº ' + numero + ' (portal OZZ). Vai para a lixeira depois de ' + PROP_FATURA_DIAS_ + ' dias.'); } catch (e) {}
-    const ate = new Date(Date.now() + PROP_FATURA_DIAS_ * 864e5);
+    try { f.setDescription('Fatura da proposta nº ' + numero + ' (portal OZZ). Vai para a lixeira quando a proposta vencer.'); } catch (e) {}
+    // guardada até o fim do dia em que a proposta vence (ou PROP_FATURA_DIAS_ dias, se a proposta não tem validade gravada)
+    const va = p.row[p.cab.indexOf('Válida até')];
+    const ate = va instanceof Date && !isNaN(va) ? new Date(va.getFullYear(), va.getMonth(), va.getDate(), 23, 59, 59) : new Date(Date.now() + PROP_FATURA_DIAS_ * 864e5);
     p.sh.getRange(p.linha, p.cab.indexOf('Fatura (Drive)') + 1).setValue(f.getUrl());
     p.sh.getRange(p.linha, p.cab.indexOf('Fatura guardada até') + 1).setValue(ate).setNumberFormat('dd/MM/yyyy');
     return { ok: true, ate: Utilities.formatDate(ate, 'America/Sao_Paulo', 'dd/MM/yyyy') };
@@ -750,19 +753,28 @@ function propFaturaLer(d, usuario) {
   const p = propLinha_(String(d && d.numero || ''));
   if (!p) return { ok: false, erro: 'proposta não encontrada' };
   if (usuario.perfil === 'vendedor' && normNome_(p.row[p.cab.indexOf('Consultor')]) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
-  if (!propFaturaInfo_(p.row, n => p.cab.indexOf(n))) return { ok: false, erro: 'a fatura desta proposta não está mais guardada (fica ' + PROP_FATURA_DIAS_ + ' dias)' };
+  if (!propFaturaInfo_(p.row, n => p.cab.indexOf(n))) return { ok: false, erro: 'a fatura desta proposta não está mais guardada (ela fica só até a proposta vencer)' };
   const m = String(p.row[p.cab.indexOf('Fatura (Drive)')] || '').match(/\/d\/([\w-]{20,})/);
   try { const b = DriveApp.getFileById(m[1]).getBlob(); return { ok: true, nome: b.getName(), tipo: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) }; }
   catch (e) { return { ok: false, erro: 'não consegui abrir a fatura no Drive: ' + e.message }; }
 }
-/** Limpeza: faturas das propostas com mais de PROP_FATURA_DIAS_ dias vão para a lixeira. Roda na atualização automática. */
+/** Limpeza: a fatura da proposta que já venceu ("Fatura guardada até" no passado) vai para a lixeira e a linha fica marcada.
+    Roda na atualização automática. Devolve quantas foram apagadas. */
 function propFaturasLimpar_() {
-  const id = PropertiesService.getScriptProperties().getProperty('PASTA_FAT_PROP');
-  if (!id) return 0;
-  let pasta; try { pasta = DriveApp.getFolderById(id); } catch (e) { return 0; }
-  const limite = Date.now() - PROP_FATURA_DIAS_ * 864e5, fs = pasta.getFiles();
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PROPOSTAS);
+  if (!sh || sh.getLastRow() < 2) return 0;
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+  const iU = cab.indexOf('Fatura (Drive)'), iA = cab.indexOf('Fatura guardada até');
+  if (iU < 0 || iA < 0) return 0;
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, cab.length).getValues(), agora = Date.now();
   let n = 0;
-  while (fs.hasNext()) { const f = fs.next(); if (f.getDateCreated().getTime() < limite) { f.setTrashed(true); n++; } }
+  v.forEach((r, k) => {
+    const url = String(r[iU] || ''), m = url.match(/\/d\/([\w-]{20,})/), ate = r[iA];
+    if (!m || !(ate instanceof Date) || ate.getTime() >= agora) return;
+    try { DriveApp.getFileById(m[1]).setTrashed(true); } catch (e) {}   // já apagada à mão: só marca
+    sh.getRange(k + 2, iU + 1).setValue('apagada em ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy') + ' (proposta vencida)');
+    n++;
+  });
   return n;
 }
 
@@ -2962,8 +2974,8 @@ function atualizarCacheProgramacao(e) {
       i = (i + 1) % ATUALIZA_ETAPAS_.length;
       props.setProperty('ATUALIZA_PROX', String(i));
     }
-    // faturas das propostas com mais de 10 dias: lixeira
-    try { const n = propFaturasLimpar_(); if (n) Logger.log('Faturas das propostas: ' + n + ' arquivo(s) com mais de ' + PROP_FATURA_DIAS_ + ' dias foram para a lixeira'); } catch (err) { Logger.log('Faturas das propostas: ' + err.message); }
+    // faturas de propostas vencidas: lixeira
+    try { const n = propFaturasLimpar_(); if (n) Logger.log('Faturas das propostas: ' + n + ' arquivo(s) de proposta vencida foram para a lixeira'); } catch (err) { Logger.log('Faturas das propostas: ' + err.message); }
     // Asaas: pagamentos novos dos clientes (rápido: só os dos últimos dias)
     if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
   } finally { cache.remove('ATUALIZANDO'); }
