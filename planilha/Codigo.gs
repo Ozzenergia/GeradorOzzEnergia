@@ -182,7 +182,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '55 (desconto sobre o valor total da fatura, com custeio e multa)';
+const VERSAO_SCRIPT = '66 (Cobrança do portal ignora o aviso de débito em atraso lido da fatura)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1245,7 +1245,7 @@ const ABA_COB_PORTAL = 'Cobranças Portal';
 const COLS_COB_PORTAL = ['Chave', 'UC (chave)', 'Mês', 'Mês ref. RGE', 'Cliente', 'UC da fatura', 'Vencimento RGE', 'Conta RGE (R$)', 'Sem a OZZ (R$)',
   'Desconto %', 'Desconto sobre', 'Desconto (R$)', 'Cobrança calculada (R$)', 'Injetada (kWh)', 'R$/kWh investidor', 'Investidor (R$)', 'Lucro (R$)',
   'Vencimento da cobrança', 'Valor ajustado (R$)', 'Motivo do ajuste', 'Ajustado por', 'Situação', 'Aviso', 'Plano de', 'Calculada em'];
-const COB_NAO_REPASSA_ = /Art\.?\s*32[13]|Ajuste Saldo/i;   // parcelamento da distribuidora e ajuste de saldo não vão para o cliente (conferido com a ASSINATURA)
+const COB_NAO_REPASSA_ = /Art\.?\s*32[13]|Ajuste Saldo|R\$|^\d{2}\/\d{2}\/\d{2,4}\b/i;   // parcelamento da distribuidora, ajuste de saldo e avisos de débito lidos por engano ("10/11/26 R$ 571,39") não vão para o cliente
 const SIT_COB_ = { pago: 'Pago', atrasado: 'Atrasado', vencida: 'Vencida', aguardando: 'Aguardando', enviar: 'Disponível upload da fatura', nao_emitiu: 'Não emitida',
   sem_fatura: 'Sem fatura', sem_status: 'Sem status', outro: 'Outro', aguarda_1a: 'Aguardando 1ª fatura' };
 
