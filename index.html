@@ -405,6 +405,10 @@ main.wide.xl{max-width:1560px}
 .cb-ac-dica{font-size:13px!important;color:var(--muted);margin:-4px 0 10px!important;line-height:1.45}
 .cb-calc td{padding:7px 16px}.cb-calc tr.tot td{border-top:1px solid var(--line)}.cb-calc tr.cb-ok td{color:var(--primary);font-size:15px}
 .cb-calc small{display:inline!important}.cb-dif{color:var(--err)!important;font-weight:700}
+.ps-st{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.ps-st.val{background:var(--ok-soft);color:var(--ok)}.ps-st.venc{background:var(--err-soft);color:var(--err)}.ps-st.hoje{background:var(--warn-soft);color:var(--warn)}
+.ps-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 18px}
+.ps-grade div{font-size:14px;word-break:break-word}.ps-grade small{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .tb-card h3{margin-bottom:4px}.tb-dica{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
 .tb-linha{display:flex;gap:8px;flex-wrap:wrap}.tb-linha input{flex:1 1 240px;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .tb-res{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);font-size:14px;line-height:1.5}
@@ -866,6 +870,27 @@ body.locked{overflow:hidden}
 </div>
 
 <!-- =================== TERMO DE ADESÃO =================== -->
+<!-- =================== PROPOSTAS SALVAS =================== -->
+<section id="tab-psal" class="hidden">
+  <div class="ana-top">
+    <div><h2>Propostas salvas</h2><p id="psSub">As propostas geradas no site, com a data em que foram feitas e até quando valem</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="psAtualizar" type="button">↻ Atualizar</button></div>
+  </div>
+  <div class="alert" id="psErro"></div>
+  <div class="ana-filtros">
+    <input id="psBusca" type="search" placeholder="Buscar por cliente, UC, CPF/CNPJ, nº da proposta ou consultor" aria-label="Buscar propostas" style="flex:1 1 280px">
+    <div class="cb-vistas" role="group" aria-label="Validade" id="psFiltro">
+      <button type="button" data-f="" class="on" aria-pressed="true">Todas</button>
+      <button type="button" data-f="val" aria-pressed="false">Válidas</button>
+      <button type="button" data-f="venc" aria-pressed="false">Vencidas</button>
+    </div>
+  </div>
+  <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
+    <thead><tr><th>Nº</th><th>Feita em</th><th>Válida até</th><th>Cliente</th><th>Consultor</th><th>Plano</th><th class="num">Consumo</th><th class="num">Economia/mês</th></tr></thead>
+    <tbody id="psCorpo"><tr><td colspan="8" class="ana-vazio">Carregando…</td></tr></tbody>
+  </table></div><div class="ana-rodape" id="psRodape"></div></div>
+</section>
+
 <section id="tab-termo" class="hidden">
   <div class="title">
     <h2>Gerador de Termo de Adesão</h2>
@@ -1053,6 +1078,17 @@ body.locked{overflow:hidden}
       <div class="acts"><button class="btn sec sm" id="fichaEditar" type="button">Editar</button><button class="ficha-x" id="fichaFechar" type="button" aria-label="Fechar a ficha">×</button></div>
     </div>
     <div class="ficha-corpo" id="fichaCorpo"></div>
+  </div>
+</div>
+
+<!-- Propostas salvas: tudo o que ficou na planilha -->
+<div class="modal ficha-modal hidden" id="psModal">
+  <div class="ficha" role="dialog" aria-modal="true" aria-labelledby="psMNome" tabindex="-1">
+    <div class="ficha-top">
+      <div><h2 id="psMNome">Proposta</h2><p id="psMSub"></p></div>
+      <div class="acts"><button class="btn pri sm hidden" id="psMTermo" type="button">Usar no Termo →</button><button class="ficha-x" id="psMFechar" type="button" aria-label="Fechar">×</button></div>
+    </div>
+    <div class="ficha-corpo" id="psMCorpo"></div>
   </div>
 </div>
 
@@ -4409,6 +4445,7 @@ const MENU={
     {id:'hoje',ic:'📋',nome:'O que fazer hoje',desc:'Faturas para ler, cobranças para emitir, vencimentos e clientes novos',sec:'tab-hoje',largo:true,area:'ana',aoAbrir:()=>hjAbrir()}]},
   ger:{nome:'📄 Geradores',itens:[
     {id:'prop',ic:'📊',nome:'Propostas',desc:'Fatura → proposta preenchida em segundos',sec:'tab-prop'},
+    {id:'salvas',ic:'🗂️',nome:'Propostas salvas',desc:'Ver as propostas já feitas, com a data e a validade',sec:'tab-psal',largo:true,aoAbrir:()=>psAbrir()},
     {id:'termo',ic:'📄',nome:'Termo de Adesão',desc:'Termo preenchido a partir da proposta ou da fatura',sec:'tab-termo',area:'ter'}]},
   cli:{nome:'👥 Clientes',itens:[
     {id:'uc',ic:'🔎',nome:'Consultar UC',desc:'Tudo de uma UC ou usina numa tela só',sec:'tab-uc',largo:true,aoAbrir:()=>ucAbrir()},
@@ -4936,9 +4973,9 @@ $('propGen').onclick=async()=>{
         custo_mensal:V.custo_mensal,custo_anual:V.custo_anual,economia_mensal:V.economia_mensal,economia_anual:V.economia_anual,modelo:$('pmName').textContent,
         // o que mais a fatura trouxe: guardado na planilha (o histórico também alimenta o Rateio)
         classe_uc:propData.classe_uc||'',bairro:propData.bairro||'',email:V.email||'',celular:V.celular||'',tarifa:V.tarifa||'',
-        consumo_te:propData.consumo_te||'',inj_te:propData.inj_te||'',historico:historicoParaPlanilha()}});
+        consumo_te:propData.consumo_te||'',inj_te:propData.inj_te||'',historico:historicoParaPlanilha(),validade_dias:parseInt(V.validade_dias)||15}});   // o mesmo prazo que vai no documento
       btn.disabled=false;btn.textContent='Gerar proposta .docx ✨';
-      if(reg.ok&&reg.numero){V.numero_proposta=propData.numero_proposta=String(reg.numero)}
+      if(reg.ok&&reg.numero){V.numero_proposta=propData.numero_proposta=String(reg.numero);if(reg.validaAte)V.validade=reg.validaAte}
       else if(!confirm('Não foi possível registrar na planilha ('+reg.erro+').\n\nGerar mesmo assim com o número '+V.numero_proposta+' do contador deste computador? Confira o número depois.'))return;
     }
     tplTags.forEach(tag=>{const k=ALIAS[norm(tag)]||tag;const x=V[k];data[tag]=(x==null||x==='')?'______':String(x)});
@@ -5186,6 +5223,67 @@ function tagSources(map){
     if(s){lab.textContent=s==='f'?'FATURA':'PROPOSTA';lab.className='tag '+(s==='f'?'src-f':'src-p')}
     else{lab.textContent=lab.dataset.orig;lab.className=lab.dataset.cls}});
 }
+/* ===== Propostas salvas: lê a aba Propostas da planilha do portal (vendedor vê só as dele) ===== */
+const ps={lista:null,f:'',busca:'',carregando:false};
+const PS_ORDEM=['Nº proposta','Data/hora','Válida até','Validade (dias)','Consultor','Cliente','CPF','CNPJ','UC','Distribuidora','Classe','Endereço','Bairro','CEP','Cidade','UF',
+  'Tensão','E-mail','Celular','Consumo médio (kWh)','Mês da fatura','Consumo TE do mês (kWh)','Injeção TE (kWh)','Histórico 12 meses (kWh)','Plano','Desconto (%)','Tarifa (R$/kWh)',
+  'Custo mensal','Custo anual','Economia mensal','Economia anual','Modelo'];
+async function psAbrir(forcar){
+  if(ps.lista&&!forcar){psRender();return}
+  if(ps.carregando)return;ps.carregando=true;$('psErro').className='alert';
+  if(!ps.lista)$('psCorpo').innerHTML='<tr><td colspan="8" class="ana-vazio">Lendo as propostas da planilha…</td></tr>';
+  const r=await sheetApi('prop_listar',{},{espera:60000});ps.carregando=false;
+  if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 57';
+    $('psErro').className='alert err';$('psErro').style.display='block';$('psErro').textContent='⚠️ '+e;if(!ps.lista)$('psCorpo').innerHTML='<tr><td colspan="8" class="ana-vazio">Sem dados.</td></tr>';return}
+  ps.lista=r.propostas||[];ps.hoje=r.hoje;
+  $('psSub').textContent=(r.soMinhas?'As suas propostas geradas no site':'Todas as propostas geradas no site')+', com a data em que foram feitas e até quando valem';
+  psRender();
+}
+function psValidade(p){
+  if(!p.ate)return '<span class="ps-st">—</span>';
+  const dias=cbDias(ps.hoje||isoHoje(),p.ate);
+  const cls=p.vencida?'venc':dias===0?'hoje':'val',tx=p.vencida?'Vencida':dias===0?'Vence hoje':'Válida';
+  return `<span class="ps-st ${cls}">${tx}</span><small>${anaDataBR(p.ate)}${p.estimada?' (estimada)':''}${!p.vencida&&dias>0?' · faltam '+dias+' d':''}</small>`;
+}
+function psRender(){
+  if(!ps.lista)return;const E=anaEsc,sem=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  const q=sem(ps.busca),qd=ps.busca.replace(/\D/g,'');
+  const l=ps.lista.filter(p=>{const d=p.d;
+    if(ps.f==='val'&&(p.vencida||!p.ate))return false;if(ps.f==='venc'&&!p.vencida)return false;
+    if(!q)return true;
+    return sem([d['Nº proposta'],d['Cliente'],d['Consultor'],d['Cidade'],d['Plano']].join(' ')).includes(q)||(qd.length>=3&&[d['UC'],d['CPF'],d['CNPJ'],d['Nº proposta']].some(v=>String(v||'').replace(/\D/g,'').includes(qd)));
+  });
+  document.querySelectorAll('#psFiltro button').forEach(b=>{const on=b.dataset.f===ps.f;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('psCorpo').innerHTML=l.length?l.slice(0,500).map(p=>{const d=p.d;return `<tr data-l="${p.linha}" tabindex="0">
+    <td data-l="Nº"><b>${E(d['Nº proposta'])}</b></td><td data-l="Feita em">${p.criada?anaDataBR(p.criada):E(d['Data/hora'])}</td><td data-l="Válida até">${psValidade(p)}</td>
+    <td><b>${E(d['Cliente'])}</b><small>${E(d['UC']?'UC '+d['UC']:'')}${d['Cidade']?' · '+E(d['Cidade']+(d['UF']?'/'+d['UF']:'')):''}</small></td>
+    <td data-l="Consultor">${E(d['Consultor'])}</td><td data-l="Plano">${E(d['Plano'])}${d['Desconto (%)']?'<small>'+E(d['Desconto (%)'])+'%</small>':''}</td>
+    <td class="num" data-l="Consumo">${d['Consumo médio (kWh)']?E(d['Consumo médio (kWh)'])+' kWh':'—'}</td><td class="num" data-l="Economia/mês">${E(d['Economia mensal'])||'—'}</td></tr>`}).join('')
+    :`<tr><td colspan="8" class="ana-vazio">${ps.lista.length?'Nenhuma proposta com esses filtros.':'Nenhuma proposta salva ainda.'}</td></tr>`;
+  const venc=ps.lista.filter(p=>p.vencida).length;
+  $('psRodape').innerHTML=`<span>${l.length} proposta${l.length===1?'':'s'}${l.length>500?' (mostrando 500)':''}</span><span>${ps.lista.length-venc} válida${ps.lista.length-venc===1?'':'s'} · ${venc} vencida${venc===1?'':'s'}</span>`;
+  $('psCorpo').querySelectorAll('tr[data-l]').forEach(tr=>{const f=()=>psDetalhe(+tr.dataset.l);tr.onclick=f;tr.onkeydown=e=>{if(e.key==='Enter')f()}});
+}
+function psDetalhe(linha){
+  const p=ps.lista.find(x=>x.linha===linha);if(!p)return;const E=anaEsc,d=p.d;
+  $('psMNome').textContent='Proposta nº '+(d['Nº proposta']||'');
+  $('psMSub').innerHTML=E(d['Cliente']||'')+(d['UC']?' · UC '+E(d['UC']):'')+' · '+psValidade(p).replace(/<small>/,' ').replace(/<\/small>/,'');
+  const chaves=PS_ORDEM.filter(k=>k in d).concat(Object.keys(d).filter(k=>!PS_ORDEM.includes(k)));
+  const val=k=>k==='Válida até'&&!d[k]&&p.ate?anaDataBR(p.ate)+' (estimada: data + 10 dias)':d[k];
+  $('psMCorpo').innerHTML=`<section class="ficha-bloco"><h3>Tudo o que ficou na planilha<span>aba Propostas · linha ${p.linha}</span></h3><div class="ps-grade">${
+    chaves.filter(k=>String(val(k)||'').trim()).map(k=>`<div><small>${E(k)}</small>${E(val(k))}</div>`).join('')}</div></section>`;
+  const podeTermo=areasPermitidas().includes('ter');
+  $('psMTermo').classList.toggle('hidden',!podeTermo);
+  $('psMTermo').onclick=()=>{psFechar();abrir('ger','termo');setTimeout(()=>{$('tbUc').value=d['Nº proposta']||d['UC']||'';$('tbForm').requestSubmit()},50)};
+  $('psModal').classList.remove('hidden');document.body.style.overflow='hidden';setTimeout(()=>$('psModal').querySelector('.ficha').focus(),0);
+}
+function psFechar(){$('psModal').classList.add('hidden');document.body.style.overflow=''}
+$('psMFechar').onclick=psFechar;
+$('psModal').addEventListener('click',e=>{if(e.target===$('psModal'))psFechar()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('psModal').classList.contains('hidden'))psFechar()});
+$('psAtualizar').onclick=()=>psAbrir(true);
+$('psBusca').addEventListener('input',e=>{ps.busca=e.target.value;psRender()});
+document.querySelectorAll('#psFiltro button').forEach(b=>b.onclick=()=>{ps.f=b.dataset.f;psRender()});
 /* registro da proposta na planilha → campos do Termo */
 function termoDaPropostaSalva(x){
   const dist=x.distribuidora?((/RGE|CPFL/i.test(x.distribuidora)&&!/^CPFL/i.test(x.distribuidora)?'CPFL - ':'')+x.distribuidora.toUpperCase()+(x.uf&&!/\/[A-Z]{2}$/.test(x.distribuidora)?'/'+x.uf:'')):'';
