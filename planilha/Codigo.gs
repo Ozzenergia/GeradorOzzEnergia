@@ -34,7 +34,7 @@ const PERFIS_ = {
 };
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 const AREA_DA_ACAO_ = { proposta: 'ger', termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', asaas_agora: 'ana', asaas_resolver: 'ana' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', asaas_agora: 'ana', asaas_resolver: 'ana' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -179,7 +179,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '57 (Propostas salvas: ver as propostas antigas e a validade)';
+const VERSAO_SCRIPT = '58 (Pedidos de termo: o vendedor pede, a administradora faz)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -204,6 +204,12 @@ function doPost(e) {
       return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não tem acesso a ' + NOME_AREA_[area], perfil: true });
     if (usuario.nome && req.dados) req.dados.consultor = usuario.nome; // o nome vem do login, não do navegador
     if (req.acao === 'proposta') return json(registrarProposta(req.dados || {}));
+    if (req.acao === 'ped_abrir' || req.acao === 'ped_listar' || req.acao === 'ped_atualizar') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      if (req.acao === 'ped_abrir') return json(pedAbrir(req.pedido || {}, usuario));
+      if (req.acao === 'ped_atualizar') return json(pedAtualizar(req.pedido || {}, usuario));
+      return json(pedListar(usuario));
+    }
     if (req.acao === 'prop_listar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google para ver as propostas', auth: true });
       return json(propostasListar(usuario));
@@ -469,7 +475,84 @@ function registrarTermo(d) {
   completaCabecalho_(sh, COLS_TERMOS);
   sh.appendRow([new Date(), d.num_proposta, d.consultor, d.titular, d.documento, d.codigo_uc, d.distribuidora,
     d.classe_uc, d.endereco, d.cidade, d.consumo, d.modalidade, d.data_assinatura, d.rep_nome, d.celular, d.email].map(limpa));
-  return { ok: true };
+  let pedidos = 0; try { pedidos = pedFecharPeloTermo_(d.num_proposta, d.consultor); } catch (e) { console.error('Pedidos de termo: ' + e.message); }
+  return { ok: true, pedidos: pedidos };
+}
+
+/* ===================== PEDIDOS DE TERMO (versão 58) =====================
+ * O vendedor não faz o Termo de Adesão: na tela Propostas salvas ele escolhe a proposta e abre um pedido.
+ * A administradora (perfis com acesso ao Termo) vê os pedidos, faz o termo e o pedido fecha sozinho quando o termo
+ * daquela proposta é registrado. Tudo fica na aba "Pedidos de Termo" desta planilha. */
+const ABA_PEDIDOS = 'Pedidos de Termo';
+const COLS_PEDIDOS = ['ID', 'Aberto em', 'Vendedor', 'E-mail do vendedor', 'Nº proposta', 'Cliente', 'UC', 'Observação do vendedor',
+  'Situação', 'Atendido por', 'Atualizado em', 'Resposta'];
+const PED_SIT_ = ['Aberto', 'Em andamento', 'Termo feito', 'Recusado'];
+const normNome_ = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
+function pedAba_() { return abaCob_(ABA_PEDIDOS, COLS_PEDIDOS); }
+function pedLer_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PEDIDOS), tz = 'America/Sao_Paulo';
+  const t = x => x instanceof Date ? Utilities.formatDate(x, tz, 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x).trim();
+  return lerAbaCob_(sh).filter(o => t(o['ID'])).map(o => ({ id: t(o['ID']), em: t(o['Aberto em']), vend: t(o['Vendedor']), email: t(o['E-mail do vendedor']),
+    numero: t(o['Nº proposta']).replace(/^'/, ''), cliente: t(o['Cliente']), uc: t(o['UC']).replace(/^'/, ''), obs: t(o['Observação do vendedor']), sit: t(o['Situação']) || 'Aberto',
+    por: t(o['Atendido por']), atual: t(o['Atualizado em']), resp: t(o['Resposta']), _linha: o._linha }));
+}
+const podeTermo_ = u => { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('ter') >= 0); };
+
+/** Vendedor abre o pedido para uma proposta dele. d = { numero, obs } */
+function pedAbrir(d, usuario) {
+  const numero = String(d && d.numero || '').trim(), obs = limpa(String(d && d.obs || '').trim().slice(0, 500));
+  if (!numero) return { ok: false, erro: 'escolha a proposta' };
+  const prop = buscarPorUC('', numero);
+  if (!prop.encontrada) return { ok: false, erro: 'a proposta nº ' + numero + ' não está na planilha' };
+  if (usuario.perfil === 'vendedor' && normNome_(prop.consultor) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const ja = pedLer_().find(x => x.numero === numero && (x.sit === 'Aberto' || x.sit === 'Em andamento'));
+    if (ja) return { ok: false, erro: 'já existe um pedido aberto para essa proposta (aberto em ' + ja.em + ' por ' + ja.vend + ')' };
+    if (prop.termo) return { ok: false, erro: 'essa proposta já tem termo gerado em ' + prop.termo.data };
+    const sh = pedAba_(), id = 'PT-' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyMMddHHmmss');
+    sh.appendRow([id, new Date(), usuario.nome || usuario.email, usuario.email || '', "'" + numero, (prop.dados || {}).titular || '', "'" + ((prop.dados || {}).codigo_uc || ''),
+      obs, 'Aberto', '', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), ''].map(limpa));
+    sh.getRange(sh.getLastRow(), 2).setNumberFormat('dd/MM/yyyy HH:mm');
+  } finally { lock.releaseLock(); }
+  return pedListar(usuario);
+}
+
+/** Pedidos: o vendedor vê os dele; quem faz o termo vê todos. */
+function pedListar(usuario) {
+  const eu = normNome_(usuario.nome), meu = x => normNome_(x.vend) === eu || (usuario.email && x.email.toLowerCase() === String(usuario.email).toLowerCase());
+  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { delete x._linha; return x; });
+  return { ok: true, pedidos: l, todos: podeTermo_(usuario) };
+}
+
+/** A administradora muda a situação. d = { id, sit: 'Em andamento' | 'Recusado' | 'Aberto' | 'Termo feito', resp } */
+function pedAtualizar(d, usuario) {
+  const id = String(d && d.id || '').trim(), sit = String(d && d.sit || '').trim();
+  if (!id || PED_SIT_.indexOf(sit) < 0) return { ok: false, erro: 'pedido inválido' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const sh = pedAba_(), o = pedLer_().find(x => x.id === id);
+    if (!o) return { ok: false, erro: 'pedido não encontrado' };
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => sh.getRange(o._linha, cab.indexOf(n) + 1).setValue(v);
+    put('Situação', sit); put('Atendido por', usuario.nome || usuario.email || '');
+    put('Atualizado em', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
+    if (d.resp != null) put('Resposta', limpa(String(d.resp).trim().slice(0, 500)));
+  } finally { lock.releaseLock(); }
+  return pedListar(usuario);
+}
+
+/** Termo registrado: fecha os pedidos abertos daquela proposta (Termo feito). */
+function pedFecharPeloTermo_(numero, quem) {
+  numero = String(numero || '').trim(); if (!numero) return 0;
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PEDIDOS); if (!sh) return 0;
+  const l = pedLer_().filter(x => x.numero === numero && (x.sit === 'Aberto' || x.sit === 'Em andamento')); if (!l.length) return 0;
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), c = n => cab.indexOf(n) + 1;
+  const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+  l.forEach(x => { sh.getRange(x._linha, c('Situação')).setValue('Termo feito'); sh.getRange(x._linha, c('Atendido por')).setValue(quem || '');
+    sh.getRange(x._linha, c('Atualizado em')).setValue(agora); });
+  return l.length;
 }
 
 /** Devolve só o número, a data e o plano da proposta mais recente dessa UC (nenhum dado pessoal). */
@@ -543,6 +626,11 @@ function propostasListar(usuario) {
     out.push({ linha: r + 1, d: o, criada: dt ? Utilities.formatDate(dt, tz, 'yyyy-MM-dd') : '', ate: ateIso, estimada: est,
       dias: iDias >= 0 ? String(row[iDias] || '') : '', vencida: !!ateIso && ateIso < hoje });
   }
+  // pedido de termo e termo já feito de cada proposta
+  try { const ped = {}; pedLer_().forEach(x => { ped[x.numero] = x; }); out.forEach(p => { const x = ped[p.d['Nº proposta']]; if (x) p.pedido = { id: x.id, sit: x.sit, em: x.em, resp: x.resp, por: x.por }; }); } catch (e) {}
+  try { const shT = SpreadsheetApp.getActive().getSheetByName(ABA_TERMOS), feitos = {};
+    if (shT && shT.getLastRow() > 1) shT.getRange(2, 2, shT.getLastRow() - 1, 1).getValues().forEach(r => { feitos[String(r[0]).trim()] = true; });
+    out.forEach(p => { if (feitos[p.d['Nº proposta']]) p.termoFeito = true; }); } catch (e) {}
   return { ok: true, propostas: out, cols: cab.filter(Boolean), hoje: hoje, soMinhas: soMinhas };
 }
 
