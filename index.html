@@ -820,7 +820,7 @@ body.locked{overflow:hidden}
           <div class="grid" id="propGrid"></div>
         </div>
 
-        <div class="consult"><label for="consultorP">👤 Consultor</label><input id="consultorP" class="consultor" placeholder="Seu nome"></div>
+        <div class="consult"><label for="consultorP">👤 Consultor</label><input id="consultorP" class="consultor" placeholder="Seu nome" readonly></div>
         <div class="rv-actions">
           <button class="btn pri big" id="propGen">Gerar proposta .docx ✨</button>
           <button class="btn sec" id="propBack">Recomeçar</button>
@@ -1010,7 +1010,7 @@ body.locked{overflow:hidden}
       <div class="note">💡 Estes dados não constam na proposta. Se deixados em branco, ficarão destacados em amarelo no Word.</div>
       <div class="grid" id="g-rep"></div>
     </div>
-    <div class="consult"><label for="consultorT">👤 Consultor</label><input id="consultorT" class="consultor" placeholder="Seu nome"></div>
+    <div class="consult"><label for="consultorT">👤 Consultor</label><input id="consultorT" class="consultor" placeholder="Seu nome" readonly></div>
     <div class="actions">
       <button class="btn pri" id="btnGen">✅ Confirmar e gerar Termo</button>
       <button class="btn sec" id="btnBack">← Voltar</button>
@@ -1176,7 +1176,7 @@ body.locked{overflow:hidden}
       <div class="f c2"><label for="cl_uc">UC (unidade consumidora)</label><input id="cl_uc" maxlength="20" placeholder="1.234.567.001-00"><small></small></div>
       <div class="f c2"><label for="cl_distribuidora">Distribuidora</label><input id="cl_distribuidora" list="cliDists" maxlength="60"><datalist id="cliDists"><option>RGE</option><option>CPFL</option><option>CEEE Equatorial</option><option>CELESC</option></datalist><small></small></div>
       <div class="f c2 hidden" aria-hidden="true"><label for="cl_plano">Plano</label><select id="cl_plano" tabindex="-1"></select><small></small></div><!-- plano saiu do cadastro: o campo fica escondido só para não apagar o que já estava gravado -->
-      <div class="f c2"><label for="cl_vendedor">Vendedor</label><input id="cl_vendedor" maxlength="100"><small></small></div>
+      <div class="f c2"><label for="cl_vendedor">Vendedor</label><select id="cl_vendedor"><option value="">—</option></select><small></small></div>
     </div>
     <h3 class="cli-sec">Contrato e rateio <span>é o que as Cobranças, o cálculo da cobrança e o Rateio usam</span></h3>
     <div class="cli-grid">
@@ -1864,8 +1864,9 @@ function aplicarSessao(){
   }
   // consultor: vem do login; visitante digita
   document.querySelectorAll('.consultor').forEach(el=>{
-    if(ses&&ses.tipo==='google'){el.value=ses.nome;el.readOnly=true;el.title='Nome do seu login'}
-    else{el.readOnly=false;el.title='';el.value=getConsultor()}
+    // o nome vem sempre do login (aba Usuários): ninguém troca
+    if(ses&&ses.tipo==='google'){el.value=ses.nome;el.readOnly=true;el.title='Nome do seu login (aba Usuários da planilha)'}
+    else{el.readOnly=LOGIN_ATIVO;el.title='';el.value=LOGIN_ATIVO?'':getConsultor()}
   });
   if(typeof refreshNumBadge==='function')refreshNumBadge();
   aplicarPerfil();
@@ -2215,6 +2216,16 @@ function cliRender(){
   $('cliRodape').innerHTML=`<span>${lista.length} de ${cli.lista.length} cliente${cli.lista.length===1?'':'s'}</span><span></span>`;
 }
 function cliErroCampo(k,msg){const el=$('cl_'+k);el.classList.toggle('err',!!msg);el.setAttribute('aria-invalid',msg?'true':'false');el.parentElement.querySelector('small').textContent=msg||''}
+/* Vendedor do cliente: lista das pessoas ativas na aba Usuários (vem da planilha); o nome que já estava gravado continua na lista */
+let cliUsuarios=null;
+async function cliVendedores(atual){
+  const sel=$('cl_vendedor');
+  const montar=()=>{const nomes=(cliUsuarios||[]).map(u=>u.nome);
+    sel.innerHTML='<option value="">—</option>'+nomes.map(n=>`<option>${anaEsc(n)}</option>`).join('')+(atual&&!nomes.includes(atual)?`<option>${anaEsc(atual)}</option>`:'');
+    sel.value=atual||''};
+  montar();
+  if(!cliUsuarios){const r=await sheetApi('usuarios_nomes',{});if(r&&r.ok){cliUsuarios=r.usuarios||[];montar()}}
+}
 function cliEditar(c){cli.fatArq=null;try{$('cliOferta').classList.add('hidden')}catch(e){}
   cli.editando=c?c.id:null;
   cli.formAberto=true;
@@ -2229,7 +2240,7 @@ function cliEditar(c){cli.fatArq=null;try{$('cliOferta').classList.add('hidden')
   document.querySelectorAll('#cliForm .so-contrato').forEach(el=>el.classList.toggle('hidden',!cliContrato()));
   cli.planoAntes=c?c.plano:'';
   if(c&&c.plano&&![...$('cl_plano').options].some(o=>o.value===c.plano)){const o=document.createElement('option');o.textContent=c.plano;$('cl_plano').append(o);$('cl_plano').value=c.plano}
-  if(!c){try{$('cl_vendedor').value=consultorAtual()||''}catch(e){}}
+  cliVendedores(c?c.vendedor:'');   // vendedor: só da lista de usuários (não dá para digitar outro nome)
   $('cliMeta').textContent=c?`Cadastrado em ${c.criadoEm}${c.criadoPor?' por '+c.criadoPor:''}${c.atualizadoEm?' · alterado em '+c.atualizadoEm+(c.atualizadoPor?' por '+c.atualizadoPor:''):''}`:'';
   $('cliSt').textContent='';$('cliSt').className='st';
   $('cl_nome').focus({preventScroll:true});

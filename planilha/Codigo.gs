@@ -34,7 +34,7 @@ const PERFIS_ = {
 };
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 const AREA_DA_ACAO_ = { proposta: 'ger', termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ter', asaas_agora: 'ana', asaas_resolver: 'ana' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ter', asaas_agora: 'ana', asaas_resolver: 'ana' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -179,7 +179,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '60 (Sessão do portal de 30 dias: não desconecta mais a cada hora)';
+const VERSAO_SCRIPT = '61 (Nome do vendedor só da lista de usuários; vendedor vê só os termos dele)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -216,6 +216,10 @@ function doPost(e) {
       if (req.acao === 'ped_abrir') return json(pedAbrir(req.pedido || {}, usuario));
       if (req.acao === 'ped_atualizar') return json(pedAtualizar(req.pedido || {}, usuario));
       return json(pedListar(usuario));
+    }
+    if (req.acao === 'usuarios_nomes') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      return json({ ok: true, usuarios: nomesUsuarios_() });
     }
     if (req.acao === 'prop_listar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google para ver as propostas', auth: true });
@@ -435,6 +439,16 @@ function verificarGoogle_(idToken, cid) {
   const email = String(t.email).toLowerCase();
   cache.put(chave, email, Math.max(1, Math.min(3000, Number(t.exp) - agora - 60)));
   return email;
+}
+
+/** Nomes de quem está ativo na aba Usuários (para escolher o vendedor do cliente sem digitar). */
+function nomesUsuarios_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_USUARIOS);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
+    .filter(r => String(r[0]).trim() && /^(sim|s|x|ativo|true)$/i.test(String(r[3]).trim()))
+    .map(r => ({ nome: String(r[1] || r[0]).trim(), perfil: perfil_(r[2]) }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 
 function buscarUsuario_(email) {
@@ -2544,6 +2558,11 @@ function cadastroSalvar(d, usuario) {
     const rep = linhas.find((r, i) => i !== iAtual && String(r[0]).trim() && (
       (nu.length >= 7 && (dig(r[11]) === nu || dig(r[CAD_X_]) === nu)) || (na.length >= 7 && (dig(r[11]) === na || dig(r[CAD_X_]) === na)) || (nu.length < 7 && nd && dig(r[4]) === nd && dig(r[11]).length < 7 && String(r[3]).trim().toUpperCase() === nomeN)));
     if (rep) return { ok: false, erro: (nu.length >= 7 ? 'essa UC já está cadastrada para ' : 'esse cliente já está cadastrado: ') + String(rep[3]), duplicado: String(rep[0]) };
+    // vendedor: só um nome da aba Usuários (não dá para digitar outro); o que já estava gravado pode continuar
+    const vendAnt = iAtual >= 0 ? String(linhas[iAtual][3 + CAMPOS_CADASTRO.indexOf('vendedor')] || '').trim() : '';
+    const nU = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+    if (novo.vendedor && novo.vendedor !== vendAnt && !nomesUsuarios_().some(u => nU(u.nome) === nU(novo.vendedor)))
+      return { ok: false, erro: 'o vendedor precisa ser alguém da aba Usuários (escolha na lista)' };
 
     const agora = new Date(), quem = usuario.nome || usuario.email;
     const valores = CAMPOS_CADASTRO.map(c => limpa(novo[c]));
@@ -2727,6 +2746,14 @@ function cadastroFicha(id, usuario) {
       out.termos.push({ data: data(x[0]), numero: String(x[1] || ''), consultor: String(x[2] || ''), modalidade: String(x[11] || ''),
         assinatura: data(x[12]), consumo: num(x[10]), uc: String(x[5] || '') });
     });
+  }
+  // Vendedor vê só os termos dele: os que ele gerou e os das propostas que ele fez (a administradora gera por ele)
+  if (usuario && usuario.perfil === 'vendedor') {
+    const nV = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim(), eu = nV(usuario.nome);
+    const minhas = {}; out.propostas.forEach(x => { if (nV(x.consultor) === eu) minhas[String(x.numero).trim()] = true; });
+    const antes = out.termos.length;
+    out.termos = out.termos.filter(x => nV(x.consultor) === eu || minhas[String(x.numero).trim()]);
+    if (out.termos.length < antes) out.termosOcultos = antes - out.termos.length;
   }
   out.propostas.reverse(); out.termos.reverse();   // mais recentes primeiro
 

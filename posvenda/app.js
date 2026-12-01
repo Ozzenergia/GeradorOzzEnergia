@@ -60,7 +60,7 @@ async function recarregar(){try{cache=await Banco.todas()}catch(e){cache=[];$("#
 function showView(v){
   ["nova","lista","ajustes"].forEach(x=>{$("#view-"+x).hidden=x!==v;$("#tab-"+x).setAttribute("aria-current",x===v)});
   if(v==="lista")recarregar().then(renderLista);
-  if(v==="ajustes"){$("#a_google").value=config.googleUrl||"";$("#a_google").placeholder=GOOGLE_PADRAO||"https://g.page/r/...";$("#a_visitante").value=config.visitante||"";$("#a_chave").value=config.chave||"";
+  if(v==="ajustes"){$("#a_google").value=config.googleUrl||"";$("#a_google").placeholder=GOOGLE_PADRAO||"https://g.page/r/...";$("#a_visitante").value=config.visitante||"";travarNome();$("#a_chave").value=config.chave||"";
     $("#a_msg").hidden=true;$("#d-msg").hidden=true;$("#w-chave").hidden=!SYNC_URL;$("#w-chave-off").hidden=!!SYNC_URL;recarregar().then(renderResumo)}
   window.scrollTo(0,0);
 }
@@ -101,11 +101,17 @@ function assinaturaJPG(){const o=document.createElement("canvas");o.width=600;o.
   c.fillStyle="#fff";c.fillRect(0,0,600,200);c.drawImage(cv,0,0,600,200);return o.toDataURL("image/jpeg",.7)}
 
 /* ---------- fluxo ---------- */
+/* Nome do funcionário: vem do login do Portal (aba Usuários da planilha) e não pode ser trocado.
+   Só sem login (modo antigo, tablet sem portal) vale o nome dos Ajustes. */
+function nomeLogin(){try{const s=JSON.parse(localStorage.getItem("ozz_sessao")||"null");if(s&&s.tipo==="google"&&s.nome)return String(s.nome).trim()}catch(e){}return ""}
+function travarNome(){const n=nomeLogin();
+  ["#c_visitante","#a_visitante"].forEach(id=>{const el=$(id);if(!el)return;
+    if(n){el.value=n;el.readOnly=true;el.title="Nome do seu login no Portal (aba Usuários)"}else{el.readOnly=false;el.title=""}})}
 function novaVisita(){
   visita=null;
   $("#st-func").reset();$("#st-cli").reset();$("#st-pos").reset();
   $$("#q_nps button,.scale button").forEach(b=>{b.classList.remove("sel");b.setAttribute("aria-pressed","false")});
-  $("#c_visitante").value=config.visitante||"";
+  $("#c_visitante").value=config.visitante||"";travarNome();
   $$(".err").forEach(e=>e.hidden=true);
   showStep("func");
 }
@@ -142,7 +148,7 @@ $("#st-sig").addEventListener("submit",async e=>{e.preventDefault();
     id:"v_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),
     criadoEm:agora,
     cliente:{nome:$("#c_nome").value.trim(),uc:$("#c_uc").value.trim(),cidade:$("#c_cidade").value.trim(),telefone:$("#c_tel").value.trim(),plano:$("#c_plano").value,distribuidora:$("#c_dist").value,consultor:$("#c_consultor").value.trim()},
-    visitante:$("#c_visitante").value.trim(),
+    visitante:nomeLogin()||$("#c_visitante").value.trim(),
     relacionamento:{economia:$("#r_economia").checked,fatura:$("#r_fatura").checked,contato:$("#r_contato").checked},
     anotacoes:$("#c_obs").value.trim(),
     respostas:{nps,motivo:$("#q_motivo").value.trim(),etapas,economia:radioVal("q_econ"),entendeFatura:radioVal("q_fat"),
@@ -431,7 +437,7 @@ $("#f-ajustes").addEventListener("submit",async e=>{e.preventDefault();
   const url=$("#a_google").value.trim(),m=$("#a_msg");
   if(url&&!/^https:\/\//.test(url)){m.textContent="O link precisa começar com https://";m.hidden=false;return}
   const chaveAntes=config.chave;
-  config={googleUrl:url,visitante:$("#a_visitante").value.trim(),chave:$("#a_chave").value.trim().toUpperCase()};
+  config={googleUrl:url,visitante:nomeLogin()||$("#a_visitante").value.trim(),chave:$("#a_chave").value.trim().toUpperCase()};
   $("#a_chave").value=config.chave;
   if(!$("#c_visitante").value.trim())$("#c_visitante").value=config.visitante;
   try{await Banco.kvSet("config",config);m.textContent="Ajustes salvos."}catch(err){m.textContent="Não foi possível salvar os ajustes."}
