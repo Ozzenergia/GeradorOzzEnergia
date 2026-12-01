@@ -34,7 +34,7 @@ const PERFIS_ = {
 };
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 const AREA_DA_ACAO_ = { proposta: 'ger', termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', asaas_agora: 'ana', asaas_resolver: 'ana' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ter', asaas_agora: 'ana', asaas_resolver: 'ana' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -179,7 +179,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '58 (Pedidos de termo: o vendedor pede, a administradora faz)';
+const VERSAO_SCRIPT = '59 (Pedido de termo: documentos, WhatsApp e representante legal obrigatórios)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -204,6 +204,10 @@ function doPost(e) {
       return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não tem acesso a ' + NOME_AREA_[area], perfil: true });
     if (usuario.nome && req.dados) req.dados.consultor = usuario.nome; // o nome vem do login, não do navegador
     if (req.acao === 'proposta') return json(registrarProposta(req.dados || {}));
+    if (req.acao === 'ped_arquivo') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      return json(pedArquivo(req.pedido || {}));
+    }
     if (req.acao === 'ped_abrir' || req.acao === 'ped_listar' || req.acao === 'ped_atualizar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       if (req.acao === 'ped_abrir') return json(pedAbrir(req.pedido || {}, usuario));
@@ -485,7 +489,25 @@ function registrarTermo(d) {
  * daquela proposta é registrado. Tudo fica na aba "Pedidos de Termo" desta planilha. */
 const ABA_PEDIDOS = 'Pedidos de Termo';
 const COLS_PEDIDOS = ['ID', 'Aberto em', 'Vendedor', 'E-mail do vendedor', 'Nº proposta', 'Cliente', 'UC', 'Observação do vendedor',
-  'Situação', 'Atendido por', 'Atualizado em', 'Resposta'];
+  'Situação', 'Atendido por', 'Atualizado em', 'Resposta',
+  // versão 59: o que o vendedor precisa mandar para poder pedir o termo
+  'Tipo (CPF/CNPJ)', 'WhatsApp', 'Representante legal', 'CPF do representante', 'Documento de identificação (Drive)', 'Contrato social (Drive)'];
+const PASTA_PEDIDOS_NOME = 'Pedidos de Termo (portal OZZ)';
+function pastaPedidos_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_PEDIDOS');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const f = DriveApp.createFolder(PASTA_PEDIDOS_NOME);
+  props.setProperty('PASTA_PEDIDOS', f.getId());
+  return f;
+}
+/** CPF com os dígitos verificadores certos. */
+function cpfValido_(c) {
+  c = String(c || '').replace(/\D/g, '');
+  if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+  const dv = n => { let s = 0; for (let i = 0; i < n; i++) s += Number(c[i]) * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === Number(c[9]) && dv(10) === Number(c[10]);
+}
+const PED_TIPOS_ARQ_ = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const PED_SIT_ = ['Aberto', 'Em andamento', 'Termo feito', 'Recusado'];
 const normNome_ = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
 function pedAba_() { return abaCob_(ABA_PEDIDOS, COLS_PEDIDOS); }
@@ -494,7 +516,10 @@ function pedLer_() {
   const t = x => x instanceof Date ? Utilities.formatDate(x, tz, 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x).trim();
   return lerAbaCob_(sh).filter(o => t(o['ID'])).map(o => ({ id: t(o['ID']), em: t(o['Aberto em']), vend: t(o['Vendedor']), email: t(o['E-mail do vendedor']),
     numero: t(o['Nº proposta']).replace(/^'/, ''), cliente: t(o['Cliente']), uc: t(o['UC']).replace(/^'/, ''), obs: t(o['Observação do vendedor']), sit: t(o['Situação']) || 'Aberto',
-    por: t(o['Atendido por']), atual: t(o['Atualizado em']), resp: t(o['Resposta']), _linha: o._linha }));
+    por: t(o['Atendido por']), atual: t(o['Atualizado em']), resp: t(o['Resposta']), _linha: o._linha,
+    tipo: t(o['Tipo (CPF/CNPJ)']), whats: t(o['WhatsApp']), repNome: t(o['Representante legal']), repCpf: t(o['CPF do representante']),
+    temDoc: /\/d\//.test(t(o['Documento de identificação (Drive)'])), temContrato: /\/d\//.test(t(o['Contrato social (Drive)'])),
+    _doc: t(o['Documento de identificação (Drive)']), _contrato: t(o['Contrato social (Drive)']) }));
 }
 const podeTermo_ = u => { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('ter') >= 0); };
 
@@ -511,9 +536,36 @@ function pedAbrir(d, usuario) {
     const ja = pedLer_().find(x => x.numero === numero && (x.sit === 'Aberto' || x.sit === 'Em andamento'));
     if (ja) return { ok: false, erro: 'já existe um pedido aberto para essa proposta (aberto em ' + ja.em + ' por ' + ja.vend + ')' };
     if (prop.termo) return { ok: false, erro: 'essa proposta já tem termo gerado em ' + prop.termo.data };
+    // o que é obrigatório para pedir o termo: WhatsApp e documento de identificação; CNPJ também contrato social e representante legal
+    const pj = String((prop.dados || {}).cnpj || '').replace(/\D/g, '').length === 14;
+    const whats = String(d.whats || '').replace(/\D/g, ''), repNome = String(d.repNome || '').trim(), repCpf = String(d.repCpf || '').replace(/\D/g, '');
+    const arq = d.arquivos || {}, falta = [];
+    if (whats.length < 10 || whats.length > 13) falta.push('WhatsApp');
+    if (!arq.doc || !arq.doc.b64) falta.push('documento de identificação');
+    if (pj) {
+      if (!arq.contrato || !arq.contrato.b64) falta.push('contrato social');
+      if (repNome.length < 5) falta.push('nome do representante legal');
+      if (!cpfValido_(repCpf)) falta.push('CPF do representante (válido)');
+    }
+    if (falta.length) return { ok: false, erro: 'falta preencher: ' + falta.join(', ') };
     const sh = pedAba_(), id = 'PT-' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyMMddHHmmss');
+    // arquivos: pasta "Pedidos de Termo (portal OZZ)/<pedido> - <cliente>" no Drive de quem publicou o script
+    const urls = {}, prontos = [];
+    for (const k of ['doc', 'contrato']) {   // confere tudo antes de criar a pasta
+      const a = arq[k]; if (!a || !a.b64) continue;
+      const tipo = String(a.tipo || '').toLowerCase(), ext = PED_TIPOS_ARQ_[tipo];
+      if (!ext) return { ok: false, erro: 'o ' + (k === 'doc' ? 'documento' : 'contrato social') + ' precisa ser PDF, JPG ou PNG' };
+      const bytes = Utilities.base64Decode(a.b64);
+      if (bytes.length > 8 * 1024 * 1024) return { ok: false, erro: 'o arquivo ' + (k === 'doc' ? 'do documento' : 'do contrato social') + ' passa de 8 MB' };
+      prontos.push({ k: k, blob: Utilities.newBlob(bytes, tipo, (k === 'doc' ? 'Documento de identificação' : 'Contrato social') + '.' + ext) });
+    }
+    try {
+      const pasta = pastaPedidos_().createFolder(id + ' - ' + String((prop.dados || {}).titular || numero).slice(0, 60));
+      prontos.forEach(x => { urls[x.k] = pasta.createFile(x.blob).getUrl(); });
+    } catch (e) { return { ok: false, erro: 'não consegui guardar os arquivos no Drive: ' + e.message }; }
     sh.appendRow([id, new Date(), usuario.nome || usuario.email, usuario.email || '', "'" + numero, (prop.dados || {}).titular || '', "'" + ((prop.dados || {}).codigo_uc || ''),
-      obs, 'Aberto', '', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), ''].map(limpa));
+      obs, 'Aberto', '', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), '',
+      pj ? 'CNPJ' : 'CPF', whats, pj ? repNome : '', pj ? repCpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : '', urls.doc || '', urls.contrato || ''].map(limpa));
     sh.getRange(sh.getLastRow(), 2).setNumberFormat('dd/MM/yyyy HH:mm');
   } finally { lock.releaseLock(); }
   return pedListar(usuario);
@@ -522,7 +574,7 @@ function pedAbrir(d, usuario) {
 /** Pedidos: o vendedor vê os dele; quem faz o termo vê todos. */
 function pedListar(usuario) {
   const eu = normNome_(usuario.nome), meu = x => normNome_(x.vend) === eu || (usuario.email && x.email.toLowerCase() === String(usuario.email).toLowerCase());
-  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { delete x._linha; return x; });
+  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { delete x._linha; delete x._doc; delete x._contrato; return x; });
   return { ok: true, pedidos: l, todos: podeTermo_(usuario) };
 }
 
@@ -541,6 +593,15 @@ function pedAtualizar(d, usuario) {
     if (d.resp != null) put('Resposta', limpa(String(d.resp).trim().slice(0, 500)));
   } finally { lock.releaseLock(); }
   return pedListar(usuario);
+}
+
+/** A administradora abre um arquivo do pedido (vem pelo script: a pasta não precisa ser compartilhada). d = { id, qual: 'doc' | 'contrato' } */
+function pedArquivo(d) {
+  const o = pedLer_().find(x => x.id === String(d && d.id || '')), url = o ? (d.qual === 'contrato' ? o._contrato : o._doc) : '';
+  const m = String(url || '').match(/\/d\/([\w-]{20,})/);
+  if (!m) return { ok: false, erro: 'arquivo não encontrado neste pedido' };
+  try { const b = DriveApp.getFileById(m[1]).getBlob(); return { ok: true, nome: b.getName(), tipo: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) }; }
+  catch (e) { return { ok: false, erro: 'não consegui abrir o arquivo no Drive: ' + e.message }; }
 }
 
 /** Termo registrado: fecha os pedidos abertos daquela proposta (Termo feito). */
