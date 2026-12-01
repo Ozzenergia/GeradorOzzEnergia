@@ -177,7 +177,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '54 (Asaas: o portal marca a cobrança paga quando o cliente paga no Asaas)';
+const VERSAO_SCRIPT = '55 (Termo de Adesão: buscar a proposta salva pela UC e avisar se já tem termo)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -478,7 +478,23 @@ function buscarPorUC(uc, numero) {
   if (!r) return { ok: true, encontrada: false };
   const t = i => i < r.length && r[i] != null ? String(r[i]).trim() : '';
   const dt = r[0] instanceof Date ? Utilities.formatDate(r[0], 'America/Sao_Paulo', 'dd/MM/yyyy') : '';
-  return { ok: true, encontrada: true, numero: t(1), data: dt, plano: t(14),
+  const ucR = String(r[6]).replace(/\D/g, '');
+  const qtd = ucR.length >= 5 ? v.filter(x => String(x[6]).replace(/\D/g, '') === ucR).length : 1;
+  // termo já gerado para esta UC (ou para este número de proposta)?
+  let termo = null;
+  try {
+    const shT = SpreadsheetApp.getActive().getSheetByName(ABA_TERMOS);
+    if (shT && shT.getLastRow() > 1) {
+      const vt = shT.getRange(2, 1, shT.getLastRow() - 1, 6).getValues();
+      for (let i = vt.length - 1; i >= 0; i--) {
+        if ((ucR.length >= 5 && String(vt[i][5]).replace(/\D/g, '') === ucR) || (t(1) && String(vt[i][1]).trim() === t(1))) {
+          termo = { data: vt[i][0] instanceof Date ? Utilities.formatDate(vt[i][0], 'America/Sao_Paulo', 'dd/MM/yyyy') : '', numero: String(vt[i][1] || '').trim(), consultor: String(vt[i][2] || '').trim() };
+          break;
+        }
+      }
+    }
+  } catch (e) {}
+  return { ok: true, encontrada: true, numero: t(1), data: dt, plano: t(14), consultor: t(2), desconto: t(15), qtd: qtd, termo: termo,
     dados: { titular: t(3), cpf: t(4), cnpj: t(5), codigo_uc: t(6), distribuidora: t(7), endereco: t(8), cep: t(9), cidade: t(10), uf: t(11),
       consumo: t(13), classe_uc: t(21), bairro: t(22), email: t(23), celular: t(24) } };
 }

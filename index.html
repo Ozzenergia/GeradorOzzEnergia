@@ -403,6 +403,12 @@ main.wide.xl{max-width:1560px}
 .cb-ac-dica{font-size:13px!important;color:var(--muted);margin:-4px 0 10px!important;line-height:1.45}
 .cb-calc td{padding:7px 16px}.cb-calc tr.tot td{border-top:1px solid var(--line)}.cb-calc tr.cb-ok td{color:var(--primary);font-size:15px}
 .cb-calc small{display:inline!important}.cb-dif{color:var(--err)!important;font-weight:700}
+.tb-card h3{margin-bottom:4px}.tb-dica{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+.tb-linha{display:flex;gap:8px;flex-wrap:wrap}.tb-linha input{flex:1 1 240px;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.tb-res{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);font-size:14px;line-height:1.5}
+.tb-res.ok{background:var(--ok-soft);border-color:transparent}.tb-res.nao{background:var(--warn-soft);border-color:transparent}
+.tb-res .tb-aviso{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--err-soft);color:var(--err);font-weight:600}
+.tb-res .tb-acoes{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
 .cb-as-acao{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.cb-as-acao select{max-width:320px;flex:1 1 220px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .cb-portal{font-size:12px;color:var(--muted);display:block}.cb-portal.dif{color:var(--err);font-weight:700}.cb-portal.ok{color:var(--ok,#11643a)}
 .cb-cmp-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
@@ -878,8 +884,17 @@ body.locked{overflow:hidden}
   </div>
 
   <div id="p1">
+    <div class="card tb-card">
+      <h3>🔎 Buscar a proposta salva pela UC</h3>
+      <p class="tb-dica">A proposta gerada no site fica salva na planilha. Digite a UC (ou o nº da proposta) e o termo já vem preenchido, sem enviar arquivo.</p>
+      <form class="tb-linha" id="tbForm" autocomplete="off">
+        <input id="tbUc" inputmode="numeric" placeholder="UC (ex.: 2.103.706.001-01) ou nº da proposta" aria-label="UC ou número da proposta">
+        <button class="btn pri" type="submit" id="tbBuscar">Buscar</button>
+      </form>
+      <div id="tbRes" class="tb-res hidden" aria-live="polite"></div>
+    </div>
     <div class="card">
-      <h3>📎 O que você vai enviar?</h3>
+      <h3>📎 Ou envie a proposta / fatura</h3>
       <div class="seg" id="srcSeg">
         <button type="button" class="on" data-src="proposta">📋 Proposta aprovada</button>
         <button type="button" data-src="fatura">🧾 Fatura de energia</button>
@@ -5164,15 +5179,46 @@ function tagSources(map){
     if(s){lab.textContent=s==='f'?'FATURA':'PROPOSTA';lab.className='tag '+(s==='f'?'src-f':'src-p')}
     else{lab.textContent=lab.dataset.orig;lab.className=lab.dataset.cls}});
 }
+/* registro da proposta na planilha → campos do Termo */
+function termoDaPropostaSalva(x){
+  const dist=x.distribuidora?((/RGE|CPFL/i.test(x.distribuidora)&&!/^CPFL/i.test(x.distribuidora)?'CPFL - ':'')+x.distribuidora.toUpperCase()+(x.uf&&!/\/[A-Z]{2}$/.test(x.distribuidora)?'/'+x.uf:'')):'';
+  const cid=x.cidade?municipioCorreto(x.cidade,x.uf):'';
+  return {codigo_uc:x.codigo_uc,distribuidora:dist,classe_uc:x.classe_uc,titular:x.titular,documento:x.cnpj||x.cpf,endereco:x.endereco,bairro:x.bairro,cep:x.cep,
+    cidade:cid?cid+(x.uf&&!/\/[A-Z]{2}$/.test(cid)?'/'+x.uf:''):'',email:x.email,celular:x.celular,consumo:x.consumo};
+}
+/* 1ª tela do Termo: busca a proposta salva pela UC (ou nº) e mostra se está salva e se já tem termo */
+let tbAchada=null;
+$('tbForm').addEventListener('submit',async e=>{
+  e.preventDefault();const q=$('tbUc').value.trim(),box=$('tbRes'),E=anaEsc,dg=q.replace(/\D/g,'');
+  tbAchada=null;box.className='tb-res';
+  if(!q){box.classList.add('nao');box.textContent='Digite a UC ou o número da proposta.';return}
+  if(!sheetReady()){box.classList.add('nao');box.textContent='A planilha do portal não está conectada: entre com o Google para buscar as propostas salvas.';return}
+  const ehUc=dg.length>=7;   // UC tem 7+ dígitos; nº da proposta é curto ou tem prefixo
+  $('tbBuscar').disabled=true;box.textContent='Buscando na planilha…';
+  const r=await sheetApi('buscar',ehUc?{uc:dg}:{numero:q});
+  $('tbBuscar').disabled=false;
+  if(!r||!r.ok){box.classList.add('nao');box.textContent='⚠️ '+((r&&r.erro)||'não consegui consultar a planilha agora. Tente de novo.');return}
+  if(!r.encontrada){box.classList.add('nao');box.innerHTML=`<b>Nenhuma proposta salva ${ehUc?'para a UC '+E(q):'com o nº '+E(q)}.</b><br>Ela pode ter sido feita fora do site, ou a UC foi digitada diferente. Envie a proposta ou a fatura aqui embaixo.`;return}
+  tbAchada=r;const x=r.dados||{};
+  box.classList.add('ok');
+  box.innerHTML=`✅ <b>Proposta nº ${E(r.numero)} salva na planilha</b>${r.data?' em '+E(r.data):''}${r.consultor?' por '+E(r.consultor):''}.<br>
+    ${E(x.titular||'')}${x.codigo_uc?' · UC '+E(x.codigo_uc):''}${x.consumo?' · '+E(x.consumo)+' kWh/mês':''}${r.plano?' · plano '+E(r.plano):''}${r.desconto?' ('+E(r.desconto)+'%)':''}
+    ${r.qtd>1?`<br><small>Esta UC tem ${r.qtd} propostas salvas: usei a mais recente.</small>`:''}
+    ${r.termo?`<div class="tb-aviso">⚠️ Já existe termo gerado para esta UC${r.termo.data?' em '+E(r.termo.data):''}${r.termo.numero?' (proposta '+E(r.termo.numero)+')':''}${r.termo.consultor?' por '+E(r.termo.consultor):''}. Gere de novo só se for para substituir.</div>`:''}
+    <div class="tb-acoes"><button class="btn pri" type="button" id="tbUsar">Usar esta proposta no termo →</button></div>`;
+  $('tbUsar').onclick=()=>{
+    const d=termoDaPropostaSalva(x);d.num_proposta=r.numero;
+    const map={};Object.keys(d).forEach(k=>{if(d[k])map[k]='p'});
+    openTermo(d,'proposta','Dados da proposta nº '+r.numero+' salva na planilha. Adicione a fatura para o dia da leitura e do vencimento, e confira tudo antes de gerar.',map);
+  };
+});
 async function lookupProposta(){
   const uc=tv('codigo_uc'),el=$(tid('num_proposta')),num=el.value.trim();
   if((!uc&&!num)||!sheetReady())return;
   const r=await sheetApi('buscar',{uc,numero:num});
   // a proposta foi gerada pelo portal: o registro dela completa o que o PDF não traz (só os campos vazios)
   if(r&&r.ok&&r.encontrada&&r.dados){
-    const x=r.dados,dist=x.distribuidora?((/RGE|CPFL/i.test(x.distribuidora)&&!/^CPFL/i.test(x.distribuidora)?'CPFL - ':'')+x.distribuidora.toUpperCase()+(x.uf&&!/\/[A-Z]{2}$/.test(x.distribuidora)?'/'+x.uf:'')):'';
-    const vals={codigo_uc:x.codigo_uc,distribuidora:dist,classe_uc:x.classe_uc,titular:x.titular,documento:x.cnpj||x.cpf,endereco:x.endereco,bairro:x.bairro,cep:x.cep,
-      cidade:x.cidade?x.cidade+(x.uf&&!/\/[A-Z]{2}$/.test(x.cidade)?'/'+x.uf:''):'',email:x.email,celular:x.celular,consumo:x.consumo};
+    const vals=termoDaPropostaSalva(r.dados);
     const pre=[];
     Object.keys(vals).forEach(k=>{const e=$(tid(k));if(e&&vals[k]&&!e.value.trim()){e.value=vals[k];e.classList.remove('empty');pre.push((ALL.find(f=>f.id===k)||{}).label||k)}});
     if(pre.length){const w=$('warn1');w.className='alert ok-note';w.style.display='block';
