@@ -1211,8 +1211,8 @@ body.locked{overflow:hidden}
     <div class="cli-grid">
       <div class="f c2"><label for="cl_ucAntiga">UC antiga</label><input id="cl_ucAntiga" maxlength="20" placeholder="3090000000"><small></small></div>
       <div class="f c2"><label for="cl_status">Status</label><input id="cl_status" list="cliStatus" maxlength="60" placeholder="Ex.: CONECTADO"><datalist id="cliStatus"><option>EM NEGOCIAÇÃO</option><option>CONTRATO ASSINADO</option><option>EM ASSINATURA DE CONTRATO</option><option>ANDAMENTO</option><option>CONECTADO</option><option>CANCELAMENTO</option></datalist><small></small></div>
-      <div class="f c2"><label for="cl_entrada">Entrada no rateio (Anexo G)</label><input id="cl_entrada" type="date"><small></small></div>
-      <div class="f c3"><label for="cl_ug">Usina (investidor)</label><select id="cl_ug"></select><small></small></div>
+      <div class="f c2 so-rat"><label for="cl_entrada">Entrada no rateio (Anexo G)</label><input id="cl_entrada" type="date"><small></small></div>
+      <div class="f c3 so-rat"><label for="cl_ug">Usina (investidor)</label><select id="cl_ug"></select><small></small></div>
       <div class="f c3"><label for="cl_responsavel">Responsável / contato</label><input id="cl_responsavel" maxlength="100"><small></small></div>
       <div class="f c2"><label for="cl_descPct">Desconto (%)</label><input id="cl_descPct" inputmode="decimal" maxlength="6" placeholder="vem do plano"><small></small></div>
       <div class="f c2"><label for="cl_descSobre">Desconto sobre</label><select id="cl_descSobre"><option value="">—</option><option value="total">o total (TUSD + TE + bandeira)</option><option value="injetado">o injetado</option></select><small></small></div>
@@ -2270,6 +2270,7 @@ function cliEditar(c){cli.fatArq=null;try{$('cliOferta').classList.add('hidden')
   cliUsinas(c?c.ug:'',c?c.usina:'');
   $('cl_descPct').value=c&&c.descPct?String(c.descPct).replace('.',','):'';$('cl_vlKwh').value=c&&c.vlKwh?String(c.vlKwh).replace('.',','):'';
   document.querySelectorAll('#cliForm .so-contrato').forEach(el=>el.classList.toggle('hidden',!cliContrato()));
+  document.querySelectorAll('#cliForm .so-rat').forEach(el=>el.classList.toggle('hidden',!areasPermitidas().includes('rat')));   // rateio: só TI e Admin (o valor gravado continua)
   cli.planoAntes=c?c.plano:'';
   if(c&&c.plano&&![...$('cl_plano').options].some(o=>o.value===c.plano)){const o=document.createElement('option');o.textContent=c.plano;$('cl_plano').append(o);$('cl_plano').value=c.plano}
   cliVendedores(c?c.vendedor:'');   // vendedor: só da lista de usuários (não dá para digitar outro nome)
@@ -3291,6 +3292,7 @@ function posRender(r){
         /^https:\/\//.test(v.assinatura||'')?`<a href="${E(v.assinatura)}" target="_blank" rel="noopener">ver assinatura ↗</a>`:''].filter(Boolean);return x.length?`<p><small>${x.join(' · ')}</small></p>`:''})()+'</div>'}).join('')+'</div>';
 }
 function fichaRender(r){
+  const verPos=areasPermitidas().includes('pos'),verRat=areasPermitidas().includes('rat');   // Administrativo: sem pós-venda e sem rateio
   const c=r.cliente,k=r.controle,E=anaEsc,dig=soDig;
   const campo=(rot,val)=>val?`<div><small>${rot}</small>${val}</div>`:'';
   const tel=dig(c.telefone);
@@ -3312,7 +3314,7 @@ function fichaRender(r){
     ${campo('Telefone',fone)}${campo('E-mail',c.email?`<a href="mailto:${E(c.email)}">${E(c.email)}</a>`:'')}
     ${campo('CPF/CNPJ',E(c.doc))}${campo('Endereço',E(c.endereco))}${campo('Cidade',E([c.cidade,c.uf].filter(Boolean).join('/')))}${campo('CEP',E(c.cep))}
     ${campo('UC',E(c.uc))}${campo('UC antiga',E(c.ucAntiga))}${campo('Distribuidora',E(c.distribuidora))}${campo('Vendedor',E(c.vendedor))}
-    ${campo('Status',E(c.status))}${campo('Entrada no rateio',c.entrada?anaDataBR(c.entrada):'')}${campo('Usina (investidor)',E(c.usina))}${campo('Responsável',E(c.responsavel))}
+    ${campo('Status',E(c.status))}${verRat?campo('Entrada no rateio',c.entrada?anaDataBR(c.entrada):'')+campo('Usina (investidor)',E(c.usina)):''}${campo('Responsável',E(c.responsavel))}
     ${campo('Desconto',c.descPct?E(String(c.descPct).replace('.',','))+'% sobre '+(c.descSobre==='injetado'?'o injetado':'o total'):'')}${campo('Investidor (R$/kWh)',c.vlKwh?E(String(c.vlKwh).replace('.',',')):'')}
     ${campo('Consumo médio',c.consumo?E(c.consumo)+' kWh':'')}${campo('Tipo de fornecimento',E(c.fornecimento))}${campo('Origem do cadastro',E(c.origem))}
     ${campo('Cadastrado por',E(c.criadoPor))}${campo('Última alteração',E([c.atualizadoEm,c.atualizadoPor].filter(Boolean).join(' · ')))}
@@ -3343,10 +3345,10 @@ function fichaRender(r){
   h+=`<section class="ficha-bloco"><h3>Termos de adesão<span>${r.termos.length||''}</span></h3>${r.termos.length?`<div class="ana-tabela"><div class="ana-scroll"><table><thead><tr><th>Proposta</th><th>Gerado em</th><th>Consultor</th><th>Modalidade</th><th>Assinatura</th><th class="num">Consumo</th></tr></thead><tbody>${
     r.termos.map(x=>`<tr><td><b>${E(x.numero||'—')}</b></td><td data-l="Gerado em">${E(x.data)}</td><td data-l="Consultor">${E(x.consultor)}</td><td data-l="Modalidade">${E(x.modalidade)}</td><td data-l="Assinatura">${E(x.assinatura)}</td><td class="num" data-l="Consumo">${ckm(x.consumo)}</td></tr>`).join('')}</tbody></table></div></div>`
     :'<div class="ficha-vazio">Nenhum termo gerado pelo portal para este cliente.</div>'}</section>`;
-  h+=posBlocoHtml('fichaPos');
+  if(verPos)h+=posBlocoHtml('fichaPos');
   if(r.avisos&&r.avisos.length)h+=`<p style="font-size:13px;color:var(--warn);margin:0">⚠️ ${r.avisos.map(E).join(' · ')}</p>`;
   $('fichaCorpo').innerHTML=h;
-  posCarregar('fichaPos',[c.uc,c.ucAntiga,k&&k.uc,k&&k.ucAntiga],c.nome);
+  if(verPos)posCarregar('fichaPos',[c.uc,c.ucAntiga,k&&k.uc,k&&k.ucAntiga],c.nome);
 }
 $('fichaFechar').onclick=fichaFechar;
 $('fichaModal').addEventListener('click',e=>{if(e.target===$('fichaModal'))fichaFechar()});
@@ -3933,10 +3935,10 @@ function ucMostrar(e){
   if(ana.dados){const ct=ana.dados.contas.filter(x=>tem(x.uc)||tem(x.ucAntiga)).sort((a,b)=>(b.venc||'')<(a.venc||'')?-1:1).slice(0,6);
     h+=`<section class="ficha-bloco"><h3>Contas da RGE (Contas a pagar)<span>${ct.length?'últimas '+ct.length:'nenhuma'}</span></h3>${ct.length?`<div class="ana-tabela cb-hist"><div class="ana-scroll"><table><thead><tr><th>Mês</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>${
       ct.map(x=>`<tr><td>${E(x.mes||'')}</td><td>${anaDataBR(x.venc)}</td><td class="num">${x.valor!=null?brl(x.valor):'—'}</td><td>${E(x.situacao||'')}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="ficha-vazio">Nenhuma conta desta UC na PROGRAMAÇÃO.</div>'}</section>`}
-  if(!ehUsina)h+=posBlocoHtml('ucPos');
+  if(!ehUsina&&areasPermitidas().includes('pos'))h+=posBlocoHtml('ucPos');   // pós-venda: só quem tem a área Pós-venda
   $('ucRes').innerHTML=h;
   cbLigaPdf($('ucRes'));
-  if(!ehUsina)posCarregar('ucPos',[...S],cad?cad.nome:e.nome);
+  if(!ehUsina&&areasPermitidas().includes('pos'))posCarregar('ucPos',[...S],cad?cad.nome:e.nome);
   if($('ucAbCob'))$('ucAbCob').onclick=()=>cbDetalhe(c.k,null);
   if($('ucAbCad'))$('ucAbCad').onclick=()=>fichaAbrir(cad.id);
   if($('ucAbRat'))$('ucAbRat').onclick=()=>{rat.ug=us.ug;abrir('ana','rateio')};

@@ -179,7 +179,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '62 (Vendedor sem a área Clientes; nome travado e termos só do vendedor)';
+const VERSAO_SCRIPT = '63 (Administrativo sem pós-venda e sem rateio na ficha e no cadastro)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -257,9 +257,9 @@ function doPost(e) {
       if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o rateio é só para TI e Admin', perfil: true });
       return json(ratUsinaSalvar(req.usina || {}, usuario));
     }
-    if (req.acao === 'pos_visitas') {   // ficha do cliente (Cobranças e Clientes): quem vê pós-venda, análise ou clientes
+    if (req.acao === 'pos_visitas') {   // ficha do cliente (Cobranças e Clientes): só quem vê pós-venda ou análise (versão 63: Clientes sozinho não basta)
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
-      if (!PERFIS_[usuario.perfil].areas.some(a => a === 'pos' || a === 'ana' || a === 'cli'))
+      if (!PERFIS_[usuario.perfil].areas.some(a => a === 'pos' || a === 'ana'))
         return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não vê o pós-venda', perfil: true });
       return json(visitasDoCliente(req.ucs || [], req.nome || ''));
     }
@@ -2568,6 +2568,11 @@ function cadastroSalvar(d, usuario) {
     const valores = CAMPOS_CADASTRO.map(c => limpa(novo[c]));
     // R$/kWh do investidor: quem não é TI/Admin não vê o campo, então o valor gravado continua
     if (!contrato) ex.vlKwh = iAtual >= 0 ? String(linhas[iAtual][CAD_X_ + CAMPOS_CADASTRO_EXTRA.indexOf('vlKwh')]) : '';
+    // usina e entrada no rateio: quem não tem o Rateio (Administrativo) não vê nem muda; o que estava gravado continua
+    if (!temRat_(usuario)) ['ug', 'usina', 'entrada'].forEach(c => {
+      const v = iAtual >= 0 ? linhas[iAtual][CAD_X_ + CAMPOS_CADASTRO_EXTRA.indexOf(c)] : '';
+      ex[c] = v instanceof Date ? Utilities.formatDate(v, 'America/Sao_Paulo', 'yyyy-MM-dd') : String(v == null ? '' : v).trim();
+    });
     if (iAtual >= 0 && !ex.origem) ex.origem = String(linhas[iAtual][CAD_X_ + CAMPOS_CADASTRO_EXTRA.indexOf('origem')] || '');
     if (iAtual < 0 && !ex.origem) ex.origem = 'Portal';
     const extras = CAMPOS_CADASTRO_EXTRA.map(c => {
