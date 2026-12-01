@@ -410,6 +410,8 @@ body.sem-cli .cli-pick,body.sem-cli #ppComCliente,body.sem-cli #tmComCliente{dis
 .ps-st.val{background:var(--ok-soft);color:var(--ok)}.ps-st.venc{background:var(--err-soft);color:var(--err)}.ps-st.hoje{background:var(--warn-soft);color:var(--warn)}
 .ps-st.ped{background:#e7effa;color:#1f4b8a}.ps-ped{margin-top:12px}.ps-ped textarea{width:100%;min-height:70px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ps-st.ped{background:#16263d;color:#93c5fd}}:root[data-theme="dark"] .ps-st.ped{background:#16263d;color:#93c5fd}
+.ps-val{font-style:normal;font-size:12px;font-weight:600;min-height:15px}.ps-val.ok{color:var(--ok)}.ps-val.inv{color:var(--err)}
+.ps-pedform input.inv{border-color:var(--err)!important;box-shadow:0 0 0 2px var(--err-soft)}.ps-pedform input.ok{border-color:var(--ok)!important}
 .ps-pedform{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 16px}.ps-pedform label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.ps-pedform label small{font-weight:400;color:var(--muted)}
 .ps-pedform input:not([type=file]){font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}.ps-pedform input[type=file]{font-size:13px;font-weight:400}.ps-pedform .largo{grid-column:1/-1}
 .ps-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 18px}
@@ -5311,6 +5313,10 @@ function psRender(){
   $('psRodape').innerHTML=`<span>${l.length} proposta${l.length===1?'':'s'}${l.length>500?' (mostrando 500)':''}</span><span>${ps.lista.length-venc} válida${ps.lista.length-venc===1?'':'s'} · ${venc} vencida${venc===1?'':'s'}</span>`;
   $('psCorpo').querySelectorAll('tr[data-l]').forEach(tr=>{const f=()=>psDetalhe(+tr.dataset.l);tr.onclick=f;tr.onkeydown=e=>{if(e.key==='Enter')f()}});
 }
+/* telefone: (DD) 99999-9999 ou (DD) 9999-9999; tira o 55 do país e para em 11 dígitos */
+const fmtFone=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length>11&&d.startsWith('55'))d=d.slice(2);d=d.slice(0,11);
+  if(d.length<=2)return d?'('+d:'';if(d.length<=6)return '('+d.slice(0,2)+') '+d.slice(2);
+  return d.length<=10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7)};
 const cpfOk=c=>{c=String(c||'').replace(/\D/g,'');if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;const dv=n=>{let s=0;for(let i=0;i<n;i++)s+=+c[i]*(n+1-i);const r=s*10%11;return r===10?0:r};return dv(9)===+c[9]&&dv(10)===+c[10]};
 function psTermoTag(p){
   if(p.termoFeito)return '<span class="ps-st val">Termo feito ✓</span>';
@@ -5339,20 +5345,31 @@ function psDetalhe(linha){
     if($('psPedBox'))return;
     const pj=String(d['CNPJ']||'').replace(/\D/g,'').length===14;
     $('psMCorpo').insertAdjacentHTML('afterbegin',`<section class="ficha-bloco" id="psPedBox"><h3>Pedir o Termo de Adesão<span>${pj?'cliente CNPJ':'cliente CPF'} · campos com * são obrigatórios</span></h3><div class="ps-ped ps-pedform">
-      <label>WhatsApp do cliente *<input id="psPedWhats" type="tel" inputmode="tel" placeholder="(55) 99999-0000" value="${E(d['Celular']||'')}"></label>
+      <label>WhatsApp do cliente * <small>DDD + número (10 ou 11 dígitos)</small><input id="psPedWhats" type="tel" inputmode="numeric" maxlength="15" placeholder="(55) 99999-0000" value="${E(fmtFone(d['Celular']||''))}" aria-describedby="psPedWhatsSt"><em class="ps-val" id="psPedWhatsSt" aria-live="polite"></em></label>
       <label>Documento de identificação * <small>RG ou CNH${pj?' do representante':''} · PDF, JPG ou PNG, até 8 MB</small><input id="psPedDoc" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>
       ${pj?`<label>Contrato social * <small>PDF, JPG ou PNG, até 8 MB</small><input id="psPedContrato" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>
       <label>Nome do representante legal *<input id="psPedRep" maxlength="100"></label>
-      <label>CPF do representante *<input id="psPedRepCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>`:''}
+      <label>CPF do representante *<input id="psPedRepCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="psPedRepCpfSt"><em class="ps-val" id="psPedRepCpfSt" aria-live="polite"></em></label>`:''}
       <label class="largo">Observação para a administradora <small>opcional: forma de assinatura, dia combinado…</small><textarea id="psPedObs" maxlength="500"></textarea></label>
       <div class="largo" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri sm" type="button" id="psPedEnviar">Enviar pedido</button><span id="psPedSt" style="font-size:13px"></span></div></div></section>`);
+    // máscara e limite: não dá para digitar mais dígitos que o necessário, e o campo já diz se está certo
+    const valWhats=()=>{const el=$('psPedWhats'),d=el.value.replace(/\D/g,''),st=$('psPedWhatsSt');
+      const ok=d.length===11&&d[2]==='9'||d.length===10;el.classList.toggle('inv',!!d&&!ok);el.classList.toggle('ok',ok);
+      st.className='ps-val '+(d?(ok?'ok':'inv'):'');st.textContent=!d?'':ok?'✓':d.length<10?'faltam '+(10-d.length)+' dígito'+(10-d.length===1?'':'s'):'celular com 11 dígitos começa com 9 depois do DDD';return ok};
+    $('psPedWhats').addEventListener('input',e=>{e.target.value=fmtFone(e.target.value);valWhats()});valWhats();
+    if(pj){const valCpf=()=>{const el=$('psPedRepCpf'),d=el.value.replace(/\D/g,''),st=$('psPedRepCpfSt'),ok=cpfOk(d);
+        el.classList.toggle('inv',d.length===11&&!ok||d.length>0&&d.length<11&&document.activeElement!==el);el.classList.toggle('ok',ok);
+        st.className='ps-val '+(ok?'ok':d.length===11?'inv':'');st.textContent=ok?'✓':d.length===11?'CPF inválido (confira os números)':d?'faltam '+(11-d.length)+' dígito'+(11-d.length===1?'':'s'):'';return ok};
+      $('psPedRepCpf').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,11);
+        e.target.value=d.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/,'.$1-$2');valCpf()});
+      $('psPedRepCpf').addEventListener('blur',valCpf)}
     $('psPedWhats').focus();
     const lerArq=f=>new Promise((ok,erro)=>{const r=new FileReader();r.onload=()=>ok({nome:f.name,tipo:f.type||(/\.pdf$/i.test(f.name)?'application/pdf':''),b64:String(r.result).split(',')[1]});r.onerror=()=>erro(new Error('não consegui ler '+f.name));r.readAsDataURL(f)});
     $('psPedEnviar').onclick=async()=>{const b=$('psPedEnviar'),st=$('psPedSt');
       // confere tudo antes de enviar
       const whats=$('psPedWhats').value.replace(/\D/g,''),fDoc=$('psPedDoc').files[0],fCon=pj?$('psPedContrato').files[0]:null;
       const rep=pj?$('psPedRep').value.trim():'',cpf=pj?$('psPedRepCpf').value.replace(/\D/g,''):'',falta=[];
-      if(whats.length<10||whats.length>13)falta.push('WhatsApp');
+      if(!(whats.length===10||whats.length===11&&whats[2]==='9'))falta.push('WhatsApp (DDD + número)');
       if(!fDoc)falta.push('documento de identificação');
       if(pj){if(!fCon)falta.push('contrato social');if(rep.length<5)falta.push('nome do representante legal');if(!cpfOk(cpf))falta.push('CPF do representante (válido)')}
       const grande=[fDoc,fCon].find(f=>f&&f.size>8*1024*1024);if(grande)falta.push(grande.name+' passa de 8 MB');
