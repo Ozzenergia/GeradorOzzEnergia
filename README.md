@@ -142,10 +142,6 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
 
 Tudo roda no navegador: nenhum arquivo ou dado de cliente é enviado para servidor.
 
-## Rodar no computador (VS Code)
-
-Abra a pasta no VS Code e use a extensão **Live Server** ou **Live Preview** no `index.html` da pasta principal (o endereço precisa começar com `http://127.0.0.1` ou `http://localhost`). Na tela de entrada aparece **"Entrar como convidado (só neste computador)"**: entra com todas as telas (perfil TI) para mexer no visual, mas **não lê nem grava nada na planilha**. Esse botão **não existe no site publicado**. Para testar com dados de verdade, entre com o Google (autorize o endereço local em Origens JavaScript autorizadas, ver `planilha/LOGIN_GOOGLE.md`).
-
 ## Arquivos
 
 | Arquivo | O que é |
