@@ -27,15 +27,16 @@ const COLS_USUARIOS = ['E-mail', 'Nome', 'Perfil', 'Ativo'];
 /* Perfis (coluna Perfil da aba Usuários) e as áreas do portal que cada um usa.
    ger = Geradores (propostas) · ter = Termo de Adesão (o vendedor não faz) · cad = registrar/alterar clientes e importar contas (o vendedor não faz) · pos = Pós-venda. O TI ainda pode "ver como" outro perfil no portal. */
 const PERFIS_ = {
-  ti:             { nome: 'TI',             areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'rat'] },   // rat = Rateio e Leitor de faturas (TI e Admin)
-  admin:          { nome: 'Admin',          areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'rat'] },
-  administrativo: { nome: 'Administrativo', areas: ['ger', 'ter', 'cli', 'cad'] },
+  ti:             { nome: 'TI',             areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'cob', 'lei', 'rat'] },   // rat = Rateio e Leitor de faturas (TI e Admin)
+  admin:          { nome: 'Admin',          areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'cob', 'lei', 'rat'] },
+  administrativo: { nome: 'Administrativo', areas: ['ger', 'ter', 'cli', 'cad', 'cob', 'lei'] },   // cob = Cobranças · lei = Leitor de faturas (versão 64)
   vendedor:       { nome: 'Vendedor',       areas: ['ger', 'pos'] }   // sem Clientes (versão 62)
 };
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
+function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: 'ana', cob_cliente: 'ana', cob_marcar: 'ana', ctl_marcar: 'ana', cob_portal_gerar: 'ana', cob_portal_ajustar: 'ana', rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'rat', fat_pdf: 'rat', fat_pdf_organizar: 'rat', fat_pasta_listar: 'rat', fat_nl: 'rat', uc_tipos: 'cli', fat_pasta_baixar: 'rat', fat_pdf_ler: 'ana', rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ter', asaas_agora: 'ana', asaas_resolver: 'ana' };
-const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ter', asaas_agora: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
+const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
 const ABA_CADASTRO = 'Clientes';
@@ -179,7 +180,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '63 (Administrativo sem pós-venda e sem rateio na ficha e no cadastro)';
+const VERSAO_SCRIPT = '64 (Administrativo com Cobranças e Leitor de faturas; sem pós-venda e sem rateio)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -203,8 +204,9 @@ function doPost(e) {
       return json({ ok: true, email: usuario.email, nome: usuario.nome, perfil: usuario.perfil, sessao: ses });
     }
     const area = AREA_DA_ACAO_[req.acao];
-    if (usuario.email && area && PERFIS_[usuario.perfil].areas.indexOf(area) < 0)
-      return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não tem acesso a ' + NOME_AREA_[area], perfil: true });
+    // a ação pode valer para mais de uma área (ex.: as cobranças servem a Cobranças e ao Controle do mês)
+    if (usuario.email && area && ![].concat(area).some(a => PERFIS_[usuario.perfil].areas.indexOf(a) >= 0))
+      return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não tem acesso a ' + NOME_AREA_[[].concat(area)[0]], perfil: true });
     if (usuario.nome && req.dados) req.dados.consultor = usuario.nome; // o nome vem do login, não do navegador
     if (req.acao === 'proposta') return json(registrarProposta(req.dados || {}));
     if (req.acao === 'ped_arquivo') {
@@ -268,19 +270,19 @@ function doPost(e) {
       return json({ ok: true, mapa: tiposUc_() });
     }
     if (req.acao === 'fat_nl') {
-      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI e Admin', perfil: true });
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
       return json(fatNaoLidas(req.nl || {}, usuario));
     }
     if (req.acao === 'fat_pasta_listar' || req.acao === 'fat_pasta_baixar') {
-      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI e Admin', perfil: true });
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
       return json(req.acao === 'fat_pasta_listar' ? fatPastaListar(req.dados || {}) : fatPastaBaixar(req.dados || {}));
     }
     if (req.acao === 'fat_pdf_organizar') {
-      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'só para TI e Admin', perfil: true });
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'só para quem usa o Leitor de faturas', perfil: true });
       return json(fatPdfOrganizar(usuario));
     }
     if (req.acao === 'fat_pdf') {
-      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI e Admin', perfil: true });
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
       return json(faturaPdfSalvar(req.pdf || {}, usuario));
     }
     if (req.acao === 'fat_pdf_ler') {
@@ -288,7 +290,7 @@ function doPost(e) {
       return json(faturaPdfLer(req.fatura || {}));
     }
     if (req.acao === 'fat_salvar') {
-      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI e Admin', perfil: true });
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
       return json(faturasSalvar(req.faturas, usuario));
     }
     if (req.acao === 'rat_enviado') {
