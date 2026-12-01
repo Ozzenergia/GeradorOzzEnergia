@@ -5635,6 +5635,8 @@ async function lookupProposta(){
     Object.keys(vals).forEach(k=>{const e=$(tid(k));if(e&&vals[k]&&!e.value.trim()){e.value=vals[k];e.classList.remove('empty');pre.push((ALL.find(f=>f.id===k)||{}).label||k)}});
     if(pre.length){const w=$('warn1');w.className='alert ok-note';w.style.display='block';
       w.textContent=`✅ Completei pelo registro da proposta ${r.numero||''} na planilha: ${pre.join(', ')}. Confira antes de gerar.`}
+    // a fatura foi guardada no Drive quando a proposta foi feita: puxa sozinha (vale também quando o termo abriu pelo arquivo da proposta)
+    if(r.fatura&&!$('compFat').classList.contains('ok'))termoPuxarFatura(r.numero,r.fatura.ate);
   }
   if(r&&r.ok&&r.encontrada&&!el.value.trim()){
     el.value=r.numero;el.classList.remove('empty');
@@ -5716,7 +5718,12 @@ async function termoAplicarFatura(file,guardada){
 }
 /* fatura guardada com a proposta (Drive, até a proposta vencer): o termo puxa sozinho, preenche o que falta e mostra o PDF */
 const b64Blob=(b64,tipo)=>{const bin=atob(b64),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);return new Blob([u8],{type:tipo||'application/pdf'})};
+let termoFatPuxando='';
 async function termoPuxarFatura(numero,ate){
+  if(termoFatPuxando===numero)return;termoFatPuxando=numero;   // a busca da proposta roda mais de uma vez: puxa uma só
+  try{await termoPuxarFatura0(numero,ate)}finally{termoFatPuxando=''}
+}
+async function termoPuxarFatura0(numero,ate){
   $('compFat').classList.remove('hidden');$('compTxt').textContent='Buscando a fatura guardada com a proposta…';$('compLoad').style.display='block';
   const r=await sheetApi('prop_fatura_ler',{fatura:{numero}},{espera:90000});
   $('compLoad').style.display='none';
