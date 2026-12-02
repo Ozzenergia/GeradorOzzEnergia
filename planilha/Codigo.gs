@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '75 (Tabela de faturas: aba simples para a secretaria)';
+const VERSAO_SCRIPT = '76 (Asaas: lê a UC escrita na descrição da cobrança, ex.: "UC 1.582.204.001-75")';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1664,12 +1664,25 @@ function asaasDadosCasamento_() {
   return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome };
 }
 
-/** Liga um pagamento (p = { valor, venc, pago, doc, nome, ext }) a uma cobrança. Devolve { res, k, c, motivo }. */
+/** UCs escritas num texto: a nova (1.582.204.001-75 ou 1582204001-75), a antiga de 10 dígitos (3090667471) ou depois de "UC". */
+function asaasUcsDoTexto_(t) {
+  t = String(t || ''); const out = {};
+  (t.match(/\d{1,3}(?:\.?\d{3}){2}\.?00\d-?\d{2}/g) || []).forEach(x => { out[x.replace(/\D/g, '')] = true; });
+  (t.match(/\b(?:30|40)\d{8}\b/g) || []).forEach(x => { out[x] = true; });
+  (t.match(/\bUC\s*[:nº°.-]*\s*([\d.\-\/]{7,20})/gi) || []).forEach(x => { const d = x.replace(/^\D+/, '').replace(/\D/g, ''); if (d.length >= 7) out[d] = true; });
+  return Object.keys(out);
+}
+/** Liga um pagamento (p = { valor, venc, pago, doc, nome, ext, desc }) a uma cobrança. Devolve { res, k, c, motivo }. */
 function asaasCasar_(p, B) {
   const dias = (a, b) => Math.abs(Date.parse(a + 'T12:00:00') - Date.parse(b + 'T12:00:00')) / 864e5;
   let ks = [], via = '';
   const extUc = String(p.ext || '').replace(/\D/g, '');
   if (extUc.length >= 7 && B.ucK[extUc]) { ks = [B.ucK[extUc]]; via = 'referência externa'; }
+  // UC escrita na descrição da cobrança (o GDASH pode pôr "UC 1.582.204.001-75" ou "UC 3090667471" no texto)
+  if (!ks.length && p.desc) {
+    const achadas = asaasUcsDoTexto_(p.desc).filter(u => B.ucK[u]);
+    if (achadas.length) { ks = Object.keys(achadas.reduce((a, u) => { a[B.ucK[u]] = true; return a; }, {})); via = 'número da UC na descrição'; }
+  }
   if (!ks.length && p.doc && B.docK[p.doc]) { ks = Object.keys(B.docK[p.doc]); via = 'CPF/CNPJ'; }
   if (!ks.length && p.doc && B.vincDoc && B.vincDoc[p.doc]) { ks = Object.keys(B.vincDoc[p.doc]); via = 'pagamento anterior do mesmo cliente'; }
   if (!ks.length && B.vincNome && B.vincNome[asaasNome_(p.nome)]) { ks = Object.keys(B.vincNome[asaasNome_(p.nome)]); via = 'pagamento anterior do mesmo cliente'; }
@@ -1758,7 +1771,7 @@ function asaasSincronizar_(simular) {
     if (ja[p.id]) return;
     const cl = asaasCliente_(p.customer, chave, memo);
     const pago = String(p.clientPaymentDate || p.paymentDate || p.confirmedDate || '').slice(0, 10) || hoje;
-    const d = { valor: Number(p.value) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || '') };
+    const d = { valor: Number(p.value) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || ''), desc: String(p.description || '') };
     if (!d.venc) d.venc = pago;
     const r = casar(d);
     res.novos++; res[r.res]++;
@@ -1772,7 +1785,7 @@ function asaasSincronizar_(simular) {
   Object.keys(ja).forEach(id => {
     const o = ja[id]; if (String(o['Resultado']).trim() !== ASAAS_RES_.conferir || String(o['Resolvido por'] || '').trim()) return;
     const d = { valor: Number(o['Valor (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
-      nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || '') };
+      nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || '') };
     const r = casar(d);
     if (r.res === 'conferir') return;
     res.revistos++; res[r.res]++;

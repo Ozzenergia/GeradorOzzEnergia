@@ -119,6 +119,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   a cobrança fica **Paga** ("pagamento recebido no Asaas"). Se não der para ter certeza (cliente não achado, valor diferente,
   duas cobranças iguais, pagamento em duplicidade) vai para **Para conferir**: escolhe a cobrança e clica em **Ligar**, ou
   Como acha o cliente (script 74): referência externa (UC) → CPF/CNPJ do cadastro → **pagamento anterior do mesmo cliente** do Asaas (mesmo CPF/CNPJ ou nome já ligado antes, inclusive à mão: resolve o cliente cadastrado no Asaas com o CPF do sócio) → nome, também por partes ("CASA DAS LINGUICAS LTDA / LAIR DA SILVA RIBAS") ou com o nome do portal dentro do nome do Asaas. Só pelo nome, exige valor e vencimento exatos.
+  **UC na descrição (script 76):** se a descrição da cobrança no Asaas tiver a UC (ex.: "… - UC 1.582.204.001-75" ou "UC 3090667471"), o portal liga por ela logo depois da referência externa. No GDASH, basta pôr a UC no texto da cobrança.
   **Ignorar**. "Desfazer" tira o Paga que o Asaas pôs. Os pendentes também aparecem no "O que fazer hoje". Tudo que foi lido
   fica na aba **Asaas Pagamentos** da planilha do portal. O portal só consulta: nunca cria, altera ou cancela nada no Asaas.
   **Para ligar:** no Asaas, Integrações → Chave de API → Gerar chave (nome "Portal OZZ", **sem** marcar "operações de saque").
