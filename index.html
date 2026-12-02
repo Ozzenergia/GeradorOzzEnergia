@@ -1243,7 +1243,7 @@ body.locked{overflow:hidden}
       <div class="f c3 so-rat"><label for="cl_ug">Usina (investidor)</label><select id="cl_ug"></select><small></small></div>
       <div class="f c3"><label for="cl_responsavel">Responsável / contato</label><input id="cl_responsavel" maxlength="100"><small></small></div>
       <div class="f c2"><label for="cl_descPct">Desconto (%)</label><input id="cl_descPct" inputmode="decimal" maxlength="6" placeholder="vem do plano"><small></small></div>
-      <div class="f c2"><label for="cl_descSobre">Desconto sobre</label><select id="cl_descSobre"><option value="">—</option><option value="total">o total (TUSD + TE + bandeira)</option><option value="injetado">o injetado</option></select><small></small></div>
+      <div class="f c2"><label for="cl_descSobre">Desconto sobre</label><select id="cl_descSobre"><option value="">—</option><option value="total">padrão: TUSD + TE + bandeira</option><option value="fatura">o valor total da fatura (com custeio e multa)</option><option value="injetado">o injetado</option></select><small></small></div>
       <div class="f c2 so-contrato"><label for="cl_vlKwh">Investidor (R$/kWh)</label><input id="cl_vlKwh" inputmode="decimal" maxlength="8" placeholder="0,38"><small></small></div>
       <div class="f c2"><label for="cl_consumo">Consumo médio (kWh/mês)</label><input id="cl_consumo" inputmode="numeric" maxlength="9"><small></small></div>
       <div class="f c2"><label for="cl_fornecimento">Tipo de fornecimento</label><select id="cl_fornecimento"><option value="">—</option><option>Monofásico</option><option>Bifásico</option><option>Trifásico</option></select><small></small></div>
@@ -2289,7 +2289,7 @@ function cliRender(){
       <td data-l="Contato">${anaEsc(c.telefone)}${c.email?`<small>${anaEsc(c.email)}</small>`:''}</td>
       <td data-l="Cidade">${anaEsc(c.cidade)}${c.uf?'/'+anaEsc(c.uf):''}</td>
       <td class="uc" data-l="UC">${anaEsc(c.uc)}${c.distribuidora?`<small>${anaEsc(c.distribuidora)}</small>`:''}</td>
-      <td data-l="Desconto">${c.descPct?`${anaEsc(String(c.descPct).replace('.',','))}%<small>sobre ${c.descSobre==='injetado'?'o injetado':'o total'}</small>`:'—'}</td>
+      <td data-l="Desconto">${c.descPct?`${anaEsc(String(c.descPct).replace('.',','))}%<small>sobre ${c.descSobre==='injetado'?'o injetado':c.descSobre==='fatura'?'o valor total':'TUSD + TE + band.'}</small>`:'—'}</td>
       <td data-l="Status">${c.status?`<span class="cli-st ${/CONECTAD/i.test(c.status)?'ok':/CANCEL/i.test(c.status)?'err':''}">${anaEsc(c.status)}</span>`:''}${c.usina?`<small>${anaEsc(c.usina)}</small>`:''}</td>
       <td data-l="Vendedor">${anaEsc(c.vendedor)}</td>
       <td><div class="ana-acoes"><button type="button" data-fi="${anaEsc(c.id)}">Ficha</button>${podeCad?`<button type="button" data-ed="${anaEsc(c.id)}">Editar</button><button type="button" class="perigo" data-ex="${anaEsc(c.id)}">Excluir</button>`:''}</div></td>
@@ -3429,7 +3429,7 @@ function fichaRender(r){
     ${campo('CPF/CNPJ',E(c.doc))}${campo('Endereço',E(c.endereco))}${campo('Cidade',E([c.cidade,c.uf].filter(Boolean).join('/')))}${campo('CEP',E(c.cep))}
     ${campo('UC',E(c.uc))}${campo('UC antiga',E(c.ucAntiga))}${campo('Distribuidora',E(c.distribuidora))}${campo('Vendedor',E(c.vendedor))}
     ${campo('Status',E(c.status))}${verRat?campo('Entrada no rateio',c.entrada?anaDataBR(c.entrada):'')+campo('Usina (investidor)',E(c.usina)):''}${campo('Responsável',E(c.responsavel))}
-    ${campo('Desconto',c.descPct?E(String(c.descPct).replace('.',','))+'% sobre '+(c.descSobre==='injetado'?'o injetado':'o total'):'')}${campo('Investidor (R$/kWh)',c.vlKwh?E(String(c.vlKwh).replace('.',',')):'')}
+    ${campo('Desconto',c.descPct?E(String(c.descPct).replace('.',','))+'% sobre '+descSobre(c.descSobre):'')}${campo('Investidor (R$/kWh)',c.vlKwh?E(String(c.vlKwh).replace('.',',')):'')}
     ${campo('Consumo médio',c.consumo?E(c.consumo)+' kWh':'')}${campo('Tipo de fornecimento',E(c.fornecimento))}${campo('Origem do cadastro',E(c.origem))}
     ${campo('Cadastrado por',E(c.criadoPor))}${campo('Última alteração',E([c.atualizadoEm,c.atualizadoPor].filter(Boolean).join(' · ')))}
   </div></section>`;
