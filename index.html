@@ -1244,6 +1244,7 @@ body.locked{overflow:hidden}
       <div class="f c3"><label for="cl_responsavel">Responsável / contato</label><input id="cl_responsavel" maxlength="100"><small></small></div>
       <div class="f c2"><label for="cl_descPct">Desconto (%)</label><input id="cl_descPct" inputmode="decimal" maxlength="6" placeholder="vem do plano"><small></small></div>
       <div class="f c2"><label for="cl_descSobre">Desconto sobre</label><select id="cl_descSobre"><option value="">—</option><option value="total">padrão: TUSD + TE + bandeira</option><option value="injetado">o injetado</option></select><small></small></div>
+      <div class="f c2"><label for="cl_parcela">Parcelamento da RGE pago por</label><select id="cl_parcela"><option value="">OZZ (padrão)</option><option value="cliente">cliente (vai na cobrança)</option></select><small></small></div>
       <div class="f c2 so-contrato"><label for="cl_vlKwh">Investidor (R$/kWh)</label><input id="cl_vlKwh" inputmode="decimal" maxlength="8" placeholder="0,38"><small></small></div>
       <div class="f c2"><label for="cl_consumo">Consumo médio (kWh/mês)</label><input id="cl_consumo" inputmode="numeric" maxlength="9"><small></small></div>
       <div class="f c2"><label for="cl_fornecimento">Tipo de fornecimento</label><select id="cl_fornecimento"><option value="">—</option><option>Monofásico</option><option>Bifásico</option><option>Trifásico</option></select><small></small></div>
@@ -2227,7 +2228,7 @@ function ucTag(uc){
 /* ===== Clientes · Cadastro (aba "Clientes" da planilha do portal) ===== */
 const cli={lista:null,busca:'',ord:'nome',desc:false,editando:null,formAberto:false,paraEditar:null,carregando:false,salvando:false};
 const CLI_CAMPOS=['nome','doc','telefone','email','endereco','cep','cidade','uf','uc','distribuidora','plano','vendedor',
-  'ucAntiga','status','entrada','ug','responsavel','descPct','descSobre','vlKwh','consumo','fornecimento','usina','origem'];
+  'ucAntiga','status','entrada','ug','responsavel','descPct','descSobre','vlKwh','consumo','fornecimento','usina','origem','parcela'];
 const cliContrato=()=>areasPermitidas().includes('ana');   // R$/kWh do investidor: só TI e Admin
 /* Usinas do Rateio (aba Rateio Usinas) para o campo "Usina"; mantém a que veio do cadastro se não estiver na lista */
 function cliUsinas(atual,nome){
@@ -4428,9 +4429,10 @@ $('cbIrLeitor').onclick=()=>window.abrirTab&&window.abrirTab('leitor');
 const CB_NAO_REPASSA=/Art\.?\s*32[13]|Ajuste Saldo|R\$|^\d{2}\/\d{2}\/\d{2,4}\b/i;   // parcelamento, ajuste de saldo e avisos lidos por engano ("10/11/26 R$ …") não vão para o cliente
 function cbCalcFatura(f,plano){
   if(!f||!f.itens||!plano||plano.pct==null)return null;
-  const it=f.itens,outros=(it.outros||[]).map(o=>({...o,repassa:!CB_NAO_REPASSA.test(o.desc)}));
+  // parcelamento da RGE (Art. 321/323): a OZZ paga (padrão) ou, se o cadastro diz "pago pelo cliente", vai na cobrança
+  const it=f.itens,outros=(it.outros||[]).map(o=>({...o,repassa:!CB_NAO_REPASSA.test(o.desc)||(plano.parcela==='cliente'&&/Art\.?\s*32[13]/i.test(o.desc))}));
   const r=calcCobranca({tusd:{tarifa:it.tusdTarifa||0,valor:it.tusd},te:{tarifa:it.teTarifa||0,valor:it.te},bandeira:it.bandeira||0,cip:it.cip||0,injKwh:it.injKwh||0,outros},
-    {pct:plano.pct,sobre:plano.sobre||'total',vlKwh:plano.vlKwh||0});
+    {pct:plano.pct,sobre:plano.sobre||'total',vlKwh:plano.vlKwh||0,parcela:plano.parcela||''});
   r.contaRGE=f.valor;r.lucro=f.valor!=null?Math.round((r.cobranca-f.valor-(plano.vlKwh!=null?r.investidor:0))*100)/100:null;
   r.outros=outros;r.plano=plano;r.f=f;return r;
 }

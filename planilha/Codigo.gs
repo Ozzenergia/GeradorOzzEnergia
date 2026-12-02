@@ -46,8 +46,9 @@ const CAMPOS_CADASTRO = ['nome', 'doc', 'telefone', 'email', 'endereco', 'cidade
 /* A partir da versão 36 o cadastro do portal é o cadastro único do cliente: as Cobranças, o cálculo da cobrança e o Rateio
    usam estes dados primeiro (e só depois a planilha de controle). Colunas R em diante. */
 const COLS_CADASTRO_EXTRA = ['UC antiga', 'UC geradora (usina)', 'Usina / investidor', 'Status', 'Entrada no rateio', 'Responsável',
-  'Consumo médio (kWh)', 'Tipo de fornecimento', 'Desconto %', 'Desconto sobre', 'R$/kWh investidor', 'Origem'];
-const CAMPOS_CADASTRO_EXTRA = ['ucAntiga', 'ug', 'usina', 'status', 'entrada', 'responsavel', 'consumo', 'fornecimento', 'descPct', 'descSobre', 'vlKwh', 'origem'];
+  'Consumo médio (kWh)', 'Tipo de fornecimento', 'Desconto %', 'Desconto sobre', 'R$/kWh investidor', 'Origem',
+  'Parcelamento RGE pago por'];   // a partir da versão 68: 'cliente' = o parcelamento (Art. 321/323) vai na cobrança; vazio = a OZZ paga
+const CAMPOS_CADASTRO_EXTRA = ['ucAntiga', 'ug', 'usina', 'status', 'entrada', 'responsavel', 'consumo', 'fornecimento', 'descPct', 'descSobre', 'vlKwh', 'origem', 'parcela'];
 COLS_CADASTRO.push.apply(COLS_CADASTRO, COLS_CADASTRO_EXTRA);
 const CAD_X_ = 17;   // índice (base 0) da primeira coluna extra
 const ABA_PROGRAMACAO_EXT = 'PROGRAMAÇÃO';   // aba de contas a pagar da planilha de controle (a mesma de Config!B4)
@@ -182,7 +183,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '67 (desconto: só padrão e sobre o injetado)';
+const VERSAO_SCRIPT = '68 (parcelamento da RGE pago pelo cliente ou pela OZZ)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1245,6 +1246,7 @@ const ABA_COB_PORTAL = 'Cobranças Portal';
 const COLS_COB_PORTAL = ['Chave', 'UC (chave)', 'Mês', 'Mês ref. RGE', 'Cliente', 'UC da fatura', 'Vencimento RGE', 'Conta RGE (R$)', 'Sem a OZZ (R$)',
   'Desconto %', 'Desconto sobre', 'Desconto (R$)', 'Cobrança calculada (R$)', 'Injetada (kWh)', 'R$/kWh investidor', 'Investidor (R$)', 'Lucro (R$)',
   'Vencimento da cobrança', 'Valor ajustado (R$)', 'Motivo do ajuste', 'Ajustado por', 'Situação', 'Aviso', 'Plano de', 'Calculada em'];
+const COB_PARCELA_ = /Art\.?\s*32[13]/i;   // parcelamento da distribuidora: vai para o cliente só quando o cadastro diz 'Parcelamento RGE pago por: cliente'
 const COB_NAO_REPASSA_ = /Art\.?\s*32[13]|Ajuste Saldo|R\$|^\d{2}\/\d{2}\/\d{2,4}\b/i;   // parcelamento da distribuidora, ajuste de saldo e avisos de débito lidos por engano ("10/11/26 R$ 571,39") não vão para o cliente
 const SIT_COB_ = { pago: 'Pago', atrasado: 'Atrasado', vencida: 'Vencida', aguardando: 'Aguardando', enviar: 'Disponível upload da fatura', nao_emitiu: 'Não emitida',
   sem_fatura: 'Sem fatura', sem_status: 'Sem status', outro: 'Outro', aguarda_1a: 'Aguardando 1ª fatura' };
@@ -1895,7 +1897,7 @@ function cobComCadastro_(clientes, cobs, meses, and) {
     clientes.push({ k: k, n: o.nome, uc: o.uc, ucA: o.ucAntiga || '', inv: o.usina || '', vend: o.vendedor || '', resp: o.responsavel || '', tel: o.telefone || '',
       cid: o.cidade || '', stCli: o.status || '', anexo: o.entrada || '', anexoG: '', anexoManual: !!o.entrada, anexoTxt: '', nota: '', notaPor: '', notaEm: '',
       rge: null, fora: true, semCad: false, soPortal: true, cadId: o.id,
-      plano: pc ? { pct: pc.pct, sobre: pc.sobre || 'total', vlKwh: pc.vlKwh, mes: '', origem: 'cadastro', manual: { pct: pc.pct != null, sobre: !!pc.sobre, vlKwh: pc.vlKwh != null } } : null });
+      plano: pc ? { pct: pc.pct, sobre: pc.sobre || 'total', vlKwh: pc.vlKwh, parcela: pc.parcela || '', mes: '', origem: 'cadastro', manual: { pct: pc.pct != null, sobre: !!pc.sobre, vlKwh: pc.vlKwh != null } } : null });
     if (ult) cobs.push({ k: k, c: ult, l: 0, v: null, s: 'sem_fatura', st: '', ref: '', cob: '', vr: '', conf: '', rge: '', pg: '', refPg: '', obs: '', fora: true, and: (and || {})[k + '|' + ult] || null });
   });
   return clientes;
@@ -1966,7 +1968,7 @@ function fatLidasCob_() {
 /** O cálculo da cobrança (o mesmo da tela e da aba ASSINATURA). it = itens da fatura; plano = { pct (fração), sobre, vlKwh }. */
 function cobCalc_(it, plano, contaRge) {
   const r2 = v => Math.round(v * 100) / 100;
-  const tt = it.tusd + it.te, rep = (it.outros || []).filter(o => !COB_NAO_REPASSA_.test(o.desc)).reduce((a, o) => a + o.valor, 0);
+  const tt = it.tusd + it.te, rep = (it.outros || []).filter(o => !COB_NAO_REPASSA_.test(o.desc) || (plano.parcela === 'cliente' && COB_PARCELA_.test(o.desc))).reduce((a, o) => a + o.valor, 0);
   const sem = tt + (it.bandeira || 0) + (it.cip || 0) + rep;
   /* 2 tipos de desconto: padrão = % × (TUSD + TE + bandeira), sem custeio e multa; injetado = % × (kWh injetado × (tarifa TUSD + TE) + bandeira) */
   const base = plano.sobre === 'injetado' ? (it.injKwh || 0) * ((it.tusdTarifa || 0) + (it.teTarifa || 0)) + (it.bandeira || 0)
@@ -2004,7 +2006,7 @@ function cobPortalGerar_() {
   let cad = {}; try { cad = cadastroPorUc_(); } catch (e) {}
   const doCad = (o, base) => {
     const pc = planoCadastro_(o), p = base.plano ? Object.assign({}, base.plano) : { pct: null, sobre: 'total', vlKwh: null };
-    if (pc) { if (pc.pct != null) p.pct = pc.pct; if (pc.sobre) p.sobre = pc.sobre; if (pc.vlKwh != null) p.vlKwh = pc.vlKwh; base.planoDe = 'cadastro'; }
+    if (pc) { if (pc.pct != null) p.pct = pc.pct; if (pc.sobre) p.sobre = pc.sobre; if (pc.vlKwh != null) p.vlKwh = pc.vlKwh; if (pc.parcela) p.parcela = pc.parcela; base.planoDe = 'cadastro'; }
     base.plano = p.pct == null && p.vlKwh == null ? null : p;
     if (o.nome && !base.n) base.n = o.nome;
     if (o.entrada) base.entrada = o.entrada;
@@ -2596,8 +2598,9 @@ function planoCadastro_(o) {
   if (!o) return null;
   const n = x => { const v = Number(String(x == null ? '' : x).replace(',', '.')); return String(x == null ? '' : x).trim() !== '' && isFinite(v) ? v : null; };
   const pct = n(o.descPct), vl = n(o.vlKwh), sob = /^(total|injetado)$/i.test(o.descSobre) ? o.descSobre.toLowerCase() : '';
-  if (pct == null && vl == null && !sob) return null;
-  return { pct: pct == null ? null : (pct > 1 ? pct / 100 : pct), sobre: sob, vlKwh: vl };
+  const parc = /^cliente$/i.test(String(o.parcela || '').trim()) ? 'cliente' : '';
+  if (pct == null && vl == null && !sob && !parc) return null;
+  return { pct: pct == null ? null : (pct > 1 ? pct / 100 : pct), sobre: sob, vlKwh: vl, parcela: parc };
 }
 
 /** Rateio: cliente conectado com usina vira (ou completa) uma linha da aba Rateio Beneficiárias. Não apaga nada. */
@@ -2657,6 +2660,7 @@ function cadastroSalvar(d, usuario) {
   if (!numOk(ex.vlKwh, 0, 10)) return { ok: false, erro: 'o R$/kWh do investidor parece errado' };
   if (!numOk(ex.consumo, 0, 10000000)) return { ok: false, erro: 'o consumo médio precisa ser um número' };
   if (ex.descSobre && !/^(total|injetado)$/.test(ex.descSobre)) ex.descSobre = '';
+  ex.parcela = /^cliente$/i.test(ex.parcela || '') ? 'cliente' : '';
   const contrato = PERFIS_[usuario.perfil] && PERFIS_[usuario.perfil].areas.indexOf('ana') >= 0;
 
   const lock = LockService.getScriptLock();
