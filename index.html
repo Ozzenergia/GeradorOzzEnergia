@@ -2512,12 +2512,14 @@ function itensFatura(t){
   const i0=L.findIndex(s=>/^Consumo (Uso Sistema|- TE)/i.test(s)),i1=L.findIndex((s,i)=>i>i0&&/^Indicadores de continuidade/i.test(s));
   if(i0<0)return null;
   const x={tusd:null,te:null,bandeira:0,bandeiraCred:0,cip:0,injKwh:0,injValor:0,outros:[]};
+  let propKwh=0,propValor=0;   // energia injetada pela placa do próprio cliente (linha sem "oUC"); a da OZZ vem de outra UC ("Energ Atv Inj. oUC")
   const linhaKwh=/kWh\s+([\d.]+,\d+)\s+([\d.]+,\d+)\s+([\d.]+,\d+)\s+([\d.]+,\d{2})(-?)/i;
   for(const s of L.slice(i0,i1<0?undefined:i1)){
     let m;
     if(/^Consumo Uso Sistema.*TUSD/i.test(s)&&(m=s.match(linhaKwh))){x.tusd={kwh:n(m[1]),tarifa:n(m[3]),valor:n(m[4])};continue}
     if(/^Consumo - TE/i.test(s)&&(m=s.match(linhaKwh))){x.te={kwh:n(m[1]),tarifa:n(m[3]),valor:n(m[4])};continue}
-    if(/Inj/i.test(s)&&(m=s.match(linhaKwh))){if(/\bTE\b/.test(s))x.injKwh+=n(m[1]);x.injValor+=n(m[4]);continue}
+    if(/Inj/i.test(s)&&(m=s.match(linhaKwh))){if(/\bTE\b/.test(s))x.injKwh+=n(m[1]);x.injValor+=n(m[4]);
+      if(!/\boUC\b/i.test(s)){if(/\bTE\b/.test(s))propKwh+=n(m[1]);propValor+=n(m[4])*(m[5]?-1:1)}continue}
     if(/^Adicional de Bandeira/i.test(s)&&(m=s.match(/([\d.]+,\d{2})\s/))){x.bandeira+=n(m[1]);continue}
     if(/^Cred\.? Adc\.? Band/i.test(s)&&(m=s.match(/([\d.]+,\d{2})-/))){x.bandeiraCred+=n(m[1]);continue}
     if(/Custeio IP|Ilumina[çc][ãa]o P[úu]blica|\bCIP\b/i.test(s)&&(m=s.match(/([\d.]+,\d{2})(-?)$/))){x.cip+=n(m[1])*(m[2]?-1:1);continue}
@@ -2530,17 +2532,24 @@ function itensFatura(t){
       x.outros.push({desc,valor,repassa});
     }
   }
+  // o crédito da placa do cliente ele teria mesmo sem a OZZ: entra na fatura sem desconto (como na ASSINATURA) e o kWh sai do injetado da OZZ
+  if(propKwh>0)x.outros.push({desc:INJ_PROPRIA+' '+Math.round(propKwh)+' kWh',valor:Math.round((propValor>0?-propValor:propValor)*100)/100,repassa:true});
   return x;
 }
 /* tipos de desconto: total = padrão, TUSD + TE + bandeira (sem custeio e multa); injetado = sobre o injetado */
 const DESC_SOBRE={total:'TUSD + TE + bandeira',injetado:'o injetado'};
+/* energia injetada pela placa do próprio cliente (fica nos "outros" da fatura); a da OZZ = injetado total − esta */
+const INJ_PROPRIA='Energia injetada própria (placa do cliente)';
+const injPropriaKwh=outros=>(outros||[]).reduce((a,o)=>{const m=String(o.desc||'').match(/^Energia injetada própria \(placa do cliente\) (\d+) kWh$/);return a+(m?+m[1]:0)},0);
+const injOzz=it=>Math.max(0,(it&&it.injKwh||0)-injPropriaKwh(it&&it.outros));
 const descSobre=s=>DESC_SOBRE[s]||DESC_SOBRE.total;
 function calcCobranca(x,plano){
   const r2=v=>Math.round(v*100)/100;
   const tt=x.tusd.valor+x.te.valor,rep=x.outros.filter(o=>o.repassa).reduce((a,o)=>a+o.valor,0);
   const semDesc=tt+x.bandeira+x.cip+rep;
-  const base=plano.sobre==='injetado'?x.injKwh*(x.tusd.tarifa+x.te.tarifa)+x.bandeira:tt+x.bandeira;
-  const desconto=plano.pct*base,cobranca=semDesc-desconto,investidor=x.injKwh*plano.vlKwh;
+  const inj=injOzz(x);   // só a energia da OZZ (sem a da placa do cliente)
+  const base=plano.sobre==='injetado'?inj*(x.tusd.tarifa+x.te.tarifa)+x.bandeira:tt+x.bandeira;
+  const desconto=plano.pct*base,cobranca=semDesc-desconto,investidor=inj*plano.vlKwh;
   return {semDesc:r2(semDesc),desconto:r2(desconto),cobranca:r2(cobranca),investidor:r2(investidor),repassado:r2(rep)};
 }
 const lf={itens:[],salvando:false};
@@ -4244,28 +4253,28 @@ let calcAtual=null;
 function calcAbrir(k,ref){
   const c=cb.cli[k];if(!c)return;const f=(c.fats||[]).find(x=>x.ref===ref),cc=cbCalcFatura(f,c.plano);if(!cc)return;
   const E=anaEsc,it=f.itens,pl=c.plano,n4=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:8}),kw=v=>v==null?'—':Math.round(v).toLocaleString('pt-BR');
-  const cons=f.cons!=null?f.cons:(it.tusdTarifa?it.tusd/it.tusdTarifa:null),inj=it.injKwh||0;
+  const cons=f.cons!=null?f.cons:(it.tusdTarifa?it.tusd/it.tusdTarifa:null),inj=injOzz(it),injP=injPropriaKwh(it.outros);
   const rep=cc.outros.filter(o=>o.repassa),nrep=cc.outros.filter(o=>!o.repassa);
   const pct=Math.round(pl.pct*10000)/100,lucro=cc.lucro,perc=lucro!=null&&cc.semDesc?lucro/cc.semDesc:null;
   // mês da cobrança (a aba da planilha / "Mes/Ref" da ASSINATURA): a linha com esta referência; sem ela, o mês seguinte ao da fatura
   const xl=c.lista.find(o=>o.ref===f.ref&&!o.fora),mesCob=xl?xl.c:cbMaisUm(f.ref);
-  calcAtual={c,f,cc,cons,inj,rep,nrep,pct,lucro,perc,mesCob};
+  calcAtual={c,f,cc,cons,inj,injP,rep,nrep,pct,lucro,perc,mesCob};
   $('calcSub').textContent=`${c.n} · UC ${c.uc||c.k} · cobrança de ${fxMesNome(mesCob)} · referente à fatura da RGE de ${fxMesNome(f.ref)}${f.venc?' (venc. '+anaDataBR(f.venc)+')':''}`;
   const L=(a,b,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${a}</td><td class="n">${b}</td></tr>`;
   $('calcCorpo').innerHTML=`<div class="calc-grade">
     <div class="calc-bl"><h4>Valores da fatura</h4><table>
       ${L('TUSD (R$/kWh)',n4(it.tusdTarifa))}${L('TE (R$/kWh)',n4(it.teTarifa))}${L('Bandeira',brl(it.bandeira||0))}${L('Custeio (iluminação pública)',brl(it.cip||0))}
       ${rep.map(o=>L(E(o.desc),brl(o.valor))).join('')}${nrep.map(o=>L(E(o.desc)+' <small>(não repassa)</small>',brl(o.valor))).join('')}
-      ${L('Consumo',kw(cons)+' kWh')}${L('Energia injetada',kw(inj)+' kWh')}</table></div>
+      ${L('Consumo',kw(cons)+' kWh')}${injP?L('Energia injetada da OZZ',kw(inj)+' kWh')+L('Energia injetada própria (placa do cliente)',kw(injP)+' kWh'):L('Energia injetada',kw(inj)+' kWh')}</table></div>
     <div class="calc-bl"><h4>Com energia por assinatura</h4><table>
-      ${L('Energia injetada (compensada)',kw(inj)+' kWh')}${L('Conta da RGE (valor da fatura)',f.valor!=null?brl(f.valor):'—','tot')}
+      ${L('Energia injetada (compensada)',kw(inj+injP)+' kWh'+(injP?` <small>${kw(inj)} da OZZ + ${kw(injP)} da placa do cliente</small>`:''))}${L('Conta da RGE (valor da fatura)',f.valor!=null?brl(f.valor):'—','tot')}
       </table><p class="calc-aviso" style="padding:0 12px 10px">É o que a RGE cobra com a compensação: a "fatura mínima" da aba ASSINATURA.</p></div>
     <div class="calc-bl"><h4>Sem energia por assinatura</h4><table>
       ${L(`TUSD <small>${kw(cons)} kWh × ${n4(it.tusdTarifa)}</small>`,brl(it.tusd))}${L(`TE <small>${kw(cons)} kWh × ${n4(it.teTarifa)}</small>`,brl(it.te))}
       ${L('Bandeira',brl(it.bandeira||0))}${L('Custeio (iluminação pública)',brl(it.cip||0))}${rep.map(o=>L(E(o.desc),brl(o.valor))).join('')}
       ${L('Valor total',brl(cc.semDesc),'tot')}</table></div>
     <div class="calc-bl"><h4>Fechamento financeiro</h4><table>
-      ${L('Fatura mínima (conta da RGE)',f.valor!=null?brl(f.valor):'—')}${L('kWh injetado',kw(inj))}${L('Fatura sem desconto',brl(cc.semDesc))}
+      ${L('Fatura mínima (conta da RGE)',f.valor!=null?brl(f.valor):'—')}${L(injP?'kWh injetado da OZZ':'kWh injetado',kw(inj))}${L('Fatura sem desconto',brl(cc.semDesc))}
       ${L(`Desconto <small>${String(pct).replace('.',',')}% sobre ${descSobre(pl.sobre)}</small>`,brl(cc.desconto))}
       ${L('R$/kWh investidor',pl.vlKwh!=null?n4(pl.vlKwh):'—')}${L('Investidor',pl.vlKwh!=null?brl(cc.investidor):'—')}
       ${L('Lucro',lucro!=null?brl(lucro):'—')}${L('Percentual',perc!=null?(perc*100).toFixed(2).replace('.',',')+'%':'—')}
@@ -4287,7 +4296,8 @@ $('calcCopiar').onclick=async()=>{
   rep.forEach(o=>linha(o.desc,nb(o.valor),'','','','','','',o.desc,'','',nb(o.valor),'','',''));
   linha('','','','','','','','','','','','','','desconto',nb(cc.desconto));
   linha('Consumo kWh',nb(cons),'','','','','','','','','','','','kwh investidor',nb(pl.vlKwh));
-  linha('Energia Inj.',nb(inj),'','','','','','','','','','','','investidor',nb(pl.vlKwh!=null?cc.investidor:null));
+  linha(a.injP?'Energia Inj. OZZ':'Energia Inj.',nb(inj),'','','','','','','','','','','','investidor',nb(pl.vlKwh!=null?cc.investidor:null));
+  if(a.injP)linha('Energia Inj. CLIENTE',nb(a.injP));
   linha('','','','','','','','','','','','','','lucro',nb(a.lucro));
   linha('','','','','','','','','','','','','','Percentual',nb(a.perc));
   linha('','','','Valor total','','',nb(f.valor),'','valor total','','',nb(cc.semDesc),'','fatura c/ desconto',nb(cc.cobranca));
@@ -4372,7 +4382,7 @@ $('fcCsv').onclick=()=>{
   const c=v=>{const t=String(v==null?'':v);return /[;"\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t},n=v=>v==null||v===''?'':String(Math.round(v*100)/100).replace('.',',');
   const cab=['Cliente','UC','Investidor','Ref. fatura','Conta RGE (fatura mínima)','TUSD','TE','Bandeira','Custeio','Outros repassados','Fatura sem desconto','Desconto %','Desconto sobre','Desconto','Fatura com desconto','R$/kWh investidor','kWh injetado','Investidor','Lucro','Percentual','Na planilha'];
   const lin=fcLinhas().filter(x=>x.cc).map(x=>{const it=x.f.itens,cc=x.cc,pl=x.c.plano;
-    return [x.c.n,x.c.uc||x.c.k,x.c.inv,cbRef(x.f.ref),n(x.f.valor),n(it.tusd),n(it.te),n(it.bandeira),n(it.cip),n(cc.repassado),n(cc.semDesc),String(Math.round(pl.pct*10000)/100).replace('.',','),pl.sobre==='injetado'?'injetado':'total',n(cc.desconto),n(cc.cobranca),pl.vlKwh!=null?String(pl.vlKwh).replace('.',','):'',Math.round(it.injKwh||0),pl.vlKwh!=null?n(cc.investidor):'',n(cc.lucro),cc.lucro!=null&&cc.semDesc?String(Math.round(cc.lucro/cc.semDesc*10000)/100).replace('.',','):'',n(x.vPlan)].map(c).join(';')});
+    return [x.c.n,x.c.uc||x.c.k,x.c.inv,cbRef(x.f.ref),n(x.f.valor),n(it.tusd),n(it.te),n(it.bandeira),n(it.cip),n(cc.repassado),n(cc.semDesc),String(Math.round(pl.pct*10000)/100).replace('.',','),pl.sobre==='injetado'?'injetado':'total',n(cc.desconto),n(cc.cobranca),pl.vlKwh!=null?String(pl.vlKwh).replace('.',','):'',Math.round(injOzz(it)),pl.vlKwh!=null?n(cc.investidor):'',n(cc.lucro),cc.lucro!=null&&cc.semDesc?String(Math.round(cc.lucro/cc.semDesc*10000)/100).replace('.',','):'',n(x.vPlan)].map(c).join(';')});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[cab.join(';'),...lin].join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download='fechamento-'+fc.mes+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 };
@@ -4548,10 +4558,10 @@ function cbDetalhe(k,volta){
       lin('TUSD + TE do consumo',brl(it.tusd+it.te))+lin('Adicional de bandeira',brl(it.bandeira||0))+lin('Iluminação pública',brl(it.cip||0))+
       r.outros.map(o=>lin(E(o.desc)+(o.repassa?'':' <small>(não repassado)</small>'),o.repassa?brl(o.valor):'<s>'+brl(o.valor)+'</s>')).join('')+
       lin('<b>Fatura sem a OZZ</b>','<b>'+brl(r.semDesc)+'</b>','tot')+
-      lin('Desconto: '+Math.round(r.plano.pct*1000)/10+'% sobre '+(r.plano.sobre==='injetado'?'o injetado ('+Math.round(it.injKwh).toLocaleString('pt-BR')+' kWh × tarifas) + bandeira':descSobre(r.plano.sobre)),'− '+brl(r.desconto))+
+      lin('Desconto: '+Math.round(r.plano.pct*1000)/10+'% sobre '+(r.plano.sobre==='injetado'?'o injetado ('+Math.round(injOzz(it)).toLocaleString('pt-BR')+' kWh × tarifas) + bandeira':descSobre(r.plano.sobre)),'− '+brl(r.desconto))+
       lin('<b>Cobrança da OZZ</b>','<b>'+brl(r.cobranca)+'</b>','tot cb-ok')+
       (naPlan?lin('Na planilha de controle (aba '+fxMesNome(naPlan.c)+')',brl(naPlan.v)+(Math.abs(naPlan.v-r.cobranca)>0.05?' <small class="cb-dif">diferença '+brl(r.cobranca-naPlan.v)+'</small>':' ✓')):'')+
-      lin('Conta da RGE (paga pela OZZ)','− '+brl(r.contaRGE||0))+(r.plano.vlKwh!=null?lin('Investidor: '+Math.round(it.injKwh).toLocaleString('pt-BR')+' kWh × '+brl(r.plano.vlKwh),'− '+brl(r.investidor)):'')+
+      lin('Conta da RGE (paga pela OZZ)','− '+brl(r.contaRGE||0))+(r.plano.vlKwh!=null?lin('Investidor: '+Math.round(injOzz(it)).toLocaleString('pt-BR')+' kWh × '+brl(r.plano.vlKwh),'− '+brl(r.investidor)):'')+
       (r.lucro!=null?lin('<b>Lucro</b>','<b>'+brl(r.lucro)+'</b>','tot'):'')+'</tbody></table></div></section>';
   }
   const pcl=Object.values(cb.pcs||{}).filter(p=>p.k===c.k||[c.uc,c.ucA].some(u=>String(u||'').replace(/\D/g,'')===p.k)).sort((a,b)=>a.c<b.c?1:-1);
