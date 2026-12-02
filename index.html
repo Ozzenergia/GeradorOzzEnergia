@@ -5728,7 +5728,7 @@ function psValidade(p){
   if(!p.ate)return '<span class="ps-st">—</span>';
   const dias=cbDias(ps.hoje||isoHoje(),p.ate);
   const cls=p.vencida?'venc':dias===0?'hoje':'val',tx=p.vencida?'Vencida':dias===0?'Vence hoje':'Válida';
-  return `<span class="ps-st ${cls}">${tx}</span><small>${anaDataBR(p.ate)}${p.estimada?' (estimada)':''}${!p.vencida&&dias>0?' · faltam '+dias+' d':''}</small>`;
+  return `<span class="ps-st ${cls}">${tx}</span><small>${anaDataBR(p.ate)}${!p.vencida&&dias>0?' · faltam '+dias+' d':''}</small>`;
 }
 // data de emissão da proposta (AAAA-MM-DD)
 const psEmit=p=>{if(p.criada)return String(p.criada).slice(0,10);const m=String(p.d['Data/hora']||'').match(/(\d{2})\/(\d{2})\/(\d{4})/);return m?m[3]+'-'+m[2]+'-'+m[1]:''};
@@ -5788,7 +5788,7 @@ function psDetalhe(linha){
   $('psMNome').textContent='Proposta nº '+(d['Nº proposta']||'');
   $('psMSub').innerHTML=E(d['Cliente']||'')+(d['UC']?' · UC '+E(d['UC']):'')+' · '+psValidade(p).replace(/<small>/,' ').replace(/<\/small>/,'');
   const chaves=PS_ORDEM.filter(k=>k in d).concat(Object.keys(d).filter(k=>!PS_ORDEM.includes(k)));
-  const val=k=>k==='Válida até'&&!d[k]&&p.ate?anaDataBR(p.ate)+' (estimada: data + 10 dias)':d[k];
+  const val=k=>k==='Válida até'&&!d[k]&&p.ate?anaDataBR(p.ate):d[k];
   $('psMCorpo').innerHTML=`<section class="ficha-bloco"><h3>Tudo o que ficou na planilha<span>aba Propostas · linha ${p.linha}</span></h3><div class="ps-grade">${
     chaves.filter(k=>String(val(k)||'').trim()).map(k=>`<div><small>${E(k)}</small>${E(val(k))}</div>`).join('')}</div></section>`;
   const podeTermo=areasPermitidas().includes('ter');
