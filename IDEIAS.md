@@ -51,3 +51,22 @@ bem acima dos outros meses (15% a 39%). Conferir se é erro de digitação.
 - No Fluxo de caixa, dois botões: **Por investidor (usina)** e **Por beneficiário (cliente)**.
 - Faturamento = o que os clientes pagam à OZZ; Liquidez = faturamento − contas RGE − repasse ao investidor.
 - Falta confirmar: de onde vem o faturamento (aba FATURAS GERADOR ou conta RGE − desconto) e se entram outros custos (imposto, comissão).
+
+## Conferir a energia "oUC" da fatura com o Rateio (anotada em 02/12/2026)
+**Contexto:** desde o script 69 o Leitor separa a energia injetada da fatura em duas partes. A linha
+"Energ Atv Inj. **oUC**" (de outra UC) conta como energia da OZZ. A linha "Energia Ativa Injetada", sem
+"oUC", é a placa do próprio cliente. Caso real: CELIO ANTONIO JAROSCZNISKI, fatura de setembro/2026,
+com 12.440 kWh da OZZ e 2.860 kWh da placa dele.
+
+**Onde a regra erra:** o cliente pode mandar energia de **outra UC dele mesmo**, por exemplo placa no
+galpão e créditos na loja. Essa energia também chega como "oUC" e seria contada como da OZZ: desconto
+"sobre o injetado" e investidor maiores do que deveriam. A fatura não diz de qual UC veio a energia.
+
+**Ideia:**
+- Comparar o kWh "oUC" da fatura com o que o **Rateio** diz que as usinas da OZZ mandaram para a UC no mês.
+- Se o "oUC" for bem maior (margem a definir, por exemplo 5%), a cobrança fica **"Conferir"** com o
+  aviso "tem energia de outra UC além da OZZ".
+- Criar no cadastro do cliente o campo "Recebe créditos de outra UC própria". Com ele, o cálculo usa o
+  kWh do Rateio como energia da OZZ e o resto como energia do cliente.
+
+**Por que ainda não dá:** o Rateio ainda não está funcionando direito (kWh por cliente e mês não confiável).
