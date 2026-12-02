@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '74 (Asaas: casa pelo nome com "/" e pelos pagamentos já ligados do mesmo cliente)';
+const VERSAO_SCRIPT = '75 (Tabela de faturas: aba simples para a secretaria)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -312,6 +312,12 @@ function doPost(e) {
     if (req.acao === 'fat_pdf_ler') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google para ver a fatura', auth: true });
       return json(faturaPdfLer(req.fatura || {}));
+    }
+    if (req.acao === 'sec_salvar' || req.acao === 'sec_listar' || req.acao === 'sec_excluir') {
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'a tabela de faturas é só para TI, Admin e Administrativo', perfil: true });
+      if (req.acao === 'sec_salvar') return json(secSalvar(req.faturas, usuario));
+      if (req.acao === 'sec_excluir') return json(secExcluir(req.fatura || {}, usuario));
+      return json(secListar());
     }
     if (req.acao === 'fat_salvar') {
       if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
@@ -3899,6 +3905,64 @@ const COLS_FATURAS = ['Lido em', 'Lido por', 'Arquivo', 'UC', 'Titular', 'CPF/CN
   'Próxima Leitura',
   // a partir da versão 72: energia que veio de outra UC ("oUC") e, para quem tem geração própria externa, os kWh da OZZ informados à mão
   'Injetada de outra UC kWh', 'Injetada de outra UC R$', 'kWh da OZZ (informado)', 'kWh da OZZ informado por'];
+
+/* ===================== TABELA DE FATURAS (versão 75) =====================
+ * Aba simples para a secretaria: cliente, UC, mês de referência, vencimento, total a pagar, CNPJ/CPF, o consumo dos 12 meses
+ * (uma coluna por mês do ano, JAN a DEZ: o histórico da fatura cobre os últimos 12 meses) e a energia injetada.
+ * Uma linha por UC e mês de referência: ler a mesma fatura de novo atualiza a linha. */
+const ABA_SEC = 'Tabela de Faturas';
+const SEC_MESES_ = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+const COLS_SEC = ['Cliente', 'UC', 'Ref. (mês/ano)', 'Vencimento', 'Total a pagar (R$)', 'CNPJ/CPF']
+  .concat(SEC_MESES_.map(m => 'Consumo ' + m + ' (kWh)'), ['Média 12 meses (kWh)', 'Energia injetada (kWh)', 'Lido em', 'Lido por', 'Arquivo']);
+function secSalvar(lista, usuario) {
+  if (!Array.isArray(lista) || !lista.length) return { ok: false, erro: 'nenhuma fatura' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const sh = abaCob_(ABA_SEC, COLS_SEC), larg = COLS_SEC.length, dig = v => String(v == null ? '' : v).replace(/\D/g, '');
+    const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, larg).getValues() : [];
+    const idx = {}; v.forEach((r, i) => { idx[dig(r[1]) + '|' + String(r[2]).trim()] = i; });
+    const num = x => { const n = Number(x); return x === '' || x == null || !isFinite(n) ? '' : n; };
+    const agora = new Date(), quem = usuario.nome || usuario.email, novas = []; let novos = 0, atual = 0;
+    lista.slice(0, 300).forEach(f => {
+      const uc = String(f.uc || '').trim(), ref = String(f.ref || '').trim();
+      if (dig(uc).length < 7 || !/^\d{2}\/\d{4}$/.test(ref)) return;
+      const cons = SEC_MESES_.map(m => num((f.consumo || {})[m]));
+      const ok = cons.filter(x => x !== '' && x > 0);
+      const linha = [limpa(String(f.cliente || '')), "'" + uc, "'" + ref, String(f.venc || ''), num(f.total), "'" + String(f.doc || '')]
+        .concat(cons, [ok.length ? Math.round(ok.reduce((a, b) => a + b, 0) / ok.length) : '', num(f.injetada), agora, quem, limpa(String(f.arquivo || '').slice(0, 120))]);
+      const k = dig(uc) + '|' + ref;
+      if (idx[k] != null) { v[idx[k]] = linha; atual++; } else { idx[k] = -1; novas.push(linha); novos++; }
+    });
+    if (v.length) sh.getRange(2, 1, v.length, larg).setValues(v.map(r => r.map((x, j) => (j === 1 || j === 2 || j === 5) && x !== '' && String(x)[0] !== "'" ? "'" + x : x)));
+    if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, larg).setValues(novas);
+    const n = sh.getLastRow() - 1;
+    if (n > 0) { sh.getRange(2, COLS_SEC.indexOf('Lido em') + 1, n, 1).setNumberFormat('dd/MM/yyyy HH:mm'); sh.getRange(2, 5, n, 1).setNumberFormat('#,##0.00'); }
+    return Object.assign(secListar(), { novos: novos, atualizados: atual });
+  } finally { lock.releaseLock(); }
+}
+function secListar() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_SEC);
+  if (!sh || sh.getLastRow() < 2) return { ok: true, linhas: [], meses: SEC_MESES_ };
+  const tz = 'America/Sao_Paulo', t = x => x instanceof Date ? Utilities.formatDate(x, tz, 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x).trim();
+  return { ok: true, meses: SEC_MESES_, linhas: lerAbaCob_(sh).filter(o => t(o['UC'])).map(o => ({
+    cliente: t(o['Cliente']), uc: t(o['UC']), ref: t(o['Ref. (mês/ano)']), venc: t(o['Vencimento']), total: typeof o['Total a pagar (R$)'] === 'number' ? o['Total a pagar (R$)'] : null,
+    doc: t(o['CNPJ/CPF']), consumo: SEC_MESES_.reduce((a, m) => { const x = o['Consumo ' + m + ' (kWh)']; a[m] = typeof x === 'number' ? x : null; return a; }, {}),
+    media: typeof o['Média 12 meses (kWh)'] === 'number' ? o['Média 12 meses (kWh)'] : null, injetada: typeof o['Energia injetada (kWh)'] === 'number' ? o['Energia injetada (kWh)'] : null,
+    lido: t(o['Lido em']), por: t(o['Lido por']), arquivo: t(o['Arquivo']) })) };
+}
+function secExcluir(d, usuario) {
+  const dig = v => String(v == null ? '' : v).replace(/\D/g, ''), uc = dig(d.uc), ref = String(d.ref || '').trim();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(ABA_SEC); if (!sh) return { ok: false, erro: 'tabela vazia' };
+    const o = lerAbaCob_(sh).find(x => dig(x['UC']) === uc && String(x['Ref. (mês/ano)']).trim() === ref);
+    if (!o) return { ok: false, erro: 'linha não encontrada' };
+    sh.deleteRow(o._linha);
+    return secListar();
+  } finally { lock.releaseLock(); }
+}
 
 /* ---------- PDFs das faturas: pasta "Faturas RGE (portal OZZ)" no Drive de quem implantou o script ----------
    Uma subpasta por mês de referência (AAAA-MM); o arquivo se chama "UC - Titular.pdf". Ler a mesma fatura de novo

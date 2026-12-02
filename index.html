@@ -454,6 +454,10 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .as-kpi.on{border-color:var(--brand,#5b3bd6);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand,#5b3bd6) 25%,transparent)}
 .as-como{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
 .as-como summary{cursor:pointer;font-weight:600}.as-como ol{margin:8px 0 2px;padding-left:20px;display:grid;gap:4px}
+.tf-drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px;border:2px dashed var(--line);border-radius:14px;background:var(--card);cursor:pointer;margin-bottom:10px;text-align:center}
+.tf-drop.over{border-color:var(--brand,#5b3bd6);background:color-mix(in srgb,var(--brand,#5b3bd6) 6%,var(--card))}.tf-drop span{font-size:13px;color:var(--muted)}
+.tf-prog{font-size:13px;margin-bottom:8px;display:grid;gap:2px}.tf-prog .err{color:var(--err,#b3261e)}
+.tf-tab td,.tf-tab th{white-space:nowrap}.tf-tab td.num small{display:block;color:var(--muted);font-size:11px}
 .pd-up{cursor:pointer}.pd-up.disabled{opacity:.6;pointer-events:none}
 .cb-parc-aviso{display:block;margin-top:6px;color:var(--muted,#666)}
 .cb-plano-campos{display:flex;flex-wrap:wrap;gap:10px}.cb-plano-campos label{flex:1 1 140px}
@@ -1315,6 +1319,24 @@ body.locked{overflow:hidden}
 
 <!-- =================== ANÁLISE · FLUXO DE CAIXA =================== -->
 <!-- =================== ANÁLISE · LEITOR DE FATURAS (TI e Admin) =================== -->
+<!-- =================== TABELA DE FATURAS (secretaria) =================== -->
+<section id="tab-tabfat" class="hidden">
+  <div class="ana-top">
+    <div><h2>Tabela de faturas</h2><p>Arraste os PDFs das faturas da RGE/CPFL: o portal lê e monta a tabela. Fica salva na aba <b>Tabela de Faturas</b> da planilha do portal.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="tfCsv" type="button">⬇️ Baixar planilha (Excel)</button><button class="btn sec sm" id="tfAtualizar" type="button">↻ Atualizar</button></div>
+  </div>
+  <label class="tf-drop" id="tfDrop"><input type="file" id="tfFile" accept=".pdf,application/pdf" multiple hidden>
+    <b>📄 Arraste as faturas aqui</b><span>ou clique para escolher (pode escolher várias de uma vez)</span></label>
+  <div id="tfProg" class="tf-prog"></div>
+  <div class="ana-filtros">
+    <input id="tfBusca" type="search" placeholder="Buscar por cliente, UC ou CNPJ" aria-label="Buscar na tabela" style="flex:1 1 260px">
+    <label class="ps-f">Ref.<select id="tfRef"></select></label>
+  </div>
+  <div class="ana-tabela cb-lista"><div class="ana-scroll"><table class="tf-tab">
+    <thead id="tfCab"></thead><tbody id="tfCorpo"><tr><td class="ana-vazio">Carregando…</td></tr></tbody>
+  </table></div><div class="ana-rodape" id="tfRodape"></div></div>
+</section>
+
 <section id="tab-leitor" class="hidden">
   <div class="ana-top">
     <div><h2>Leitor de faturas</h2><p>Lê os PDFs da CPFL/RGE e guarda tudo o que o rateio usa: consumo, energia injetada, saldo, participação, fornecimento e o histórico de 12 meses</p></div>
@@ -3225,6 +3247,74 @@ async function propostaPdfLocal(V){
   pdf.setTitle('Proposta '+val('numero_proposta')+' – '+val('titular'));pdf.setAuthor('OZZ Energia');pdf.setCreator('Portal OZZ Energia');pdf.setProducer('Portal OZZ Energia');
   return new Blob([await pdf.save()],{type:'application/pdf'});
 }
+/* ===== Tabela de faturas (secretaria): lê o PDF e guarda cliente, UC, ref., vencimento, total, CNPJ/CPF, consumo dos 12 meses
+   (uma coluna por mês do ano: o histórico da fatura cobre os últimos 12) e a energia injetada. Aba "Tabela de Faturas" da planilha. */
+const TF_MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+const tf={linhas:null,ref:'',busca:''};
+async function tfLerPdf(file){
+  const t=await readPdf(file),d=parseCPFL(t);
+  if(!d||!d.codigo_uc)throw new Error(t.replace(/\s/g,'').length<80?'PDF escaneado (só imagem): baixe a conta digital no site da CPFL':'não parece uma fatura da RGE/CPFL');
+  const e=extrasFatura(t),cons={};
+  (d.histMes||[]).forEach((mm,i)=>{const m=String(mm).slice(0,3).toUpperCase(),v=(d.hist||[])[i];if(TF_MESES.includes(m)&&isFinite(v)&&v!=null)cons[m]=v});
+  const ref=e.mes?String(e.mes).slice(4)+'/'+String(e.mes).slice(0,4):'';
+  if(!ref)throw new Error('não achei o mês de referência');
+  return {cliente:d.titular||'',uc:d.codigo_uc,ref,venc:e.vencimento||'',total:e.valor!=null&&isFinite(e.valor)?e.valor:'',doc:e.doc?e.doc.replace(/^(CPF|CNPJ)\s*/,''):(d.cnpj||d.cpf||''),
+    consumo:cons,injetada:num(d.inj_te)>0?Math.round(num(d.inj_te)):0,arquivo:file.name};
+}
+async function tfArquivos(files){
+  const l=[...files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');if(!l.length)return;
+  const pr=$('tfProg'),ok=[];pr.innerHTML='';
+  for(const f of l){const lin=document.createElement('div');lin.textContent='⏳ '+f.name;pr.appendChild(lin);
+    try{const x=await tfLerPdf(f);ok.push(x);lin.textContent='✓ '+f.name+' — '+x.cliente+' · UC '+x.uc+' · '+x.ref}
+    catch(e){lin.className='err';lin.textContent='⚠️ '+f.name+': '+e.message}}
+  if(!ok.length)return;
+  const st=document.createElement('div');st.textContent='Salvando na planilha…';pr.appendChild(st);
+  const r=await sheetApi('sec_salvar',{faturas:ok},{espera:90000});
+  if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 75';st.className='err';st.textContent='⚠️ '+e;return}
+  st.textContent='✅ '+(r.novos||0)+' fatura'+(r.novos===1?'':'s')+' nova'+(r.novos===1?'':'s')+(r.atualizados?', '+r.atualizados+' atualizada'+(r.atualizados===1?'':'s')+' (já estavam na tabela)':'')+'.';
+  tf.linhas=r.linhas||[];tf.ref=ok[ok.length-1].ref;tfRender();
+}
+async function tfAbrir(forcar){
+  if(tf.linhas&&!forcar){tfRender();return}
+  $('tfCorpo').innerHTML='<tr><td class="ana-vazio">Lendo a tabela…</td></tr>';
+  const r=await sheetApi('sec_listar',{},{espera:40000});
+  if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 75';$('tfCorpo').innerHTML='<tr><td class="ana-vazio">⚠️ '+anaEsc(e)+'</td></tr>';return}
+  tf.linhas=r.linhas||[];tfRender();
+}
+const tfOrd=r=>{const m=String(r||'').match(/^(\d{2})\/(\d{4})$/);return m?m[2]+m[1]:''};
+function tfFiltradas(){const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=sem(tf.busca),qd=tf.busca.replace(/\D/g,'');
+  return (tf.linhas||[]).filter(x=>(!tf.ref||x.ref===tf.ref)&&(!q||sem(x.cliente).includes(q)||(qd.length>=3&&(String(x.uc).replace(/\D/g,'').includes(qd)||String(x.doc).replace(/\D/g,'').includes(qd)))))
+    .sort((a,b)=>tfOrd(b.ref).localeCompare(tfOrd(a.ref))||String(a.cliente).localeCompare(String(b.cliente),'pt-BR'))}
+function tfRender(){
+  if(!tf.linhas)return;const E=anaEsc,refs=[...new Set(tf.linhas.map(x=>x.ref))].sort((a,b)=>tfOrd(b).localeCompare(tfOrd(a)));
+  $('tfRef').innerHTML='<option value="">Todas</option>'+refs.map(r=>`<option${r===tf.ref?' selected':''}>${E(r)}</option>`).join('');
+  $('tfCab').innerHTML=`<tr><th>Cliente</th><th>UC</th><th>Ref.</th><th>Vencimento</th><th class="num">Total a pagar</th><th>CNPJ/CPF</th>${TF_MESES.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">Média</th><th class="num">Injetada</th><th></th></tr>`;
+  const l=tfFiltradas(),kw=v=>v==null||v===''?'—':Math.round(v).toLocaleString('pt-BR');
+  $('tfCorpo').innerHTML=l.length?l.map(x=>`<tr><td><b>${E(x.cliente)}</b></td><td>${E(x.uc)}</td><td>${E(x.ref)}</td><td>${E(x.venc)||'—'}</td><td class="num">${x.total!=null?brl(x.total):'—'}</td><td>${E(x.doc)||'—'}</td>
+    ${TF_MESES.map(m=>`<td class="num">${kw(x.consumo[m])}</td>`).join('')}<td class="num"><b>${kw(x.media)}</b></td><td class="num">${kw(x.injetada)}</td>
+    <td><button type="button" class="linkbtn" data-ex="${E(x.uc)}|${E(x.ref)}" title="Tirar esta linha da tabela">excluir</button></td></tr>`).join('')
+    :`<tr><td colspan="${TF_MESES.length+9}" class="ana-vazio">${tf.linhas.length?'Nada com esses filtros.':'A tabela está vazia: arraste as faturas acima.'}</td></tr>`;
+  const tot=l.reduce((a,x)=>a+(x.total||0),0);
+  $('tfRodape').innerHTML=`<span>${l.length} fatura${l.length===1?'':'s'}</span><span>total a pagar: <b>${brl(tot)}</b></span>`;
+  $('tfCorpo').querySelectorAll('[data-ex]').forEach(b=>b.onclick=async()=>{const [uc,ref]=b.dataset.ex.split('|');if(!confirm('Tirar a fatura da UC '+uc+' ('+ref+') da tabela?'))return;
+    const r=await sheetApi('sec_excluir',{fatura:{uc,ref}},{espera:40000});if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'erro'));return}tf.linhas=r.linhas||[];tfRender()});
+}
+$('tfFile').addEventListener('change',e=>{tfArquivos(e.target.files);e.target.value=''});
+['dragenter','dragover'].forEach(ev=>$('tfDrop').addEventListener(ev,e=>{e.preventDefault();$('tfDrop').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>$('tfDrop').addEventListener(ev,e=>{e.preventDefault();$('tfDrop').classList.remove('over')}));
+$('tfDrop').addEventListener('drop',e=>tfArquivos(e.dataTransfer.files));
+$('tfBusca').addEventListener('input',e=>{tf.busca=e.target.value;tfRender()});
+$('tfRef').onchange=e=>{tf.ref=e.target.value;tfRender()};
+$('tfAtualizar').onclick=()=>tfAbrir(true);
+$('tfCsv').onclick=()=>{
+  const l=tfFiltradas();if(!l.length){alert('A tabela está vazia.');return}
+  const c=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},n=v=>v==null||v===''?'':String(v).replace('.',',');
+  const cab=['Cliente','UC','Ref. (mês/ano)','Vencimento','Total a pagar (R$)','CNPJ/CPF'].concat(TF_MESES.map(m=>'Consumo '+m+' (kWh)'),['Média 12 meses (kWh)','Energia injetada (kWh)']);
+  const lin=l.map(x=>[x.cliente,x.uc,x.ref,x.venc,n(x.total),x.doc].concat(TF_MESES.map(m=>n(x.consumo[m])),[n(x.media),n(x.injetada)]).map(c).join(';'));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[cab.join(';'),...lin].join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='tabela_faturas'+(tf.ref?'_'+tf.ref.replace('/','-'):'')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);
+};
+
 /* Proposta em PDF: o vendedor sempre recebe só o PDF (o Word fica com TI, Admin e Administrativo, que também podem baixar em PDF).
    A conversão é feita pelo Google Drive, no script da planilha (ação docx_pdf). */
 let propPdfDados=null;
@@ -4997,6 +5087,7 @@ const MENU={
   ana:{nome:'📈 Análise',itens:[
     {id:'fluxo',ic:'💰',nome:'Fluxo de caixa',desc:'Entradas, saídas e saldo mês a mês',sec:'tab-fluxo',largo:true,aoAbrir:()=>fxAbrir()},
     {id:'leitor',ic:'📄',nome:'Leitor de faturas',desc:'Lê PDFs de faturas e guarda os dados para o rateio',sec:'tab-leitor',largo:true,area:'lei',aoAbrir:()=>lfAbrir()},
+    {id:'tabfat',ic:'🗂️',nome:'Tabela de faturas',desc:'Lê as faturas e monta a tabela: cliente, UC, mês, vencimento, total, CNPJ, consumo de 12 meses e injetada',sec:'tab-tabfat',largo:true,xl:true,area:'lei',aoAbrir:()=>tfAbrir()},
     {id:'rateio',ic:'⚖️',nome:'Rateio de créditos',desc:'Divide a geração da usina entre as beneficiárias',sec:'tab-rateio',largo:true,area:'rat',aoAbrir:()=>ratAbrir()}]}
 };
 const nav=document.querySelector('nav.nwrap');
