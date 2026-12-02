@@ -183,7 +183,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '70 (parcelamento da RGE marcado na ficha da cobrança)';
+const VERSAO_SCRIPT = '71 (selfie opcional no pedido do termo; faturas das propostas não expiram, uma pasta por UC)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -564,7 +564,8 @@ const COLS_PEDIDOS = ['ID', 'Aberto em', 'Vendedor', 'E-mail do vendedor', 'Nº 
   'Situação', 'Atendido por', 'Atualizado em', 'Resposta',
   // versão 59: o que o vendedor precisa mandar para poder pedir o termo
   'Tipo (CPF/CNPJ)', 'WhatsApp', 'Representante legal', 'CPF do representante', 'Documento de identificação (Drive)', 'Contrato social (Drive)',
-  'E-mail do cliente'];   // versão 65
+  'E-mail do cliente',   // versão 65
+  'Selfie (Drive)'];   // versão 71: opcional
 const PASTA_PEDIDOS_NOME = 'Pedidos de Termo (portal OZZ)';
 function pastaPedidos_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_PEDIDOS');
@@ -592,7 +593,8 @@ function pedLer_() {
     por: t(o['Atendido por']), atual: t(o['Atualizado em']), resp: t(o['Resposta']), _linha: o._linha,
     tipo: t(o['Tipo (CPF/CNPJ)']), whats: t(o['WhatsApp']), repNome: t(o['Representante legal']), repCpf: t(o['CPF do representante']),
     temDoc: /\/d\//.test(t(o['Documento de identificação (Drive)'])), temContrato: /\/d\//.test(t(o['Contrato social (Drive)'])),
-    _doc: t(o['Documento de identificação (Drive)']), _contrato: t(o['Contrato social (Drive)']), emailCli: t(o['E-mail do cliente']) }));
+    _doc: t(o['Documento de identificação (Drive)']), _contrato: t(o['Contrato social (Drive)']), emailCli: t(o['E-mail do cliente']),
+    temSelfie: /\/d\//.test(t(o['Selfie (Drive)'])), _selfie: t(o['Selfie (Drive)']) }));
 }
 const podeTermo_ = u => { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('ter') >= 0); };
 
@@ -626,13 +628,14 @@ function pedAbrir(d, usuario) {
     const sh = pedAba_(), id = 'PT-' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyMMddHHmmss');
     // arquivos: pasta "Pedidos de Termo (portal OZZ)/<pedido> - <cliente>" no Drive de quem publicou o script
     const urls = {}, prontos = [];
-    for (const k of ['doc', 'contrato']) {   // confere tudo antes de criar a pasta
+    const NOMES = { doc: ['o documento', 'Documento de identificação'], contrato: ['o contrato social', 'Contrato social'], selfie: ['a selfie', 'Selfie'] };
+    for (const k of ['doc', 'contrato', 'selfie']) {   // confere tudo antes de criar a pasta (a selfie é opcional)
       const a = arq[k]; if (!a || !a.b64) continue;
       const tipo = String(a.tipo || '').toLowerCase(), ext = PED_TIPOS_ARQ_[tipo];
-      if (!ext) return { ok: false, erro: 'o ' + (k === 'doc' ? 'documento' : 'contrato social') + ' precisa ser PDF, JPG ou PNG' };
+      if (!ext || (k === 'selfie' && ext === 'pdf')) return { ok: false, erro: NOMES[k][0] + ' precisa ser ' + (k === 'selfie' ? 'uma foto (JPG ou PNG)' : 'PDF, JPG ou PNG') };
       const bytes = Utilities.base64Decode(a.b64);
-      if (bytes.length > 8 * 1024 * 1024) return { ok: false, erro: 'o arquivo ' + (k === 'doc' ? 'do documento' : 'do contrato social') + ' passa de 8 MB' };
-      prontos.push({ k: k, blob: Utilities.newBlob(bytes, tipo, (k === 'doc' ? 'Documento de identificação' : 'Contrato social') + '.' + ext) });
+      if (bytes.length > 8 * 1024 * 1024) return { ok: false, erro: NOMES[k][0] + ' passa de 8 MB' };
+      prontos.push({ k: k, blob: Utilities.newBlob(bytes, tipo, NOMES[k][1] + '.' + ext) });
     }
     try {
       const pasta = pastaPedidos_().createFolder(id + ' - ' + String((prop.dados || {}).titular || numero).slice(0, 60));
@@ -640,7 +643,7 @@ function pedAbrir(d, usuario) {
     } catch (e) { return { ok: false, erro: 'não consegui guardar os arquivos no Drive: ' + e.message }; }
     sh.appendRow([id, new Date(), usuario.nome || usuario.email, usuario.email || '', "'" + numero, (prop.dados || {}).titular || '', "'" + ((prop.dados || {}).codigo_uc || ''),
       obs, 'Aberto', '', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), '',
-      pj ? 'CNPJ' : 'CPF', whats, pj ? repNome : '', pj ? repCpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : '', urls.doc || '', urls.contrato || '', emailCli].map(limpa));
+      pj ? 'CNPJ' : 'CPF', whats, pj ? repNome : '', pj ? repCpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : '', urls.doc || '', urls.contrato || '', emailCli, urls.selfie || ''].map(limpa));
     sh.getRange(sh.getLastRow(), 2).setNumberFormat('dd/MM/yyyy HH:mm');
   } finally { lock.releaseLock(); }
   return pedListar(usuario);
@@ -649,7 +652,7 @@ function pedAbrir(d, usuario) {
 /** Pedidos: o vendedor vê os dele; quem faz o termo vê todos. */
 function pedListar(usuario) {
   const eu = normNome_(usuario.nome), meu = x => normNome_(x.vend) === eu || (usuario.email && x.email.toLowerCase() === String(usuario.email).toLowerCase());
-  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { delete x._linha; delete x._doc; delete x._contrato; return x; });
+  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; return x; });
   return { ok: true, pedidos: l, todos: podeTermo_(usuario) };
 }
 
@@ -672,9 +675,9 @@ function pedAtualizar(d, usuario) {
   return pedListar(usuario);
 }
 
-/** A administradora abre um arquivo do pedido (vem pelo script: a pasta não precisa ser compartilhada). d = { id, qual: 'doc' | 'contrato' } */
+/** A administradora abre um arquivo do pedido (vem pelo script: a pasta não precisa ser compartilhada). d = { id, qual: 'doc' | 'contrato' | 'selfie' } */
 function pedArquivo(d) {
-  const o = pedLer_().find(x => x.id === String(d && d.id || '')), url = o ? (d.qual === 'contrato' ? o._contrato : o._doc) : '';
+  const o = pedLer_().find(x => x.id === String(d && d.id || '')), url = o ? (d.qual === 'contrato' ? o._contrato : d.qual === 'selfie' ? o._selfie : o._doc) : '';
   const m = String(url || '').match(/\/d\/([\w-]{20,})/);
   if (!m) return { ok: false, erro: 'arquivo não encontrado neste pedido' };
   try { const b = DriveApp.getFileById(m[1]).getBlob(); return { ok: true, nome: b.getName(), tipo: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) }; }
@@ -693,12 +696,10 @@ function pedFecharPeloTermo_(numero, quem) {
   return l.length;
 }
 
-/* ===================== FATURA DA PROPOSTA (versão 65) =====================
- * A fatura usada para fazer a proposta fica guardada no Drive (pasta "Faturas das propostas (portal OZZ)") ATÉ A PROPOSTA
- * VENCER (coluna "Válida até"), para o Termo de Adesão puxar sozinho (dia da leitura, vencimento, classe…) e a administradora
- * ver o PDF. Vencida a proposta, o arquivo vai para a lixeira (limpeza na atualização automática).
- * Proposta sem "Válida até" (antiga): PROP_FATURA_DIAS_ dias a partir de quando a fatura foi guardada. */
-const PROP_FATURA_DIAS_ = 10;
+/* ===================== FATURA DA PROPOSTA (versão 65; versão 71: não expira) =====================
+ * A fatura usada para fazer a proposta fica guardada no Drive, pasta "Faturas das propostas (portal OZZ)", numa subpasta
+ * por UC ("UC 2229830001"), para o Termo de Adesão puxar sozinho (dia da leitura, vencimento, classe…) e a administradora
+ * ver o PDF. Não vai mais para a lixeira quando a proposta vence. */
 const PASTA_FAT_PROP_NOME = 'Faturas das propostas (portal OZZ)';
 function pastaFatProp_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_FAT_PROP');
@@ -707,13 +708,18 @@ function pastaFatProp_() {
   props.setProperty('PASTA_FAT_PROP', f.getId());
   return f;
 }
-/** { ate: 'dd/MM/yyyy' } se a fatura desta linha da aba Propostas ainda está guardada; senão null. */
+/** { ate: '' } se esta linha da aba Propostas tem a fatura guardada no Drive; senão null (as faturas não expiram mais). */
 function propFaturaInfo_(r, cP) {
-  const iU = cP('Fatura (Drive)'), iA = cP('Fatura guardada até');
+  const iU = cP('Fatura (Drive)');
   if (iU < 0 || !/\/d\//.test(String(r[iU] || ''))) return null;
-  const ate = r[iA] instanceof Date ? r[iA] : null;
-  if (!ate || ate.getTime() < Date.now()) return null;
-  return { ate: Utilities.formatDate(ate, 'America/Sao_Paulo', 'dd/MM/yyyy') };
+  return { ate: '' };
+}
+/** Subpasta da UC dentro da pasta das faturas das propostas ("UC 2229830001"); sem UC, a pasta principal. */
+function pastaFatPropUc_(uc) {
+  const raiz = pastaFatProp_(), d = String(uc || '').replace(/\D/g, '');
+  if (d.length < 7) return raiz;
+  const nome = 'UC ' + d, it = raiz.getFoldersByName(nome);
+  return it.hasNext() ? it.next() : raiz.createFolder(nome);
 }
 /** Linha da proposta pelo número (e o cabeçalho), ou null. */
 function propLinha_(numero) {
@@ -742,14 +748,11 @@ function propFaturaSalvar(d, usuario) {
     if (!p) return { ok: false, erro: 'proposta nº ' + numero + ' não encontrada' };
     if (usuario.perfil === 'vendedor' && normNome_(p.row[p.cab.indexOf('Consultor')]) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
     const nome = numero + ' - ' + String(p.row[p.cab.indexOf('Cliente')] || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.' + ext;
-    const f = pastaFatProp_().createFile(Utilities.newBlob(bytes, tipo, nome));
-    try { f.setDescription('Fatura da proposta nº ' + numero + ' (portal OZZ). Vai para a lixeira quando a proposta vencer.'); } catch (e) {}
-    // guardada até o fim do dia em que a proposta vence (ou PROP_FATURA_DIAS_ dias, se a proposta não tem validade gravada)
-    const va = p.row[p.cab.indexOf('Válida até')];
-    const ate = va instanceof Date && !isNaN(va) ? new Date(va.getFullYear(), va.getMonth(), va.getDate(), 23, 59, 59) : new Date(Date.now() + PROP_FATURA_DIAS_ * 864e5);
+    const f = pastaFatPropUc_(p.row[6]).createFile(Utilities.newBlob(bytes, tipo, nome));   // coluna G = UC
+    try { f.setDescription('Fatura da proposta nº ' + numero + ' (portal OZZ).'); } catch (e) {}
     p.sh.getRange(p.linha, p.cab.indexOf('Fatura (Drive)') + 1).setValue(f.getUrl());
-    p.sh.getRange(p.linha, p.cab.indexOf('Fatura guardada até') + 1).setValue(ate).setNumberFormat('dd/MM/yyyy');
-    return { ok: true, ate: Utilities.formatDate(ate, 'America/Sao_Paulo', 'dd/MM/yyyy') };
+    p.sh.getRange(p.linha, p.cab.indexOf('Fatura guardada até') + 1).setValue('sem prazo');
+    return { ok: true, ate: '' };
   } catch (e) { return { ok: false, erro: 'não consegui guardar a fatura no Drive: ' + e.message }; }
   finally { lock.releaseLock(); }
 }
@@ -758,27 +761,31 @@ function propFaturaLer(d, usuario) {
   const p = propLinha_(String(d && d.numero || ''));
   if (!p) return { ok: false, erro: 'proposta não encontrada' };
   if (usuario.perfil === 'vendedor' && normNome_(p.row[p.cab.indexOf('Consultor')]) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
-  if (!propFaturaInfo_(p.row, n => p.cab.indexOf(n))) return { ok: false, erro: 'a fatura desta proposta não está mais guardada (ela fica só até a proposta vencer)' };
+  if (!propFaturaInfo_(p.row, n => p.cab.indexOf(n))) return { ok: false, erro: 'esta proposta não tem a fatura guardada no Drive' };
   const m = String(p.row[p.cab.indexOf('Fatura (Drive)')] || '').match(/\/d\/([\w-]{20,})/);
   try { const b = DriveApp.getFileById(m[1]).getBlob(); return { ok: true, nome: b.getName(), tipo: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) }; }
   catch (e) { return { ok: false, erro: 'não consegui abrir a fatura no Drive: ' + e.message }; }
 }
-/** Limpeza: a fatura da proposta que já venceu ("Fatura guardada até" no passado) vai para a lixeira e a linha fica marcada.
-    Roda na atualização automática. Devolve quantas foram apagadas. */
+/** Versão 71: as faturas das propostas não expiram. Esta rotina (atualização automática) só arruma: a fatura que ainda está
+    solta na pasta principal vai para a subpasta da UC dela, e a coluna "Fatura guardada até" passa a dizer "sem prazo".
+    Devolve quantas foram movidas. */
 function propFaturasLimpar_() {
   const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PROPOSTAS);
   if (!sh || sh.getLastRow() < 2) return 0;
   const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
   const iU = cab.indexOf('Fatura (Drive)'), iA = cab.indexOf('Fatura guardada até');
-  if (iU < 0 || iA < 0) return 0;
-  const v = sh.getRange(2, 1, sh.getLastRow() - 1, cab.length).getValues(), agora = Date.now();
+  if (iU < 0) return 0;
+  const raiz = pastaFatProp_(), soltas = {};
+  const it = raiz.getFiles();
+  while (it.hasNext()) { const f = it.next(); soltas[f.getId()] = f; }
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, cab.length).getValues();
   let n = 0;
   v.forEach((r, k) => {
-    const url = String(r[iU] || ''), m = url.match(/\/d\/([\w-]{20,})/), ate = r[iA];
-    if (!m || !(ate instanceof Date) || ate.getTime() >= agora) return;
-    try { DriveApp.getFileById(m[1]).setTrashed(true); } catch (e) {}   // já apagada à mão: só marca
-    sh.getRange(k + 2, iU + 1).setValue('apagada em ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy') + ' (proposta vencida)');
-    n++;
+    const m = String(r[iU] || '').match(/\/d\/([\w-]{20,})/);
+    if (!m) return;
+    if (iA >= 0 && r[iA] instanceof Date) sh.getRange(k + 2, iA + 1).setValue('sem prazo');
+    const f = soltas[m[1]];
+    if (f && String(r[6] || '').replace(/\D/g, '').length >= 7) { try { f.moveTo(pastaFatPropUc_(r[6])); n++; } catch (e) {} }
   });
   return n;
 }
@@ -2991,7 +2998,7 @@ function atualizarCacheProgramacao(e) {
       props.setProperty('ATUALIZA_PROX', String(i));
     }
     // faturas de propostas vencidas: lixeira
-    try { const n = propFaturasLimpar_(); if (n) Logger.log('Faturas das propostas: ' + n + ' arquivo(s) de proposta vencida foram para a lixeira'); } catch (err) { Logger.log('Faturas das propostas: ' + err.message); }
+    try { const n = propFaturasLimpar_(); if (n) Logger.log('Faturas das propostas: ' + n + ' fatura(s) organizada(s) na pasta da UC'); } catch (err) { Logger.log('Faturas das propostas: ' + err.message); }
     // Asaas: pagamentos novos dos clientes (rápido: só os dos últimos dias)
     if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
   } finally { cache.remove('ATUALIZANDO'); }
