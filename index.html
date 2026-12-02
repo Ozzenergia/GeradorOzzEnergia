@@ -2565,6 +2565,10 @@ function extrasFatura(t){
   const n=v=>v==null?NaN:+String(v).replace(/\./g,'').replace(',','.');
   const r=t.match(/\b(JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)\/(20\d\d)\s+(\d\d\/\d\d\/\d{4})\s+R\$\s*([\d.]+,\d\d)/);
   if(r){x.mes=+r[2]*100+MESES_ABR.indexOf(r[1])+1;x.vencimento=r[3];x.valor=n(r[4])}
+  else{   // conta zerada ("Conta quitada…"): o total vem como "R$ **********"
+    const z=t.match(/\b(JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)\/(20\d\d)\s+(\d\d\/\d\d\/\d{4})\s+(?:R\$\s*)?\*{4,}/);
+    if(z){x.mes=+z[2]*100+MESES_ABR.indexOf(z[1])+1;x.vencimento=z[3];x.valor=/Conta quitada/i.test(t)?0:null}
+  }
   const fo=t.match(/Tipo de Fornecimento:?\s*(Monof[áa]sico|Bif[áa]sico|Trif[áa]sico)/i);if(fo)x.fornecimento=fo[1].replace(/^./,c=>c.toUpperCase());
   x.minimo=x.fornecimento?(/mono/i.test(x.fornecimento)?30:/bi/i.test(x.fornecimento)?50:100):'';
   const le=t.match(/(\d\d\/\d\d\/20\d\d)\s+(\d\d\/\d\d\/20\d\d)\s+(\d{1,2})\s*\n\s*Pr[óo]xima leitura/i);if(le){x.leitura=le[1];x.leituraAnt=le[2];x.dias=+le[3]}
