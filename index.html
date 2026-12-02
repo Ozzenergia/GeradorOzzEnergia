@@ -4464,10 +4464,13 @@ function cbAsOpcoes(p){
   const vis={},lin=x=>{vis[x.k+'|'+x.c]=1;return `<option value="${x.k}|${x.c}">${anaEsc(x.cli.n)} · ${fxMesNome(x.c)}${x.v>0?' · '+brl(x.v):''}${x.cob?' · venc. '+cbDM(x.cob):''}</option>`};
   const L=cb.L.filter(x=>aberta(x)&&Math.abs(mi(x.c)-mp)<=2);
   const g1=ck?cb.L.filter(x=>x.k===ck&&semPaga(x)&&Math.abs(mi(x.c)-mp)<=3):[];
-  const g2=p.v>0?L.filter(x=>x.v>0&&Math.abs(x.v-p.v)<=Math.max(1,p.v*0.01)&&!g1.includes(x)):[];
-  const g3=L.filter(x=>!g1.includes(x)&&!g2.includes(x)).sort((a,b)=>String(a.cli.n).localeCompare(String(b.cli.n),'pt-BR'));
+  const g2=p.v>0?cb.L.filter(x=>semPaga(x)&&Math.abs(mi(x.c)-mp)<=2&&x.v>0&&Math.abs(x.v-p.v)<=Math.max(1,p.v*0.01)&&!g1.includes(x)):[];   // mesmo valor: entra mesmo se a planilha já diz PAGO
+  const nome=(a,b)=>String(a.cli.n).localeCompare(String(b.cli.n),'pt-BR');
+  const g3=L.filter(x=>!g1.includes(x)&&!g2.includes(x)).sort(nome);
+  // PAGO na planilha de controle, mas o portal ainda não ligou a nenhum pagamento do Asaas: também pode ser este
+  const g4=cb.L.filter(x=>semPaga(x)&&x.e==='pago'&&Math.abs(mi(x.c)-mp)<=2&&!g1.includes(x)&&!g2.includes(x)).sort(nome);
   const grp=(t,l)=>l.length?`<optgroup label="${t}">${l.map(lin).join('')}</optgroup>`:'';
-  return '<option value="">Escolha a cobrança…</option>'+grp('Deste cliente',g1)+grp('Com o mesmo valor',g2)+grp('Outras cobranças em aberto perto desse mês',g3);
+  return '<option value="">Escolha a cobrança…</option>'+grp('Deste cliente',g1)+grp('Com o mesmo valor',g2)+grp('Outras cobranças em aberto perto desse mês',g3)+grp('PAGO na planilha, sem pagamento do Asaas ligado',g4);
 }
 function cbRenderAsaas(){
   const E=anaEsc,a=cb.dados.asaas;
