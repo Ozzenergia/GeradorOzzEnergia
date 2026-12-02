@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '76 (Asaas: UC na descrição da cobrança e clientes importados do GDASH)';
+const VERSAO_SCRIPT = '77 (Asaas: o motivo dos pagamentos em Conferir é atualizado a cada consulta)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1826,7 +1826,11 @@ function asaasSincronizar_(simular) {
     const d = { valor: Number(o['Valor (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
       nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || '') };
     const r = casar(d);
-    if (r.res === 'conferir') return;
+    if (r.res === 'conferir') {   // continua para conferir: atualiza o motivo e o cliente achado (com o GDASH, ele pode ter aparecido)
+      const kAntes = String(o['UC (chave)'] || '').replace(/\D/g, ''), mAntes = String(o['Motivo'] || '').replace(/ \(revisto em .*\)$/, '');
+      if ((r.k || '') !== kAntes || r.motivo !== mAntes) revisar.push({ linha: o._linha, r: r });
+      return;
+    }
     res.revistos++; res[r.res]++;
     if (r.res === 'marcada') marcar.push({ k: r.k, c: r.c, pago: d.pago, nome: B.nomeDe[r.k] || d.nome });
     revisar.push({ linha: o._linha, r: r });
@@ -1841,7 +1845,7 @@ function asaasSincronizar_(simular) {
     const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), col = n => cab.indexOf(n) + 1;
     revisar.forEach(x => {
       sh.getRange(x.linha, col('Resultado')).setValue(ASAAS_RES_[x.r.res]);
-      sh.getRange(x.linha, col('UC (chave)')).setValue("'" + x.r.k); sh.getRange(x.linha, col('Mês')).setValue("'" + x.r.c);
+      sh.getRange(x.linha, col('UC (chave)')).setValue(x.r.k ? "'" + x.r.k : ''); sh.getRange(x.linha, col('Mês')).setValue(x.r.c ? "'" + x.r.c : '');
       sh.getRange(x.linha, col('Cliente (portal)')).setValue(B.nomeDe[x.r.k] || ''); sh.getRange(x.linha, col('Motivo')).setValue(x.r.motivo + ' (revisto em ' + lerEm + ')');
       if (x.r.res === 'marcada') sh.getRange(x.linha, col('Resolvido por')).setValue('Asaas (automático)');
     });
