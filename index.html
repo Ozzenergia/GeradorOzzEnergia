@@ -457,6 +457,12 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .tf-drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px;border:2px dashed var(--line);border-radius:14px;background:var(--card);cursor:pointer;margin-bottom:10px;text-align:center}
 .tf-drop.over{border-color:var(--brand,#5b3bd6);background:color-mix(in srgb,var(--brand,#5b3bd6) 6%,var(--card))}.tf-drop span{font-size:13px;color:var(--muted)}
 .tf-prog{font-size:13px;margin-bottom:8px;display:grid;gap:2px}.tf-prog .err{color:var(--err,#b3261e)}
+.auc-tab td{vertical-align:top}.auc-tab tr.ok td{background:var(--ok-soft)}.auc-tab tr.duvida td{background:var(--warn-soft)}
+.auc-tab .auc-f{font-size:12px;color:var(--muted);margin:2px 0 0;line-height:1.35}.auc-tab .auc-f b{color:var(--ink,inherit)}
+.auc-tab label.auc-c{display:flex;gap:6px;align-items:flex-start;margin:0 0 6px;cursor:pointer}.auc-tab label.auc-c input{margin-top:3px}
+.auc-st{font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}.auc-st.ok{background:var(--ok-soft);color:var(--ok)}.auc-st.err{background:var(--err-soft);color:var(--err)}.auc-st.warn{background:var(--warn-soft);color:var(--warn)}
+.auc-tab .muted,.auc-bar .muted{color:var(--muted)}#aucSt{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;line-height:1.6}
+.auc-bar{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--card);border-top:1px solid var(--line)}
 .tf-tab td,.tf-tab th{white-space:nowrap}.tf-tab td.num small{display:block;color:var(--muted);font-size:11px}
 .cb-as-diag pre{white-space:pre-wrap;font-size:12.5px;margin:0;background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:8px 10px}
 .pd-up{cursor:pointer}.pd-up.disabled{opacity:.6;pointer-events:none}
@@ -1321,6 +1327,25 @@ body.locked{overflow:hidden}
 <!-- =================== ANÁLISE · FLUXO DE CAIXA =================== -->
 <!-- =================== ANÁLISE · LEITOR DE FATURAS (TI e Admin) =================== -->
 <!-- =================== TABELA DE FATURAS (secretaria) =================== -->
+<section id="tab-asuc" class="hidden">
+  <div class="ana-top">
+    <div><h2>Asaas · UC dos clientes <span class="rat-beta">só TI</span></h2><p>Grava a UC no campo <b>Referência externa</b> de cada cliente no Asaas. Com isso o pagamento liga direto pela UC, sem depender de CPF/CNPJ ou nome. O portal <b>só preenche campo vazio</b>, nunca troca o que já existe, e cada gravação fica na aba <b>Asaas UC gravadas</b> (dá para desfazer).</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="aucPrevia" type="button">🔍 Montar prévia</button><button class="btn sec sm" id="aucHistBt" type="button">🕘 Gravadas</button></div>
+  </div>
+  <div id="aucSt" aria-live="polite">Clique em <b>Montar prévia</b>: o portal lê os clientes do Asaas e sugere a UC de cada um. Nada é gravado até você confirmar.</div>
+  <div class="ana-filtros" id="aucFiltros" hidden>
+    <input id="aucBusca" type="search" placeholder="Buscar por cliente, CPF/CNPJ ou UC" aria-label="Buscar" style="flex:1 1 240px">
+    <label class="ps-f">Mostrar<select id="aucVer"><option value="">Para gravar e com dúvida</option><option value="ok">Só as certas (marcadas)</option><option value="duvida">Só com dúvida</option><option value="sem">Sem UC achada</option><option value="tem">Já têm Referência externa</option><option value="todos">Todos</option></select></label>
+  </div>
+  <div class="ana-tabela cb-lista" id="aucTabBox" hidden><div class="ana-scroll"><table class="auc-tab">
+    <thead><tr><th>Cliente no Asaas</th><th>UC sugerida e de onde veio</th><th>Situação</th></tr></thead><tbody id="aucCorpo"></tbody>
+  </table></div>
+  <div class="auc-bar"><span id="aucConta"></span><button class="btn sm" id="aucGravar" type="button" disabled>Gravar no Asaas</button><small class="muted">Os marcados de verde já vêm conferidos por 2 fontes. Os amarelos você decide.</small></div></div>
+  <div class="ana-tabela cb-lista" id="aucHistBox" hidden><div class="ana-scroll"><table class="auc-tab">
+    <thead><tr><th>Quando</th><th>Quem</th><th>Cliente no Asaas</th><th>UC gravada</th><th>Resultado</th><th></th></tr></thead><tbody id="aucHist"></tbody>
+  </table></div></div>
+</section>
+
 <section id="tab-tabfat" class="hidden">
   <div class="ana-top">
     <div><h2>Tabela de faturas</h2><p>Arraste os PDFs das faturas da RGE/CPFL: o portal lê e monta a tabela. Fica salva na aba <b>Tabela de Faturas</b> da planilha do portal.</p></div>
@@ -1977,7 +2002,7 @@ async function finishLogin(pl){
 }
 /* ===== Perfis (coluna Perfil da aba Usuários) — o mesmo quadro está no script da planilha ===== */
 const PERFIS={
-  ti:{nome:'TI',areas:['ger','ter','ped','pos','ana','cli','cad','cob','lei','rat'],verComo:true},   // rat = Rateio e Leitor (TI e Admin) · ter = Termo de Adesão (o vendedor não faz)
+  ti:{nome:'TI',areas:['ger','ter','ped','pos','ana','cli','cad','cob','lei','rat','tix'],verComo:true},   // tix = só o TI (Asaas · UC dos clientes)   // rat = Rateio e Leitor (TI e Admin) · ter = Termo de Adesão (o vendedor não faz)
   admin:{nome:'Admin',areas:['ger','ter','ped','pos','ana','cli','cad','cob','lei','rat']},
   administrativo:{nome:'Administrativo',areas:['ger','ter','ped','cli','cad','cob','lei']},   // cob = Cobranças · lei = Leitor de faturas (sem o resto da Análise e sem o Rateio)
   vendedor:{nome:'Vendedor',areas:['ger','ped','pos']}   // sem Clientes: o vendedor não consulta a base de clientes
@@ -5097,6 +5122,77 @@ $('ctlCsv').onclick=()=>{
   a.download='controle-'+ctl.mes+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 };
 
+/* ===== Asaas · UC dos clientes (só TI, script 80) ===== */
+const auc={linhas:null,esc:{},ver:'',busca:''};
+function aucAbrir(){if(auc.linhas)aucRender()}
+function aucDoc(d){d=String(d||'');return d.length===14?d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'):d.length===11?d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4'):d}
+async function aucMontar(){
+  $('aucPrevia').disabled=true;$('aucSt').innerHTML='⏳ Lendo os clientes do Asaas e procurando a UC de cada um… (pode levar 1 minuto)';
+  $('aucHistBox').hidden=true;
+  const r=await sheetApi('asaas_uc_previa',{},{espera:300000});$('aucPrevia').disabled=false;
+  if(!r||!r.ok){let e=(r&&r.erro)||'não consegui montar a prévia';if(/ação desconhecida|não tem acesso/.test(e))e+=' (publique o script da planilha do portal na versão 80)';$('aucSt').innerHTML='⚠️ '+anaEsc(e);return}
+  auc.linhas=r.linhas;auc.esc={};
+  r.linhas.forEach(L=>{if(L.marcado&&L.cands[0])auc.esc[L.cid]=L.cands[0].k});
+  const R=r.resumo;
+  $('aucSt').innerHTML=`<b>${R.total}</b> clientes no Asaas · <span class="auc-st ok">${R.marcados} certos (marcados)</span> <span class="auc-st warn">${R.duvida} com dúvida</span> <span class="auc-st err">${R.sem} sem UC achada</span> · ${R.tem} já têm Referência externa (não mexo)`+
+    (r.gdash?'':' · <b>⚠️ importe o GDASH antes</b> (Cobranças → Asaas → Importar clientes do GDASH): é uma das fontes principais');
+  $('aucFiltros').hidden=false;$('aucTabBox').hidden=false;aucRender();
+}
+function aucRender(){
+  if(!auc.linhas)return;const E=anaEsc,q=String(auc.busca||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),qd=auc.busca.replace(/\D/g,'');
+  const l=auc.linhas.filter(L=>(auc.ver==='todos'||(auc.ver?L.situacao===auc.ver:(L.situacao==='ok'||L.situacao==='duvida')))&&
+    (!q||String(L.nome).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q)||L.cands.some(c=>String(c.nome).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q))||(qd.length>=3&&(L.doc.includes(qd)||L.cands.some(c=>String(c.uc).replace(/\D/g,'').includes(qd)||String(c.ucA).replace(/\D/g,'').includes(qd))))));
+  const st={ok:['ok','certo'],duvida:['warn','dúvida'],sem:['err','sem UC'],tem:['','já tem']};
+  $('aucCorpo').innerHTML=l.length?l.slice(0,600).map(L=>{
+    const pode=L.situacao==='ok'||L.situacao==='duvida';
+    const cands=L.cands.map(c=>`<label class="auc-c">${pode?`<input type="checkbox" data-cid="${E(L.cid)}" data-k="${E(c.k)}"${auc.esc[L.cid]===c.k?' checked':''}>`:''}<span><b>UC ${E(c.uc)}</b>${c.ucA?' <span class="muted">(antiga '+E(c.ucA)+')</span>':''} · ${E(c.nome)}${c.cidade?' · '+E(c.cidade):''}${c.usina?' · usina '+E(c.usina):''}
+      ${c.fontes.map(f=>`<div class="auc-f">${f.f==='nome'?'○':'✔'} <b>${E(f.nome)}:</b> ${E(f.txt)}</div>`).join('')}</span></label>`).join('');
+    return `<tr class="${L.situacao}"><td><b>${E(L.nome)}</b><div class="auc-f">${E(aucDoc(L.doc))||'sem CPF/CNPJ'} · ${E(L.cid)}</div>${L.atual?`<div class="auc-f">Referência externa: <b>${E(L.atual)}</b></div>`:''}</td>
+      <td>${cands||'<span class="muted">—</span>'}</td><td><span class="auc-st ${st[L.situacao][0]}">${st[L.situacao][1]}</span>${L.aviso?'<div class="auc-f">'+E(L.aviso)+'</div>':''}</td></tr>`}).join('')
+    :'<tr><td colspan="3" class="ana-vazio">Nenhum cliente neste filtro.</td></tr>';
+  aucConta();
+}
+function aucConta(){const n=Object.keys(auc.esc).length;$('aucConta').innerHTML=`<b>${n}</b> marcado${n===1?'':'s'} para gravar`;$('aucGravar').disabled=!n}
+$('aucCorpo').addEventListener('change',e=>{const c=e.target.closest('input[data-cid]');if(!c)return;
+  if(c.checked){auc.esc[c.dataset.cid]=c.dataset.k;$('aucCorpo').querySelectorAll(`input[data-cid="${CSS.escape(c.dataset.cid)}"]`).forEach(o=>{if(o!==c)o.checked=false})}
+  else delete auc.esc[c.dataset.cid];aucConta()});
+$('aucPrevia').onclick=aucMontar;
+$('aucVer').onchange=e=>{auc.ver=e.target.value;aucRender()};
+let aucT=null;$('aucBusca').oninput=e=>{clearTimeout(aucT);aucT=setTimeout(()=>{auc.busca=e.target.value.trim();aucRender()},150)};
+$('aucGravar').onclick=async()=>{
+  const itens=Object.entries(auc.esc).map(([cid,k])=>{const L=auc.linhas.find(x=>x.cid===cid),c=L&&L.cands.find(x=>x.k===k);return c?{cid,uc:c.gravar,k,nome:L.nome,cli:c.nome,fontes:c.fontes.map(f=>f.nome).join(', ')}:null}).filter(Boolean);
+  if(!itens.length)return;
+  const ex=itens.slice(0,8).map(i=>`• ${i.nome} → UC ${i.uc} (${i.cli})`).join('\n');
+  if(!confirm(`Gravar a UC na Referência externa de ${itens.length} cliente${itens.length===1?'':'s'} no Asaas?\n\n${ex}${itens.length>8?'\n…':''}\n\nSó campos vazios são preenchidos. Dá para desfazer em "Gravadas".`))return;
+  $('aucGravar').disabled=true;let feito=0,ok=0;const falhas=[];
+  for(let i=0;i<itens.length;i+=20){
+    const lote=itens.slice(i,i+20);$('aucSt').innerHTML=`⏳ Gravando no Asaas… ${feito} de ${itens.length}`;
+    const r=await sheetApi('asaas_uc_gravar',{itens:lote},{espera:300000});
+    if(!r||!r.ok){falhas.push((r&&r.erro)||'falhou');break}
+    r.res.forEach(x=>{feito++;const L=auc.linhas.find(y=>y.cid===x.cid);
+      if(x.res==='gravado'||x.res==='já estava'){ok++;if(L){L.situacao='tem';L.atual=x.uc;L.cands=L.cands.filter(c=>c.gravar===x.uc);L.aviso=x.res==='gravado'?'gravado agora':'já estava gravado'}delete auc.esc[x.cid]}
+      else{falhas.push((L?L.nome:x.cid)+': '+(x.erro||x.res));if(x.res==='pulado'&&L){L.situacao='tem';L.aviso=x.erro;delete auc.esc[x.cid]}}});
+    if(r.parou){falhas.push('parei: '+r.parou);break}
+  }
+  $('aucSt').innerHTML=`✅ <b>${ok}</b> gravado${ok===1?'':'s'} no Asaas.`+(falhas.length?` <span class="fx-neg">⚠️ ${falhas.length} com problema:</span><div class="auc-f">${falhas.slice(0,15).map(anaEsc).join('<br>')}</div>`:'')+' Os pagamentos desses clientes passam a ligar pela UC (os que estão em Conferir, na próxima consulta do Asaas).';
+  aucRender();
+};
+$('aucHistBt').onclick=aucHist;
+async function aucHist(){
+  $('aucHistBox').hidden=false;$('aucHist').innerHTML='<tr><td colspan="6" class="ana-vazio">Lendo…</td></tr>';
+  const r=await sheetApi('asaas_uc_hist',{},{espera:40000});const E=anaEsc;
+  if(!r||!r.ok){$('aucHist').innerHTML='<tr><td colspan="6" class="ana-vazio">⚠️ '+E((r&&r.erro)||'não consegui ler')+'</td></tr>';return}
+  $('aucHist').innerHTML=r.linhas.length?r.linhas.map(x=>`<tr><td>${E(x.quando)}</td><td>${E(x.quem)}</td><td><b>${E(x.nome)}</b><div class="auc-f">${E(x.cid)}</div></td><td>UC ${E(x.gravado)}<div class="auc-f">${E(x.cliente)}${x.fontes?' · '+E(x.fontes):''}</div></td>
+    <td>${x.desfeito?'<span class="auc-st">desfeito '+E(x.desfeito)+'</span>':x.res==='Gravado'?'<span class="auc-st ok">gravado</span>':'<span class="auc-st err">'+E(x.res)+'</span>'}</td>
+    <td>${x.res==='Gravado'&&!x.desfeito?`<button class="btn sec sm" type="button" data-desf="${x.linha}">Desfazer</button>`:''}</td></tr>`).join(''):'<tr><td colspan="6" class="ana-vazio">Nada gravado ainda.</td></tr>';
+  $('aucHistBox').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('aucHist').addEventListener('click',async e=>{const b=e.target.closest('button[data-desf]');if(!b)return;
+  if(!confirm('Apagar a UC da Referência externa desse cliente no Asaas?'))return;b.disabled=true;
+  const r=await sheetApi('asaas_uc_desfazer',{linha:+b.dataset.desf},{espera:60000});
+  if(!r||!r.ok){alert('Não desfiz: '+((r&&r.erro)||'falhou'));b.disabled=false;return}
+  aucHist()});
+
 const MENU={
   // tela inicial: não aparece no menu, abre ao entrar no portal e ao clicar no logo
   ini:{nome:'Início',oculto:true,itens:[
@@ -5116,6 +5212,7 @@ const MENU={
     {id:'contas',ic:'🗓️',nome:'Contas a pagar',desc:'Contas de energia: vencimentos, valores e usinas',sec:'tab-analise',largo:true,area:'ana',aoAbrir:()=>{anaAbrir();ucTiposCarregar().then(()=>{try{if(ana.dados)anaRender()}catch(e){}})}},
     {id:'mes',ic:'📆',nome:'Controle do mês',desc:'A aba do mês no site: cobrança, conta da RGE, PGTO e conferência de cada cliente',sec:'tab-ctl',largo:true,xl:true,area:'ana',aoAbrir:()=>ctlAbrir()},
     {id:'cobrancas',ic:'🧾',nome:'Cobranças',desc:'O que falta emitir, enviar e receber, de todos os meses',sec:'tab-cob',largo:true,area:'cob',aoAbrir:()=>cbAbrir()},
+    {id:'asaasuc',ic:'🔗',nome:'Asaas · UC dos clientes',desc:'Só TI: grava a UC na Referência externa dos clientes no Asaas',sec:'tab-asuc',largo:true,xl:true,area:'tix',aoAbrir:()=>aucAbrir()},
     {id:'fechamento',ic:'📊',nome:'Fechamento financeiro',desc:'O cálculo de cada cliente no mês (como a aba ASSINATURA), com os totais',sec:'tab-fech',largo:true,xl:true,area:'cob',aoAbrir:()=>fcAbrir()}]},
   pos:{nome:'🤝 Pós-venda',itens:[
     {id:'visitas',ic:'📝',nome:'Visita e feedback',desc:'Registro da visita, pesquisa e avaliação do cliente',sec:'tab-visitas',iframe:'posvenda/'}]},
