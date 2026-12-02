@@ -183,7 +183,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '68 (parcelamento da RGE pago pelo cliente ou pela OZZ)';
+const VERSAO_SCRIPT = '69 (cobrança: energia da placa do próprio cliente separada da energia da OZZ)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1970,10 +1970,13 @@ function cobCalc_(it, plano, contaRge) {
   const r2 = v => Math.round(v * 100) / 100;
   const tt = it.tusd + it.te, rep = (it.outros || []).filter(o => !COB_NAO_REPASSA_.test(o.desc) || (plano.parcela === 'cliente' && COB_PARCELA_.test(o.desc))).reduce((a, o) => a + o.valor, 0);
   const sem = tt + (it.bandeira || 0) + (it.cip || 0) + rep;
+  // energia da placa do próprio cliente (linha "Energia injetada própria (placa do cliente) N kWh" dos outros): o crédito já está no rep; o kWh sai do injetado da OZZ
+  const prop = (it.outros || []).reduce((a, o) => { const m = String(o.desc || '').match(/^Energia injetada própria \(placa do cliente\) (\d+) kWh$/); return a + (m ? Number(m[1]) : 0); }, 0);
+  const inj = Math.max(0, (it.injKwh || 0) - prop);
   /* 2 tipos de desconto: padrão = % × (TUSD + TE + bandeira), sem custeio e multa; injetado = % × (kWh injetado × (tarifa TUSD + TE) + bandeira) */
-  const base = plano.sobre === 'injetado' ? (it.injKwh || 0) * ((it.tusdTarifa || 0) + (it.teTarifa || 0)) + (it.bandeira || 0)
+  const base = plano.sobre === 'injetado' ? inj * ((it.tusdTarifa || 0) + (it.teTarifa || 0)) + (it.bandeira || 0)
     : tt + (it.bandeira || 0);
-  const desconto = plano.pct * base, cobranca = sem - desconto, investidor = plano.vlKwh != null ? (it.injKwh || 0) * plano.vlKwh : null;
+  const desconto = plano.pct * base, cobranca = sem - desconto, investidor = plano.vlKwh != null ? inj * plano.vlKwh : null;
   return { sem: r2(sem), desconto: r2(desconto), cobranca: r2(cobranca), investidor: investidor == null ? null : r2(investidor),
     lucro: contaRge != null ? r2(cobranca - contaRge - (investidor || 0)) : null };
 }
