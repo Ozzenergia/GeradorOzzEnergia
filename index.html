@@ -3259,7 +3259,7 @@ async function tfLerPdf(file){
   const ref=e.mes?String(e.mes).slice(4)+'/'+String(e.mes).slice(0,4):'';
   if(!ref)throw new Error('não achei o mês de referência');
   return {cliente:d.titular||'',uc:d.codigo_uc,ref,venc:e.vencimento||'',total:e.valor!=null&&isFinite(e.valor)?e.valor:'',doc:e.doc?e.doc.replace(/^(CPF|CNPJ)\s*/,''):(d.cnpj||d.cpf||''),
-    consumo:cons,injetada:num(d.inj_te)>0?Math.round(num(d.inj_te)):0,arquivo:file.name};
+    consumo:cons,injetada:num(d.inj_te)>0?Math.round(num(d.inj_te)):(e.geracaoMed||0),arquivo:file.name};   // usina: a energia injetada que o medidor registrou (geração do mês)
 }
 async function tfArquivos(files){
   const l=[...files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');if(!l.length)return;
