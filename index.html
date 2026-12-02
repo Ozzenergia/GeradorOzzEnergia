@@ -432,6 +432,7 @@ body.sem-cli .cli-pick,body.sem-cli #ppComCliente,body.sem-cli #tmComCliente{dis
 .cb-cmp-top p{margin:0;font-size:13.5px;color:var(--muted);max-width:760px}
 .cb-plano{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px;font-size:14px}
 .cb-plano small{color:var(--muted)}
+.cb-parc-aviso{display:block;margin-top:6px;color:var(--muted,#666)}
 .cb-plano-campos{display:flex;flex-wrap:wrap;gap:10px}.cb-plano-campos label{flex:1 1 140px}
 .cb-edit select{font:inherit;font-size:14.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 .cb-ac h3{font-size:18px;margin:0 0 4px}.cb-ac>p{color:var(--muted);font-size:13.5px;margin:0 0 12px}
@@ -4264,7 +4265,7 @@ function calcAbrir(k,ref){
   $('calcCorpo').innerHTML=`<div class="calc-grade">
     <div class="calc-bl"><h4>Valores da fatura</h4><table>
       ${L('TUSD (R$/kWh)',n4(it.tusdTarifa))}${L('TE (R$/kWh)',n4(it.teTarifa))}${L('Bandeira',brl(it.bandeira||0))}${L('Custeio (iluminação pública)',brl(it.cip||0))}
-      ${rep.map(o=>L(E(o.desc),brl(o.valor))).join('')}${nrep.map(o=>L(E(o.desc)+' <small>(não repassa)</small>',brl(o.valor))).join('')}
+      ${rep.map(o=>L(E(o.desc),brl(o.valor))).join('')}${nrep.map(o=>L(E(o.desc)+(/Art\.?\s*32[13]/i.test(o.desc)?' <small>(pago pela OZZ; para cobrar do cliente, mude "Parcelamento da RGE pago por" na ficha)</small>':' <small>(não repassa)</small>'),brl(o.valor))).join('')}
       ${L('Consumo',kw(cons)+' kWh')}${injP?L('Energia injetada da OZZ',kw(inj)+' kWh')+L('Energia injetada própria (placa do cliente)',kw(injP)+' kWh'):L('Energia injetada',kw(inj)+' kWh')}</table></div>
     <div class="calc-bl"><h4>Com energia por assinatura</h4><table>
       ${L('Energia injetada (compensada)',kw(inj+injP)+' kWh'+(injP?` <small>${kw(inj)} da OZZ + ${kw(injP)} da placa do cliente</small>`:''))}${L('Conta da RGE (valor da fatura)',f.valor!=null?brl(f.valor):'—','tot')}
@@ -4579,7 +4580,9 @@ function cbDetalhe(k,volta){
     <div class="cb-plano"><b>Plano do cliente</b> <small>${pl.origem==='cadastro'?'do cadastro do cliente (Clientes → Tabela)':pl.mes?'da aba ASSINATURA (bloco de '+anaDataBR(pl.mes)+')':'não encontrado na ASSINATURA'}${pl.origem!=='cadastro'&&(pm.pct||pm.sobre||pm.vlKwh)?' · com ajuste manual':''} · salvar grava no cadastro do cliente</small>
       <div class="cb-plano-campos"><label>Desconto (%)<input id="cbEdPct" inputmode="decimal" value="${pl.pct!=null?String(Math.round(pl.pct*10000)/100).replace('.',','):''}"></label>
       <label>Desconto sobre<select id="cbEdSobre"><option value="total"${pl.sobre!=='injetado'?' selected':''}>padrão: TUSD + TE + bandeira</option><option value="injetado"${pl.sobre==='injetado'?' selected':''}>o injetado</option></select></label>
-      <label>Investidor (R$/kWh)<input id="cbEdVl" inputmode="decimal" value="${pl.vlKwh!=null?String(pl.vlKwh).replace('.',','):''}"></label></div></div>
+      <label>Investidor (R$/kWh)<input id="cbEdVl" inputmode="decimal" value="${pl.vlKwh!=null?String(pl.vlKwh).replace('.',','):''}"></label>
+      <label>Parcelamento da RGE (Art. 321/323) pago por<select id="cbEdParc"><option value=""${pl.parcela!=='cliente'?' selected':''}>OZZ (padrão: não vai na cobrança)</option><option value="cliente"${pl.parcela==='cliente'?' selected':''}>cliente (vai na cobrança)</option></select></label></div>
+      ${(()=>{const fp=(c.fats||[]).slice().reverse().find(f=>f.itens&&(f.itens.outros||[]).some(o=>/Art\.?\s*32[13]/i.test(o.desc)));if(!fp)return '';const o=fp.itens.outros.find(o=>/Art\.?\s*32[13]/i.test(o.desc));return `<small class="cb-parc-aviso">A fatura de ${E(cbRef(fp.ref))} tem parcelamento: ${E(o.desc)} = <b>${brl(o.valor)}</b></small>`})()}</div>
     <label>Anotação<textarea id="cbEdNota" rows="3" maxlength="2000" placeholder="Ex.: liguei dia 25, prometeu pagar até sexta">${E(c.nota)}</textarea></label>
     <div class="cb-edit-acoes"><button class="btn sm" type="button" id="cbEdSalvar">Salvar</button><span id="cbEdMsg"></span></div>
   </div></section>`;
@@ -4626,17 +4629,18 @@ async function cbSalvarCliente(c){
   const bt=$('cbEdSalvar'),msg=$('cbEdMsg'),ent=$('cbEdEnt').value,nota=$('cbEdNota').value.trim();
   bt.disabled=true;msg.textContent='Salvando…';msg.className='';
   const num=v=>{v=String(v||'').trim().replace(',','.');return v===''?'':Number(v)};
-  const pct=num($('cbEdPct').value),vl=num($('cbEdVl').value),sobre=$('cbEdSobre').value,pl=c.plano||{};
+  const pct=num($('cbEdPct').value),vl=num($('cbEdVl').value),sobre=$('cbEdSobre').value,parcela=$('cbEdParc').value,pl=c.plano||{};
   if(pct!==''&&!(pct>=0&&pct<=100)||vl!==''&&!(vl>=0&&vl<10)){msg.textContent='⚠️ confira o % de desconto e o R$/kWh';msg.className='erro';bt.disabled=false;return}
   // só vira "ajuste manual" o que for diferente do que veio da ASSINATURA
   const pctDec=pct===''?'':Math.round(pct/100*10000)/10000,ig=(a,b)=>a!==''&&b!=null&&Math.abs(a-b)<1e-6;
   const plano={pct:pctDec===''||(!(pl.manual||{}).pct&&ig(pctDec,pl.pct))?'':pctDec,sobre:!(pl.manual||{}).sobre&&sobre===(pl.sobre||'total')?'':sobre,
-    vlKwh:vl===''||(!(pl.manual||{}).vlKwh&&ig(vl,pl.vlKwh))?'':vl};
+    vlKwh:vl===''||(!(pl.manual||{}).vlKwh&&ig(vl,pl.vlKwh))?'':vl,parcela};
   const r=await sheetApi('cob_cliente',{cliente:{k:c.k,entrada:ent,nota,plano}},{espera:40000});
   bt.disabled=false;
   if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 34';msg.textContent='⚠️ '+e;msg.className='erro';return}
   c.anexoManual=!!ent;c.anexo=ent||c.anexoG||'';c.nota=nota;c.notaPor=r.notaPor;c.notaEm=r.notaEm;
-  if(pctDec!==''||vl!==''){c.plano={...pl,pct:pctDec!==''?pctDec:pl.pct,sobre,vlKwh:vl!==''?vl:pl.vlKwh,origem:'cadastro',manual:{pct:plano.pct!=='',sobre:plano.sobre!=='',vlKwh:plano.vlKwh!==''}}}
+  if(pctDec!==''||vl!==''){c.plano={...pl,pct:pctDec!==''?pctDec:pl.pct,sobre,vlKwh:vl!==''?vl:pl.vlKwh,parcela,origem:'cadastro',manual:{pct:plano.pct!=='',sobre:plano.sobre!=='',vlKwh:plano.vlKwh!==''}}}
+  else if(c.plano)c.plano={...c.plano,parcela};
   cbCalcCliente(c);cbRender();cbDetalhe(c.k,cb.volta);
   $('cbEdMsg').textContent='✓ Salvo no cadastro do cliente';try{cli.lista=null}catch(e){}
 }
