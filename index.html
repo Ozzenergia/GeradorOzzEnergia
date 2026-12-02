@@ -959,6 +959,7 @@ body.locked{overflow:hidden}
       <button type="button" data-f="val" aria-pressed="false">Válidas</button>
       <button type="button" data-f="venc" aria-pressed="false">Vencidas</button>
     </div></div>
+    <label class="ps-f hidden" id="psVendBox">Vendedor<select id="psVend" aria-label="Filtrar por vendedor"></select></label>
     <button type="button" class="linkbtn" id="psHoje" title="Voltar para o mês e o ano atuais">mês atual</button>
   </div>
   <div class="ana-filtros">
@@ -5706,7 +5707,7 @@ function tagSources(map){
 }
 /* ===== Propostas salvas: lê a aba Propostas da planilha do portal (vendedor vê só as dele) ===== */
 const PS_MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-const ps={lista:null,f:'',busca:'',carregando:false,mes:String(new Date().getMonth()+1),ano:String(new Date().getFullYear()),ord:'emit',dir:-1};
+const ps={lista:null,f:'',busca:'',vend:'',carregando:false,mes:String(new Date().getMonth()+1),ano:String(new Date().getFullYear()),ord:'emit',dir:-1};
 const PS_ORDEM=['Nº proposta','Data/hora','Válida até','Validade (dias)','Consultor','Cliente','CPF','CNPJ','UC','Distribuidora','Classe','Endereço','Bairro','CEP','Cidade','UF',
   'Tensão','E-mail','Celular','Consumo médio (kWh)','Mês da fatura','Consumo TE do mês (kWh)','Injeção TE (kWh)','Histórico 12 meses (kWh)','Plano','Desconto (%)','Tarifa (R$/kWh)',
   'Custo mensal','Custo anual','Economia mensal','Economia anual','Modelo'];
@@ -5737,14 +5738,20 @@ function psSelects(){
   $('psAno').innerHTML='<option value="">Todos</option>'+anos.map(a=>`<option>${a}</option>`).join('');
   $('psMes').innerHTML='<option value="">Todos</option>'+PS_MESES.map((m,k)=>`<option value="${k+1}">${m}</option>`).join('');
   $('psAno').value=ps.ano;$('psMes').value=ps.mes;
+  // TI e Admin separam por vendedor (consultor da proposta)
+  const nomes=[...new Set((ps.lista||[]).map(p=>String(p.d['Consultor']||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  if(ps.vend&&!nomes.includes(ps.vend))ps.vend='';
+  $('psVend').innerHTML='<option value="">Todos</option>'+nomes.map(n=>`<option>${anaEsc(n)}</option>`).join('');$('psVend').value=ps.vend;
 }
 function psRender(){
   // vendedor: atalho para acompanhar os pedidos de termo
   if(!ps.lista)return;$('psSolic').classList.toggle('hidden',areasPermitidas().includes('ter'));const E=anaEsc,sem=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-  const q=sem(ps.busca),qd=ps.busca.replace(/\D/g,''),vend=perfilVisto()==='vendedor';
+  const q=sem(ps.busca),qd=ps.busca.replace(/\D/g,''),vend=perfilVisto()==='vendedor',porVend=['ti','admin'].includes(perfilVisto());
+  $('psVendBox').classList.toggle('hidden',!porVend);if(!porVend)ps.vend='';
   // com pesquisa, procura em todos os meses (o mês e o ano ficam só para a lista sem pesquisa)
   const l=ps.lista.filter(p=>{const d=p.d;
     if(ps.f==='val'&&(p.vencida||!p.ate))return false;if(ps.f==='venc'&&!p.vencida)return false;
+    if(ps.vend&&String(d['Consultor']||'').trim()!==ps.vend)return false;
     if(!q){const e=psEmit(p);if(ps.ano&&e.slice(0,4)!==ps.ano)return false;if(ps.mes&&+e.slice(5,7)!==+ps.mes)return false;return true}
     return sem([d['Nº proposta'],d['Cliente'],d['Consultor'],d['Cidade'],d['Plano']].join(' ')).includes(q)||(qd.length>=3&&[d['UC'],d['CPF'],d['CNPJ'],d['Nº proposta']].some(v=>String(v||'').replace(/\D/g,'').includes(qd)));
   });
@@ -5845,6 +5852,7 @@ $('psSolic').onclick=()=>{pd.f='todos';abrir('ger','pedidos')};
 $('psBusca').addEventListener('input',e=>{ps.busca=e.target.value;psRender()});
 document.querySelectorAll('#psFiltro button').forEach(b=>b.onclick=()=>{ps.f=b.dataset.f;psRender()});
 $('psMes').onchange=e=>{ps.mes=e.target.value;ps.mesMexido=true;psRender()};
+$('psVend').onchange=e=>{ps.vend=e.target.value;psRender()};
 $('psAno').onchange=e=>{ps.ano=e.target.value;ps.mesMexido=true;psRender()};
 $('psHoje').onclick=()=>{const h=ps.hoje||isoHoje();ps.mes=String(+h.slice(5,7));ps.ano=h.slice(0,4);ps.mesMexido=false;psSelects();psRender()};
 document.querySelectorAll('#psCab th').forEach(th=>th.querySelector('button').onclick=()=>{const o=th.dataset.o;
