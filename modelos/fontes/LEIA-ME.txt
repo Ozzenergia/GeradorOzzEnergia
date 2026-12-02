@@ -1,3 +1,3 @@
-OZZ Texto (OZZTexto-*.ttf): subconjunto latino da fonte Carlito, renomeado, usado no PDF da proposta
+OZZ Texto (OZZTexto-*.ttf): subconjunto latino da fonte Carlito, renomeado, sem ligaduras ("ti", "fi": o gerador de PDF do navegador desenha errado), usado no PDF da proposta
 no lugar da Calibri (tem as mesmas medidas). Licença: SIL Open Font License 1.1 (arquivo OFL-Carlito.txt).
 Fonte original: Carlito, Copyright (c) 2010-2013 by tyPoland Lukasz Dziedzic, https://github.com/googlefonts/carlito
