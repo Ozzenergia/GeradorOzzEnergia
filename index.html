@@ -458,6 +458,7 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .tf-drop.over{border-color:var(--brand,#5b3bd6);background:color-mix(in srgb,var(--brand,#5b3bd6) 6%,var(--card))}.tf-drop span{font-size:13px;color:var(--muted)}
 .tf-prog{font-size:13px;margin-bottom:8px;display:grid;gap:2px}.tf-prog .err{color:var(--err,#b3261e)}
 .tf-tab td,.tf-tab th{white-space:nowrap}.tf-tab td.num small{display:block;color:var(--muted);font-size:11px}
+.cb-as-diag pre{white-space:pre-wrap;font-size:12.5px;margin:0;background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:8px 10px}
 .pd-up{cursor:pointer}.pd-up.disabled{opacity:.6;pointer-events:none}
 .cb-parc-aviso{display:block;margin-top:6px;color:var(--muted,#666)}
 .cb-plano-campos{display:flex;flex-wrap:wrap;gap:10px}.cb-plano-campos label{flex:1 1 140px}
@@ -4486,7 +4487,7 @@ function cbRenderAsaas(){
   $('cbAsCorpo').innerHTML=l.length?l.slice(0,400).map(p=>{const g=cbAsGrupo(p);
     const res=g==='marc'?`<span class="cb-st pago">Paga</span><small>${E(cliP(p)||'')} · ${p.c?fxMesNome(p.c):''}</small><small>${E(p.motivo)}</small>`
       :g==='conf'?`<span class="cb-st atrasado">Conferir</span><small>${E(p.motivo)}</small>`:`<span class="cb-st nao_emitiu">${E(p.res)}</span><small>${E(p.motivo)}</small>`;
-    const acao=g==='conf'?`<div class="cb-as-acao"><select data-sel="${E(p.id)}" aria-label="Cobrança do portal">${cbAsOpcoes(p)}</select><button class="btn pri sm" type="button" data-ligar="${E(p.id)}">Ligar</button><button class="btn sec sm" type="button" data-ign="${E(p.id)}">Ignorar</button></div>`
+    const acao=g==='conf'?`<div class="cb-as-acao"><select data-sel="${E(p.id)}" aria-label="Cobrança do portal">${cbAsOpcoes(p)}</select><button class="btn pri sm" type="button" data-ligar="${E(p.id)}">Ligar</button><button class="btn sec sm" type="button" data-ign="${E(p.id)}">Ignorar</button><button class="btn sec sm" type="button" data-diag="${E(p.id)}" title="Mostra o que o portal procurou para achar o cliente">🔍 Por quê?</button></div>`
       :g==='marc'?`<button class="btn sec sm" type="button" data-desf="${E(p.id)}">Desfazer</button>`:'';
     return `<tr><td><b>${E(p.n||'(sem nome)')}</b><small>${E(p.doc||'')}${p.forma?' · '+E(p.forma):''}${p.link?` · <a href="${E(p.link)}" target="_blank" rel="noopener">ver no Asaas</a>`:''}</small>${p.desc?`<small>${E(p.desc)}</small>`:''}</td>
       <td class="num" data-l="Valor">${p.v!=null?brl(p.v):'—'}</td><td data-l="Vencimento">${p.venc?anaDataBR(p.venc):'—'}</td><td data-l="Pago em">${p.pago?anaDataBR(p.pago):'—'}</td>
@@ -4496,6 +4497,11 @@ function cbRenderAsaas(){
   const corpo=$('cbAsCorpo');
   corpo.querySelectorAll('[data-ligar]').forEach(b=>b.onclick=()=>{const v=corpo.querySelector(`select[data-sel="${CSS.escape(b.dataset.ligar)}"]`).value;
     if(!v){alert('Escolha a cobrança do portal que este pagamento quita.');return}const [k,c]=v.split('|');cbAsResolver(b,{id:b.dataset.ligar,acao:'ligar',k,c})});
+  corpo.querySelectorAll('[data-diag]').forEach(b=>b.onclick=async()=>{b.disabled=true;const t=b.textContent;b.textContent='Verificando…';
+    const r=await sheetApi('asaas_diag',{id:b.dataset.diag},{espera:60000});b.disabled=false;b.textContent=t;
+    if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível verificar';if(/ação desconhecida/.test(e))e='o script publicado é anterior à versão 78 — publique a versão mais nova do planilha/Codigo.gs';alert('⚠️ '+e);return}
+    const tr=b.closest('tr');let d=tr.nextElementSibling;if(!d||!d.classList.contains('cb-as-diag')){d=document.createElement('tr');d.className='cb-as-diag';tr.after(d)}
+    d.innerHTML='<td colspan="6"><pre>'+anaEsc(r.passos.join('\n'))+'</pre></td>'});
   corpo.querySelectorAll('[data-ign]').forEach(b=>b.onclick=()=>{const m=prompt('Por que ignorar este pagamento? (ex.: não é cobrança de energia)','não é cobrança de energia');if(m==null)return;cbAsResolver(b,{id:b.dataset.ign,acao:'ignorar',motivo:m})});
   corpo.querySelectorAll('[data-desf]').forEach(b=>b.onclick=()=>{if(!confirm('Desfazer? A cobrança volta a ficar em aberto e o pagamento vai para "Para conferir".'))return;cbAsResolver(b,{id:b.dataset.desf,acao:'desfazer'})});
 }

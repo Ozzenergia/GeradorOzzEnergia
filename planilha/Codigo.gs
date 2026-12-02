@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '77 (Asaas: o motivo dos pagamentos em Conferir é atualizado a cada consulta)';
+const VERSAO_SCRIPT = '78 (Asaas: diagnóstico "Por quê?" de cada pagamento em Conferir)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -355,6 +355,10 @@ function doPost(e) {
     if (req.acao === 'gdash_importar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(gdashImportar(req.linhas, usuario));
+    }
+    if (req.acao === 'asaas_diag') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      return json(asaasDiag(String(req.id || '')));
     }
     if (req.acao === 'asaas_agora') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -1700,6 +1704,39 @@ function gdashImportar(linhas, usuario) {
   let asaas = null;
   try { if (asaasChave_()) asaas = asaasAgora(usuario); } catch (e) {}
   return { ok: true, importadas: Math.min(ok.length, 5000), asaas: asaas };
+}
+
+/** Por que este pagamento do Asaas não foi ligado: o que o script procurou, passo a passo (só leitura). */
+function asaasDiag(id) {
+  const o = lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS)).find(x => String(x['ID Asaas']).trim() === id);
+  if (!o) return { ok: false, erro: 'pagamento não encontrado na aba ' + ABA_ASAAS };
+  const tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone(), iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : String(x || '').trim();
+  const dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
+  const B = asaasDadosCasamento_(), passos = [];
+  const p = { valor: Number(o['Valor (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']), doc: dig(o['CPF/CNPJ']), nome: String(o['Cliente (Asaas)'] || ''),
+    ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || '') };
+  const shG = SpreadsheetApp.getActive().getSheetByName(ABA_GDASH), nG = shG ? Math.max(0, shG.getLastRow() - 1) : 0;
+  passos.push('Script ' + VERSAO_SCRIPT.split(' ')[0] + ' · aba GDASH Clientes: ' + (shG ? nG + ' linhas' : 'NÃO EXISTE (importe a exportação do GDASH)'));
+  passos.push('CPF/CNPJ do Asaas guardado: ' + (p.doc ? p.doc.replace(/^(\d{3})\d{3}(\d{3})/, '$1***$2') + ' (' + p.doc.length + ' dígitos)' : 'vazio'));
+  const ks = (m, x) => m && m[x] ? Object.keys(m[x]) : [];
+  passos.push('Referência externa: ' + (p.ext ? p.ext + ' → ' + (B.ucK[dig(p.ext)] || 'UC não está nas Cobranças') : 'vazia'));
+  const uDesc = asaasUcsDoTexto_(p.desc); passos.push('UC na descrição: ' + (uDesc.length ? uDesc.join(', ') : 'nenhuma'));
+  passos.push('CPF/CNPJ no cadastro/GDASH/faturas: ' + (ks(B.docK, p.doc).join(', ') || 'não achado'));
+  passos.push('Pagamento anterior do mesmo cliente: ' + ((ks(B.vincDoc, p.doc).concat(ks(B.vincNome, asaasNome_(p.nome)))).join(', ') || 'nenhum'));
+  const nn = asaasNome_(p.nome);
+  passos.push('Nome no GDASH ("' + nn + '"): ' + (ks(B.gdNome, nn).join(', ') || 'não achado'));
+  passos.push('Nome nas Cobranças/cadastro: ' + (ks(B.nomeK, nn).join(', ') || 'não achado'));
+  if (shG && nG) {   // quem do GDASH tem nome parecido (para ver se é diferença de escrita)
+    const g = lerAbaCob_(shG).filter(x => { const a = asaasNome_(x['Nome do cliente']); return a && (a.indexOf(nn.slice(0, 12)) >= 0 || nn.indexOf(a.slice(0, 12)) >= 0); }).slice(0, 4);
+    g.forEach(x => passos.push('  GDASH parecido: "' + x['Nome do cliente'] + '" · CPF/CNPJ ' + x['CPF/CNPJ'] + ' · UC ' + x['UC'] + ' / ' + x['Nova UC'] + ' → chave nas Cobranças: ' + (B.ucK[dig(x['Nova UC'])] || B.ucK[dig(x['UC'])] || 'UC NÃO ESTÁ nas Cobranças')));
+  }
+  const r = asaasCasar_(p, B);
+  if (r.k) {
+    const cs = (B.porK[r.k] || []).filter(x => !x.paga).map(x => x.c + ': ' + (x.vals.length ? x.vals.map(v => 'R$ ' + v.toFixed(2)).join(' / ') : 'sem valor') + (x.vencs.length ? ' · venc. ' + x.vencs.join(' / ') : ''));
+    passos.push('Cobranças em aberto desse cliente: ' + (cs.join(' | ') || 'nenhuma'));
+  }
+  passos.push('Resultado agora: ' + r.res + ' · ' + r.motivo + (r.k ? ' (UC ' + r.k + (r.c ? ', ' + r.c : '') + ')' : ''));
+  return { ok: true, passos: passos, r: r };
 }
 
 /** UCs escritas num texto: a nova (1.582.204.001-75 ou 1582204001-75), a antiga de 10 dígitos (3090667471) ou depois de "UC". */
