@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '73 (termo em PDF para assinar no gov.br e termo assinado devolvido pelo portal)';
+const VERSAO_SCRIPT = '74 (Asaas: casa pelo nome com "/" e pelos pagamentos já ligados do mesmo cliente)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1645,7 +1645,17 @@ function asaasDadosCasamento_() {
   Object.keys(and).forEach(ch => { const a = and[ch], i = ch.lastIndexOf('|'), x = pega(ch.slice(0, i), ch.slice(i + 1));
     if (a.valor > 0) x.vals.unshift(a.valor); if (a.venc) x.vencs.unshift(a.venc); x.paga = a.paga || ''; x.pagaPor = a.pagaPor || ''; });
   const porK = {}; Object.keys(cob).forEach(ch => { const x = cob[ch]; (porK[x.k] = porK[x.k] || []).push(x); });
-  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe };
+  // pagamentos do Asaas já ligados (automático ou à mão): o mesmo cliente do Asaas (CPF/CNPJ ou nome) é o mesmo cliente do portal.
+  // Resolve o caso do cliente cadastrado no Asaas com o CPF do sócio e no portal com o CNPJ da empresa.
+  const vincDoc = {}, vincNome = {};
+  try { lerAbaCob_(ss.getSheetByName(ABA_ASAAS)).forEach(o => {
+    if (String(o['Resultado']).trim() !== ASAAS_RES_.marcada) return;
+    const k = dig(o['UC (chave)']); if (k.length < 7) return;
+    const d = dig(o['CPF/CNPJ']), n = asaasNome_(o['Cliente (Asaas)']);
+    if (d.length === 11 || d.length === 14) (vincDoc[d] = vincDoc[d] || {})[k] = true;
+    if (n.length >= 5) (vincNome[n] = vincNome[n] || {})[k] = true;
+  }); } catch (e) {}
+  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome };
 }
 
 /** Liga um pagamento (p = { valor, venc, pago, doc, nome, ext }) a uma cobrança. Devolve { res, k, c, motivo }. */
@@ -1655,7 +1665,19 @@ function asaasCasar_(p, B) {
   const extUc = String(p.ext || '').replace(/\D/g, '');
   if (extUc.length >= 7 && B.ucK[extUc]) { ks = [B.ucK[extUc]]; via = 'referência externa'; }
   if (!ks.length && p.doc && B.docK[p.doc]) { ks = Object.keys(B.docK[p.doc]); via = 'CPF/CNPJ'; }
+  if (!ks.length && p.doc && B.vincDoc && B.vincDoc[p.doc]) { ks = Object.keys(B.vincDoc[p.doc]); via = 'pagamento anterior do mesmo cliente'; }
+  if (!ks.length && B.vincNome && B.vincNome[asaasNome_(p.nome)]) { ks = Object.keys(B.vincNome[asaasNome_(p.nome)]); via = 'pagamento anterior do mesmo cliente'; }
   if (!ks.length && B.nomeK[asaasNome_(p.nome)]) { ks = Object.keys(B.nomeK[asaasNome_(p.nome)]); via = 'nome'; }
+  if (!ks.length) {   // nome com duas partes ("CASA DAS LINGUICAS LTDA / LAIR DA SILVA RIBAS"): cada parte, e o nome do portal dentro do nome do Asaas
+    const partes = String(p.nome || '').split(/\s*\/\s*|\s+[-–]\s+/).map(asaasNome_).filter(x => x.length >= 5);
+    partes.forEach(x => { if (!ks.length && B.nomeK[x]) ks = Object.keys(B.nomeK[x]); });
+    if (!ks.length) {
+      const tudo = ' ' + asaasNome_(p.nome) + ' ', ach = {};
+      Object.keys(B.nomeK).forEach(n => { if (n.length >= 10 && tudo.indexOf(' ' + n + ' ') >= 0) Object.keys(B.nomeK[n]).forEach(k => { ach[k] = true; }); });
+      if (Object.keys(ach).length === 1) ks = Object.keys(ach);
+    }
+    if (ks.length) via = 'nome';
+  }
   if (!ks.length) return { res: 'conferir', motivo: 'cliente do Asaas não encontrado no portal' + (p.doc ? ' (o CPF/CNPJ não está no cadastro)' : '') };
   const tol = Math.max(0.05, p.valor * 0.005), mesV = p.venc.slice(0, 7);
   const ok = x => x.vals.some(v => Math.abs(v - p.valor) <= tol);
