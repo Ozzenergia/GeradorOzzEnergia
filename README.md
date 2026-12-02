@@ -60,7 +60,8 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   **Cálculo da cobrança:** o Leitor extrai as linhas da conta (TUSD, TE, bandeira, iluminação pública, injetado e outros
   débitos/créditos) e o portal faz a mesma conta da aba ASSINATURA: fatura sem a OZZ − desconto (% do plano sobre o total
   ou sobre o injetado). Parcelamento da distribuidora (Art. 321/323) e "Ajuste Saldo" não são repassados (o parcelamento
-  vai na cobrança quando o cadastro diz "pago pelo cliente"). Cliente que também tem placa própria: a fatura traz a energia
+  vai na cobrança quando o cadastro diz "pago pelo cliente"; dá para marcar também na ficha do cliente em Cobranças,
+  no Plano do cliente, que grava no cadastro; script 70). Cliente que também tem placa própria: a fatura traz a energia
   da OZZ como "Energ Atv Inj. oUC" (outra UC) e a da placa dele sem "oUC". O Leitor separa as duas: o crédito da placa entra
   na fatura sem desconto (ele teria mesmo sem a OZZ) e o desconto "sobre o injetado" e o investidor usam só o kWh da OZZ,
   como na ASSINATURA (Energia Inj. OZZ × Energia Inj. CLIENTE; script 69). Fatura lida antes disso: ler de novo. O plano de cada

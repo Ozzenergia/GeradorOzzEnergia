@@ -183,7 +183,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '69 (cobrança: energia da placa do próprio cliente separada da energia da OZZ)';
+const VERSAO_SCRIPT = '70 (parcelamento da RGE marcado na ficha da cobrança)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1878,6 +1878,7 @@ function cobComCadastro_(clientes, cobs, meses, and) {
       if (pc.pct != null) { p.pct = pc.pct; p.manual.pct = true; }
       if (pc.sobre) { p.sobre = pc.sobre; p.manual.sobre = true; }
       if (pc.vlKwh != null) { p.vlKwh = pc.vlKwh; p.manual.vlKwh = true; }
+      p.parcela = pc.parcela || '';   // parcelamento da RGE pago pelo cliente (vale também para quem tem o plano na ASSINATURA)
       p.origem = 'cadastro'; cl.plano = p;
     }
     if (o.entrada) { cl.anexo = o.entrada; cl.anexoManual = true; }
@@ -1928,6 +1929,7 @@ function cobParaCadastro_(o, ent, plano, usuario) {
     sh.getRange(linha, X('descPct') + 1).setValue(plano.pct === '' ? '' : Math.round(plano.pct * 100 * 100) / 100);
     sh.getRange(linha, X('descSobre') + 1).setValue(plano.sobre || '');
     sh.getRange(linha, X('vlKwh') + 1).setValue(plano.vlKwh === '' ? '' : plano.vlKwh);
+    if (plano.parcela !== undefined) sh.getRange(linha, X('parcela') + 1).setValue(plano.parcela);   // 'cliente' ou vazio (a OZZ paga)
   }
 }
 
@@ -2258,7 +2260,8 @@ function cobSalvarCliente(d, usuario) {
       if (d.plano) {
         const num = x => x === '' || x == null ? '' : Number(String(x).replace(',', '.'));
         const p0 = num(d.plano.pct);
-        pl = { pct: p0 === '' ? '' : (p0 > 1 ? p0 / 100 : p0), sobre: /^(total|injetado)$/.test(String(d.plano.sobre || '')) ? d.plano.sobre : '', vlKwh: num(d.plano.vlKwh) };
+        pl = { pct: p0 === '' ? '' : (p0 > 1 ? p0 / 100 : p0), sobre: /^(total|injetado)$/.test(String(d.plano.sobre || '')) ? d.plano.sobre : '', vlKwh: num(d.plano.vlKwh),
+          parcela: d.plano.parcela === undefined ? undefined : (d.plano.parcela === 'cliente' ? 'cliente' : '') };
       }
       cobParaCadastro_(o, ent, pl, usuario);
     } catch (e) { console.error('Cobranças → cadastro: ' + e.message); }
