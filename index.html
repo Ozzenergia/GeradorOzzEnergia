@@ -446,6 +446,8 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .cb-cmp-top p{margin:0;font-size:13.5px;color:var(--muted);max-width:760px}
 .cb-plano{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px;font-size:14px}
 .cb-plano small{color:var(--muted)}
+.cb-ozz td{background:var(--warn-soft,#fff7e0)}.cb-ozz-l{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px}
+.cb-ozz-l label{display:inline-flex;gap:6px;align-items:center;font-weight:600}.cb-ozz-in{width:90px;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px}
 .cb-parc-aviso{display:block;margin-top:6px;color:var(--muted,#666)}
 .cb-plano-campos{display:flex;flex-wrap:wrap;gap:10px}.cb-plano-campos label{flex:1 1 140px}
 .cb-edit select{font:inherit;font-size:14.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
@@ -1265,8 +1267,9 @@ body.locked{overflow:hidden}
       <div class="f c3 so-rat"><label for="cl_ug">Usina (investidor)</label><select id="cl_ug"></select><small></small></div>
       <div class="f c3"><label for="cl_responsavel">Responsável / contato</label><input id="cl_responsavel" maxlength="100"><small></small></div>
       <div class="f c2"><label for="cl_descPct">Desconto (%)</label><input id="cl_descPct" inputmode="decimal" maxlength="6" placeholder="vem do plano"><small></small></div>
-      <div class="f c2"><label for="cl_descSobre">Desconto sobre</label><select id="cl_descSobre"><option value="">—</option><option value="total">padrão: TUSD + TE + bandeira</option><option value="injetado">o injetado</option></select><small></small></div>
+      <div class="f c2"><label for="cl_descSobre">Desconto sobre</label><select id="cl_descSobre"><option value="">—</option><option value="injetado">o injetado (padrão)</option><option value="total">o valor total (TUSD + TE + bandeira)</option></select><small></small></div>
       <div class="f c2"><label for="cl_parcela">Parcelamento da RGE pago por</label><select id="cl_parcela"><option value="">OZZ (padrão)</option><option value="cliente">cliente (vai na cobrança)</option></select><small></small></div>
+      <div class="f c2"><label for="cl_gerExt">Geração própria externa</label><select id="cl_gerExt" title="O cliente também recebe energia de outra UC dele (chega na fatura como &quot;oUC&quot;, igual à da OZZ)"><option value="">não</option><option value="sim">sim (informar os kWh da OZZ por fatura)</option></select><small></small></div>
       <div class="f c2 so-contrato"><label for="cl_vlKwh">Investidor (R$/kWh)</label><input id="cl_vlKwh" inputmode="decimal" maxlength="8" placeholder="0,38"><small></small></div>
       <div class="f c2"><label for="cl_consumo">Consumo médio (kWh/mês)</label><input id="cl_consumo" inputmode="numeric" maxlength="9"><small></small></div>
       <div class="f c2"><label for="cl_fornecimento">Tipo de fornecimento</label><select id="cl_fornecimento"><option value="">—</option><option>Monofásico</option><option>Bifásico</option><option>Trifásico</option></select><small></small></div>
@@ -2251,7 +2254,7 @@ function ucTag(uc){
 /* ===== Clientes · Cadastro (aba "Clientes" da planilha do portal) ===== */
 const cli={lista:null,busca:'',ord:'nome',desc:false,editando:null,formAberto:false,paraEditar:null,carregando:false,salvando:false};
 const CLI_CAMPOS=['nome','doc','telefone','email','endereco','cep','cidade','uf','uc','distribuidora','plano','vendedor',
-  'ucAntiga','status','entrada','ug','responsavel','descPct','descSobre','vlKwh','consumo','fornecimento','usina','origem','parcela'];
+  'ucAntiga','status','entrada','ug','responsavel','descPct','descSobre','vlKwh','consumo','fornecimento','usina','origem','parcela','gerExt'];
 const cliContrato=()=>areasPermitidas().includes('ana');   // R$/kWh do investidor: só TI e Admin
 /* Usinas do Rateio (aba Rateio Usinas) para o campo "Usina"; mantém a que veio do cadastro se não estiver na lista */
 function cliUsinas(atual,nome){
@@ -2313,7 +2316,7 @@ function cliRender(){
       <td data-l="Contato">${anaEsc(c.telefone)}${c.email?`<small>${anaEsc(c.email)}</small>`:''}</td>
       <td data-l="Cidade">${anaEsc(c.cidade)}${c.uf?'/'+anaEsc(c.uf):''}</td>
       <td class="uc" data-l="UC">${anaEsc(c.uc)}${c.distribuidora?`<small>${anaEsc(c.distribuidora)}</small>`:''}</td>
-      <td data-l="Desconto">${c.descPct?`${anaEsc(String(c.descPct).replace('.',','))}%<small>sobre ${c.descSobre==='injetado'?'o injetado':'TUSD + TE + band.'}</small>`:'—'}</td>
+      <td data-l="Desconto">${c.descPct?`${anaEsc(String(c.descPct).replace('.',','))}%<small>sobre ${c.descSobre==='total'?'o valor total':'o injetado'}</small>`:'—'}</td>
       <td data-l="Status">${c.status?`<span class="cli-st ${/CONECTAD/i.test(c.status)?'ok':/CANCEL/i.test(c.status)?'err':''}">${anaEsc(c.status)}</span>`:''}${c.usina?`<small>${anaEsc(c.usina)}</small>`:''}</td>
       <td data-l="Vendedor">${anaEsc(c.vendedor)}</td>
       <td><div class="ana-acoes"><button type="button" data-fi="${anaEsc(c.id)}">Ficha</button>${podeCad?`<button type="button" data-ed="${anaEsc(c.id)}">Editar</button><button type="button" class="perigo" data-ex="${anaEsc(c.id)}">Excluir</button>`:''}</div></td>
@@ -2433,7 +2436,7 @@ $('cliNovo').onclick=()=>{cli.formAberto=false;abrir('cli','registrar')};
 $('cl_plano').addEventListener('change',e=>{
   const pd=n=>{const p=cfg.planos.find(x=>x.nome===n);return p?String(p.desc):''};
   const atual=$('cl_descPct').value.replace(',','.').trim(),antes=pd(cli.planoAntes);
-  if(!atual||atual===antes){$('cl_descPct').value=pd(e.target.value);if(!$('cl_descSobre').value&&$('cl_descPct').value)$('cl_descSobre').value='total'}
+  if(!atual||atual===antes){$('cl_descPct').value=pd(e.target.value);if(!$('cl_descSobre').value&&$('cl_descPct').value)$('cl_descSobre').value='injetado'}
   cli.planoAntes=e.target.value;
 });
 /* Completar o cadastro pela planilha de controle (prévia → confirmar) */
@@ -2536,13 +2539,15 @@ function itensFatura(t){
   if(i0<0)return null;
   const x={tusd:null,te:null,bandeira:0,bandeiraCred:0,cip:0,injKwh:0,injValor:0,outros:[]};
   let propKwh=0,propValor=0;   // energia injetada pela placa do próprio cliente (linha sem "oUC"); a da OZZ vem de outra UC ("Energ Atv Inj. oUC")
+  x.injOuc=0;x.injOucValor=0;   // tudo o que veio de outra UC (kWh das linhas TE e valor de todas): base da geração própria externa
   const linhaKwh=/kWh\s+([\d.]+,\d+)\s+([\d.]+,\d+)\s+([\d.]+,\d+)\s+([\d.]+,\d{2})(-?)/i;
   for(const s of L.slice(i0,i1<0?undefined:i1)){
     let m;
     if(/^Consumo Uso Sistema.*TUSD/i.test(s)&&(m=s.match(linhaKwh))){x.tusd={kwh:n(m[1]),tarifa:n(m[3]),valor:n(m[4])};continue}
     if(/^Consumo - TE/i.test(s)&&(m=s.match(linhaKwh))){x.te={kwh:n(m[1]),tarifa:n(m[3]),valor:n(m[4])};continue}
     if(/Inj/i.test(s)&&(m=s.match(linhaKwh))){if(/\bTE\b/.test(s))x.injKwh+=n(m[1]);x.injValor+=n(m[4]);
-      if(!/\boUC\b/i.test(s)){if(/\bTE\b/.test(s))propKwh+=n(m[1]);propValor+=n(m[4])*(m[5]?-1:1)}continue}
+      if(!/\boUC\b/i.test(s)){if(/\bTE\b/.test(s))propKwh+=n(m[1]);propValor+=n(m[4])*(m[5]?-1:1)}
+      else{if(/\bTE\b/.test(s))x.injOuc+=n(m[1]);x.injOucValor+=n(m[4])}continue}
     if(/^Adicional de Bandeira/i.test(s)&&(m=s.match(/([\d.]+,\d{2})\s/))){x.bandeira+=n(m[1]);continue}
     if(/^Cred\.? Adc\.? Band/i.test(s)&&(m=s.match(/([\d.]+,\d{2})-/))){x.bandeiraCred+=n(m[1]);continue}
     if(/Custeio IP|Ilumina[çc][ãa]o P[úu]blica|\bCIP\b/i.test(s)&&(m=s.match(/([\d.]+,\d{2})(-?)$/))){x.cip+=n(m[1])*(m[2]?-1:1);continue}
@@ -2560,18 +2565,27 @@ function itensFatura(t){
   return x;
 }
 /* tipos de desconto: total = padrão, TUSD + TE + bandeira (sem custeio e multa); injetado = sobre o injetado */
-const DESC_SOBRE={total:'TUSD + TE + bandeira',injetado:'o injetado'};
+const DESC_SOBRE={total:'o valor total (TUSD + TE + bandeira)',injetado:'o injetado'};   // versão 72: o padrão é sobre o injetado
 /* energia injetada pela placa do próprio cliente (fica nos "outros" da fatura); a da OZZ = injetado total − esta */
 const INJ_PROPRIA='Energia injetada própria (placa do cliente)';
-const injPropriaKwh=outros=>(outros||[]).reduce((a,o)=>{const m=String(o.desc||'').match(/^Energia injetada própria \(placa do cliente\) (\d+) kWh$/);return a+(m?+m[1]:0)},0);
+const injPropriaKwh=outros=>(outros||[]).reduce((a,o)=>{const m=String(o.desc||'').match(/^Energia injetada própria \((?:placa do cliente|geração externa)\) (\d+) kWh$/);return a+(m?+m[1]:0)},0);
+/* geração própria externa (cadastro): a energia do cliente que vem de outra UC dele chega como "oUC", igual à da OZZ. Com os kWh da OZZ
+   informados na fatura, o resto da energia "oUC" é do cliente (crédito proporcional ao valor das linhas "oUC"). Igual ao script (cobItensExt_). */
+function cbItensExt(it,plano){
+  if(!it||!plano||plano.gerExt!=='sim')return {it};
+  if(it.ozzInf==null)return {falta:'informe os kWh da OZZ desta fatura'};
+  if(!(it.injOuc>0)||it.injOucValor==null)return {falta:'leia a fatura de novo no Leitor (faltam as linhas de outra UC)'};
+  const cli=Math.max(0,it.injOuc-it.ozzInf);if(!cli)return {it};
+  return {it:{...it,outros:(it.outros||[]).concat([{desc:'Energia injetada própria (geração externa) '+Math.round(cli)+' kWh',valor:-Math.round(it.injOucValor*cli/it.injOuc*100)/100}])}};
+}
 const injOzz=it=>Math.max(0,(it&&it.injKwh||0)-injPropriaKwh(it&&it.outros));
-const descSobre=s=>DESC_SOBRE[s]||DESC_SOBRE.total;
+const descSobre=s=>DESC_SOBRE[s]||DESC_SOBRE.injetado;
 function calcCobranca(x,plano){
   const r2=v=>Math.round(v*100)/100;
   const tt=x.tusd.valor+x.te.valor,rep=x.outros.filter(o=>o.repassa).reduce((a,o)=>a+o.valor,0);
   const semDesc=tt+x.bandeira+x.cip+rep;
   const inj=injOzz(x);   // só a energia da OZZ (sem a da placa do cliente)
-  const base=plano.sobre==='injetado'?inj*(x.tusd.tarifa+x.te.tarifa)+x.bandeira:tt+x.bandeira;
+  const base=plano.sobre!=='total'?inj*(x.tusd.tarifa+x.te.tarifa)+x.bandeira:tt+x.bandeira;
   const desconto=plano.pct*base,cobranca=semDesc-desconto,investidor=inj*plano.vlKwh;
   return {semDesc:r2(semDesc),desconto:r2(desconto),cobranca:r2(cobranca),investidor:r2(investidor),repassado:r2(rep)};
 }
@@ -2621,7 +2635,7 @@ async function lfLer(files,metas){
       // no escaneado, as linhas da conta só valem se os números baterem (kWh × tarifa = valor); senão o cálculo da cobrança não usa
       if(ocr&&ic){const ok=x=>x&&x.kwh>0&&Math.abs(x.kwh*x.tarifa-x.valor)<=Math.max(0.05,x.valor*0.002);if(!(ok(ic.tusd)&&ok(ic.te)))ic=null}
       if(ic&&ic.tusd&&ic.te)Object.assign(e,{tusdTarifa:ic.tusd.tarifa,teTarifa:ic.te.tarifa,tusdValor:ic.tusd.valor,teValor:ic.te.valor,
-        bandeira:ic.bandeira,bandeiraCred:ic.bandeiraCred,cip:ic.cip,injKwh:ic.injKwh,outros:ic.outros.map(o=>o.desc+' = '+o.valor.toFixed(2)).join(' | ')});
+        bandeira:ic.bandeira,bandeiraCred:ic.bandeiraCred,cip:ic.cip,injKwh:ic.injKwh,injOuc:Math.round(ic.injOuc*100)/100,injOucValor:Math.round(ic.injOucValor*100)/100,outros:ic.outros.map(o=>o.desc+' = '+o.valor.toFixed(2)).join(' | ')});
       const hist=(d.histMes||[]).map((mm,i)=>{const k=M.indexOf(String(mm).slice(0,3)),y=+String(mm).slice(4);return {mes:k<0?0:(2000+y)*100+k+1,kwh:(d.hist||[])[i]}}).filter(h=>h.mes&&isFinite(h.kwh));
       Object.assign(it,{estado:'ok',uc:d.codigo_uc,titular:d.titular,distribuidora:d.distribuidora,classe:d.classe_uc,tensao:d.tensao,
         consumo:num(d.consumo_te),injetada:num(d.inj_te)||0,historico:hist},e);
@@ -2829,7 +2843,7 @@ $('lfLimpar').onclick=()=>{lf.itens=[];$('lfMsg').textContent='';lfRender()};
 $('lfSalvar').onclick=async()=>{
   const pend=lf.itens.filter(i=>i.estado==='ok'&&!i.salva&&(!i.ocr||i.conferido));if(!pend.length||lf.salvando)return;
   lf.salvando=true;lfRender();$('lfMsg').textContent='Guardando…';
-  const campos=['arquivo','uc','titular','doc','distribuidora','classe','fornecimento','tensao','mes','vencimento','valor','consumo','injetada','injetadaMeses','saldo','saldoExpirar','participacao','minimo','leituraAnt','leitura','dias','proxLeitura','emissao','nf','historico','tusdTarifa','teTarifa','tusdValor','teValor','bandeira','bandeiraCred','cip','injKwh','outros','geracaoMed'];
+  const campos=['arquivo','uc','titular','doc','distribuidora','classe','fornecimento','tensao','mes','vencimento','valor','consumo','injetada','injetadaMeses','saldo','saldoExpirar','participacao','minimo','leituraAnt','leitura','dias','proxLeitura','emissao','nf','historico','tusdTarifa','teTarifa','tusdValor','teValor','bandeira','bandeiraCred','cip','injKwh','outros','geracaoMed','injOuc','injOucValor'];
   // em lotes de 100 (uma pasta pode ter centenas de faturas)
   const r={ok:true,faturas:0,atualizadas:0,historico:0,fornecimento:0,usinas:0,ignoradas:[]};
   for(let k=0;k<pend.length;k+=100){
@@ -4383,7 +4397,7 @@ let calcAtual=null;
 function calcAbrir(k,ref){
   const c=cb.cli[k];if(!c)return;const f=(c.fats||[]).find(x=>x.ref===ref),cc=cbCalcFatura(f,c.plano);if(!cc)return;
   const E=anaEsc,it=f.itens,pl=c.plano,n4=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:8}),kw=v=>v==null?'—':Math.round(v).toLocaleString('pt-BR');
-  const cons=f.cons!=null?f.cons:(it.tusdTarifa?it.tusd/it.tusdTarifa:null),inj=injOzz(it),injP=injPropriaKwh(it.outros);
+  const cons=f.cons!=null?f.cons:(it.tusdTarifa?it.tusd/it.tusdTarifa:null),inj=injOzz({...it,outros:cc.outros}),injP=injPropriaKwh(cc.outros);
   const rep=cc.outros.filter(o=>o.repassa),nrep=cc.outros.filter(o=>!o.repassa);
   const pct=Math.round(pl.pct*10000)/100,lucro=cc.lucro,perc=lucro!=null&&cc.semDesc?lucro/cc.semDesc:null;
   // mês da cobrança (a aba da planilha / "Mes/Ref" da ASSINATURA): a linha com esta referência; sem ela, o mês seguinte ao da fatura
@@ -4395,9 +4409,9 @@ function calcAbrir(k,ref){
     <div class="calc-bl"><h4>Valores da fatura</h4><table>
       ${L('TUSD (R$/kWh)',n4(it.tusdTarifa))}${L('TE (R$/kWh)',n4(it.teTarifa))}${L('Bandeira',brl(it.bandeira||0))}${L('Custeio (iluminação pública)',brl(it.cip||0))}
       ${rep.map(o=>L(E(o.desc),brl(o.valor))).join('')}${nrep.map(o=>L(E(o.desc)+(/Art\.?\s*32[13]/i.test(o.desc)?' <small>(pago pela OZZ; para cobrar do cliente, mude "Parcelamento da RGE pago por" na ficha)</small>':' <small>(não repassa)</small>'),brl(o.valor))).join('')}
-      ${L('Consumo',kw(cons)+' kWh')}${injP?L('Energia injetada da OZZ',kw(inj)+' kWh')+L('Energia injetada própria (placa do cliente)',kw(injP)+' kWh'):L('Energia injetada',kw(inj)+' kWh')}</table></div>
+      ${L('Consumo',kw(cons)+' kWh')}${injP?L('Energia injetada da OZZ',kw(inj)+' kWh')+L('Energia injetada própria do cliente',kw(injP)+' kWh'):L('Energia injetada',kw(inj)+' kWh')}</table></div>
     <div class="calc-bl"><h4>Com energia por assinatura</h4><table>
-      ${L('Energia injetada (compensada)',kw(inj+injP)+' kWh'+(injP?` <small>${kw(inj)} da OZZ + ${kw(injP)} da placa do cliente</small>`:''))}${L('Conta da RGE (valor da fatura)',f.valor!=null?brl(f.valor):'—','tot')}
+      ${L('Energia injetada (compensada)',kw(inj+injP)+' kWh'+(injP?` <small>${kw(inj)} da OZZ + ${kw(injP)} do próprio cliente</small>`:''))}${L('Conta da RGE (valor da fatura)',f.valor!=null?brl(f.valor):'—','tot')}
       </table><p class="calc-aviso" style="padding:0 12px 10px">É o que a RGE cobra com a compensação: a "fatura mínima" da aba ASSINATURA.</p></div>
     <div class="calc-bl"><h4>Sem energia por assinatura</h4><table>
       ${L(`TUSD <small>${kw(cons)} kWh × ${n4(it.tusdTarifa)}</small>`,brl(it.tusd))}${L(`TE <small>${kw(cons)} kWh × ${n4(it.teTarifa)}</small>`,brl(it.te))}
@@ -4491,7 +4505,7 @@ function fcRender(){
     const d=x.dif;
     return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.inv?' · '+E(c.inv):''}</small></td>
       <td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td class="num" data-l="Sem desconto">${brl(cc.semDesc)}</td>
-      <td class="num" data-l="Desconto">${brl(cc.desconto)}<small>${Math.round(c.plano.pct*1000)/10}%${c.plano.sobre==='injetado'?' inj.':''}</small></td>
+      <td class="num" data-l="Desconto">${brl(cc.desconto)}<small>${Math.round(c.plano.pct*1000)/10}%${c.plano.sobre!=='total'?' inj.':''}</small></td>
       <td class="num" data-l="Cobrança"><b>${brl(cc.cobranca)}</b></td><td class="num" data-l="Investidor">${c.plano.vlKwh!=null?brl(cc.investidor):'—'}</td>
       <td class="num" data-l="Lucro">${cc.lucro!=null?brl(cc.lucro):'—'}</td><td class="num" data-l="%">${pc(x)}</td>
       <td data-l="Planilha">${x.vPlan>0?(Math.abs(d)<=0.05?`<span class="fc-ok">✓ ${brl(x.vPlan)}</span>`:`<span class="fc-dif">${brl(x.vPlan)}</span><small>${d>0?'+':''}${brl(d)}</small>`):'<small>—</small>'}</td>
@@ -4512,7 +4526,7 @@ $('fcCsv').onclick=()=>{
   const c=v=>{const t=String(v==null?'':v);return /[;"\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t},n=v=>v==null||v===''?'':String(Math.round(v*100)/100).replace('.',',');
   const cab=['Cliente','UC','Investidor','Ref. fatura','Conta RGE (fatura mínima)','TUSD','TE','Bandeira','Custeio','Outros repassados','Fatura sem desconto','Desconto %','Desconto sobre','Desconto','Fatura com desconto','R$/kWh investidor','kWh injetado','Investidor','Lucro','Percentual','Na planilha'];
   const lin=fcLinhas().filter(x=>x.cc).map(x=>{const it=x.f.itens,cc=x.cc,pl=x.c.plano;
-    return [x.c.n,x.c.uc||x.c.k,x.c.inv,cbRef(x.f.ref),n(x.f.valor),n(it.tusd),n(it.te),n(it.bandeira),n(it.cip),n(cc.repassado),n(cc.semDesc),String(Math.round(pl.pct*10000)/100).replace('.',','),pl.sobre==='injetado'?'injetado':'total',n(cc.desconto),n(cc.cobranca),pl.vlKwh!=null?String(pl.vlKwh).replace('.',','):'',Math.round(injOzz(it)),pl.vlKwh!=null?n(cc.investidor):'',n(cc.lucro),cc.lucro!=null&&cc.semDesc?String(Math.round(cc.lucro/cc.semDesc*10000)/100).replace('.',','):'',n(x.vPlan)].map(c).join(';')});
+    return [x.c.n,x.c.uc||x.c.k,x.c.inv,cbRef(x.f.ref),n(x.f.valor),n(it.tusd),n(it.te),n(it.bandeira),n(it.cip),n(cc.repassado),n(cc.semDesc),String(Math.round(pl.pct*10000)/100).replace('.',','),pl.sobre==='total'?'total':'injetado',n(cc.desconto),n(cc.cobranca),pl.vlKwh!=null?String(pl.vlKwh).replace('.',','):'',Math.round(injOzz({...it,outros:cc.outros})),pl.vlKwh!=null?n(cc.investidor):'',n(cc.lucro),cc.lucro!=null&&cc.semDesc?String(Math.round(cc.lucro/cc.semDesc*10000)/100).replace('.',','):'',n(x.vPlan)].map(c).join(';')});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[cab.join(';'),...lin].join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download='fechamento-'+fc.mes+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 };
@@ -4570,9 +4584,10 @@ const CB_NAO_REPASSA=/Art\.?\s*32[13]|Ajuste Saldo|R\$|^\d{2}\/\d{2}\/\d{2,4}\b/
 function cbCalcFatura(f,plano){
   if(!f||!f.itens||!plano||plano.pct==null)return null;
   // parcelamento da RGE (Art. 321/323): a OZZ paga (padrão) ou, se o cadastro diz "pago pelo cliente", vai na cobrança
-  const it=f.itens,outros=(it.outros||[]).map(o=>({...o,repassa:!CB_NAO_REPASSA.test(o.desc)||(plano.parcela==='cliente'&&/Art\.?\s*32[13]/i.test(o.desc))}));
+  const ex=cbItensExt(f.itens,plano);if(ex.falta)return null;   // geração própria externa sem os kWh da OZZ: ainda não dá para calcular
+  const it=ex.it,outros=(it.outros||[]).map(o=>({...o,repassa:!CB_NAO_REPASSA.test(o.desc)||(plano.parcela==='cliente'&&/Art\.?\s*32[13]/i.test(o.desc))||/^Energia injetada própria/.test(o.desc)}));
   const r=calcCobranca({tusd:{tarifa:it.tusdTarifa||0,valor:it.tusd},te:{tarifa:it.teTarifa||0,valor:it.te},bandeira:it.bandeira||0,cip:it.cip||0,injKwh:it.injKwh||0,outros},
-    {pct:plano.pct,sobre:plano.sobre||'total',vlKwh:plano.vlKwh||0,parcela:plano.parcela||''});
+    {pct:plano.pct,sobre:plano.sobre||'injetado',vlKwh:plano.vlKwh||0,parcela:plano.parcela||''});
   r.contaRGE=f.valor;r.lucro=f.valor!=null?Math.round((r.cobranca-f.valor-(plano.vlKwh!=null?r.investidor:0))*100)/100:null;
   r.outros=outros;r.plano=plano;r.f=f;return r;
 }
@@ -4688,10 +4703,10 @@ function cbDetalhe(k,volta){
       lin('TUSD + TE do consumo',brl(it.tusd+it.te))+lin('Adicional de bandeira',brl(it.bandeira||0))+lin('Iluminação pública',brl(it.cip||0))+
       r.outros.map(o=>lin(E(o.desc)+(o.repassa?'':' <small>(não repassado)</small>'),o.repassa?brl(o.valor):'<s>'+brl(o.valor)+'</s>')).join('')+
       lin('<b>Fatura sem a OZZ</b>','<b>'+brl(r.semDesc)+'</b>','tot')+
-      lin('Desconto: '+Math.round(r.plano.pct*1000)/10+'% sobre '+(r.plano.sobre==='injetado'?'o injetado ('+Math.round(injOzz(it)).toLocaleString('pt-BR')+' kWh × tarifas) + bandeira':descSobre(r.plano.sobre)),'− '+brl(r.desconto))+
+      lin('Desconto: '+Math.round(r.plano.pct*1000)/10+'% sobre '+(r.plano.sobre!=='total'?'o injetado ('+Math.round(injOzz({...it,outros:r.outros})).toLocaleString('pt-BR')+' kWh × tarifas) + bandeira':descSobre(r.plano.sobre)),'− '+brl(r.desconto))+
       lin('<b>Cobrança da OZZ</b>','<b>'+brl(r.cobranca)+'</b>','tot cb-ok')+
       (naPlan?lin('Na planilha de controle (aba '+fxMesNome(naPlan.c)+')',brl(naPlan.v)+(Math.abs(naPlan.v-r.cobranca)>0.05?' <small class="cb-dif">diferença '+brl(r.cobranca-naPlan.v)+'</small>':' ✓')):'')+
-      lin('Conta da RGE (paga pela OZZ)','− '+brl(r.contaRGE||0))+(r.plano.vlKwh!=null?lin('Investidor: '+Math.round(injOzz(it)).toLocaleString('pt-BR')+' kWh × '+brl(r.plano.vlKwh),'− '+brl(r.investidor)):'')+
+      lin('Conta da RGE (paga pela OZZ)','− '+brl(r.contaRGE||0))+(r.plano.vlKwh!=null?lin('Investidor: '+Math.round(injOzz({...it,outros:r.outros})).toLocaleString('pt-BR')+' kWh × '+brl(r.plano.vlKwh),'− '+brl(r.investidor)):'')+
       (r.lucro!=null?lin('<b>Lucro</b>','<b>'+brl(r.lucro)+'</b>','tot'):'')+'</tbody></table></div></section>';
   }
   const pcl=Object.values(cb.pcs||{}).filter(p=>p.k===c.k||[c.uc,c.ucA].some(u=>String(u||'').replace(/\D/g,'')===p.k)).sort((a,b)=>a.c<b.c?1:-1);
@@ -4708,9 +4723,10 @@ function cbDetalhe(k,volta){
     <p>Anexo G na planilha de controle: <b>${c.anexoG?anaDataBR(c.anexoG):(c.anexoManual||!c.anexo?'sem data':anaDataBR(c.anexo))}</b>. Preencha só para corrigir; vazio = vale o Anexo G. Cliente que nunca teve fatura fica em "Aguardando 1ª fatura" até ${cb.prazo} dias depois dessa data.</p>
     <div class="cb-plano"><b>Plano do cliente</b> <small>${pl.origem==='cadastro'?'do cadastro do cliente (Clientes → Tabela)':pl.mes?'da aba ASSINATURA (bloco de '+anaDataBR(pl.mes)+')':'não encontrado na ASSINATURA'}${pl.origem!=='cadastro'&&(pm.pct||pm.sobre||pm.vlKwh)?' · com ajuste manual':''} · salvar grava no cadastro do cliente</small>
       <div class="cb-plano-campos"><label>Desconto (%)<input id="cbEdPct" inputmode="decimal" value="${pl.pct!=null?String(Math.round(pl.pct*10000)/100).replace('.',','):''}"></label>
-      <label>Desconto sobre<select id="cbEdSobre"><option value="total"${pl.sobre!=='injetado'?' selected':''}>padrão: TUSD + TE + bandeira</option><option value="injetado"${pl.sobre==='injetado'?' selected':''}>o injetado</option></select></label>
+      <label>Desconto sobre<select id="cbEdSobre"><option value="injetado"${pl.sobre!=='total'?' selected':''}>o injetado (padrão)</option><option value="total"${pl.sobre==='total'?' selected':''}>o valor total (TUSD + TE + bandeira)</option></select></label>
       <label>Investidor (R$/kWh)<input id="cbEdVl" inputmode="decimal" value="${pl.vlKwh!=null?String(pl.vlKwh).replace('.',','):''}"></label>
-      <label>Parcelamento da RGE (Art. 321/323) pago por<select id="cbEdParc"><option value=""${pl.parcela!=='cliente'?' selected':''}>OZZ (padrão: não vai na cobrança)</option><option value="cliente"${pl.parcela==='cliente'?' selected':''}>cliente (vai na cobrança)</option></select></label></div>
+      <label>Parcelamento da RGE (Art. 321/323) pago por<select id="cbEdParc"><option value=""${pl.parcela!=='cliente'?' selected':''}>OZZ (padrão: não vai na cobrança)</option><option value="cliente"${pl.parcela==='cliente'?' selected':''}>cliente (vai na cobrança)</option></select></label>
+      <label>Geração própria externa<select id="cbEdExt" title="O cliente também recebe energia de outra UC dele (chega como &quot;oUC&quot;, igual à da OZZ)"><option value=""${pl.gerExt!=='sim'?' selected':''}>não</option><option value="sim"${pl.gerExt==='sim'?' selected':''}>sim: informar os kWh da OZZ em cada fatura</option></select></label></div>
       ${(()=>{const fp=(c.fats||[]).slice().reverse().find(f=>f.itens&&(f.itens.outros||[]).some(o=>/Art\.?\s*32[13]/i.test(o.desc)));if(!fp)return '';const o=fp.itens.outros.find(o=>/Art\.?\s*32[13]/i.test(o.desc));return `<small class="cb-parc-aviso">A fatura de ${E(cbRef(fp.ref))} tem parcelamento: ${E(o.desc)} = <b>${brl(o.valor)}</b></small>`})()}</div>
     <label>Anotação<textarea id="cbEdNota" rows="3" maxlength="2000" placeholder="Ex.: liguei dia 25, prometeu pagar até sexta">${E(c.nota)}</textarea></label>
     <div class="cb-edit-acoes"><button class="btn sm" type="button" id="cbEdSalvar">Salvar</button><span id="cbEdMsg"></span></div>
@@ -4720,7 +4736,10 @@ function cbDetalhe(k,volta){
     <thead><tr><th>Ref.</th><th>Vencimento</th><th class="num">Conta RGE</th><th class="num">Consumo</th><th class="num">Injetada</th><th class="num">Saldo</th><th class="num">Cobrança calculada</th><th></th></tr></thead><tbody>`+
     fs.map(f=>`<tr><td data-l="Ref."><b>${cbRef(f.ref)}</b></td><td data-l="Vencimento">${f.venc?anaDataBR(f.venc):'—'}</td><td class="num" data-l="Valor">${f.valor!=null?brl(f.valor):'—'}</td>
       <td class="num" data-l="Consumo">${kw(f.cons)} kWh</td><td class="num" data-l="Injetada">${kw(f.inj)} kWh</td><td class="num" data-l="Saldo">${kw(f.saldo)} kWh</td>
-      <td class="num" data-l="Cobrança calculada">${(()=>{const cc=cbCalcFatura(f,c.plano);return cc?brl(cc.cobranca):'<small>'+(f.itens?'sem plano':'ler de novo')+'</small>'})()}</td><td>${cbCalcFatura(f,c.plano)?`<button type="button" class="cb-passo sec cb-calcbt" data-k="${E(c.k)}" data-ref="${E(f.ref)}" title="O cálculo completo, igual ao bloco da aba ASSINATURA">🧮 Cálculo</button>`:''}${cbBtPdf(f)}</td></tr>`).join('')+'</tbody></table></div></div>'
+      <td class="num" data-l="Cobrança calculada">${(()=>{const cc=cbCalcFatura(f,c.plano),ex=f.itens&&c.plano?cbItensExt(f.itens,c.plano):{};return cc?brl(cc.cobranca):'<small>'+(ex.falta?E(ex.falta):f.itens?'sem plano':'ler de novo')+'</small>'})()}</td><td>${cbCalcFatura(f,c.plano)?`<button type="button" class="cb-passo sec cb-calcbt" data-k="${E(c.k)}" data-ref="${E(f.ref)}" title="O cálculo completo, igual ao bloco da aba ASSINATURA">🧮 Cálculo</button>`:''}${cbBtPdf(f)}</td></tr>`+
+      (c.plano&&c.plano.gerExt==='sim'&&f.itens?`<tr class="cb-ozz"><td colspan="8"><div class="cb-ozz-l"><span>⚡ <b>Geração própria externa:</b> ${f.itens.injOuc>0?`a fatura tem <b>${kw(f.itens.injOuc)} kWh</b> vindos de outra UC (OZZ + cliente)`:'esta fatura foi lida antes da versão 72: leia de novo no Leitor para separar a energia de outra UC'}.</span>
+        <label>kWh da OZZ <input type="text" inputmode="numeric" class="cb-ozz-in" data-ref="${E(f.ref)}" value="${f.itens.ozzInf!=null?Math.round(f.itens.ozzInf):''}" placeholder="ex.: ${f.itens.injOuc>0?Math.round(f.itens.injOuc/2):'4648'}"></label>
+        <button type="button" class="btn sec sm cb-ozz-bt" data-ref="${E(f.ref)}">Salvar</button><small class="cb-ozz-st">${f.itens.ozzInf!=null&&f.itens.injOuc>0?'cliente: '+kw(Math.max(0,f.itens.injOuc-f.itens.ozzInf))+' kWh'+(f.itens.ozzPor?' · '+E(f.itens.ozzPor):''):''}</small></div></td></tr>`:'')).join('')+'</tbody></table></div></div>'
     :'<div class="ficha-vazio">Nenhuma fatura desta UC foi lida no Leitor de faturas ainda.</div>')+'</section>';
   const lista=c.lista.slice().reverse();
   h+=posBlocoHtml('cbPos');
@@ -4734,6 +4753,7 @@ function cbDetalhe(k,volta){
         <td class="cb-motivo">${det||'—'}${(x.e!=='pago'||x.and)&&x.motBase?'<br>'+x.motBase:''}</td><td>${cbBotoes(x,true)}</td></tr>`}).join('')+'</tbody></table></div></div></section>';
   $('cbMCorpo').innerHTML=h;
   $('cbEdSalvar').onclick=()=>cbSalvarCliente(c);
+  $('cbMCorpo').querySelectorAll('.cb-ozz-bt').forEach(b=>b.onclick=()=>cbOzzSalvar(c,b));
   cbLigaBotoes($('cbMCorpo'));cbLigaPdf($('cbMCorpo'));
   $('cbMCorpo').querySelectorAll('.cb-calcbt').forEach(b=>b.onclick=e=>{e.stopPropagation();calcAbrir(b.dataset.k,b.dataset.ref)});
   $('cbMCorpo').querySelectorAll('button[data-aj]').forEach(b=>b.onclick=()=>cbAjustar(b.dataset.aj,c));
@@ -4754,22 +4774,34 @@ async function cbAjustar(ch,c){
   cb.L.forEach(x=>{if(x.pc===p&&x.vDoPortal){x.v0=p.valor;cbAplicaAnd(x)}});
   cbCalcCliente(c);cbRender();cbDetalhe(c.k,cb.volta);
 }
+/* geração própria externa: grava os kWh da OZZ de uma fatura e recalcula */
+async function cbOzzSalvar(c,b){
+  const ref=b.dataset.ref,inp=b.closest('tr').querySelector('.cb-ozz-in'),st=b.closest('tr').querySelector('.cb-ozz-st'),f=(c.fats||[]).find(x=>x.ref===ref);if(!f)return;
+  const t=inp.value.trim(),kwh=t===''?'':Number(t.replace(/\./g,'').replace(',','.'));
+  if(kwh!==''&&!(kwh>=0)){st.textContent='⚠️ número inválido';return}
+  if(kwh!==''&&f.itens.injOuc>0&&kwh>f.itens.injOuc+0.5){st.textContent='⚠️ a fatura tem só '+Math.round(f.itens.injOuc)+' kWh de outra UC';return}
+  b.disabled=true;st.textContent='Salvando…';
+  const r=await sheetApi('fat_ozz',{fatura:{uc:f.uc,ref,kwh}},{espera:60000});b.disabled=false;
+  if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 72';st.textContent='⚠️ '+e;return}
+  f.itens.ozzInf=kwh===''?null:kwh;f.itens.ozzPor=r.por||'';
+  cbCalcCliente(c);cbRender();cbDetalhe(c.k,cb.volta);
+}
 async function cbSalvarCliente(c){
   const bt=$('cbEdSalvar'),msg=$('cbEdMsg'),ent=$('cbEdEnt').value,nota=$('cbEdNota').value.trim();
   bt.disabled=true;msg.textContent='Salvando…';msg.className='';
   const num=v=>{v=String(v||'').trim().replace(',','.');return v===''?'':Number(v)};
-  const pct=num($('cbEdPct').value),vl=num($('cbEdVl').value),sobre=$('cbEdSobre').value,parcela=$('cbEdParc').value,pl=c.plano||{};
+  const pct=num($('cbEdPct').value),vl=num($('cbEdVl').value),sobre=$('cbEdSobre').value,parcela=$('cbEdParc').value,gerExt=$('cbEdExt').value,pl=c.plano||{};
   if(pct!==''&&!(pct>=0&&pct<=100)||vl!==''&&!(vl>=0&&vl<10)){msg.textContent='⚠️ confira o % de desconto e o R$/kWh';msg.className='erro';bt.disabled=false;return}
   // só vira "ajuste manual" o que for diferente do que veio da ASSINATURA
   const pctDec=pct===''?'':Math.round(pct/100*10000)/10000,ig=(a,b)=>a!==''&&b!=null&&Math.abs(a-b)<1e-6;
-  const plano={pct:pctDec===''||(!(pl.manual||{}).pct&&ig(pctDec,pl.pct))?'':pctDec,sobre:!(pl.manual||{}).sobre&&sobre===(pl.sobre||'total')?'':sobre,
-    vlKwh:vl===''||(!(pl.manual||{}).vlKwh&&ig(vl,pl.vlKwh))?'':vl,parcela};
+  const plano={pct:pctDec===''||(!(pl.manual||{}).pct&&ig(pctDec,pl.pct))?'':pctDec,sobre:!(pl.manual||{}).sobre&&sobre===(pl.sobre||'injetado')?'':sobre,
+    vlKwh:vl===''||(!(pl.manual||{}).vlKwh&&ig(vl,pl.vlKwh))?'':vl,parcela,gerExt};
   const r=await sheetApi('cob_cliente',{cliente:{k:c.k,entrada:ent,nota,plano}},{espera:40000});
   bt.disabled=false;
   if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 34';msg.textContent='⚠️ '+e;msg.className='erro';return}
   c.anexoManual=!!ent;c.anexo=ent||c.anexoG||'';c.nota=nota;c.notaPor=r.notaPor;c.notaEm=r.notaEm;
-  if(pctDec!==''||vl!==''){c.plano={...pl,pct:pctDec!==''?pctDec:pl.pct,sobre,vlKwh:vl!==''?vl:pl.vlKwh,parcela,origem:'cadastro',manual:{pct:plano.pct!=='',sobre:plano.sobre!=='',vlKwh:plano.vlKwh!==''}}}
-  else if(c.plano)c.plano={...c.plano,parcela};
+  if(pctDec!==''||vl!==''){c.plano={...pl,pct:pctDec!==''?pctDec:pl.pct,sobre,vlKwh:vl!==''?vl:pl.vlKwh,parcela,gerExt,origem:'cadastro',manual:{pct:plano.pct!=='',sobre:plano.sobre!=='',vlKwh:plano.vlKwh!==''}}}
+  else if(c.plano)c.plano={...c.plano,parcela,gerExt};
   cbCalcCliente(c);cbRender();cbDetalhe(c.k,cb.volta);
   $('cbEdMsg').textContent='✓ Salvo no cadastro do cliente';try{cli.lista=null}catch(e){}
 }

@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ter', asaas_agora: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ter', asaas_agora: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -47,8 +47,9 @@ const CAMPOS_CADASTRO = ['nome', 'doc', 'telefone', 'email', 'endereco', 'cidade
    usam estes dados primeiro (e só depois a planilha de controle). Colunas R em diante. */
 const COLS_CADASTRO_EXTRA = ['UC antiga', 'UC geradora (usina)', 'Usina / investidor', 'Status', 'Entrada no rateio', 'Responsável',
   'Consumo médio (kWh)', 'Tipo de fornecimento', 'Desconto %', 'Desconto sobre', 'R$/kWh investidor', 'Origem',
-  'Parcelamento RGE pago por'];   // a partir da versão 68: 'cliente' = o parcelamento (Art. 321/323) vai na cobrança; vazio = a OZZ paga
-const CAMPOS_CADASTRO_EXTRA = ['ucAntiga', 'ug', 'usina', 'status', 'entrada', 'responsavel', 'consumo', 'fornecimento', 'descPct', 'descSobre', 'vlKwh', 'origem', 'parcela'];
+  'Parcelamento RGE pago por',   // a partir da versão 68: 'cliente' = o parcelamento (Art. 321/323) vai na cobrança; vazio = a OZZ paga
+  'Geração própria externa'];   // versão 72: 'sim' = o cliente também recebe energia de outra UC dele (chega como "oUC", igual à da OZZ)
+const CAMPOS_CADASTRO_EXTRA = ['ucAntiga', 'ug', 'usina', 'status', 'entrada', 'responsavel', 'consumo', 'fornecimento', 'descPct', 'descSobre', 'vlKwh', 'origem', 'parcela', 'gerExt'];
 COLS_CADASTRO.push.apply(COLS_CADASTRO, COLS_CADASTRO_EXTRA);
 const CAD_X_ = 17;   // índice (base 0) da primeira coluna extra
 const ABA_PROGRAMACAO_EXT = 'PROGRAMAÇÃO';   // aba de contas a pagar da planilha de controle (a mesma de Config!B4)
@@ -183,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '71 (selfie opcional no pedido do termo; faturas das propostas não expiram, uma pasta por UC)';
+const VERSAO_SCRIPT = '72 (geração própria externa: kWh da OZZ informado por fatura; desconto padrão sobre o injetado)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -295,6 +296,10 @@ function doPost(e) {
     if (req.acao === 'fat_pdf') {
       if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
       return json(faturaPdfSalvar(req.pdf || {}, usuario));
+    }
+    if (req.acao === 'fat_ozz') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      return json(fatOzzInformar(req.fatura || {}, usuario));
     }
     if (req.acao === 'fat_pdf_ler') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google para ver a fatura', auth: true });
@@ -1859,7 +1864,7 @@ function escreveAbaCob_(sh, cols, linhas, colsData, colsNum, colsTexto) {
 /** Plano do cliente para o cálculo: o ajuste manual vale mais que o que veio da ASSINATURA (campo a campo). */
 function planoDe_(o) {
   const nm = x => typeof x === 'number' && isFinite(x) ? x : null, tx = x => String(x == null ? '' : x).trim().toLowerCase();
-  const p = { pct: nm(o['Desconto % (ASSINATURA)']), sobre: tx(o['Desconto sobre (ASSINATURA)']) || 'total', vlKwh: nm(o['R$/kWh investidor (ASSINATURA)']),
+  const p = { pct: nm(o['Desconto % (ASSINATURA)']), sobre: tx(o['Desconto sobre (ASSINATURA)']) || 'injetado', vlKwh: nm(o['R$/kWh investidor (ASSINATURA)']),
     mes: o['Plano: mês do bloco da ASSINATURA'] instanceof Date ? Utilities.formatDate(o['Plano: mês do bloco da ASSINATURA'], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(o['Plano: mês do bloco da ASSINATURA'] || ''), manual: {} };
   if (nm(o['Desconto % (ajuste manual)']) != null) { p.pct = nm(o['Desconto % (ajuste manual)']); p.manual.pct = true; }
   if (/^(total|injetado)$/.test(tx(o['Desconto sobre (ajuste manual)']))) { p.sobre = tx(o['Desconto sobre (ajuste manual)']); p.manual.sobre = true; }
@@ -1880,12 +1885,13 @@ function cobComCadastro_(clientes, cobs, meses, and) {
     usados[o.id] = true; cl.cadId = o.id;
     const pc = planoCadastro_(o);
     if (pc) {
-      const p = cl.plano || { pct: null, sobre: 'total', vlKwh: null, mes: '', manual: {} };
+      const p = cl.plano || { pct: null, sobre: 'injetado', vlKwh: null, mes: '', manual: {} };
       p.manual = p.manual || {};
       if (pc.pct != null) { p.pct = pc.pct; p.manual.pct = true; }
       if (pc.sobre) { p.sobre = pc.sobre; p.manual.sobre = true; }
       if (pc.vlKwh != null) { p.vlKwh = pc.vlKwh; p.manual.vlKwh = true; }
       p.parcela = pc.parcela || '';   // parcelamento da RGE pago pelo cliente (vale também para quem tem o plano na ASSINATURA)
+      p.gerExt = pc.gerExt || '';   // geração própria externa: os kWh da OZZ são informados fatura a fatura
       p.origem = 'cadastro'; cl.plano = p;
     }
     if (o.entrada) { cl.anexo = o.entrada; cl.anexoManual = true; }
@@ -1905,7 +1911,7 @@ function cobComCadastro_(clientes, cobs, meses, and) {
     clientes.push({ k: k, n: o.nome, uc: o.uc, ucA: o.ucAntiga || '', inv: o.usina || '', vend: o.vendedor || '', resp: o.responsavel || '', tel: o.telefone || '',
       cid: o.cidade || '', stCli: o.status || '', anexo: o.entrada || '', anexoG: '', anexoManual: !!o.entrada, anexoTxt: '', nota: '', notaPor: '', notaEm: '',
       rge: null, fora: true, semCad: false, soPortal: true, cadId: o.id,
-      plano: pc ? { pct: pc.pct, sobre: pc.sobre || 'total', vlKwh: pc.vlKwh, parcela: pc.parcela || '', mes: '', origem: 'cadastro', manual: { pct: pc.pct != null, sobre: !!pc.sobre, vlKwh: pc.vlKwh != null } } : null });
+      plano: pc ? { pct: pc.pct, sobre: pc.sobre || 'injetado', vlKwh: pc.vlKwh, parcela: pc.parcela || '', gerExt: pc.gerExt || '', mes: '', origem: 'cadastro', manual: { pct: pc.pct != null, sobre: !!pc.sobre, vlKwh: pc.vlKwh != null } } : null });
     if (ult) cobs.push({ k: k, c: ult, l: 0, v: null, s: 'sem_fatura', st: '', ref: '', cob: '', vr: '', conf: '', rge: '', pg: '', refPg: '', obs: '', fora: true, and: (and || {})[k + '|' + ult] || null });
   });
   return clientes;
@@ -1937,6 +1943,7 @@ function cobParaCadastro_(o, ent, plano, usuario) {
     sh.getRange(linha, X('descSobre') + 1).setValue(plano.sobre || '');
     sh.getRange(linha, X('vlKwh') + 1).setValue(plano.vlKwh === '' ? '' : plano.vlKwh);
     if (plano.parcela !== undefined) sh.getRange(linha, X('parcela') + 1).setValue(plano.parcela);   // 'cliente' ou vazio (a OZZ paga)
+    if (plano.gerExt !== undefined) sh.getRange(linha, X('gerExt') + 1).setValue(plano.gerExt);   // 'sim' ou vazio
   }
 }
 
@@ -1970,8 +1977,50 @@ function fatLidasCob_() {
       // linhas da conta (faturas lidas a partir da versão 34): o cálculo da cobrança usa
       itens: n(o['TUSD R$']) != null && n(o['TE R$']) != null ? { tusdTarifa: n(o['TUSD R$/kWh']), teTarifa: n(o['TE R$/kWh']), tusd: n(o['TUSD R$']), te: n(o['TE R$']),
         bandeira: n(o['Bandeira R$']) || 0, cip: n(o['Iluminação pública R$']) || 0, injKwh: n(o['Injetada (TE) kWh']) != null ? n(o['Injetada (TE) kWh']) : n(o['Energia Injetada kWh']),
+        injOuc: n(o['Injetada de outra UC kWh']), injOucValor: n(o['Injetada de outra UC R$']), ozzInf: n(o['kWh da OZZ (informado)']), ozzPor: t(o['kWh da OZZ informado por']),
         outros: t(o['Outros débitos e créditos']).split(' | ').map(x => { const m = x.match(/^(.*) = (-?[\d.]+)$/); return m ? { desc: m[1], valor: Number(m[2]) } : null; }).filter(Boolean) } : null };
   }).filter(Boolean);
+}
+
+/** Geração própria externa (versão 72): a energia do cliente que vem de outra UC dele chega como "oUC", igual à da OZZ.
+    Com os kWh da OZZ informados na fatura, o resto da energia "oUC" é do cliente: o crédito dele entra na fatura sem desconto
+    (proporcional ao valor das linhas "oUC") e o kWh sai do injetado da OZZ. Devolve { it } pronto para o cálculo ou { falta }. */
+function cobItensExt_(it, plano) {
+  if (!it || !plano || plano.gerExt !== 'sim') return { it: it };
+  if (it.ozzInf == null) return { falta: 'cliente com geração própria externa: informe os kWh da OZZ desta fatura (Cobranças → ficha do cliente)' };
+  if (!(it.injOuc > 0) || it.injOucValor == null) return { falta: 'cliente com geração própria externa: leia a fatura de novo no Leitor (faltam as linhas de outra UC)' };
+  const cli = Math.max(0, it.injOuc - it.ozzInf);
+  if (!cli) return { it: it };
+  const outros = (it.outros || []).concat([{ desc: 'Energia injetada própria (geração externa) ' + Math.round(cli) + ' kWh', valor: -Math.round(it.injOucValor * cli / it.injOuc * 100) / 100 }]);
+  return { it: Object.assign({}, it, { outros: outros }) };
+}
+
+/** Cliente com geração própria externa: grava os kWh da OZZ de uma fatura (aba Faturas Lidas) e recalcula as cobranças do portal.
+    d = { uc, ref: 'AAAA-MM', kwh } (kwh vazio apaga). */
+function fatOzzInformar(d, usuario) {
+  const uc = String(d && d.uc || '').replace(/\D/g, ''), ref = String(d && d.ref || '').replace(/\D/g, ''), t = String(d && d.kwh == null ? '' : d.kwh).trim();
+  if (uc.length < 7 || ref.length !== 6) return { ok: false, erro: 'fatura inválida' };
+  const kwh = t === '' ? '' : Number(t.replace(/\./g, '').replace(',', '.'));
+  if (kwh !== '' && !(kwh >= 0 && kwh < 10000000)) return { ok: false, erro: 'kWh inválido' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName('Faturas Lidas');
+    if (!sh || sh.getLastRow() < 2) return { ok: false, erro: 'fatura não encontrada' };
+    completaCabecalho_(sh, COLS_FATURAS);
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+    const iU = cab.indexOf('UC'), iM = cab.indexOf('Mês Ref (AAAAMM)'), iO = cab.indexOf('kWh da OZZ (informado)'), iP = cab.indexOf('kWh da OZZ informado por'), iT = cab.indexOf('Injetada de outra UC kWh');
+    const v = sh.getRange(2, 1, sh.getLastRow() - 1, cab.length).getValues();
+    const k = v.findIndex(r => String(r[iU]).replace(/\.0+$/, '').replace(/\D/g, '') === uc && String(r[iM]).replace(/\D/g, '') === ref);
+    if (k < 0) return { ok: false, erro: 'fatura não encontrada na aba Faturas Lidas' };
+    const tot = typeof v[k][iT] === 'number' ? v[k][iT] : null;
+    if (kwh !== '' && tot != null && kwh > tot + 0.5) return { ok: false, erro: 'a fatura tem só ' + Math.round(tot) + ' kWh vindos de outra UC' };
+    const quem = (usuario.nome || usuario.email || '') + ' · ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+    sh.getRange(k + 2, iO + 1).setValue(kwh);
+    sh.getRange(k + 2, iP + 1).setValue(kwh === '' ? '' : quem);
+    try { cobPortalGerar_(); } catch (e) { console.error('Cobranças do portal: ' + e.message); }
+    return { ok: true, kwh: kwh, por: kwh === '' ? '' : quem };
+  } finally { lock.releaseLock(); }
 }
 
 /** O cálculo da cobrança (o mesmo da tela e da aba ASSINATURA). it = itens da fatura; plano = { pct (fração), sobre, vlKwh }. */
@@ -1980,10 +2029,11 @@ function cobCalc_(it, plano, contaRge) {
   const tt = it.tusd + it.te, rep = (it.outros || []).filter(o => !COB_NAO_REPASSA_.test(o.desc) || (plano.parcela === 'cliente' && COB_PARCELA_.test(o.desc))).reduce((a, o) => a + o.valor, 0);
   const sem = tt + (it.bandeira || 0) + (it.cip || 0) + rep;
   // energia da placa do próprio cliente (linha "Energia injetada própria (placa do cliente) N kWh" dos outros): o crédito já está no rep; o kWh sai do injetado da OZZ
-  const prop = (it.outros || []).reduce((a, o) => { const m = String(o.desc || '').match(/^Energia injetada própria \(placa do cliente\) (\d+) kWh$/); return a + (m ? Number(m[1]) : 0); }, 0);
+  const prop = (it.outros || []).reduce((a, o) => { const m = String(o.desc || '').match(/^Energia injetada própria \((?:placa do cliente|geração externa)\) (\d+) kWh$/); return a + (m ? Number(m[1]) : 0); }, 0);
   const inj = Math.max(0, (it.injKwh || 0) - prop);
-  /* 2 tipos de desconto: padrão = % × (TUSD + TE + bandeira), sem custeio e multa; injetado = % × (kWh injetado × (tarifa TUSD + TE) + bandeira) */
-  const base = plano.sobre === 'injetado' ? inj * ((it.tusdTarifa || 0) + (it.teTarifa || 0)) + (it.bandeira || 0)
+  /* 2 tipos de desconto: injetado (padrão) = % × (kWh injetado da OZZ × (tarifa TUSD + TE) + bandeira);
+     total = % × (TUSD + TE + bandeira), sem custeio e multa */
+  const base = plano.sobre !== 'total' ? inj * ((it.tusdTarifa || 0) + (it.teTarifa || 0)) + (it.bandeira || 0)
     : tt + (it.bandeira || 0);
   const desconto = plano.pct * base, cobranca = sem - desconto, investidor = plano.vlKwh != null ? inj * plano.vlKwh : null;
   return { sem: r2(sem), desconto: r2(desconto), cobranca: r2(cobranca), investidor: investidor == null ? null : r2(investidor),
@@ -2017,8 +2067,8 @@ function cobPortalGerar_() {
   const cli = {}, liga = (u, o) => { const d = dig(u); if (d.length >= 7 && !cli[d]) cli[d] = o; };
   let cad = {}; try { cad = cadastroPorUc_(); } catch (e) {}
   const doCad = (o, base) => {
-    const pc = planoCadastro_(o), p = base.plano ? Object.assign({}, base.plano) : { pct: null, sobre: 'total', vlKwh: null };
-    if (pc) { if (pc.pct != null) p.pct = pc.pct; if (pc.sobre) p.sobre = pc.sobre; if (pc.vlKwh != null) p.vlKwh = pc.vlKwh; if (pc.parcela) p.parcela = pc.parcela; base.planoDe = 'cadastro'; }
+    const pc = planoCadastro_(o), p = base.plano ? Object.assign({}, base.plano) : { pct: null, sobre: 'injetado', vlKwh: null };
+    if (pc) { if (pc.pct != null) p.pct = pc.pct; if (pc.sobre) p.sobre = pc.sobre; if (pc.vlKwh != null) p.vlKwh = pc.vlKwh; if (pc.parcela) p.parcela = pc.parcela; if (pc.gerExt) p.gerExt = pc.gerExt; base.planoDe = 'cadastro'; }
     base.plano = p.pct == null && p.vlKwh == null ? null : p;
     if (o.nome && !base.n) base.n = o.nome;
     if (o.entrada) base.entrada = o.entrada;
@@ -2061,13 +2111,13 @@ function cobPortalGerar_() {
     let sit = 'Calculada', calc = null;
     if (!c.plano || c.plano.pct == null) { sit = 'Falta o plano'; res.faltaPlano++; }
     else if (!f.itens) { sit = 'Conferir'; avisos.push('a fatura foi lida antes da versão 34, sem as linhas da conta: leia o PDF de novo no Leitor'); }
-    else calc = cobCalc_(f.itens, c.plano, f.valor);
+    else { const ex = cobItensExt_(f.itens, c.plano); if (ex.falta) { sit = 'Conferir'; avisos.push(ex.falta); } else calc = cobCalc_(ex.it, c.plano, f.valor); }
     if (f.itens && !(f.itens.injKwh > 0)) { if (sit === 'Calculada') sit = 'Conferir'; avisos.push('a fatura não tem energia injetada (o cliente já recebe os créditos?)'); }
     let venc = '';
     if (/^\d{4}-\d{2}-\d{2}$/.test(f.venc)) { const d = data(f.venc); d.setDate(d.getDate() - dias); venc = Utilities.formatDate(d, tz, 'yyyy-MM-dd'); }
     else avisos.push('sem o vencimento da conta da RGE');
     let L = [ch, c.k, comp, f.ref, c.n, f.ucTxt || f.uc, data(f.venc), f.valor == null ? '' : f.valor,
-      calc ? calc.sem : '', c.plano && c.plano.pct != null ? c.plano.pct : '', c.plano ? c.plano.sobre || 'total' : '', calc ? calc.desconto : '', calc ? calc.cobranca : '',
+      calc ? calc.sem : '', c.plano && c.plano.pct != null ? c.plano.pct : '', c.plano ? c.plano.sobre || 'injetado' : '', calc ? calc.desconto : '', calc ? calc.cobranca : '',
       f.itens && f.itens.injKwh != null ? f.itens.injKwh : '', c.plano && c.plano.vlKwh != null ? c.plano.vlKwh : '', calc && calc.investidor != null ? calc.investidor : '',
       calc && calc.lucro != null ? calc.lucro : '', data(venc), a['Valor ajustado (R$)'] === undefined ? '' : a['Valor ajustado (R$)'], a['Motivo do ajuste'] || '',
       a['Ajustado por'] || '', '', '', c.plano ? c.planoDe : '', agora];
@@ -2268,7 +2318,8 @@ function cobSalvarCliente(d, usuario) {
         const num = x => x === '' || x == null ? '' : Number(String(x).replace(',', '.'));
         const p0 = num(d.plano.pct);
         pl = { pct: p0 === '' ? '' : (p0 > 1 ? p0 / 100 : p0), sobre: /^(total|injetado)$/.test(String(d.plano.sobre || '')) ? d.plano.sobre : '', vlKwh: num(d.plano.vlKwh),
-          parcela: d.plano.parcela === undefined ? undefined : (d.plano.parcela === 'cliente' ? 'cliente' : '') };
+          parcela: d.plano.parcela === undefined ? undefined : (d.plano.parcela === 'cliente' ? 'cliente' : ''),
+          gerExt: d.plano.gerExt === undefined ? undefined : (d.plano.gerExt === 'sim' ? 'sim' : '') };
       }
       cobParaCadastro_(o, ent, pl, usuario);
     } catch (e) { console.error('Cobranças → cadastro: ' + e.message); }
@@ -2420,7 +2471,7 @@ function lerCobrancas(ssAberta) {
       if (lb(uc[1]) !== 'uc') continue;
       const k = chave(uc[4], uc[2], '');
       if (k.indexOf('N:') === 0) continue;
-      let pct = null, vl = null, sobre = 'total', fDesc = '';
+      let pct = null, vl = null, sobre = 'injetado', fDesc = '';   // versão 72: o padrão é sobre o injetado
       for (let j = i + 2; j < Math.min(nl, i + 24); j++) {
         if (lb(v[j][1]) === 'mes ref') break;
         const o = lb(v[j][14]), val = v[j][15], f = String(fP[j][0] || '');
@@ -2432,8 +2483,9 @@ function lerCobrancas(ssAberta) {
         const lit = fDesc.match(/(?:^=|[*(])\s*(0[.,]\d+)\s*\*/) || fDesc.match(/\*\s*(0[.,]\d+)\s*$/);
         if (pct == null && lit) pct = Number(lit[1].replace(',', '.'));
         const ref = fDesc.match(/^=\s*R(\d+)\s*$/);
-        if (ref) { const r0 = Number(ref[1]) - ini; if (r0 >= 1 && /INJETADO/.test(N(v[r0 - 1][17]))) sobre = 'injetado'; }
-        else if (/C\d+\s*\*\s*\(\s*L\d+/.test(fDesc)) sobre = 'injetado';
+        // a fórmula do desconto diz qual é: aponta para "DESCONTO SOBRE O INJETADO" ou multiplica o injetado; senão é sobre o valor total
+        if (ref) { const r0 = Number(ref[1]) - ini; sobre = r0 >= 1 && /INJETADO/.test(N(v[r0 - 1][17])) ? 'injetado' : 'total'; }
+        else sobre = /C\d+\s*\*\s*\(\s*L\d+/.test(fDesc) ? 'injetado' : 'total';
       }
       if (pct != null) planos[k] = { pct: Math.round(pct * 10000) / 10000, sobre: sobre, vlKwh: vl, mes: v[i][2] instanceof Date ? Utilities.formatDate(v[i][2], tz, 'yyyy-MM-dd') : '' };
     }
@@ -2522,7 +2574,7 @@ function cadastroDoTermo_(d, usuario) {
   } catch (e) {}
   const consumo = Number(String(d.consumo == null ? '' : d.consumo).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''));
   // contrato e rateio no cadastro (só o que estiver vazio): desconto da proposta (sobre o total, como nos planos) e consumo médio
-  const extrasDoTermo = { descPct: descPct, descSobre: descPct !== '' ? 'total' : '', consumo: consumo > 0 ? Math.round(consumo) : '', status: 'CONTRATO ASSINADO' };
+  const extrasDoTermo = { descPct: descPct, descSobre: descPct !== '' ? 'injetado' : '', consumo: consumo > 0 ? Math.round(consumo) : '', status: 'CONTRATO ASSINADO' };
   const novo = { nome: nome, doc: doc, telefone: txt(d.celular), email: txt(d.email).toLowerCase(), endereco: endereco,
     cidade: txt(cu[0]), uf: txt(cu[1]).toUpperCase().slice(0, 2), cep: txt(d.cep), uc: txt(d.codigo_uc), distribuidora: dist,
     plano: plano, vendedor: txt(d.consultor) };
@@ -2611,9 +2663,9 @@ function planoCadastro_(o) {
   if (!o) return null;
   const n = x => { const v = Number(String(x == null ? '' : x).replace(',', '.')); return String(x == null ? '' : x).trim() !== '' && isFinite(v) ? v : null; };
   const pct = n(o.descPct), vl = n(o.vlKwh), sob = /^(total|injetado)$/i.test(o.descSobre) ? o.descSobre.toLowerCase() : '';
-  const parc = /^cliente$/i.test(String(o.parcela || '').trim()) ? 'cliente' : '';
-  if (pct == null && vl == null && !sob && !parc) return null;
-  return { pct: pct == null ? null : (pct > 1 ? pct / 100 : pct), sobre: sob, vlKwh: vl, parcela: parc };
+  const parc = /^cliente$/i.test(String(o.parcela || '').trim()) ? 'cliente' : '', ext = /^sim$/i.test(String(o.gerExt || '').trim()) ? 'sim' : '';
+  if (pct == null && vl == null && !sob && !parc && !ext) return null;
+  return { pct: pct == null ? null : (pct > 1 ? pct / 100 : pct), sobre: sob, vlKwh: vl, parcela: parc, gerExt: ext };
 }
 
 /** Rateio: cliente conectado com usina vira (ou completa) uma linha da aba Rateio Beneficiárias. Não apaga nada. */
@@ -2674,6 +2726,7 @@ function cadastroSalvar(d, usuario) {
   if (!numOk(ex.consumo, 0, 10000000)) return { ok: false, erro: 'o consumo médio precisa ser um número' };
   if (ex.descSobre && !/^(total|injetado)$/.test(ex.descSobre)) ex.descSobre = '';
   ex.parcela = /^cliente$/i.test(ex.parcela || '') ? 'cliente' : '';
+  ex.gerExt = /^sim$/i.test(ex.gerExt || '') ? 'sim' : '';
   const contrato = PERFIS_[usuario.perfil] && PERFIS_[usuario.perfil].areas.indexOf('ana') >= 0;
 
   const lock = LockService.getScriptLock();
@@ -3736,7 +3789,9 @@ const COLS_FATURAS = ['Lido em', 'Lido por', 'Arquivo', 'UC', 'Titular', 'CPF/CN
   // a partir da versão 43: o que o medidor registrou como energia injetada na rede (na usina, é a geração do mês)
   'Geração injetada kWh (medidor)',
   // a partir da versão 51: data da próxima leitura (o prazo da conta do mês seguinte, nas Cobranças)
-  'Próxima Leitura'];
+  'Próxima Leitura',
+  // a partir da versão 72: energia que veio de outra UC ("oUC") e, para quem tem geração própria externa, os kWh da OZZ informados à mão
+  'Injetada de outra UC kWh', 'Injetada de outra UC R$', 'kWh da OZZ (informado)', 'kWh da OZZ informado por'];
 
 /* ---------- PDFs das faturas: pasta "Faturas RGE (portal OZZ)" no Drive de quem implantou o script ----------
    Uma subpasta por mês de referência (AAAA-MM); o arquivo se chama "UC - Titular.pdf". Ler a mesma fatura de novo
@@ -4006,8 +4061,10 @@ function faturasSalvar(lista, usuario) {
       linha.push(tp ? (tp[0] === 'usina' ? 'Usina geradora' : 'Unidade consumidora') : '');
       linha.push(nv(f.geracaoMed));
       linha.push(String(f.proxLeitura || ''));
-      const kF = dig(uc) + '|' + mes;
-      if (idxF[kF] != null) { const pdfAntes = vF[idxF[kF]][iPdf]; vF[idxF[kF]] = linha; vF[idxF[kF]][iPdf] = pdfAntes; res.atualizadas++; }
+      linha.push(nv(f.injOuc), nv(f.injOucValor), '', '');
+      const kF = dig(uc) + '|' + mes, iOzz = COLS_FATURAS.indexOf('kWh da OZZ (informado)');
+      if (idxF[kF] != null) { const ant = vF[idxF[kF]], pdfAntes = ant[iPdf]; linha[iOzz] = ant[iOzz] === undefined ? '' : ant[iOzz]; linha[iOzz + 1] = ant[iOzz + 1] === undefined ? '' : ant[iOzz + 1];
+        vF[idxF[kF]] = linha; vF[idxF[kF]][iPdf] = pdfAntes; res.atualizadas++; }   // ler de novo não apaga o PDF nem os kWh da OZZ informados
       else { idxF[kF] = -1; novasF.push(linha); res.faturas++; }
       if (tp && tp[0] === 'usina') res.usinas = (res.usinas || 0) + 1;
       // mês da fatura → Rateio Consumo (a fatura sobrescreve consumo, injetada, saldo, mínimo e datas)

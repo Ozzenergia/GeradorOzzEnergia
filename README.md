@@ -65,7 +65,14 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   no Plano do cliente, que grava no cadastro; script 70). Cliente que também tem placa própria: a fatura traz a energia
   da OZZ como "Energ Atv Inj. oUC" (outra UC) e a da placa dele sem "oUC". O Leitor separa as duas: o crédito da placa entra
   na fatura sem desconto (ele teria mesmo sem a OZZ) e o desconto "sobre o injetado" e o investidor usam só o kWh da OZZ,
-  como na ASSINATURA (Energia Inj. OZZ × Energia Inj. CLIENTE; script 69). Fatura lida antes disso: ler de novo. O plano de cada
+  como na ASSINATURA (Energia Inj. OZZ × Energia Inj. CLIENTE; script 69). Fatura lida antes disso: ler de novo.
+  **Geração própria externa (script 72):** quando o cliente também recebe energia de **outra UC dele**, ela chega como "oUC",
+  igual à da OZZ, e a fatura não diz de quem é. Marque "Geração própria externa: sim" no cadastro (ou na ficha da Cobrança) e
+  informe, em cada fatura, os **kWh da OZZ** (ficha do cliente → Faturas da RGE lidas). O resto da energia "oUC" é do cliente: o
+  crédito dele entra na fatura sem desconto (proporcional ao valor das linhas "oUC") e o desconto e o investidor usam só os kWh
+  da OZZ (conferido com o Celio, out/2026). Sem os kWh informados, a cobrança fica "Conferir". Ler a fatura de novo não apaga o
+  número informado (aba Faturas Lidas, colunas "kWh da OZZ (informado)" e "informado por").
+  **Desconto padrão (script 72):** sobre o injetado. "Sobre o valor total" = TUSD + TE + bandeira (sem o custeio). O plano de cada
   cliente (% de desconto, base e R$/kWh do investidor) vem do último bloco dele na ASSINATURA e pode ser ajustado na ficha.
   A ficha mostra a conta passo a passo e compara com o valor da planilha de controle; "Marcar emitida" já vem preenchido.
   **PDFs das faturas:** ao guardar no Leitor, o PDF vai para a pasta **Faturas RGE (portal OZZ)** no Google Drive de quem
