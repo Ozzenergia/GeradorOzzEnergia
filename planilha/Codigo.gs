@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '78 (Asaas: diagnóstico "Por quê?" de cada pagamento em Conferir)';
+const VERSAO_SCRIPT = '79 (Asaas: UC escrita no nome do cliente liga o pagamento)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1625,7 +1625,7 @@ function asaasCliente_(id, chave, memo) {
   return (memo[id] = o);
 }
 
-const asaasNome_ = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\b(LTDA|ME|EPP|EIRELI|S\/?A|MEI)\b/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim();
+const asaasNome_ = s => String(s || '').replace(/\(?\s*-?\s*\bUC\b\s*[:nº°.-]*\s*[\d.\-\/]{7,20}\s*\)?/gi, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\b(LTDA|ME|EPP|EIRELI|S\/?A|MEI)\b/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim();
 
 /** Tudo que o casamento precisa, lido das abas DESTA planilha: cobranças por cliente, CPF/CNPJ → cliente e nome → cliente. */
 function asaasDadosCasamento_() {
@@ -1720,7 +1720,8 @@ function asaasDiag(id) {
   passos.push('CPF/CNPJ do Asaas guardado: ' + (p.doc ? p.doc.replace(/^(\d{3})\d{3}(\d{3})/, '$1***$2') + ' (' + p.doc.length + ' dígitos)' : 'vazio'));
   const ks = (m, x) => m && m[x] ? Object.keys(m[x]) : [];
   passos.push('Referência externa: ' + (p.ext ? p.ext + ' → ' + (B.ucK[dig(p.ext)] || 'UC não está nas Cobranças') : 'vazia'));
-  const uDesc = asaasUcsDoTexto_(p.desc); passos.push('UC na descrição: ' + (uDesc.length ? uDesc.join(', ') : 'nenhuma'));
+  const uDesc = asaasUcsDoTexto_(p.desc); passos.push('UC na descrição: ' + (uDesc.length ? uDesc.map(u => u + ' → ' + (B.ucK[u] || 'não está nas Cobranças')).join(', ') : 'nenhuma'));
+  const uNome = asaasUcsDoTexto_(p.nome); passos.push('UC no nome do cliente: ' + (uNome.length ? uNome.map(u => u + ' → ' + (B.ucK[u] || 'não está nas Cobranças')).join(', ') : 'nenhuma'));
   passos.push('CPF/CNPJ no cadastro/GDASH/faturas: ' + (ks(B.docK, p.doc).join(', ') || 'não achado'));
   passos.push('Pagamento anterior do mesmo cliente: ' + ((ks(B.vincDoc, p.doc).concat(ks(B.vincNome, asaasNome_(p.nome)))).join(', ') || 'nenhum'));
   const nn = asaasNome_(p.nome);
@@ -1753,11 +1754,12 @@ function asaasCasar_(p, B) {
   let ks = [], via = '';
   const extUc = String(p.ext || '').replace(/\D/g, '');
   if (extUc.length >= 7 && B.ucK[extUc]) { ks = [B.ucK[extUc]]; via = 'referência externa'; }
-  // UC escrita na descrição da cobrança (o GDASH pode pôr "UC 1.582.204.001-75" ou "UC 3090667471" no texto)
-  if (!ks.length && p.desc) {
-    const achadas = asaasUcsDoTexto_(p.desc).filter(u => B.ucK[u]);
-    if (achadas.length) { ks = Object.keys(achadas.reduce((a, u) => { a[B.ucK[u]] = true; return a; }, {})); via = 'número da UC na descrição'; }
-  }
+  // UC escrita na descrição da cobrança ou no nome do cliente (ex.: "CASA DAS LINGUICAS - UC 3082102653" no GDASH/Asaas)
+  [['desc', 'número da UC na descrição'], ['nome', 'número da UC no nome do cliente']].forEach(([campo, rotulo]) => {
+    if (ks.length || !p[campo]) return;
+    const achadas = asaasUcsDoTexto_(p[campo]).filter(u => B.ucK[u]);
+    if (achadas.length) { ks = Object.keys(achadas.reduce((a, u) => { a[B.ucK[u]] = true; return a; }, {})); via = rotulo; }
+  });
   if (!ks.length && p.doc && B.docK[p.doc]) { ks = Object.keys(B.docK[p.doc]); via = 'CPF/CNPJ'; }
   if (!ks.length && p.doc && B.vincDoc && B.vincDoc[p.doc]) { ks = Object.keys(B.vincDoc[p.doc]); via = 'pagamento anterior do mesmo cliente'; }
   if (!ks.length && B.vincNome && B.vincNome[asaasNome_(p.nome)]) { ks = Object.keys(B.vincNome[asaasNome_(p.nome)]); via = 'pagamento anterior do mesmo cliente'; }
