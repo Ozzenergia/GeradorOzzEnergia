@@ -3058,12 +3058,89 @@ function fmtEndereco(s){
   partes.slice(1).forEach(p=>out.push(/^\d+[A-Za-z]?$|^S\/?N$/i.test(p)?p.toUpperCase():fmtNomeProprio(p)));
   return out.join(', ');
 }
+/* ===== PDF da proposta montado no próprio portal (sem a conversão do Google) =====
+   Base: modelos/PROPOSTA_OZZ_ENERGIA_BASE.pdf = a proposta exportada pelo Word (layout certo), sem os dados do cliente.
+   O portal só escreve os dados nos mesmos lugares. Arial → Helvetica (mesmas medidas); Calibri → OZZ Texto (Carlito, mesmas medidas, licença OFL; já é só o alfabeto latino, por isso entra inteira no PDF).
+   Se trocar o modelo .docx, exporte uma proposta pelo Word e gere a base de novo (as posições ficam em PROP_PDF_POS). */
+const PROP_PDF_BASE='modelos/PROPOSTA_OZZ_ENERGIA_BASE.pdf';
+const PROP_PDF_FONTES={r:'modelos/fontes/OZZTexto-Regular.ttf',b:'modelos/fontes/OZZTexto-Bold.ttf',bi:'modelos/fontes/OZZTexto-BoldItalic.ttf'};
+const PROP_PDF_LIBS=['https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js','https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js'];
+const PROP_PDF_POS={"numero": {"dir": 531.81, "base": 581.47, "esq": 280.85}, "cliente": {"dir": 531.83, "base": 683.74, "esq": 178.58}, "municipio": {"dir": 531.83, "base": 741.82, "esq": 328.75}, "data": {"dir": 534.98, "base": 776.86, "esq": 336.91}, "barra": {"x": 313.51, "base": 501.79}, "consumo": {"base": 551.47}, "custo_mensal": {"base": 572.59}, "consumo_anual": {"base": 592.99}, "custo_anual": {"base": 614.23}, "economia_mensal": {"base": 683.5}, "economia_anual": {"base": 706.18}, "col_valor": 430.25, "termo_plano": {"x": 41.16, "base": 157.7}, "uc": {"x": 308.93, "base": 358.01}, "endereco": {"x": 62.42, "base": 372.29, "max": 566.0}, "data_termo": {"dir": 542.42, "base": 422.93}, "assin_nome": {"centro": 301.25, "base": 555.91}, "assin_doc": {"centro": 301.21, "base": 573.07}, "altura": 841.92};
+let propPdfLibs=null;
+function propPdfCarregarLibs(){
+  if(!propPdfLibs)propPdfLibs=PROP_PDF_LIBS.reduce((p,src)=>p.then(()=>new Promise((ok,erro)=>{
+    const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{propPdfLibs=null;erro(new Error('não consegui carregar o gerador de PDF (sem internet?)'))};document.head.appendChild(sc)})),Promise.resolve());
+  return propPdfLibs;
+}
+async function propostaPdfLocal(V){
+  await propPdfCarregarLibs();
+  const {PDFDocument,StandardFonts,rgb}=window.PDFLib;
+  const pega=async u=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error('não achei '+u);return r.arrayBuffer()};
+  const [base,fr,fb,fbi]=await Promise.all([pega(PROP_PDF_BASE),pega(PROP_PDF_FONTES.r),pega(PROP_PDF_FONTES.b),pega(PROP_PDF_FONTES.bi)]);
+  const pdf=await PDFDocument.load(base);pdf.registerFontkit(window.fontkit);
+  const F={h:await pdf.embedFont(StandardFonts.Helvetica),hb:await pdf.embedFont(StandardFonts.HelveticaBold),
+    c:await pdf.embedFont(fr),cb:await pdf.embedFont(fb),cbi:await pdf.embedFont(fbi)};   // inteiras: o subconjunto do pdf-lib perde letras desta fonte
+  const P=PROP_PDF_POS,H=P.altura,pg=pdf.getPages();
+  const cor=h=>rgb(parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255);
+  // só os caracteres que as fontes têm (Helvetica: Windows-1252)
+  const limpa=(t,f)=>String(t==null?'':t).replace(/[‐-‒−]/g,'-').replace(/[   ]/g,' ').split('').filter(ch=>{try{f.widthOfTextAtSize(ch,10);return true}catch(e){return false}}).join('');
+  const val=k=>{const x=V[k];return x==null||x===''?'______':String(x)};
+  const larg=(partes,sz)=>partes.reduce((a,[t,f])=>a+f.widthOfTextAtSize(limpa(t,f),sz),0);
+  // escreve partes [texto, fonte, cor] numa linha; alinhamento esq/dir/centro em x
+  function linha(p,partes,sz,x,base,al){
+    const w=larg(partes,sz);let cx=al==='dir'?x-w:al==='centro'?x-w/2:x;
+    partes.forEach(([t,f,c])=>{t=limpa(t,f);if(!t)return;p.drawText(t,{x:cx,y:H-base,size:sz,font:f,color:c||rgb(0,0,0)});cx+=f.widthOfTextAtSize(t,sz)});
+    return w;
+  }
+  // quebra em linhas que caibam na largura (palavra por palavra)
+  function quebra(t,f,sz,max){const ps=limpa(t,f).split(/\s+/);const ls=[];let l='';
+    ps.forEach(w=>{const n=l?l+' '+w:w;if(l&&f.widthOfTextAtSize(n,sz)>max){ls.push(l);l=w}else l=n});if(l)ls.push(l);return ls}
+  const preto=rgb(0,0,0),cinza=cor('404040'),branco=rgb(1,1,1),verm=cor('EE0000'),verde=rgb(0,1,0);
+  // ---- capa (Arial, alinhado à direita)
+  const c1=pg[0];
+  linha(c1,[['VIABILIDADE N° '+val('numero_proposta'),F.hb]],22,P.numero.dir,P.numero.base,'dir');
+  {// cliente: diminui a letra até caber; se não couber, quebra em 2 linhas
+    const t='CLIENTE: '+val('titular'),max=P.numero.dir-165;let sz=17;   // à esquerda disso começa a faixa escura da capa
+    while(sz>12&&F.hb.widthOfTextAtSize(limpa(t,F.hb),sz)>max)sz-=0.5;
+    if(F.hb.widthOfTextAtSize(limpa(t,F.hb),sz)<=max)linha(c1,[[t,F.hb,cinza]],sz,P.cliente.dir,P.cliente.base,'dir');
+    else quebra(t,F.hb,14,max).slice(0,2).forEach((l,i)=>linha(c1,[[l,F.hb,cinza]],14,P.cliente.dir,P.cliente.base-8+i*18,'dir'));
+  }
+  linha(c1,[['MUNICÍPIO: '+val('cidade_uf'),F.hb,cinza]],17,P.municipio.dir,P.municipio.base,'dir');
+  linha(c1,[['Santa Maria, '+val('data_extenso'),F.h]],12,P.data.dir,P.data.base,'dir');
+  // ---- planos e estudo (Calibri)
+  const c4=pg[3],cx=P.col_valor;
+  linha(c4,[['Plano '+val('plano'),F.cbi,branco]],19,P.barra.x,P.barra.base,'esq');
+  linha(c4,[[val('consumo'),F.c]],12,cx,P.consumo.base,'centro');
+  linha(c4,[[val('custo_mensal'),F.cb,verm]],13,cx,P.custo_mensal.base,'centro');
+  linha(c4,[[val('consumo_anual'),F.c]],12,cx,P.consumo_anual.base,'centro');
+  linha(c4,[[val('custo_anual'),F.cb,verm]],13,cx,P.custo_anual.base,'centro');
+  for(const [k,sz] of [['economia_mensal',15],['economia_anual',18]]){   // valor com o destaque verde do tamanho dele
+    const t=val(k),w=F.cbi.widthOfTextAtSize(limpa(t,F.cbi),sz),b=P[k].base;
+    c4.drawRectangle({x:cx-w/2,y:H-(b+0.273*sz),width:w,height:1.226*sz,color:verde});
+    linha(c4,[[t,F.cbi]],sz,cx,b,'centro');
+  }
+  // ---- termo de aceite
+  const c6=pg[5];
+  {const partes=[['o ',F.c],['Plano '+val('plano'),F.cb],[', o desconto será de ',F.c],[val('desconto')+'% sobre o valor bruto da energia',F.cb],[' compensada da fatura de energia elétrica.',F.c]];
+   let sz=10;while(sz>8&&larg(partes,sz)>566.5-P.termo_plano.x)sz-=0.25;
+   linha(c6,partes,sz,P.termo_plano.x,P.termo_plano.base,'esq');}
+  linha(c6,[[val('codigo_uc'),F.cb]],14,P.uc.x,P.uc.base,'esq');
+  linha(c6,[['.',F.cb]],11,P.uc.x+F.cb.widthOfTextAtSize(limpa(val('codigo_uc'),F.cb),14),P.uc.base,'esq');
+  {const t=`Endereço: ${val('endereco')}, CEP ${val('cep')}, município de ${val('cidade')} – ${val('uf')}.`;
+   quebra(t,F.c,11,P.endereco.max-P.endereco.x).slice(0,3).forEach((l,i)=>linha(c6,[[l,F.c]],11,P.endereco.x,P.endereco.base+i*13.4,'esq'));}
+  linha(c6,[['Santa Maria, '+val('data_extenso'),F.h]],12,P.data_termo.dir,P.data_termo.base,'dir');
+  {let sz=10;const t=val('titular');while(sz>7&&F.h.widthOfTextAtSize(limpa(t,F.h),sz)>250)sz-=0.5;
+   linha(c6,[[t,F.h]],sz,P.assin_nome.centro,P.assin_nome.base,'centro');}
+  linha(c6,[[(V.doc_tipo||'CPF')+': ',F.h],[val('documento'),F.hb]],10,P.assin_doc.centro,P.assin_doc.base,'centro');
+  pdf.setTitle('Proposta '+val('numero_proposta')+' – '+val('titular'));pdf.setAuthor('OZZ Energia');pdf.setCreator('Portal OZZ Energia');pdf.setProducer('Portal OZZ Energia');
+  return new Blob([await pdf.save()],{type:'application/pdf'});
+}
 /* Proposta em PDF: o vendedor sempre recebe só o PDF (o Word fica com TI, Admin e Administrativo, que também podem baixar em PDF).
    A conversão é feita pelo Google Drive, no script da planilha (ação docx_pdf). */
 let propPdfDados=null;
-function propPdfPreparar(blob,nome){
+function propPdfPreparar(blob,nome,V){
   const vend=perfilVisto()==='vendedor';
-  propPdfDados={blob,nome,pdf:null};
+  propPdfDados={blob,nome,pdf:null,V:V&&!propCustom()?{...V}:null};
   $('propDl').style.display=vend?'none':'';
   $('propPdf').style.display='';$('propPdf').disabled=false;$('propPdf').textContent=vend?'⬇️ Baixar Proposta (PDF)':'📄 Baixar em PDF';
   $('propPdf').className=vend?'btn pri':'btn sec';
@@ -3078,6 +3155,11 @@ async function propPdfGerar(baixar){
   if(d.gerando)return;d.gerando=true;
   const txt=bt.textContent;bt.disabled=true;bt.textContent='⏳ Gerando o PDF…';st.textContent='';
   try{
+    if(d.V){   // modelo padrão: o portal monta o PDF (igual ao Word)
+      d.pdf=await propostaPdfLocal(d.V);
+      bt.textContent=perfilVisto()==='vendedor'?'⬇️ Baixar Proposta (PDF)':'📄 Baixar em PDF';st.textContent='✅ PDF pronto.';
+      if(baixar)rgBaixar(d.pdf,d.nome);return;
+    }
     const b64=await new Promise((ok,erro)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=()=>erro(fr.error);fr.readAsDataURL(d.blob)});
     const r=await sheetApi('docx_pdf',{docx:b64,nome:d.nome},{espera:120000});
     if(!r||!r.ok){let e=(r&&r.erro)||'sem resposta da planilha';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 53';
@@ -5354,7 +5436,7 @@ $('propGen').onclick=async()=>{
     $('propDl').href=URL.createObjectURL(blob);
     $('propDl').download=nomeDocOzz(n,'PROPOSTA',V.codigo_uc);
     $('propNumOut').textContent=n;
-    propPdfPreparar(blob,nomeDocOzz(n,'PROPOSTA',V.codigo_uc).replace(/\.docx$/,'.pdf'));
+    propPdfPreparar(blob,nomeDocOzz(n,'PROPOSTA',V.codigo_uc).replace(/\.docx$/,'.pdf'),V);
     if(!(reg.ok&&reg.numero)){cfg.next=Number(cfg.next)+1;store.set('ozz_cfg',cfg)}
     sheetStatus('propSheetSt',reg,'✅ Registrada na planilha com o número '+n+'.'+(reg.consumo&&reg.consumo.novos?` Histórico de consumo guardado (${reg.consumo.novos} ${reg.consumo.novos===1?'mês':'meses'}).`:''));
     propStep(3);

@@ -170,7 +170,9 @@ Tudo roda no navegador: nenhum arquivo ou dado de cliente é enviado para servid
 |---|---|
 | `index.html` | O portal (página única) |
 | `img/` | Logo da OZZ: `logo.png` (azul, fundo claro), `logo-branco.png` (cabeçalho roxo), `favicon.png` e `apple-touch-icon.png` (ícone da aba e do celular) |
-| `modelos/PROPOSTA_OZZ_ENERGIA_MODELO.docx` | Modelo padrão da proposta — Energia por Assinatura (campos `{…}`), carregado automaticamente. O PDF é convertido pelo Google Drive, então o modelo só usa fontes que o Google tem (Calibri, Arial, Cambria — as mesmas que o Word põe no lugar de Zona Pro / Fibra One) e a página dos planos não usa caixas flutuantes |
+| `modelos/PROPOSTA_OZZ_ENERGIA_MODELO.docx` | Modelo padrão da proposta — Energia por Assinatura (campos `{…}`), carregado automaticamente. O Word (.docx) sai deste modelo; o PDF não |
+| `modelos/PROPOSTA_OZZ_ENERGIA_BASE.pdf` | Base do **PDF da proposta**: uma proposta exportada pelo Word (layout certo), sem os dados do cliente. O portal escreve número, cliente, município, data, plano, valores do estudo, UC, endereço e assinatura nos mesmos lugares (pdf-lib, no navegador; nada passa pelo Google). Posições em `PROP_PDF_POS` no `index.html`. Se o modelo .docx mudar, exporte uma proposta pelo Word e gere a base e as posições de novo. Modelo importado pelo TI continua com o PDF convertido pelo Google Drive |
+| `modelos/fontes/` | OZZ Texto (Carlito, mesmas medidas da Calibri, licença OFL) para o PDF da proposta |
 | `modelos/PROPOSTA_SOLAR_MODELO.docx` | Modelo da proposta de sistema fotovoltaico — pode ser importado pelo ícone ⇪ |
 | `modelos/TERMO_DE_ADESAO_MODELO.docx` | Template do Termo — é o modelo padrão, já embutido no portal (não precisa carregar). Outro modelo pode ser importado pelo ícone ⇪ ao lado de "Modelo: Padrão OZZ" |
 
