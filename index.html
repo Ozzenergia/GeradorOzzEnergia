@@ -1601,6 +1601,7 @@ body.locked{overflow:hidden}
     <div class="cb-cmp-top">
       <p id="cbAsSt">O portal consulta os pagamentos recebidos no Asaas e marca a cobrança como paga sozinho.</p>
       <button class="btn sec sm" type="button" id="cbAsAgora">↻ Consultar o Asaas agora</button>
+      <label class="btn sec sm" id="cbGdash" title="GDASH → Unidades consumidoras → Exportar: o portal aprende o nome e o CPF/CNPJ de cada cliente no Asaas e a UC dele">📥 Importar clientes do GDASH (.xlsx)<input type="file" accept=".xlsx,.xls,.csv" id="cbGdashFile" hidden></label>
     </div>
     <div class="fx-tipos" id="cbAsTipos"></div>
     <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
@@ -4511,6 +4512,27 @@ async function cbAsResolver(btn,d){
   if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 54';alert('⚠️ '+e);return}
   cbAsAplicar(r);
 }
+/* exportação "Unidades consumidoras" do GDASH: nome do cliente (igual ao do Asaas), CPF/CNPJ e UCs → aba "GDASH Clientes" */
+let xlsxLib=null;
+const carregarXlsx=()=>xlsxLib||(xlsxLib=new Promise((ok,erro)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  sc.onload=()=>ok(window.XLSX);sc.onerror=()=>{xlsxLib=null;erro(new Error('não consegui carregar o leitor de Excel'))};document.head.appendChild(sc)}));
+$('cbGdashFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const lab=$('cbGdash'),txt=lab.firstChild.textContent;
+  lab.firstChild.textContent='⏳ Lendo a planilha do GDASH…';
+  try{
+    const X=await carregarXlsx(),wb=X.read(await f.arrayBuffer(),{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames.find(n=>/unidade/i.test(n))||wb.SheetNames[0]],L=X.utils.sheet_to_json(ws,{defval:''});
+    const c=(o,...nomes)=>{for(const n of nomes){const k=Object.keys(o).find(x=>x.trim().toLowerCase()===n.toLowerCase());if(k)return o[k]}return ''};
+    const linhas=L.map(o=>({nome:c(o,'Nome do cliente'),doc:c(o,'CPF/CNPJ'),uc:String(c(o,'Número UC')),ucNova:String(c(o,'Novo Número UC')),usina:c(o,'Nome da usina'),rateio:c(o,'Percentual do rateio'),desconto:c(o,'Percentual de desconto')}))
+      .filter(l=>l.nome);
+    if(!linhas.length)throw new Error('não achei a coluna "Nome do cliente" (use a exportação de Unidades consumidoras do GDASH)');
+    lab.firstChild.textContent='⏳ Enviando '+linhas.length+' clientes…';
+    const r=await sheetApi('gdash_importar',{linhas},{espera:180000});
+    if(!r||!r.ok){let m=(r&&r.erro)||'não foi possível importar';if(/ação desconhecida/.test(m))m='atualize o script da planilha do portal para a versão 76';throw new Error(m)}
+    if(r.asaas&&r.asaas.ok)cbAsAplicar(r.asaas);
+    const s=(r.asaas&&r.asaas.res)||{};
+    alert('✅ '+r.importadas+' clientes do GDASH importados.'+(r.asaas&&r.asaas.ok?' Asaas consultado de novo: '+(s.marcada||0)+' pagamento(s) marcado(s) pago(s), '+(s.conferir||0)+' ainda para conferir.':''));
+  }catch(err){alert('⚠️ '+err.message)}
+  finally{lab.firstChild.textContent=txt}};
 $('cbAsAgora').onclick=async()=>{const b=$('cbAsAgora');b.disabled=true;b.textContent='Consultando o Asaas…';
   const r=await sheetApi('asaas_agora',{},{espera:120000});b.disabled=false;b.textContent='↻ Consultar o Asaas agora';
   if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível consultar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 54';alert('⚠️ '+e);return}
