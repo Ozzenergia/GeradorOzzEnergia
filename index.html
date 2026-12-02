@@ -4928,7 +4928,8 @@ function abrir(cat,item,semHash){
   if(cat==='ana'&&item==='prog'){cat='cli';item='contas'}   // endereço antigo da Programação
   if(cat==='cli'&&item==='hoje')cat='ini';   // endereço antigo do "O que fazer hoje"
   if(!MENU[cat])cat='ini';
-  if(!podeCategoria(cat)){cat=Object.keys(MENU).find(podeCategoria)||'ger';item=null}
+  // tela inicial (Início) que o perfil não vê: o vendedor começa em Propostas salvas; os outros, no 1º menu que podem
+  if(!podeCategoria(cat)){if(perfilVisto()==='vendedor'){cat='ger';item='salvas'}else{cat=Object.keys(MENU).find(podeCategoria)||'ger';item=null}}
   const itens=MENU[cat].itens.filter(i=>podeItem(cat,i));item=itens.find(i=>i.id===item)||itens.find(i=>i.id===ultimoItem[cat])||itens[0];
   ultimoItem[cat]=item.id;catAtual=cat;
   document.querySelectorAll('.mcat').forEach(m=>m.querySelector('.tab').classList.toggle('active',m.dataset.cat===cat));
