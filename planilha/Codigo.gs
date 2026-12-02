@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '76 (Asaas: lê a UC escrita na descrição da cobrança, ex.: "UC 1.582.204.001-75")';
+const VERSAO_SCRIPT = '76 (Asaas: UC na descrição da cobrança e clientes importados do GDASH)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -351,6 +351,10 @@ function doPost(e) {
     if (req.acao === 'cob_portal_ajustar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(cobPortalAjustar(req.cobranca || {}, usuario));
+    }
+    if (req.acao === 'gdash_importar') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      return json(gdashImportar(req.linhas, usuario));
     }
     if (req.acao === 'asaas_agora') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -1661,7 +1665,41 @@ function asaasDadosCasamento_() {
     if (d.length === 11 || d.length === 14) (vincDoc[d] = vincDoc[d] || {})[k] = true;
     if (n.length >= 5) (vincNome[n] = vincNome[n] || {})[k] = true;
   }); } catch (e) {}
-  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome };
+  // clientes do GDASH: o nome é o mesmo do Asaas; o CPF só quando está inteiro (a exportação corta o CNPJ)
+  const gdNome = {};
+  try { lerAbaCob_(ss.getSheetByName(ABA_GDASH)).forEach(o => {
+    const k = kDe(o['Nova UC']) || kDe(o['UC']); if (!k) return;
+    const n = asaasNome_(o['Nome do cliente']); if (n.length >= 5) (gdNome[n] = gdNome[n] || {})[k] = true;
+    const d = t(o['CPF/CNPJ']);
+    if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$|^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/.test(d)) (docK[dig(d)] = docK[dig(d)] || {})[k] = true;
+    if (!nomeDe[k]) nomeDe[k] = t(o['Nome do cliente']);
+  }); } catch (e) {}
+  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome, gdNome: gdNome };
+}
+
+/* ===================== CLIENTES DO GDASH (versão 76) =====================
+ * A exportação "Unidades consumidoras" do GDASH traz o nome do cliente como está no Asaas (o GDASH cria o cliente lá), o CPF/CNPJ
+ * e a UC antiga e a nova. Fica na aba "GDASH Clientes" (cada importação troca tudo) e o casamento do Asaas usa para achar a UC. */
+const ABA_GDASH = 'GDASH Clientes';
+const COLS_GDASH = ['Nome do cliente', 'CPF/CNPJ', 'UC', 'Nova UC', 'Usina', 'Percentual do rateio', 'Percentual de desconto', 'Importado em', 'Importado por'];
+function gdashImportar(linhas, usuario) {
+  if (!Array.isArray(linhas) || !linhas.length) return { ok: false, erro: 'a planilha não tem linhas' };
+  const ok = linhas.filter(l => l && String(l.nome || '').trim() && (String(l.uc || '').replace(/\D/g, '').length >= 7 || String(l.ucNova || '').replace(/\D/g, '').length >= 7));
+  if (!ok.length) return { ok: false, erro: 'não achei as colunas "Nome do cliente" e "Número UC" / "Novo Número UC"' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const sh = abaCob_(ABA_GDASH, COLS_GDASH), agora = new Date(), quem = usuario.nome || usuario.email || '';
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, COLS_GDASH.length).clearContent();
+    const v = ok.slice(0, 5000).map(l => [limpa(String(l.nome).trim()), "'" + String(l.doc || '').trim(), "'" + String(l.uc || '').trim(), "'" + String(l.ucNova || '').trim(),
+      limpa(String(l.usina || '').trim()), l.rateio === '' || l.rateio == null ? '' : Number(l.rateio) || 0, l.desconto === '' || l.desconto == null ? '' : Number(l.desconto) || 0, agora, quem]);
+    sh.getRange(2, 1, v.length, COLS_GDASH.length).setValues(v);
+    sh.getRange(2, COLS_GDASH.indexOf('Importado em') + 1, v.length, 1).setNumberFormat('dd/MM/yyyy HH:mm');
+  } finally { lock.releaseLock(); }
+  // os pagamentos em "Conferir" são tentados de novo com os clientes do GDASH
+  let asaas = null;
+  try { if (asaasChave_()) asaas = asaasAgora(usuario); } catch (e) {}
+  return { ok: true, importadas: Math.min(ok.length, 5000), asaas: asaas };
 }
 
 /** UCs escritas num texto: a nova (1.582.204.001-75 ou 1582204001-75), a antiga de 10 dígitos (3090667471) ou depois de "UC". */
@@ -1686,6 +1724,7 @@ function asaasCasar_(p, B) {
   if (!ks.length && p.doc && B.docK[p.doc]) { ks = Object.keys(B.docK[p.doc]); via = 'CPF/CNPJ'; }
   if (!ks.length && p.doc && B.vincDoc && B.vincDoc[p.doc]) { ks = Object.keys(B.vincDoc[p.doc]); via = 'pagamento anterior do mesmo cliente'; }
   if (!ks.length && B.vincNome && B.vincNome[asaasNome_(p.nome)]) { ks = Object.keys(B.vincNome[asaasNome_(p.nome)]); via = 'pagamento anterior do mesmo cliente'; }
+  if (!ks.length && B.gdNome && B.gdNome[asaasNome_(p.nome)]) { ks = Object.keys(B.gdNome[asaasNome_(p.nome)]); via = 'cadastro do GDASH'; }
   if (!ks.length && B.nomeK[asaasNome_(p.nome)]) { ks = Object.keys(B.nomeK[asaasNome_(p.nome)]); via = 'nome'; }
   if (!ks.length) {   // nome com duas partes ("CASA DAS LINGUICAS LTDA / LAIR DA SILVA RIBAS"): cada parte, e o nome do portal dentro do nome do Asaas
     const partes = String(p.nome || '').split(/\s*\/\s*|\s+[-–]\s+/).map(asaasNome_).filter(x => x.length >= 5);
