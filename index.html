@@ -3067,6 +3067,29 @@ function fmtNomeProprio(t){
     .replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii|Xv|Xx|Br|Rs|Ers|Rsc|Sc|Km|Cep)\b/g,w=>w.toUpperCase())
     .replace(/\b(\d+)(º|ª|o|a)\b/gi,(m,n,o)=>n+(/[oº]/i.test(o)?'º':'ª'));
 }
+/* Nomes do endereço como a RGE abrevia: "NSA S DE FATI MA" → "Nossa Senhora de Fátima", "AV GOVR WALTER JOBIM" → "… Governador Walter Jobim".
+   Junta palavras que o PDF partiu ("FATI MA"), abre as abreviações de título e põe acento nas palavras mais comuns. */
+const END_ABREV_={GOV:'Governador',GOVR:'Governador',PRES:'Presidente',VISC:'Visconde',CEL:'Coronel',GAL:'General',GEN:'General',MAL:'Marechal',
+  PE:'Padre',PROF:'Professor',PROFA:'Professora',ENG:'Engenheiro',SEN:'Senador',DEP:'Deputado',TEN:'Tenente',CAP:'Capitão',SGT:'Sargento',BRIG:'Brigadeiro',
+  ALM:'Almirante',DR:'Doutor',DRA:'Doutora',STA:'Santa',STO:'Santo',JD:'Jardim',JARD:'Jardim',PQ:'Parque',PQE:'Parque',RES:'Residencial',CJ:'Conjunto',CONJ:'Conjunto',
+  LOT:'Loteamento',BAIR:'Bairro',DQ:'Duque',BAR:'Barão',CONS:'Conselheiro',MONS:'Monsenhor',DOM:'Dom',FREI:'Frei',IR:'Irmão',PDE:'Padre'};
+const END_ACENTO_={FATIMA:'Fátima',SAO:'São',JOAO:'João',JOSE:'José',CONCEICAO:'Conceição',ASSUNCAO:'Assunção',ANDRE:'André',ANTONIO:'Antônio',
+  INES:'Inês',LUIS:'Luís',GETULIO:'Getúlio',CAMARA:'Câmara',FLORIANO:'Floriano',PATRICIO:'Patrício',ITARARE:'Itararé',CAMOBI:'Camobi',
+  AVENIDA:'Avenida',PRACA:'Praça',VITORIA:'Vitória',ESPERANCA:'Esperança',PARAISO:'Paraíso',PLANALTO:'Planalto',GUARANI:'Guarani',
+  CAPITAO:'Capitão',BARAO:'Barão',IRMAO:'Irmão',JUSTICA:'Justiça',INDEPENDENCIA:'Independência',REPUBLICA:'República',UNIAO:'União',
+  NACOES:'Nações',ESTACAO:'Estação',COLONIA:'Colônia',MEDICI:'Médici',GRACA:'Graça',ACUDE:'Açude',PASSO:'Passo',ITU:'Itu',JACUI:'Jacuí',IJUI:'Ijuí',
+  PIRATINI:'Piratini',GUAIBA:'Guaíba',TERESINHA:'Teresinha',TEREZINHA:'Terezinha',VICENCIA:'Vicência',LUCIA:'Lúcia',CECILIA:'Cecília',MONICA:'Mônica'};
+function nomeRGE(t){
+  let u=String(t||'').replace(/\s+/g,' ').trim();if(!u)return u;
+  const sem=x=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
+  // palavra partida pelo PDF ("FATI MA", "CONCEI CAO"): junta quando as duas metades formam uma palavra conhecida
+  {const w=u.split(' ');for(let i=0;i<w.length-1;i++){const j=sem(w[i]+w[i+1]);
+    if(END_ACENTO_[j]&&!END_ACENTO_[sem(w[i])]&&!END_ACENTO_[sem(w[i+1])]&&w[i+1].length<=4&&!/^(DE|DA|DO|DAS|DOS|E)$/i.test(w[i+1])){w.splice(i,2,w[i]+w[i+1])}}u=w.join(' ')}
+  // Nossa Senhora (a RGE escreve "NSA S", "NSA SRA", "N SRA", "NOSSA S", "NOSSA SRA", "N S"; "NOSSA D FATIMA" = Nossa Senhora de Fátima)
+  u=u.replace(/\b(?:NSA|NOSSA|N)\.?\s+(?:SRA|SR|S|SENHORA)\.?(?=\s)/i,'Nossa Senhora').replace(/\b(?:NSA|NOSSA)\.?\s+D\.?(?=\s)/i,'Nossa Senhora de');
+  u=u.replace(/\bNossa Senhora\s+(?:D|DE)\.?\s+/i,'Nossa Senhora de ');
+  return u.split(' ').map(w=>{const k=sem(w.replace(/\.$/,''));return END_ABREV_[k]&&w.length<=6?END_ABREV_[k]:END_ACENTO_[k]||w}).join(' ');
+}
 function fmtEndereco(s){
   const partes=String(s||'').replace(/\s+/g,' ').trim().split(/\s*,\s*/).filter(Boolean);
   if(!partes.length)return '';
@@ -3076,8 +3099,10 @@ function fmtEndereco(s){
   // número depois do nome, sem vírgula ("Rio de Janeiro 192", "Vargas 1500 Ap 302"); rodovia e estrada têm número no próprio nome
   const via=/^(Rodovia|Estrada) $/.test(tipo);
   const n=via?null:l.match(/^(.*?[A-Za-zÀ-ü.])\s+(\d+[A-Za-z]?|S\/?N)(?:\s+(.+))?$/i);
-  const out=n?[tipo+fmtNomeProprio(n[1]),n[2].toUpperCase().replace('SN','S/N')].concat(n[3]?[fmtNomeProprio(n[3])]:[]):[tipo+fmtNomeProprio(l)];
-  partes.slice(1).forEach(p=>out.push(/^\d+[A-Za-z]?$|^S\/?N$/i.test(p)?p.toUpperCase():fmtNomeProprio(p)));
+  const nm=x=>fmtNomeProprio(nomeRGE(x));
+  const out=n?[tipo+nm(n[1]),n[2].toUpperCase().replace('SN','S/N')].concat(n[3]?[nm(n[3])]:[]):[tipo+nm(l)];
+  partes.slice(1).forEach(p=>out.push(/^\d+[A-Za-z]?$|^S\/?N$/i.test(p)?p.toUpperCase():nm(p)));
+  if(tipo)out[0]=out[0].replace(/^(\S+ )(De|Da|Do|Das|Dos)\b/,(m,x,y)=>x+y.toLowerCase());   // "Rua da Praia"
   return out.join(', ');
 }
 /* ===== PDF da proposta montado no próprio portal (sem a conversão do Google) =====
