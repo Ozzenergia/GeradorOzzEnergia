@@ -1243,7 +1243,7 @@ body.locked{overflow:hidden}
       <div class="f c3 so-rat"><label for="cl_ug">Usina (investidor)</label><select id="cl_ug"></select><small></small></div>
       <div class="f c3"><label for="cl_responsavel">Responsável / contato</label><input id="cl_responsavel" maxlength="100"><small></small></div>
       <div class="f c2"><label for="cl_descPct">Desconto (%)</label><input id="cl_descPct" inputmode="decimal" maxlength="6" placeholder="vem do plano"><small></small></div>
-      <div class="f c2"><label for="cl_descSobre">Desconto sobre</label><select id="cl_descSobre"><option value="">—</option><option value="total">padrão: TUSD + TE + bandeira</option><option value="fatura">o valor total da fatura (com custeio e multa)</option><option value="injetado">o injetado</option></select><small></small></div>
+      <div class="f c2"><label for="cl_descSobre">Desconto sobre</label><select id="cl_descSobre"><option value="">—</option><option value="total">padrão: TUSD + TE + bandeira</option><option value="injetado">o injetado</option></select><small></small></div>
       <div class="f c2 so-contrato"><label for="cl_vlKwh">Investidor (R$/kWh)</label><input id="cl_vlKwh" inputmode="decimal" maxlength="8" placeholder="0,38"><small></small></div>
       <div class="f c2"><label for="cl_consumo">Consumo médio (kWh/mês)</label><input id="cl_consumo" inputmode="numeric" maxlength="9"><small></small></div>
       <div class="f c2"><label for="cl_fornecimento">Tipo de fornecimento</label><select id="cl_fornecimento"><option value="">—</option><option>Monofásico</option><option>Bifásico</option><option>Trifásico</option></select><small></small></div>
@@ -2289,7 +2289,7 @@ function cliRender(){
       <td data-l="Contato">${anaEsc(c.telefone)}${c.email?`<small>${anaEsc(c.email)}</small>`:''}</td>
       <td data-l="Cidade">${anaEsc(c.cidade)}${c.uf?'/'+anaEsc(c.uf):''}</td>
       <td class="uc" data-l="UC">${anaEsc(c.uc)}${c.distribuidora?`<small>${anaEsc(c.distribuidora)}</small>`:''}</td>
-      <td data-l="Desconto">${c.descPct?`${anaEsc(String(c.descPct).replace('.',','))}%<small>sobre ${c.descSobre==='injetado'?'o injetado':c.descSobre==='fatura'?'o valor total':'TUSD + TE + band.'}</small>`:'—'}</td>
+      <td data-l="Desconto">${c.descPct?`${anaEsc(String(c.descPct).replace('.',','))}%<small>sobre ${c.descSobre==='injetado'?'o injetado':'TUSD + TE + band.'}</small>`:'—'}</td>
       <td data-l="Status">${c.status?`<span class="cli-st ${/CONECTAD/i.test(c.status)?'ok':/CANCEL/i.test(c.status)?'err':''}">${anaEsc(c.status)}</span>`:''}${c.usina?`<small>${anaEsc(c.usina)}</small>`:''}</td>
       <td data-l="Vendedor">${anaEsc(c.vendedor)}</td>
       <td><div class="ana-acoes"><button type="button" data-fi="${anaEsc(c.id)}">Ficha</button>${podeCad?`<button type="button" data-ed="${anaEsc(c.id)}">Editar</button><button type="button" class="perigo" data-ex="${anaEsc(c.id)}">Excluir</button>`:''}</div></td>
@@ -2531,15 +2531,14 @@ function itensFatura(t){
   }
   return x;
 }
-/* tipos de desconto (como na ASSINATURA): total = padrão (TUSD + TE + bandeira, sem custeio e multa · ex.: Vendruscolo);
-   fatura = sobre o valor total (a fatura sem a OZZ inteira, com custeio e multa · ex.: Posto Dal Ri); injetado = sobre o injetado (ex.: Celio) */
-const DESC_SOBRE={total:'TUSD + TE + bandeira',fatura:'o valor total da fatura (com custeio e multa)',injetado:'o injetado'};
+/* tipos de desconto: total = padrão, TUSD + TE + bandeira (sem custeio e multa); injetado = sobre o injetado */
+const DESC_SOBRE={total:'TUSD + TE + bandeira',injetado:'o injetado'};
 const descSobre=s=>DESC_SOBRE[s]||DESC_SOBRE.total;
 function calcCobranca(x,plano){
   const r2=v=>Math.round(v*100)/100;
   const tt=x.tusd.valor+x.te.valor,rep=x.outros.filter(o=>o.repassa).reduce((a,o)=>a+o.valor,0);
   const semDesc=tt+x.bandeira+x.cip+rep;
-  const base=plano.sobre==='injetado'?x.injKwh*(x.tusd.tarifa+x.te.tarifa)+x.bandeira:plano.sobre==='fatura'?semDesc:tt+x.bandeira;   // ver DESC_SOBRE
+  const base=plano.sobre==='injetado'?x.injKwh*(x.tusd.tarifa+x.te.tarifa)+x.bandeira:tt+x.bandeira;
   const desconto=plano.pct*base,cobranca=semDesc-desconto,investidor=x.injKwh*plano.vlKwh;
   return {semDesc:r2(semDesc),desconto:r2(desconto),cobranca:r2(cobranca),investidor:r2(investidor),repassado:r2(rep)};
 }
@@ -4351,7 +4350,7 @@ function fcRender(){
     const d=x.dif;
     return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.inv?' · '+E(c.inv):''}</small></td>
       <td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td class="num" data-l="Sem desconto">${brl(cc.semDesc)}</td>
-      <td class="num" data-l="Desconto">${brl(cc.desconto)}<small>${Math.round(c.plano.pct*1000)/10}%${c.plano.sobre==='injetado'?' inj.':c.plano.sobre==='fatura'?' total':''}</small></td>
+      <td class="num" data-l="Desconto">${brl(cc.desconto)}<small>${Math.round(c.plano.pct*1000)/10}%${c.plano.sobre==='injetado'?' inj.':''}</small></td>
       <td class="num" data-l="Cobrança"><b>${brl(cc.cobranca)}</b></td><td class="num" data-l="Investidor">${c.plano.vlKwh!=null?brl(cc.investidor):'—'}</td>
       <td class="num" data-l="Lucro">${cc.lucro!=null?brl(cc.lucro):'—'}</td><td class="num" data-l="%">${pc(x)}</td>
       <td data-l="Planilha">${x.vPlan>0?(Math.abs(d)<=0.05?`<span class="fc-ok">✓ ${brl(x.vPlan)}</span>`:`<span class="fc-dif">${brl(x.vPlan)}</span><small>${d>0?'+':''}${brl(d)}</small>`):'<small>—</small>'}</td>
@@ -4567,7 +4566,7 @@ function cbDetalhe(k,volta){
     <p>Anexo G na planilha de controle: <b>${c.anexoG?anaDataBR(c.anexoG):(c.anexoManual||!c.anexo?'sem data':anaDataBR(c.anexo))}</b>. Preencha só para corrigir; vazio = vale o Anexo G. Cliente que nunca teve fatura fica em "Aguardando 1ª fatura" até ${cb.prazo} dias depois dessa data.</p>
     <div class="cb-plano"><b>Plano do cliente</b> <small>${pl.origem==='cadastro'?'do cadastro do cliente (Clientes → Tabela)':pl.mes?'da aba ASSINATURA (bloco de '+anaDataBR(pl.mes)+')':'não encontrado na ASSINATURA'}${pl.origem!=='cadastro'&&(pm.pct||pm.sobre||pm.vlKwh)?' · com ajuste manual':''} · salvar grava no cadastro do cliente</small>
       <div class="cb-plano-campos"><label>Desconto (%)<input id="cbEdPct" inputmode="decimal" value="${pl.pct!=null?String(Math.round(pl.pct*10000)/100).replace('.',','):''}"></label>
-      <label>Desconto sobre<select id="cbEdSobre"><option value="total"${pl.sobre!=='injetado'&&pl.sobre!=='fatura'?' selected':''}>padrão: TUSD + TE + bandeira</option><option value="fatura"${pl.sobre==='fatura'?' selected':''}>o valor total da fatura (com custeio e multa)</option><option value="injetado"${pl.sobre==='injetado'?' selected':''}>o injetado</option></select></label>
+      <label>Desconto sobre<select id="cbEdSobre"><option value="total"${pl.sobre!=='injetado'?' selected':''}>padrão: TUSD + TE + bandeira</option><option value="injetado"${pl.sobre==='injetado'?' selected':''}>o injetado</option></select></label>
       <label>Investidor (R$/kWh)<input id="cbEdVl" inputmode="decimal" value="${pl.vlKwh!=null?String(pl.vlKwh).replace('.',','):''}"></label></div></div>
     <label>Anotação<textarea id="cbEdNota" rows="3" maxlength="2000" placeholder="Ex.: liguei dia 25, prometeu pagar até sexta">${E(c.nota)}</textarea></label>
     <div class="cb-edit-acoes"><button class="btn sm" type="button" id="cbEdSalvar">Salvar</button><span id="cbEdMsg"></span></div>

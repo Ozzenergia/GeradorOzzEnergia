@@ -182,7 +182,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '66 (Cobrança do portal ignora o aviso de débito em atraso lido da fatura)';
+const VERSAO_SCRIPT = '67 (desconto: só padrão e sobre o injetado)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1853,7 +1853,7 @@ function planoDe_(o) {
   const p = { pct: nm(o['Desconto % (ASSINATURA)']), sobre: tx(o['Desconto sobre (ASSINATURA)']) || 'total', vlKwh: nm(o['R$/kWh investidor (ASSINATURA)']),
     mes: o['Plano: mês do bloco da ASSINATURA'] instanceof Date ? Utilities.formatDate(o['Plano: mês do bloco da ASSINATURA'], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(o['Plano: mês do bloco da ASSINATURA'] || ''), manual: {} };
   if (nm(o['Desconto % (ajuste manual)']) != null) { p.pct = nm(o['Desconto % (ajuste manual)']); p.manual.pct = true; }
-  if (/^(total|injetado|fatura)$/.test(tx(o['Desconto sobre (ajuste manual)']))) { p.sobre = tx(o['Desconto sobre (ajuste manual)']); p.manual.sobre = true; }
+  if (/^(total|injetado)$/.test(tx(o['Desconto sobre (ajuste manual)']))) { p.sobre = tx(o['Desconto sobre (ajuste manual)']); p.manual.sobre = true; }
   if (nm(o['R$/kWh investidor (ajuste manual)']) != null) { p.vlKwh = nm(o['R$/kWh investidor (ajuste manual)']); p.manual.vlKwh = true; }
   if (p.pct != null && p.pct > 1) p.pct = p.pct / 100;   // digitado como 20 em vez de 0,2
   return p.pct == null && p.vlKwh == null ? null : p;
@@ -1968,11 +1968,9 @@ function cobCalc_(it, plano, contaRge) {
   const r2 = v => Math.round(v * 100) / 100;
   const tt = it.tusd + it.te, rep = (it.outros || []).filter(o => !COB_NAO_REPASSA_.test(o.desc)).reduce((a, o) => a + o.valor, 0);
   const sem = tt + (it.bandeira || 0) + (it.cip || 0) + rep;
-  /* 3 tipos de desconto (como na ASSINATURA): total = padrão, % × (TUSD + TE + bandeira), sem custeio e multa (ex.: Vendruscolo);
-     fatura = "sobre o valor total", % × a fatura sem a OZZ inteira, com custeio e multa (ex.: Posto Dal Ri);
-     injetado = % × (kWh injetado × (tarifa TUSD + TE) + bandeira) (ex.: Celio) */
+  /* 2 tipos de desconto: padrão = % × (TUSD + TE + bandeira), sem custeio e multa; injetado = % × (kWh injetado × (tarifa TUSD + TE) + bandeira) */
   const base = plano.sobre === 'injetado' ? (it.injKwh || 0) * ((it.tusdTarifa || 0) + (it.teTarifa || 0)) + (it.bandeira || 0)
-    : plano.sobre === 'fatura' ? sem : tt + (it.bandeira || 0);
+    : tt + (it.bandeira || 0);
   const desconto = plano.pct * base, cobranca = sem - desconto, investidor = plano.vlKwh != null ? (it.injKwh || 0) * plano.vlKwh : null;
   return { sem: r2(sem), desconto: r2(desconto), cobranca: r2(cobranca), investidor: investidor == null ? null : r2(investidor),
     lucro: contaRge != null ? r2(cobranca - contaRge - (investidor || 0)) : null };
@@ -2241,7 +2239,7 @@ function cobSalvarCliente(d, usuario) {
     shC.getRange(o._linha, c('Anotado em')).setValue(quando);
     if (d.plano) {   // ajuste manual do plano (vazio = volta a valer a ASSINATURA)
       const pp = d.plano, num = x => x === '' || x == null ? '' : Number(String(x).replace(',', '.'));
-      const pct = num(pp.pct), vl = num(pp.vlKwh), sob = /^(total|injetado|fatura)$/.test(String(pp.sobre || '')) ? pp.sobre : '';
+      const pct = num(pp.pct), vl = num(pp.vlKwh), sob = /^(total|injetado)$/.test(String(pp.sobre || '')) ? pp.sobre : '';
       if ((pct !== '' && !(pct >= 0 && pct <= 100)) || (vl !== '' && !(vl >= 0 && vl < 10))) return { ok: false, erro: 'plano inválido' };
       if (c('Desconto % (ajuste manual)') > 0) {
         shC.getRange(o._linha, c('Desconto % (ajuste manual)')).setValue(pct === '' ? '' : (pct > 1 ? pct / 100 : pct));
@@ -2255,7 +2253,7 @@ function cobSalvarCliente(d, usuario) {
       if (d.plano) {
         const num = x => x === '' || x == null ? '' : Number(String(x).replace(',', '.'));
         const p0 = num(d.plano.pct);
-        pl = { pct: p0 === '' ? '' : (p0 > 1 ? p0 / 100 : p0), sobre: /^(total|injetado|fatura)$/.test(String(d.plano.sobre || '')) ? d.plano.sobre : '', vlKwh: num(d.plano.vlKwh) };
+        pl = { pct: p0 === '' ? '' : (p0 > 1 ? p0 / 100 : p0), sobre: /^(total|injetado)$/.test(String(d.plano.sobre || '')) ? d.plano.sobre : '', vlKwh: num(d.plano.vlKwh) };
       }
       cobParaCadastro_(o, ent, pl, usuario);
     } catch (e) { console.error('Cobranças → cadastro: ' + e.message); }
@@ -2407,10 +2405,9 @@ function lerCobrancas(ssAberta) {
       if (lb(uc[1]) !== 'uc') continue;
       const k = chave(uc[4], uc[2], '');
       if (k.indexOf('N:') === 0) continue;
-      let pct = null, vl = null, sobre = 'total', fDesc = '', rotTotal = false;
+      let pct = null, vl = null, sobre = 'total', fDesc = '';
       for (let j = i + 2; j < Math.min(nl, i + 24); j++) {
         if (lb(v[j][1]) === 'mes ref') break;
-        if (/VALOR TOTAL/.test(N(v[j][17]))) rotTotal = true;   // "DESCONTO SOBRE VALOR TOTAL" (ex.: Posto Dal Ri)
         const o = lb(v[j][14]), val = v[j][15], f = String(fP[j][0] || '');
         if ((o === 'desconto aplicado' || o === 'desconto') && typeof val === 'number' && val > 0 && val < 1 && !/\//.test(f)) pct = val;
         if (o === 'desconto' && typeof val === 'number' && val >= 1 && f) fDesc = f;
@@ -2423,7 +2420,6 @@ function lerCobrancas(ssAberta) {
         if (ref) { const r0 = Number(ref[1]) - ini; if (r0 >= 1 && /INJETADO/.test(N(v[r0 - 1][17]))) sobre = 'injetado'; }
         else if (/C\d+\s*\*\s*\(\s*L\d+/.test(fDesc)) sobre = 'injetado';
       }
-      if (sobre === 'total' && rotTotal) sobre = 'fatura';
       if (pct != null) planos[k] = { pct: Math.round(pct * 10000) / 10000, sobre: sobre, vlKwh: vl, mes: v[i][2] instanceof Date ? Utilities.formatDate(v[i][2], tz, 'yyyy-MM-dd') : '' };
     }
   } else avisos.push('aba ASSINATURA não encontrada (o plano de cada cliente não foi lido)');
@@ -2599,7 +2595,7 @@ function cadastroPorUc_() {
 function planoCadastro_(o) {
   if (!o) return null;
   const n = x => { const v = Number(String(x == null ? '' : x).replace(',', '.')); return String(x == null ? '' : x).trim() !== '' && isFinite(v) ? v : null; };
-  const pct = n(o.descPct), vl = n(o.vlKwh), sob = /^(total|injetado|fatura)$/i.test(o.descSobre) ? o.descSobre.toLowerCase() : '';
+  const pct = n(o.descPct), vl = n(o.vlKwh), sob = /^(total|injetado)$/i.test(o.descSobre) ? o.descSobre.toLowerCase() : '';
   if (pct == null && vl == null && !sob) return null;
   return { pct: pct == null ? null : (pct > 1 ? pct / 100 : pct), sobre: sob, vlKwh: vl };
 }
@@ -2660,7 +2656,7 @@ function cadastroSalvar(d, usuario) {
   if (!numOk(ex.descPct, 0, 100)) return { ok: false, erro: 'o desconto precisa ser um número de 0 a 100' };
   if (!numOk(ex.vlKwh, 0, 10)) return { ok: false, erro: 'o R$/kWh do investidor parece errado' };
   if (!numOk(ex.consumo, 0, 10000000)) return { ok: false, erro: 'o consumo médio precisa ser um número' };
-  if (ex.descSobre && !/^(total|injetado|fatura)$/.test(ex.descSobre)) ex.descSobre = '';
+  if (ex.descSobre && !/^(total|injetado)$/.test(ex.descSobre)) ex.descSobre = '';
   const contrato = PERFIS_[usuario.perfil] && PERFIS_[usuario.perfil].areas.indexOf('ana') >= 0;
 
   const lock = LockService.getScriptLock();
@@ -2764,7 +2760,7 @@ function cadastroCompletar(aplicar, usuario) {
       const val = { nome: t(o['Cliente']), telefone: t(o['Telefone']), cidade: t(o['Cidade']), uc: uc, distribuidora: 'RGE', vendedor: t(o['Vendedor']),
         ucAntiga: ucA, ug: us ? us.ug : '', usina: t(o['Investidor']), status: t(o['Status na CLIENTES']), entrada: ent, responsavel: t(o['Responsável']),
         fornecimento: forn[dig(uc)] || forn[dig(ucA)] || '', descPct: pct == null ? '' : Math.round((pct > 1 ? pct : pct * 100) * 100) / 100,
-        descSobre: /^(total|injetado|fatura)$/.test(sob) ? sob : '', vlKwh: vl == null ? '' : vl };
+        descSobre: /^(total|injetado)$/.test(sob) ? sob : '', vlKwh: vl == null ? '' : vl };
       const i = [uc, ucA, o['UC (chave)']].map(dig).filter(u => u.length >= 7).map(u => idx[u]).find(x => x != null);
       if (i === -1) return;   // a mesma UC já vai ser cadastrada nesta rodada
       if (i != null) {
