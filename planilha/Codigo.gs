@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '81 (Avisos de leitura das usinas: agenda da aba LEITURA, só TI)';
+const VERSAO_SCRIPT = '82 (Avisos de leitura: envio pelo WhatsApp com a Evolution API, manual e automático)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -370,6 +370,10 @@ function doPost(e) {
       if (req.acao === 'leit_avisos') return json(leitAvisos());
       if (req.acao === 'leit_marcar') return json(leitMarcar(req, usuario));
       if (req.acao === 'leit_config') return json(leitConfig(req));
+      if (req.acao === 'leit_wa_status') return json(leitWaStatus());
+      if (req.acao === 'leit_wa_grupos') return json(leitWaGrupos());
+      if (req.acao === 'leit_enviar') return json(leitEnviar(req, usuario));
+      if (req.acao === 'leit_auto') return json(leitAuto(req));
     }
     if (/^asaas_uc_/.test(req.acao)) {   // só o TI: grava a UC na "Referência externa" do cliente no Asaas
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -3453,13 +3457,14 @@ function leitAvisos() {
   meses.forEach((x, i) => { if (!x.ano) { const ant = meses[i - 1]; x.ano = ant ? (x.m <= ant.m ? ant.ano + 1 : ant.ano) : new Date().getFullYear(); } });
   const p2 = n => ('0' + n).slice(-2), t = x => String(x == null ? '' : x).trim();
   const fmtTel = x => { let d = String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, ''); return d.length >= 10 && d.length <= 11 ? d : ''; };
-  const grupos = leitGrupos_();
+  const grupos = leitGrupos_(), enviados = leitEnviados_();
   const linhas = [];
   for (let i = lc + 1; i < V.length; i++) {
     const r = V[i], nome = t(r[C.nome]); if (!nome) continue;
     const uc = t(r[C.uc]).replace(/\.0+$/, ''), ucN = C.ucN >= 0 ? t(r[C.ucN]) : '';
     const L = { linha: i + 1, nome: nome, doc: C.doc >= 0 ? t(r[C.doc]) : '', contato: C.cont >= 0 ? t(r[C.cont]).replace(/\.0+$/, '') : '', tel: C.cont >= 0 ? fmtTel(r[C.cont]) : '',
-      conc: C.conc >= 0 ? t(r[C.conc]) : '', uc: uc, ucNova: ucN, corLinha: String(F[i][C.nome] || '').toLowerCase(), grupo: grupos[uc] || grupos[nome] || '', leituras: [] };
+      conc: C.conc >= 0 ? t(r[C.conc]) : '', uc: uc, ucNova: ucN, corLinha: String(F[i][C.nome] || '').toLowerCase(), grupo: '', grupoJid: '', grupoNome: '', leituras: [] };
+    const gr = leitGrupoObj_(grupos[uc] || grupos[nome]); L.grupo = gr.link; L.grupoJid = gr.jid; L.grupoNome = gr.nome;
     meses.forEach(x => {
       const v = r[x.j], cor = String(F[i][x.j] || '').toLowerCase(), mes = x.ano + '-' + p2(x.m + 1);
       const o = { mes: mes, col: x.j + 1, cor: cor, est: cor === LEIT_COR_.avisado ? 'avisado' : cor === LEIT_COR_.feita ? 'feita' : cor === LEIT_COR_.naoachei ? 'naoachei' : '' };
@@ -3472,6 +3477,7 @@ function leitAvisos() {
         else o.txt = s;
       }
       if (o.data) o.txt = t(v instanceof Date ? '' : v);
+      if (o.data) { const e = enviados[leitChaveEnv_(nome, o.data, 'antes')], d = enviados[leitChaveEnv_(nome, o.data, 'dia')]; if (e || d) o.env = { antes: e || '', dia: d || '' }; }
       L.leituras.push(o);
     });
     linhas.push(L);
@@ -3479,7 +3485,8 @@ function leitAvisos() {
   const props = PropertiesService.getScriptProperties();
   return { ok: true, linhas: linhas, meses: meses.map(x => x.ano + '-' + p2(x.m + 1)),
     msg: { antes: props.getProperty('LEIT_MSG_ANTES') || LEIT_MSG_PADRAO_.antes, dia: props.getProperty('LEIT_MSG_DIA') || LEIT_MSG_PADRAO_.dia },
-    hoje: Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd') };
+    hoje: Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd'),
+    wa: { configurado: !!(evoCfg_().url && evoCfg_().key) }, auto: leitAutoCfg_() };
 }
 
 /** Marca na aba LEITURA a situação da leitura (pinta a célula como na legenda da aba). est: avisado | feita | naoachei | limpar */
@@ -3488,7 +3495,10 @@ function leitMarcar(req, usuario) {
   if (linha < 2 || coluna < 1 || ['avisado', 'feita', 'naoachei', 'limpar'].indexOf(est) < 0) return { ok: false, erro: 'pedido inválido' };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'outra alteração está sendo gravada; tente de novo' };
-  try {
+  try { return leitMarcarSemLock_(linha, coluna, est, req, usuario); } finally { lock.releaseLock(); }
+}
+function leitMarcarSemLock_(linha, coluna, est, req, usuario) {
+  {
     let ss;
     try { ss = SpreadsheetApp.openById(idPlanilhaControle_()); } catch (e) { return { ok: false, erro: 'não consegui abrir a planilha de controle' }; }
     const sh = ss.getSheetByName(ABA_LEITURA_EXT);
@@ -3504,7 +3514,7 @@ function leitMarcar(req, usuario) {
     cel.setBackground(cor);
     try { cel.setNote(est === 'limpar' ? '' : ({ avisado: 'Avisado', feita: 'Leitura feita', naoachei: 'Não encontrei' })[est] + ' por ' + (usuario.nome || usuario.email || '') + ' em ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + ' (portal)'); } catch (e) {}
     return { ok: true, cor: cor };
-  } finally { lock.releaseLock(); }
+  }
 }
 
 /** Mensagens padrão e link do grupo de WhatsApp de cada usina (ficam nas propriedades do script do portal). */
@@ -3518,12 +3528,190 @@ function leitConfig(req) {
   }
   if (req.grupo) {
     const ch = String(req.grupo.chave || '').trim(), link = String(req.grupo.link || '').trim();
+    const jid = String(req.grupo.jid || '').trim(), gnome = String(req.grupo.nome || '').trim().slice(0, 120);
     if (!ch) return { ok: false, erro: 'usina inválida' };
     if (link && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(link)) return { ok: false, erro: 'o link do grupo deve ser do tipo https://chat.whatsapp.com/…' };
-    const g = leitGrupos_(); if (link) g[ch] = link; else delete g[ch];
+    if (jid && !/^[0-9-]+@g\.us$/.test(jid)) return { ok: false, erro: 'grupo do WhatsApp inválido' };
+    const g = leitGrupos_(), ant = leitGrupoObj_(g[ch]);
+    const novo = { link: 'link' in req.grupo ? link : ant.link, jid: 'jid' in req.grupo ? jid : ant.jid, nome: 'jid' in req.grupo ? (jid ? gnome : '') : ant.nome };
+    if (novo.link || novo.jid) g[ch] = novo; else delete g[ch];
     props.setProperty('LEIT_GRUPOS', JSON.stringify(g));
   }
   return { ok: true };
+}
+
+/** Grupo salvo: versões antigas guardavam só o link (texto); agora { link, jid, nome } (jid = id do grupo no WhatsApp). */
+function leitGrupoObj_(v) {
+  if (!v) return { link: '', jid: '', nome: '' };
+  if (typeof v === 'string') return { link: v, jid: '', nome: '' };
+  return { link: String(v.link || ''), jid: String(v.jid || ''), nome: String(v.nome || '') };
+}
+
+/* ===================== WHATSAPP PELA EVOLUTION API (versão 82) =====================
+ * A Evolution API roda num computador do escritório, conectada ao WhatsApp da OZZ (QR Code), e fica acessível pela internet
+ * por um túnel (ngrok). Propriedades do script: EVO_URL (endereço do túnel), EVO_KEY (a chave da Evolution, nunca no site
+ * nem no GitHub) e EVO_INSTANCIA (nome da conexão; padrão "ozz"). Cada envio fica na aba "Avisos WhatsApp" do portal. */
+const ABA_AVISOS_WA = 'Avisos WhatsApp';
+const COLS_AVISOS_WA = ['Quando', 'Quem', 'Usina / investidor', 'Data da leitura', 'Aviso', 'Destino', 'Resultado', 'ID da mensagem', 'Linha', 'Coluna'];
+const LEIT_SEM_ = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+
+function evoCfg_() {
+  const p = PropertiesService.getScriptProperties();
+  return { url: String(p.getProperty('EVO_URL') || '').trim().replace(/\/+$/, ''), key: String(p.getProperty('EVO_KEY') || '').trim(), inst: String(p.getProperty('EVO_INSTANCIA') || 'ozz').trim() };
+}
+function evoReq_(metodo, caminho, corpo) {
+  const c = evoCfg_();
+  if (!c.url || !c.key) return { ok: false, semCfg: true, erro: 'WhatsApp ainda não configurado: faltam EVO_URL e EVO_KEY nas propriedades do script' };
+  const op = { method: metodo, muteHttpExceptions: true, headers: { apikey: c.key, 'ngrok-skip-browser-warning': '1' } };
+  if (corpo) { op.contentType = 'application/json'; op.payload = JSON.stringify(corpo); }
+  let r;
+  try { r = UrlFetchApp.fetch(c.url + caminho.replace('{inst}', encodeURIComponent(c.inst)), op); }
+  catch (e) { return { ok: false, erro: 'não consegui falar com o computador do WhatsApp (está ligado? o túnel está rodando?): ' + e.message }; }
+  const cod = r.getResponseCode(), txt = r.getContentText();
+  let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  if (cod >= 200 && cod < 300) return { ok: true, r: j };
+  if (/ERR_NGROK/.test(txt)) return { ok: false, erro: 'o computador do WhatsApp está desligado ou o túnel (ngrok) parou' };
+  if (cod === 401 || cod === 403) return { ok: false, erro: 'a Evolution API recusou a chave (confira EVO_KEY nas propriedades do script)' };
+  const m = j && ((j.response && j.response.message) || j.message || j.error);
+  return { ok: false, cod: cod, erro: 'a Evolution API respondeu ' + cod + (m ? ': ' + (typeof m === 'string' ? m : JSON.stringify(m)).slice(0, 300) : '') };
+}
+
+/** Situação da conexão: open = conectado; close/connecting = precisa ler o QR Code no painel da Evolution. */
+function leitWaStatus() {
+  const r = evoReq_('get', '/instance/connectionState/{inst}');
+  if (!r.ok) return { ok: true, configurado: !r.semCfg, conectado: false, erro: r.erro };
+  const st = String((r.r && r.r.instance && r.r.instance.state) || (r.r && r.r.state) || '');
+  return { ok: true, configurado: true, conectado: st === 'open', estado: st, instancia: evoCfg_().inst };
+}
+
+/** Grupos do número conectado (para ligar cada usina ao seu grupo). */
+function leitWaGrupos() {
+  const r = evoReq_('get', '/group/fetchAllGroups/{inst}?getParticipants=false');
+  if (!r.ok) return r;
+  const l = (Array.isArray(r.r) ? r.r : []).map(g => ({ id: String(g.id || ''), nome: String(g.subject || ''), tam: Number(g.size) || 0 }))
+    .filter(g => /@g\.us$/.test(g.id)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  return { ok: true, grupos: l };
+}
+
+function leitNome_(n) {
+  n = String(n || '').replace(/^\s*\d{2}\.\d{3}\.\d{3}\s+/, '').replace(/\s+\d{7,}\s*$/, '').replace(/\s*\((AC|GD\d*)\)\s*$/i, '').trim();
+  return n.toLowerCase().replace(/(^|[\s(\-\/])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase())
+    .replace(/\b(Ltda|Me|Epp|Sa)\b/gi, w => w.toUpperCase()).replace(/\bUs(\d)\b/g, 'US$1');
+}
+const leitUc_ = L => L.uc || L.ucNova || (String(L.nome).match(/\b\d{10}\b/) || [''])[0];
+/** Mesma montagem da tela (index.html, ltMsg). No privado, "aqui no grupo" vira "aqui". */
+function leitTexto_(msg, tipo, L, data, para) {
+  const uc = leitUc_(L), d = new Date(data + 'T12:00:00');
+  let t = String(msg[tipo] || '');
+  if (!uc) t = t.replace(/\s*\(\s*UC\s*\{uc\}\s*\)/gi, '').replace(/\s*UC\s*\{uc\}/gi, '');
+  t = t.replace(/\{investidor\}/g, leitNome_(L.nome)).replace(/\{data\}/g, data.slice(8, 10) + '/' + data.slice(5, 7) + '/' + data.slice(0, 4))
+    .replace(/\{diasemana\}/g, LEIT_SEM_[d.getDay()]).replace(/\{uc\}/g, uc);
+  if (para === 'pessoa') t = t.replace(/aqui no grupo/gi, 'aqui');
+  return t;
+}
+const leitChaveEnv_ = (nome, data, tipo) => String(nome).trim() + '|' + data + '|' + tipo;
+/** Envios que deram certo: chave nome|data|tipo → "dd/MM HH:mm". */
+function leitEnviados_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_AVISOS_WA), o = {};
+  if (!sh || sh.getLastRow() < 2) return o;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().forEach(r => {
+    if (String(r[6]).indexOf('enviado') !== 0) return;
+    const d = r[3] instanceof Date ? Utilities.formatDate(r[3], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(r[3]);
+    const q = r[0] instanceof Date ? Utilities.formatDate(r[0], 'America/Sao_Paulo', 'dd/MM HH:mm') : String(r[0]).slice(0, 5) + ' ' + String(r[0]).slice(11, 16);
+    o[leitChaveEnv_(r[2], d, r[4] === 'no dia' ? 'dia' : 'antes')] = q;
+  });
+  return o;
+}
+function leitLog_(linhas) {
+  if (!linhas.length) return;
+  const sh = abaCob_(ABA_AVISOS_WA, COLS_AVISOS_WA);
+  sh.getRange(sh.getLastRow() + 1, 1, linhas.length, COLS_AVISOS_WA.length).setNumberFormat('@').setValues(linhas);
+}
+
+/** Envia um aviso e, se der certo, pinta a célula de laranja (avisado). Monta o texto aqui no servidor. */
+function leitEnviarUm_(A, L, x, tipo, para, quem) {
+  const destino = para === 'grupo' ? L.grupoJid : (L.tel ? '55' + L.tel : '');
+  if (!destino) return { ok: false, erro: para === 'grupo' ? 'esta usina ainda não tem grupo do WhatsApp ligado' : 'sem telefone válido na coluna CONTATO' };
+  const texto = leitTexto_(A.msg, tipo, L, x.data, para);
+  const r = evoReq_('post', '/message/sendText/{inst}', { number: destino, text: texto });
+  const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm:ss');
+  const dest = para === 'grupo' ? 'grupo ' + (L.grupoNome || L.grupoJid) : L.contato;
+  const id = r.ok ? String((r.r && r.r.key && r.r.key.id) || '') : '';
+  leitLog_([[agora, quem, L.nome, x.data, tipo === 'dia' ? 'no dia' : '2 dias antes', dest, r.ok ? 'enviado' : 'falhou: ' + r.erro, id, String(L.linha), String(x.col)]]);
+  if (!r.ok) return r;
+  let marcado = false;
+  if (!x.est) { const m = leitMarcarSemLock_(L.linha, x.col, 'avisado', { nome: L.nome, data: x.data }, { nome: quem }); marcado = !!m.ok; if (marcado) x.est = 'avisado'; }
+  return { ok: true, enviadoEm: agora.slice(0, 5) + ' ' + agora.slice(11, 16), marcado: marcado, destino: dest };
+}
+
+function leitAchar_(A, linha, nome, col, data) {
+  const L = A.linhas.filter(y => y.linha === Number(linha))[0];
+  if (!L || L.nome !== String(nome || '').trim()) return { erro: 'a linha da aba LEITURA mudou. Clique em ↻ Atualizar.' };
+  const x = L.leituras.filter(y => y.col === Number(col))[0];
+  if (!x || x.data !== data) return { erro: 'a data dessa leitura mudou na planilha. Clique em ↻ Atualizar.' };
+  return { L: L, x: x };
+}
+
+function leitEnviar(req, usuario) {
+  const tipo = req.tipo === 'dia' ? 'dia' : 'antes', para = req.para === 'pessoa' ? 'pessoa' : 'grupo';
+  const A = leitAvisos(); if (!A.ok) return A;
+  const f = leitAchar_(A, req.linha, req.nome, req.col, req.data); if (f.erro) return { ok: false, erro: f.erro };
+  if (f.x.env && f.x.env[tipo] && !req.forcar) return { ok: false, jaEnviado: f.x.env[tipo], erro: 'este aviso já foi enviado em ' + f.x.env[tipo] };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, erro: 'outro envio em andamento; tente de novo' };
+  try { return leitEnviarUm_(A, f.L, f.x, tipo, para, usuario.nome || usuario.email || ''); } finally { lock.releaseLock(); }
+}
+
+/* ---------- envio automático: roda de hora em hora; manda nos dias úteis, a partir da hora escolhida até 18h ---------- */
+function leitAutoCfg_() {
+  let c = {}; try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('LEIT_AUTO') || '{}'); } catch (e) {}
+  return { ativo: !!c.ativo, hora: Number(c.hora) || 9, ult: c.ult || '' };
+}
+function leitAuto(req) {
+  const ativo = !!req.ativo, hora = Math.min(17, Math.max(7, Number(req.hora) || 9));
+  const c = leitAutoCfg_(); c.ativo = ativo; c.hora = hora;
+  PropertiesService.getScriptProperties().setProperty('LEIT_AUTO', JSON.stringify(c));
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'leitEnvioAutomatico').forEach(t => ScriptApp.deleteTrigger(t));
+  if (ativo) ScriptApp.newTrigger('leitEnvioAutomatico').timeBased().everyHours(1).create();
+  return { ok: true, auto: c };
+}
+/** O que o automático mandaria hoje. Aviso "2 dias antes" que cai no sábado/domingo vai na sexta; "no dia" no fim de semana não vai (só manual). */
+function leitPendentesHoje_(A, hojeIso) {
+  const dow = new Date(hojeIso + 'T12:00:00').getDay(), mais = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return Utilities.formatDate(d, 'America/Sao_Paulo', 'yyyy-MM-dd'); };
+  const l = [];
+  if (dow === 0 || dow === 6) return l;
+  A.linhas.forEach(L => L.leituras.forEach(x => {
+    if (!x.data || x.est === 'feita' || x.est === 'naoachei') return;
+    const av = mais(x.data, -2), avDow = new Date(av + 'T12:00:00').getDay();
+    const antesHoje = av === hojeIso || (dow === 5 && (avDow === 6 || avDow === 0) && av > hojeIso && av <= mais(hojeIso, 2));
+    if (antesHoje && !(x.env && x.env.antes)) l.push({ L: L, x: x, tipo: 'antes' });
+    if (x.data === hojeIso && !(x.env && x.env.dia)) l.push({ L: L, x: x, tipo: 'dia' });
+  }));
+  return l;
+}
+function leitEnvioAutomatico() {
+  const c = leitAutoCfg_(); if (!c.ativo) return;
+  const agora = new Date(), h = Number(Utilities.formatDate(agora, 'America/Sao_Paulo', 'H')), hoje = Utilities.formatDate(agora, 'America/Sao_Paulo', 'yyyy-MM-dd');
+  if (h < c.hora || h > 18) return;
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) return;
+  try {
+    const A = leitAvisos(); if (!A.ok) { leitAutoUlt_('erro: ' + A.erro); return; }
+    const pend = leitPendentesHoje_(A, hoje); if (!pend.length) { leitAutoUlt_('nada para enviar'); return; }
+    const st = leitWaStatus(); if (!st.conectado) { leitAutoUlt_('não enviei: ' + (st.erro || 'WhatsApp desconectado (' + st.estado + ')') + '. Tento de novo na próxima hora.'); return; }
+    let ok = 0, falha = 0, sem = 0;
+    pend.forEach((p, i) => {
+      const para = p.L.grupoJid ? 'grupo' : 'pessoa';
+      if (!p.L.grupoJid && !p.L.tel) { sem++; return; }
+      if (i) Utilities.sleep(2000 + Math.floor(Math.random() * 3000));   // intervalo entre mensagens
+      const r = leitEnviarUm_(A, p.L, p.x, p.tipo, para, 'automático');
+      if (r.ok) ok++; else falha++;
+    });
+    leitAutoUlt_(ok + ' enviado(s)' + (falha ? ', ' + falha + ' com falha' : '') + (sem ? ', ' + sem + ' sem grupo nem telefone' : ''));
+  } finally { lock.releaseLock(); }
+}
+function leitAutoUlt_(txt) {
+  const c = leitAutoCfg_(); c.ult = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM HH:mm') + ' · ' + txt;
+  PropertiesService.getScriptProperties().setProperty('LEIT_AUTO', JSON.stringify(c));
 }
 
 function idPlanilhaControle_() {
