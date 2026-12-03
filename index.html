@@ -5175,6 +5175,7 @@ async function ltAbrir(forcar){
   lt.itens=[];r.linhas.forEach(L=>L.leituras.forEach(x=>{if(x.data)lt.itens.push({id:L.linha+'_'+x.col,L,x})}));
   const ms=[...new Set(lt.itens.map(i=>i.x.data.slice(0,7)))].sort();
   $('ltMes').innerHTML='<option value="">Todos</option>'+ms.map(m=>`<option value="${m}">${fxMesNome(m)}</option>`).join('');
+  if(!lt.mesIni){lt.mesIni=1;const m=r.hoje.slice(0,7);lt.mes=ms.includes(m)?m:'';}$('ltMes').value=lt.mes;
   ltRender();
 }
 const LT_EST={avisado:'avisado',feita:'leitura feita',naoachei:'não encontrei'};
@@ -5230,7 +5231,7 @@ $('ltMsgBt').onclick=()=>{$('ltMsgBox').hidden=!$('ltMsgBox').hidden};
 $('ltMsgSalvar').onclick=async()=>{const m={antes:$('ltMsgAntes').value,dia:$('ltMsgDia').value};const b=$('ltMsgSalvar');b.disabled=true;
   const r=await sheetApi('leit_config',{msg:m},{espera:30000});b.disabled=false;if(!r||!r.ok){alert('Não salvei: '+((r&&r.erro)||'falhou'));return}
   if(lt.d)lt.d.msg=m;b.textContent='✔ Salvo';setTimeout(()=>b.textContent='Salvar mensagens',1500);ltRender()};
-$('ltPer').onchange=e=>{lt.per=e.target.value;ltRender()};$('ltMes').onchange=e=>{lt.mes=e.target.value;if(lt.mes&&lt.per!=='todos'){lt.per='todos';$('ltPer').value='todos'}ltRender()};
+$('ltPer').onchange=e=>{lt.per=e.target.value;if(lt.per!=='todos'){lt.mes='';$('ltMes').value=''}ltRender()};$('ltMes').onchange=e=>{lt.mes=e.target.value;if(lt.mes&&lt.per!=='todos'){lt.per='todos';$('ltPer').value='todos'}ltRender()};
 $('ltSit').onchange=e=>{lt.sit=e.target.value;ltRender()};
 let ltT=null;$('ltBusca').oninput=e=>{clearTimeout(ltT);ltT=setTimeout(()=>{lt.busca=e.target.value.trim();ltRender()},150)};
 
