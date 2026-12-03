@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '80 (Asaas: tela do TI grava a UC na Referência externa do cliente)';
+const VERSAO_SCRIPT = '81 (Avisos de leitura das usinas: agenda da aba LEITURA, só TI)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -363,6 +363,13 @@ function doPost(e) {
     if (req.acao === 'asaas_agora') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(asaasAgora(usuario));
+    }
+    if (/^leit_/.test(req.acao)) {   // avisos de leitura das usinas (por enquanto só o TI)
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      if (usuario.perfil !== 'ti') return json({ ok: false, erro: 'só o TI usa esta tela por enquanto', perfil: true });
+      if (req.acao === 'leit_avisos') return json(leitAvisos());
+      if (req.acao === 'leit_marcar') return json(leitMarcar(req, usuario));
+      if (req.acao === 'leit_config') return json(leitConfig(req));
     }
     if (/^asaas_uc_/.test(req.acao)) {   // só o TI: grava a UC na "Referência externa" do cliente no Asaas
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -3408,6 +3415,117 @@ function limparNome(nome) {
 }
 
 /** ID da planilha de controle (Config!B4; sem a linha 4, a padrão). '' = não usar. */
+/* ===================== AVISOS DE LEITURA DAS USINAS (versão 81, só o TI por enquanto) =====================
+ * Usinas rurais: um mês a RGE lê o medidor e nos dois seguintes quem lê é o investidor. As datas (calendário da RGE) ficam na
+ * aba LEITURA da planilha de controle: uma coluna por mês, com a data quando é o investidor que lê, ou "RGE". O portal monta a
+ * agenda: aviso 2 dias antes e no dia, com a mensagem padrão pronta. "Avisei" pinta a célula de laranja (a legenda da aba). */
+const ABA_LEITURA_EXT = 'LEITURA';
+const LEIT_MESES_ = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+const LEIT_COR_ = { avisado: '#ff9900', feita: '#00ff00', naoachei: '#ff0000' };
+const LEIT_MSG_PADRAO_ = {
+  antes: 'Olá, {investidor}! 👋\nLembrete da OZZ Energia: a leitura do medidor da usina (UC {uc}) será na {diasemana}, dia {data}.\nNo dia, por favor, envie aqui no grupo os números do visor do medidor (pode ser uma foto). Obrigado! ☀️',
+  dia: 'Bom dia, {investidor}! ☀️\nHoje, {data}, é o dia da leitura do medidor da usina (UC {uc}).\nPor favor, envie aqui no grupo os números do visor do medidor (pode ser uma foto) para lançarmos no site da RGE. Obrigado!'
+};
+
+function leitAvisos() {
+  let ss;
+  try { ss = SpreadsheetApp.openById(idPlanilhaControle_()); } catch (e) { return { ok: false, erro: 'não consegui abrir a planilha de controle' }; }
+  const sh = ss.getSheetByName(ABA_LEITURA_EXT);
+  if (!sh) return { ok: false, erro: 'aba ' + ABA_LEITURA_EXT + ' não encontrada na planilha de controle' };
+  const tz = ss.getSpreadsheetTimeZone(), nl = sh.getLastRow(), nc = sh.getLastColumn();
+  if (nl < 2) return { ok: true, linhas: [] };
+  const rg = sh.getRange(1, 1, nl, nc), V = rg.getValues(), F = rg.getBackgrounds();
+  const up = x => String(x == null ? '' : x).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9/ ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const lc = V.findIndex(r => r.some(x => up(x) === 'INVESTIDOR'));
+  if (lc < 0) return { ok: false, erro: 'não achei o cabeçalho (INVESTIDOR) na aba ' + ABA_LEITURA_EXT };
+  const cab = V[lc].map(up), col = n => cab.indexOf(n);
+  const C = { nome: col('INVESTIDOR'), doc: col('CPF/CNPJ'), cont: col('CONTATO'), conc: col('CONCESSAO'), ucN: col('UC NOVA'), uc: col('UC GERADORA') };
+  // colunas de mês: "DEZEMBRO", "JANEIRO/27", "JANEIRO 2027"…; o ano vem do cabeçalho ou das datas da própria coluna
+  const meses = [];
+  cab.forEach((h, j) => {
+    const m = LEIT_MESES_.findIndex(x => h === x || h.indexOf(x + ' ') === 0 || h.indexOf(x + '/') === 0); if (m < 0) return;
+    let ano = (h.match(/(\d{4}|\d{2})$/) || [])[1]; ano = ano ? (ano.length === 2 ? 2000 + Number(ano) : Number(ano)) : 0;
+    if (!ano) { const anos = {}; V.slice(lc + 1).forEach(r => { const x = r[j]; if (x instanceof Date && x.getMonth() === m) anos[x.getFullYear()] = (anos[x.getFullYear()] || 0) + 1; });
+      ano = Number(Object.keys(anos).sort((a, b) => anos[b] - anos[a])[0]) || 0; }
+    meses.push({ j: j, m: m, ano: ano });
+  });
+  // sem ano conhecido: segue a sequência das colunas (depois de DEZEMBRO vem o ano seguinte)
+  meses.forEach((x, i) => { if (!x.ano) { const ant = meses[i - 1]; x.ano = ant ? (x.m <= ant.m ? ant.ano + 1 : ant.ano) : new Date().getFullYear(); } });
+  const p2 = n => ('0' + n).slice(-2), t = x => String(x == null ? '' : x).trim();
+  const fmtTel = x => { let d = String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, ''); return d.length >= 10 && d.length <= 11 ? d : ''; };
+  const grupos = leitGrupos_();
+  const linhas = [];
+  for (let i = lc + 1; i < V.length; i++) {
+    const r = V[i], nome = t(r[C.nome]); if (!nome) continue;
+    const uc = t(r[C.uc]).replace(/\.0+$/, ''), ucN = C.ucN >= 0 ? t(r[C.ucN]) : '';
+    const L = { linha: i + 1, nome: nome, doc: C.doc >= 0 ? t(r[C.doc]) : '', contato: C.cont >= 0 ? t(r[C.cont]).replace(/\.0+$/, '') : '', tel: C.cont >= 0 ? fmtTel(r[C.cont]) : '',
+      conc: C.conc >= 0 ? t(r[C.conc]) : '', uc: uc, ucNova: ucN, corLinha: String(F[i][C.nome] || '').toLowerCase(), grupo: grupos[uc] || grupos[nome] || '', leituras: [] };
+    meses.forEach(x => {
+      const v = r[x.j], cor = String(F[i][x.j] || '').toLowerCase(), mes = x.ano + '-' + p2(x.m + 1);
+      const o = { mes: mes, col: x.j + 1, cor: cor, est: cor === LEIT_COR_.avisado ? 'avisado' : cor === LEIT_COR_.feita ? 'feita' : cor === LEIT_COR_.naoachei ? 'naoachei' : '' };
+      if (v instanceof Date && !isNaN(v)) o.data = Utilities.formatDate(v, tz, 'yyyy-MM-dd');
+      else {
+        const s = t(v); if (!s) return;
+        let m;
+        if ((m = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/))) { const a = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : x.ano; o.data = a + '-' + p2(m[2]) + '-' + p2(m[1]); o.incompleta = !m[3]; }
+        else if ((m = s.replace(/\.0+$/, '').match(/^(\d{1,2})$/)) && Number(m[1]) <= 31) { o.data = mes + '-' + p2(m[1]); o.incompleta = true; }
+        else o.txt = s;
+      }
+      if (o.data) o.txt = t(v instanceof Date ? '' : v);
+      L.leituras.push(o);
+    });
+    linhas.push(L);
+  }
+  const props = PropertiesService.getScriptProperties();
+  return { ok: true, linhas: linhas, meses: meses.map(x => x.ano + '-' + p2(x.m + 1)),
+    msg: { antes: props.getProperty('LEIT_MSG_ANTES') || LEIT_MSG_PADRAO_.antes, dia: props.getProperty('LEIT_MSG_DIA') || LEIT_MSG_PADRAO_.dia },
+    hoje: Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd') };
+}
+
+/** Marca na aba LEITURA a situação da leitura (pinta a célula como na legenda da aba). est: avisado | feita | naoachei | limpar */
+function leitMarcar(req, usuario) {
+  const linha = Number(req.linha) || 0, coluna = Number(req.col) || 0, est = String(req.est || '');
+  if (linha < 2 || coluna < 1 || ['avisado', 'feita', 'naoachei', 'limpar'].indexOf(est) < 0) return { ok: false, erro: 'pedido inválido' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'outra alteração está sendo gravada; tente de novo' };
+  try {
+    let ss;
+    try { ss = SpreadsheetApp.openById(idPlanilhaControle_()); } catch (e) { return { ok: false, erro: 'não consegui abrir a planilha de controle' }; }
+    const sh = ss.getSheetByName(ABA_LEITURA_EXT);
+    if (!sh) return { ok: false, erro: 'aba ' + ABA_LEITURA_EXT + ' não encontrada' };
+    const tz = ss.getSpreadsheetTimeZone(), cel = sh.getRange(linha, coluna), v = cel.getValue();
+    const nome = String(sh.getRange(linha, Number(req.colNome) || 2).getValue() || '').trim();
+    // confere que a linha ainda é a mesma (alguém pode ter inserido linhas na aba)
+    if (req.nome && nome !== String(req.nome).trim()) return { ok: false, erro: 'a linha ' + linha + ' da aba LEITURA mudou (agora é "' + nome + '"). Clique em ↻ Atualizar.' };
+    const iso = v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : '';
+    if (req.data && iso && iso !== req.data) return { ok: false, erro: 'a data dessa leitura mudou na planilha. Clique em ↻ Atualizar.' };
+    // "limpar" volta para a cor da linha (a do nome do investidor)
+    const cor = est === 'limpar' ? sh.getRange(linha, Number(req.colNome) || 2).getBackground() : LEIT_COR_[est];
+    cel.setBackground(cor);
+    try { cel.setNote(est === 'limpar' ? '' : ({ avisado: 'Avisado', feita: 'Leitura feita', naoachei: 'Não encontrei' })[est] + ' por ' + (usuario.nome || usuario.email || '') + ' em ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + ' (portal)'); } catch (e) {}
+    return { ok: true, cor: cor };
+  } finally { lock.releaseLock(); }
+}
+
+/** Mensagens padrão e link do grupo de WhatsApp de cada usina (ficam nas propriedades do script do portal). */
+function leitGrupos_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('LEIT_GRUPOS') || '{}'); } catch (e) { return {}; } }
+function leitConfig(req) {
+  const props = PropertiesService.getScriptProperties();
+  if (req.msg) {
+    const a = String(req.msg.antes || '').slice(0, 2000), d = String(req.msg.dia || '').slice(0, 2000);
+    if (!a.trim() || !d.trim()) return { ok: false, erro: 'as duas mensagens precisam de texto' };
+    props.setProperty('LEIT_MSG_ANTES', a); props.setProperty('LEIT_MSG_DIA', d);
+  }
+  if (req.grupo) {
+    const ch = String(req.grupo.chave || '').trim(), link = String(req.grupo.link || '').trim();
+    if (!ch) return { ok: false, erro: 'usina inválida' };
+    if (link && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(link)) return { ok: false, erro: 'o link do grupo deve ser do tipo https://chat.whatsapp.com/…' };
+    const g = leitGrupos_(); if (link) g[ch] = link; else delete g[ch];
+    props.setProperty('LEIT_GRUPOS', JSON.stringify(g));
+  }
+  return { ok: true };
+}
+
 function idPlanilhaControle_() {
   const cfg = SpreadsheetApp.getActive().getSheetByName(ABA_CONFIG);
   let ref = PLANILHA_CLIENTES_PADRAO;
