@@ -457,6 +457,9 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .tf-drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px;border:2px dashed var(--line);border-radius:14px;background:var(--card);cursor:pointer;margin-bottom:10px;text-align:center}
 .tf-drop.over{border-color:var(--brand,#5b3bd6);background:color-mix(in srgb,var(--brand,#5b3bd6) 6%,var(--card))}.tf-drop span{font-size:13px;color:var(--muted)}
 .tf-prog{font-size:13px;margin-bottom:8px;display:grid;gap:2px}.tf-prog .err{color:var(--err,#b3261e)}
+.lt-tab th.lt-ord{cursor:pointer;user-select:none;white-space:nowrap}.lt-tab th.lt-ord::after{content:' ↕';opacity:.35}.lt-tab th.lt-ord.asc::after{content:' ▲';opacity:1}.lt-tab th.lt-ord.desc::after{content:' ▼';opacity:1}
+.lt-tab tr.lt-hoje td{background:var(--warn-soft)}.lt-tab tr.lt-det td{background:var(--bg)}.lt-tab td{white-space:nowrap}.lt-tab td.lt-nome{white-space:normal;min-width:220px}
+.lt-det-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;white-space:normal}@media(max-width:760px){.lt-det-grid{grid-template-columns:1fr}}
 .lt-dia{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.lt-dia input{max-width:170px}
 .lt-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin:0 0 18px}
 .lt-card{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
@@ -1339,17 +1342,22 @@ body.locked{overflow:hidden}
 <!-- =================== TABELA DE FATURAS (secretaria) =================== -->
 <section id="tab-leit" class="hidden">
   <div class="ana-top">
-    <div><h2>Avisos de leitura <span class="rat-beta">só TI</span></h2><p>Lê a aba <b>LEITURA</b> da planilha de controle e monta os avisos aos investidores das usinas rurais: <b>2 dias antes</b> e <b>no dia</b> da leitura, com a mensagem padrão pronta. <b>Avisei</b> pinta a célula de laranja na planilha (a mesma legenda da aba).</p></div>
+    <div><h2>Avisos de leitura <span class="rat-beta">só TI</span></h2><p>Todas as leituras feitas pelo investidor (aba <b>LEITURA</b> da planilha de controle). Clique no título da coluna para ordenar e em <b>Avisar</b> para ver as mensagens padrão (2 dias antes e no dia). <b>Avisei</b> pinta a célula de laranja na planilha (a mesma legenda da aba). Linhas em amarelo: aviso ou leitura hoje.</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="ltMsgBt" type="button">✏️ Mensagens padrão</button><button class="btn sec sm" id="ltAtualizar" type="button">↻ Atualizar</button></div>
   </div>
   <div id="ltMsgBox" hidden>
     <div class="lt-msgs"><label><b>2 dias antes</b><textarea id="ltMsgAntes"></textarea></label><label><b>No dia da leitura</b><textarea id="ltMsgDia"></textarea></label></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 16px"><button class="btn sm" id="ltMsgSalvar" type="button">Salvar mensagens</button><small class="muted">Use <code>{investidor}</code>, <code>{data}</code>, <code>{diasemana}</code> e <code>{uc}</code>: o portal troca pelos dados de cada usina.</small></div>
   </div>
-  <div class="lt-dia"><b>Avisos do dia</b><button class="btn sec sm" type="button" id="ltAnt" aria-label="Dia anterior">◀</button><input type="date" id="ltDia" aria-label="Dia"><button class="btn sec sm" type="button" id="ltProx" aria-label="Próximo dia">▶</button><button class="btn sec sm" type="button" id="ltHoje">Hoje</button><span id="ltDiaTxt" class="muted"></span></div>
-  <div id="ltCards" class="lt-cards"><div class="ana-vazio">Carregando…</div></div>
-  <h3 style="margin:8px 0">Próximas leituras pelo investidor (30 dias)</h3>
-  <div class="ana-tabela cb-lista"><div class="ana-scroll"><table class="auc-tab"><thead><tr><th>Leitura</th><th>Aviso 2 dias antes</th><th>Usina / investidor</th><th>UC</th><th>Contato</th><th>Situação</th></tr></thead><tbody id="ltProxCorpo"></tbody></table></div></div>
+  <div class="ana-filtros">
+    <input id="ltBusca" type="search" placeholder="Buscar usina, investidor, UC ou telefone" aria-label="Buscar" style="flex:1 1 240px">
+    <label class="ps-f">Período<select id="ltPer"><option value="hoje">Avisos de hoje</option><option value="30">Próximos 30 dias</option><option value="todos" selected>Todas as datas</option></select></label>
+    <label class="ps-f">Mês<select id="ltMes"></select></label>
+    <label class="ps-f">Situação<select id="ltSit"><option value="">Todas</option><option value="pend">Pendente</option><option value="avisado">Avisado</option><option value="feita">Leitura feita</option><option value="naoachei">Não encontrei</option></select></label>
+  </div>
+  <div class="ana-tabela cb-lista"><div class="ana-scroll"><table class="auc-tab lt-tab"><thead><tr>
+    <th data-lt-ord="leitura" class="lt-ord">Leitura</th><th data-lt-ord="aviso" class="lt-ord">Aviso (2 dias antes)</th><th data-lt-ord="nome" class="lt-ord">Usina / investidor</th><th>UC</th><th>Contato</th><th data-lt-ord="sit" class="lt-ord">Situação</th><th></th>
+  </tr></thead><tbody id="ltCorpo"><tr><td colspan="7" class="ana-vazio">Carregando…</td></tr></tbody></table></div><div class="ana-rodape" id="ltRodape"></div></div>
   <div id="ltProbBox" hidden><h3 style="margin:18px 0 8px">⚠️ Para corrigir na aba LEITURA</h3><ul id="ltProb" class="auc-f" style="font-size:13px;line-height:1.6"></ul></div>
 </section>
 
@@ -5149,71 +5157,82 @@ $('ctlCsv').onclick=()=>{
 };
 
 /* ===== Avisos de leitura (só TI, script 81) ===== */
-const lt={d:null,dia:'',carregando:false};
+const lt={d:null,carregando:false,ord:{c:'leitura',dir:1},aberto:'',per:'todos',mes:'',sit:'',busca:''};
 const LT_SEM=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 const ltD=s=>new Date(s+'T12:00:00'),ltIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const ltMais=(s,n)=>{const d=ltD(s);d.setDate(d.getDate()+n);return ltIso(d)},ltBR=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const ltMais=(s,n)=>{const d=ltD(s);d.setDate(d.getDate()+n);return ltIso(d)},ltBR=s=>s.slice(8,10)+'/'+s.slice(5,7),ltBRA=s=>ltBR(s)+'/'+s.slice(0,4);
 function ltNome(n){n=String(n||'').replace(/^\s*\d{2}\.\d{3}\.\d{3}\s+/,'').replace(/\s+\d{7,}\s*$/,'').replace(/\s*\((AC|GD\d*)\)\s*$/i,'').trim();
   return n.toLowerCase().replace(/(^|[\s(\-\/])([a-zà-ú])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g,w=>w.toLowerCase()).replace(/\b(Ltda|Me|Epp|Sa)\b/gi,w=>w.toUpperCase()).replace(/\bUs(\d)\b/g,'US$1')}
 const ltUc=L=>L.uc||L.ucNova||(String(L.nome).match(/\b\d{10}\b/)||[''])[0];
-function ltMsg(tipo,L,x){const uc=ltUc(L);let t=(lt.d.msg[tipo]||'');if(!uc)t=t.replace(/\s*\(\s*UC\s*\{uc\}\s*\)/gi,'').replace(/\s*UC\s*\{uc\}/gi,'');return t.replace(/\{investidor\}/g,ltNome(L.nome)).replace(/\{data\}/g,x.data.slice(8,10)+'/'+x.data.slice(5,7)+'/'+x.data.slice(0,4)).replace(/\{diasemana\}/g,LT_SEM[ltD(x.data).getDay()]).replace(/\{uc\}/g,uc)}
+function ltMsg(tipo,L,x){const uc=ltUc(L);let t=(lt.d.msg[tipo]||'');if(!uc)t=t.replace(/\s*\(\s*UC\s*\{uc\}\s*\)/gi,'').replace(/\s*UC\s*\{uc\}/gi,'');
+  return t.replace(/\{investidor\}/g,ltNome(L.nome)).replace(/\{data\}/g,ltBRA(x.data)).replace(/\{diasemana\}/g,LT_SEM[ltD(x.data).getDay()]).replace(/\{uc\}/g,uc)}
 async function ltAbrir(forcar){
   if(lt.d&&!forcar){ltRender();return}
-  if(lt.carregando)return;lt.carregando=true;$('ltCards').innerHTML='<div class="ana-vazio">Lendo a aba LEITURA…</div>';
+  if(lt.carregando)return;lt.carregando=true;$('ltCorpo').innerHTML='<tr><td colspan="7" class="ana-vazio">Lendo a aba LEITURA…</td></tr>';
   const r=await sheetApi('leit_avisos',{},{espera:60000});lt.carregando=false;
-  if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha';if(/ação desconhecida|não tem acesso/.test(e))e+=' (publique o script da planilha do portal na versão 81)';$('ltCards').innerHTML='<div class="ana-vazio">⚠️ '+anaEsc(e)+'</div>';return}
-  lt.d=r;if(!lt.dia)lt.dia=r.hoje;$('ltMsgAntes').value=r.msg.antes;$('ltMsgDia').value=r.msg.dia;ltRender();
+  if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha';if(/ação desconhecida|não tem acesso/.test(e))e+=' (publique o script da planilha do portal na versão 81)';$('ltCorpo').innerHTML='<tr><td colspan="7" class="ana-vazio">⚠️ '+anaEsc(e)+'</td></tr>';return}
+  lt.d=r;$('ltMsgAntes').value=r.msg.antes;$('ltMsgDia').value=r.msg.dia;
+  lt.itens=[];r.linhas.forEach(L=>L.leituras.forEach(x=>{if(x.data)lt.itens.push({id:L.linha+'_'+x.col,L,x})}));
+  const ms=[...new Set(lt.itens.map(i=>i.x.data.slice(0,7)))].sort();
+  $('ltMes').innerHTML='<option value="">Todos</option>'+ms.map(m=>`<option value="${m}">${fxMesNome(m)}</option>`).join('');
+  ltRender();
 }
-function ltEst(x){return x.est?`<span class="lt-tag ${x.est}">${{avisado:'avisado',feita:'leitura feita',naoachei:'não encontrei'}[x.est]}</span>`:''}
+const LT_EST={avisado:'avisado',feita:'leitura feita',naoachei:'não encontrei'};
+function ltEst(x){return x.est?`<span class="lt-tag ${x.est}">${LT_EST[x.est]}</span>`:'<span class="muted">pendente</span>'}
+function ltFiltra(){const h=lt.d.hoje,q=String(lt.busca||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),qd=lt.busca.replace(/\D/g,'');
+  return lt.itens.filter(({L,x})=>{const av=ltMais(x.data,-2);
+    if(lt.per==='hoje'&&!(av===h||x.data===h))return false;
+    if(lt.per==='30'&&!(x.data>=ltMais(h,-3)&&av<=ltMais(h,30)))return false;
+    if(lt.mes&&x.data.slice(0,7)!==lt.mes)return false;
+    if(lt.sit&&(lt.sit==='pend'?!!x.est:x.est!==lt.sit))return false;
+    if(q&&!String(L.nome).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q)&&!(qd.length>=3&&(String(ltUc(L)).replace(/\D/g,'').includes(qd)||String(L.tel).includes(qd))))return false;
+    return true})}
 function ltRender(){
-  if(!lt.d)return;const E=anaEsc,dia=lt.dia;$('ltDia').value=dia;
-  const sem=LT_SEM[ltD(dia).getDay()];$('ltDiaTxt').textContent=(dia===lt.d.hoje?'hoje · ':'')+sem;
-  const av=[];lt.d.linhas.forEach(L=>L.leituras.forEach(x=>{if(!x.data)return;if(x.data===dia)av.push({L,x,tipo:'dia'});else if(ltMais(x.data,-2)===dia)av.push({L,x,tipo:'antes'})}));
-  av.sort((a,b)=>a.tipo.localeCompare(b.tipo)||a.x.data.localeCompare(b.x.data)||a.L.nome.localeCompare(b.L.nome,'pt-BR'));
-  $('ltCards').innerHTML=av.length?av.map((a,i)=>{const{L,x}=a,m=ltMsg(a.tipo,L,x);
-    const wa=L.tel?`https://wa.me/55${L.tel}?text=${encodeURIComponent(m)}`:'';
-    return `<div class="lt-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h4>${E(L.nome)}</h4><div class="lt-sub">UC ${E(ltUc(L)||'—')} · leitura ${E(ltBR(x.data))} (${LT_SEM[ltD(x.data).getDay()]})${x.incompleta?' · ⚠️ data incompleta na planilha':''}</div></div>
-      <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><span class="lt-tag ${a.tipo}">${a.tipo==='dia'?'hoje é a leitura':'2 dias antes'}</span>${ltEst(x)}</div></div>
-      <pre>${E(m)}</pre>
-      <div class="lt-acoes"><button class="btn sec sm" type="button" data-lt-cp="${i}">📋 Copiar</button>
-        ${L.grupo?`<a class="btn sec sm" href="${E(L.grupo)}" target="_blank" rel="noopener">👥 Abrir grupo</a>`:''}
-        ${wa?`<a class="btn sec sm" href="${E(wa)}" target="_blank" rel="noopener" title="Abre a conversa com ${E(L.contato)} com a mensagem pronta">💬 WhatsApp ${E(L.contato)}</a>`:'<span class="muted" style="font-size:12px;align-self:center">sem telefone na planilha</span>'}
-        <button class="btn sec sm" type="button" data-lt-gr="${i}" title="Guardar o link do grupo de WhatsApp desta usina">${L.grupo?'✏️ grupo':'+ link do grupo'}</button></div>
-      <div class="lt-acoes"><button class="btn sm" type="button" data-lt-mk="${i}" data-est="avisado">✅ Avisei</button><button class="btn sec sm" type="button" data-lt-mk="${i}" data-est="feita">Leitura feita</button><button class="btn sec sm" type="button" data-lt-mk="${i}" data-est="naoachei">Não encontrei</button>${x.est?`<button class="btn sec sm" type="button" data-lt-mk="${i}" data-est="limpar" title="Volta a célula para a cor original">↺</button>`:''}</div></div>`}).join('')
-    :`<div class="ana-vazio">Nenhum aviso para ${E(ltBR(dia))}.</div>`;
-  lt.av=av;
-  // próximas leituras feitas pelo investidor
-  const fim=ltMais(dia,30),prox=[];lt.d.linhas.forEach(L=>L.leituras.forEach(x=>{if(x.data&&x.data>=ltMais(dia,-3)&&x.data<=fim)prox.push({L,x})}));
-  prox.sort((a,b)=>a.x.data.localeCompare(b.x.data)||a.L.nome.localeCompare(b.L.nome,'pt-BR'));
-  $('ltProxCorpo').innerHTML=prox.length?prox.map(({L,x})=>{const av=ltMais(x.data,-2),fds=[0,6].includes(ltD(av).getDay());
-    return `<tr><td><b>${E(ltBR(x.data))}</b> <span class="muted">${LT_SEM[ltD(x.data).getDay()].slice(0,3)}</span></td><td>${E(ltBR(av))} <span class="muted">${LT_SEM[ltD(av).getDay()].slice(0,3)}</span>${fds?' <span class="lt-tag dia" title="O aviso cai no fim de semana">fim de semana</span>':''}</td>
-      <td>${E(L.nome)}</td><td>${E(ltUc(L)||'—')}</td><td>${E(L.tel?L.contato:(L.contato||'—'))}${L.grupo?' · 👥':''}</td><td>${ltEst(x)||'<span class="muted">pendente</span>'}</td></tr>`}).join('')
-    :'<tr><td colspan="6" class="ana-vazio">Nenhuma leitura do investidor nos próximos 30 dias.</td></tr>';
-  // problemas
-  const pb=[];lt.d.linhas.forEach(L=>{const tem=L.leituras.some(x=>x.data&&x.data>=dia);
+  if(!lt.d)return;const E=anaEsc,h=lt.d.hoje,o=lt.ord;
+  document.querySelectorAll('.lt-tab th.lt-ord').forEach(th=>{th.classList.toggle('asc',th.dataset.ltOrd===o.c&&o.dir>0);th.classList.toggle('desc',th.dataset.ltOrd===o.c&&o.dir<0)});
+  const sitO={'':0,avisado:1,naoachei:2,feita:3},chave=i=>o.c==='nome'?i.L.nome:o.c==='sit'?sitO[i.x.est||'']:o.c==='aviso'?ltMais(i.x.data,-2):i.x.data;
+  const l=ltFiltra().sort((a,b)=>{const A=chave(a),B=chave(b);return (typeof A==='number'?A-B:String(A).localeCompare(String(B),'pt-BR'))*o.dir||a.x.data.localeCompare(b.x.data)||a.L.nome.localeCompare(b.L.nome,'pt-BR')});
+  const dia=s=>`<b>${E(ltBR(s))}</b> <span class="muted">${LT_SEM[ltD(s).getDay()].slice(0,3)}</span>`;
+  $('ltCorpo').innerHTML=l.length?l.map(i=>{const{L,x}=i,av=ltMais(x.data,-2),fds=[0,6].includes(ltD(av).getDay()),hoje=av===h||x.data===h;
+    let r=`<tr class="${hoje?'lt-hoje':''}"><td>${dia(x.data)}${x.data===h?' <span class="lt-tag dia">leitura hoje</span>':''}${x.incompleta?' <span title="Data incompleta na planilha">⚠️</span>':''}</td>
+      <td>${dia(av)}${av===h?' <span class="lt-tag dia">avisar hoje</span>':''}${fds?' <span class="lt-tag antes" title="O aviso cai no fim de semana">fim de semana</span>':''}</td>
+      <td class="lt-nome">${E(L.nome)}</td><td>${E(ltUc(L)||'—')}</td><td>${L.tel?E(L.contato):'<span class="fx-neg" title="Sem telefone válido na coluna CONTATO">'+(E(L.contato)||'—')+'</span>'}${L.grupo?' 👥':''}</td>
+      <td>${ltEst(x)}</td><td><button class="btn ${lt.aberto===i.id?'':'sec '}sm" type="button" data-lt-ab="${i.id}">${lt.aberto===i.id?'Fechar':'Avisar ▾'}</button></td></tr>`;
+    if(lt.aberto===i.id){const bloco=tipo=>{const m=ltMsg(tipo,L,x),wa=L.tel?`https://wa.me/55${L.tel}?text=${encodeURIComponent(m)}`:'';
+        return `<div class="lt-card"><b>${tipo==='antes'?'2 dias antes ('+ltBR(av)+')':'No dia ('+ltBR(x.data)+')'}</b><pre>${E(m)}</pre><div class="lt-acoes"><button class="btn sec sm" type="button" data-lt-cp="${tipo}">📋 Copiar</button>${L.grupo?`<a class="btn sec sm" href="${E(L.grupo)}" target="_blank" rel="noopener">👥 Abrir grupo</a>`:''}${wa?`<a class="btn sec sm" href="${E(wa)}" target="_blank" rel="noopener">💬 WhatsApp ${E(L.contato)}</a>`:''}</div></div>`};
+      r+=`<tr class="lt-det"><td colspan="7"><div class="lt-det-grid">${bloco('antes')}${bloco('dia')}</div>
+        <div class="lt-acoes" style="margin-top:10px"><button class="btn sm" type="button" data-lt-mk="avisado">✅ Avisei</button><button class="btn sec sm" type="button" data-lt-mk="feita">Leitura feita</button><button class="btn sec sm" type="button" data-lt-mk="naoachei">Não encontrei</button>${x.est?'<button class="btn sec sm" type="button" data-lt-mk="limpar" title="Volta a célula para a cor original">↺ Desfazer</button>':''}<button class="btn sec sm" type="button" data-lt-gr="1">${L.grupo?'✏️ Link do grupo':'+ Link do grupo'}</button></div></td></tr>`}
+    return r}).join('')
+    :'<tr><td colspan="7" class="ana-vazio">Nenhuma leitura neste filtro.</td></tr>';
+  const nHoje=lt.itens.filter(i=>ltMais(i.x.data,-2)===h||i.x.data===h).length;
+  $('ltRodape').innerHTML=`${l.length} leitura${l.length===1?'':'s'} · hoje (${ltBR(h)}): <b>${nHoje}</b> aviso${nHoje===1?'':'s'}`;
+  const pb=[];lt.d.linhas.forEach(L=>{const tem=L.leituras.some(x=>x.data&&x.data>=h);
     if(tem&&!L.tel)pb.push(`<b>${E(L.nome)}</b> (linha ${L.linha}): sem telefone válido na coluna CONTATO${L.contato?' (está "'+E(L.contato)+'")':''}`);
-    L.leituras.filter(x=>x.incompleta&&x.data>=ltMais(dia,-60)).forEach(x=>pb.push(`<b>${E(L.nome)}</b> (linha ${L.linha}): data incompleta em ${E(x.mes.slice(5))}/${E(x.mes.slice(0,4))} ("${E(x.txt)}"), considerei ${E(ltBR(x.data))}`))});
+    L.leituras.filter(x=>x.incompleta&&x.data>=ltMais(h,-60)).forEach(x=>pb.push(`<b>${E(L.nome)}</b> (linha ${L.linha}): data incompleta em ${E(x.mes.slice(5))}/${E(x.mes.slice(0,4))} ("${E(x.txt)}"), considerei ${E(ltBR(x.data))}`))});
   $('ltProbBox').hidden=!pb.length;$('ltProb').innerHTML=pb.map(x=>'<li>'+x+'</li>').join('');
 }
-$('ltCards').addEventListener('click',async e=>{
+document.querySelector('.lt-tab thead').addEventListener('click',e=>{const th=e.target.closest('th[data-lt-ord]');if(!th)return;const c=th.dataset.ltOrd;lt.ord=lt.ord.c===c?{c,dir:-lt.ord.dir}:{c,dir:1};ltRender()});
+$('ltCorpo').addEventListener('click',async e=>{
+  const ab=e.target.closest('[data-lt-ab]');if(ab){lt.aberto=lt.aberto===ab.dataset.ltAb?'':ab.dataset.ltAb;ltRender();return}
+  const it=lt.itens.find(i=>i.id===lt.aberto);if(!it)return;const{L,x}=it;
   const cp=e.target.closest('[data-lt-cp]'),gr=e.target.closest('[data-lt-gr]'),mk=e.target.closest('[data-lt-mk]');
-  if(cp){const a=lt.av[+cp.dataset.ltCp];try{await navigator.clipboard.writeText(ltMsg(a.tipo,a.L,a.x));cp.textContent='✔ Copiada'}catch(_){cp.textContent='Não consegui copiar'}setTimeout(()=>cp.textContent='📋 Copiar',1500);return}
-  if(gr){const a=lt.av[+gr.dataset.ltGr],L=a.L;const link=prompt('Link de convite do grupo de WhatsApp de '+L.nome+' (https://chat.whatsapp.com/…). Deixe vazio para apagar.',L.grupo||'');if(link===null)return;
+  if(cp){try{await navigator.clipboard.writeText(ltMsg(cp.dataset.ltCp,L,x));cp.textContent='✔ Copiada'}catch(_){cp.textContent='Não consegui copiar'}setTimeout(()=>cp.textContent='📋 Copiar',1500);return}
+  if(gr){const link=prompt('Link de convite do grupo de WhatsApp de '+L.nome+' (https://chat.whatsapp.com/…). Deixe vazio para apagar.',L.grupo||'');if(link===null)return;
     const r=await sheetApi('leit_config',{grupo:{chave:L.uc||L.nome,link:link.trim()}},{espera:30000});if(!r||!r.ok){alert('Não salvei: '+((r&&r.erro)||'falhou'));return}
-    lt.d.linhas.filter(x=>(x.uc||x.nome)===(L.uc||L.nome)).forEach(x=>x.grupo=link.trim());ltRender();return}
-  if(mk){const a=lt.av[+mk.dataset.ltMk],est=mk.dataset.est;mk.disabled=true;
-    const r=await sheetApi('leit_marcar',{linha:a.L.linha,col:a.x.col,est,nome:a.L.nome,data:a.x.data},{espera:30000});
+    lt.d.linhas.filter(y=>(y.uc||y.nome)===(L.uc||L.nome)).forEach(y=>y.grupo=link.trim());ltRender();return}
+  if(mk){const est=mk.dataset.ltMk;mk.disabled=true;
+    const r=await sheetApi('leit_marcar',{linha:L.linha,col:x.col,est,nome:L.nome,data:x.data},{espera:30000});
     if(!r||!r.ok){alert('Não marquei: '+((r&&r.erro)||'falhou'));mk.disabled=false;return}
-    a.x.est=est==='limpar'?'':est;ltRender()}
+    x.est=est==='limpar'?'':est;ltRender()}
 });
 $('ltAtualizar').onclick=()=>ltAbrir(true);
 $('ltMsgBt').onclick=()=>{$('ltMsgBox').hidden=!$('ltMsgBox').hidden};
 $('ltMsgSalvar').onclick=async()=>{const m={antes:$('ltMsgAntes').value,dia:$('ltMsgDia').value};const b=$('ltMsgSalvar');b.disabled=true;
   const r=await sheetApi('leit_config',{msg:m},{espera:30000});b.disabled=false;if(!r||!r.ok){alert('Não salvei: '+((r&&r.erro)||'falhou'));return}
   if(lt.d)lt.d.msg=m;b.textContent='✔ Salvo';setTimeout(()=>b.textContent='Salvar mensagens',1500);ltRender()};
-$('ltDia').onchange=e=>{if(e.target.value){lt.dia=e.target.value;ltRender()}};
-$('ltAnt').onclick=()=>{lt.dia=ltMais(lt.dia,-1);ltRender()};$('ltProx').onclick=()=>{lt.dia=ltMais(lt.dia,1);ltRender()};
-$('ltHoje').onclick=()=>{if(lt.d){lt.dia=lt.d.hoje;ltRender()}};
+$('ltPer').onchange=e=>{lt.per=e.target.value;ltRender()};$('ltMes').onchange=e=>{lt.mes=e.target.value;if(lt.mes&&lt.per!=='todos'){lt.per='todos';$('ltPer').value='todos'}ltRender()};
+$('ltSit').onchange=e=>{lt.sit=e.target.value;ltRender()};
+let ltT=null;$('ltBusca').oninput=e=>{clearTimeout(ltT);ltT=setTimeout(()=>{lt.busca=e.target.value.trim();ltRender()},150)};
 
 /* ===== Asaas · UC dos clientes (só TI, script 80) ===== */
 const auc={linhas:null,esc:{},ver:'',busca:''};
