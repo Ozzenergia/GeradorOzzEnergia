@@ -27,7 +27,7 @@ const COLS_USUARIOS = ['E-mail', 'Nome', 'Perfil', 'Ativo'];
 /* Perfis (coluna Perfil da aba Usuários) e as áreas do portal que cada um usa.
    ger = Geradores (propostas) · ter = Termo de Adesão (o vendedor não faz) · cad = registrar/alterar clientes e importar contas (o vendedor não faz) · pos = Pós-venda. O TI ainda pode "ver como" outro perfil no portal. */
 const PERFIS_ = {
-  ti:             { nome: 'TI',             areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'cob', 'lei', 'rat'] },   // rat = Rateio e Leitor de faturas (TI e Admin)
+  ti:             { nome: 'TI',             areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'cob', 'lei', 'rat', 'tix'] },   // tix = só o TI (gravar a UC no Asaas)   // rat = Rateio e Leitor de faturas (TI e Admin)
   admin:          { nome: 'Admin',          areas: ['ger', 'ter', 'pos', 'ana', 'cli', 'cad', 'cob', 'lei', 'rat'] },
   administrativo: { nome: 'Administrativo', areas: ['ger', 'ter', 'cli', 'cad', 'cob', 'lei'] },   // cob = Cobranças · lei = Leitor de faturas (versão 64)
   vendedor:       { nome: 'Vendedor',       areas: ['ger', 'pos'] }   // sem Clientes (versão 62)
@@ -35,8 +35,8 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'] };
-const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix' };
+const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
 const ABA_CADASTRO = 'Clientes';
@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '79 (Asaas: UC escrita no nome do cliente liga o pagamento)';
+const VERSAO_SCRIPT = '80 (Asaas: tela do TI grava a UC na Referência externa do cliente)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -363,6 +363,14 @@ function doPost(e) {
     if (req.acao === 'asaas_agora') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(asaasAgora(usuario));
+    }
+    if (/^asaas_uc_/.test(req.acao)) {   // só o TI: grava a UC na "Referência externa" do cliente no Asaas
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      if (usuario.perfil !== 'ti') return json({ ok: false, erro: 'só o TI usa esta tela', perfil: true });
+      if (req.acao === 'asaas_uc_previa') return json(asaasUcPrevia());
+      if (req.acao === 'asaas_uc_gravar') return json(asaasUcGravar(req.itens || [], usuario));
+      if (req.acao === 'asaas_uc_hist') return json(asaasUcHist());
+      if (req.acao === 'asaas_uc_desfazer') return json(asaasUcDesfazer(Number(req.linha) || 0, usuario));
     }
     if (req.acao === 'asaas_resolver') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -1573,7 +1581,7 @@ function ctlMarcar(d, usuario) {
  * Tudo que foi lido fica na aba "Asaas Pagamentos" (o ID do Asaas não é lido duas vezes). */
 const ABA_ASAAS = 'Asaas Pagamentos';
 const COLS_ASAAS = ['ID Asaas', 'Cliente (Asaas)', 'CPF/CNPJ', 'Valor (R$)', 'Valor pago (R$)', 'Vencimento', 'Pago em', 'Forma', 'Situação no Asaas',
-  'Descrição', 'Link da cobrança', 'Resultado', 'UC (chave)', 'Mês', 'Cliente (portal)', 'Motivo', 'Lido em', 'Resolvido por', 'Ref. externa'];
+  'Descrição', 'Link da cobrança', 'Resultado', 'UC (chave)', 'Mês', 'Cliente (portal)', 'Motivo', 'Lido em', 'Resolvido por', 'Ref. externa', 'Cliente ID (Asaas)'];
 const ASAAS_RES_ = { marcada: 'Marcada', conferir: 'Conferir', ignorada: 'Ignorada', ja: 'Já estava paga' };
 
 function asaasChave_() { return String(PropertiesService.getScriptProperties().getProperty('ASAAS_API_KEY') || '').trim(); }
@@ -1614,12 +1622,13 @@ function mesesAntes_(iso, n) { const d = new Date(Number(iso.slice(0, 4)), Numbe
 
 /** Cliente do Asaas (nome e CPF/CNPJ), guardado 6 h no cache. */
 function asaasCliente_(id, chave, memo) {
-  if (!id) return { nome: '', doc: '', ext: '' };
+  if (!id) return { nome: '', doc: '', ext: '', obs: '' };
   if (memo[id]) return memo[id];
-  const cache = CacheService.getScriptCache(), ck = 'asaas_cus_' + id;
+  const cache = CacheService.getScriptCache(), ck = 'asaas_cli_' + id;   // guarda 6 h: nome/UC trocados no Asaas valem na consulta seguinte a isso
   try { const c = cache.get(ck); if (c) return (memo[id] = JSON.parse(c)); } catch (e) {}
-  let o = { nome: '', doc: '', ext: '' };
-  try { const r = asaasGet_('/customers/' + encodeURIComponent(id), chave); o = { nome: String(r.name || ''), doc: String(r.cpfCnpj || '').replace(/\D/g, ''), ext: String(r.externalReference || '') }; }
+  let o = { nome: '', doc: '', ext: '', obs: '' };
+  try { const r = asaasGet_('/customers/' + encodeURIComponent(id), chave); o = { nome: String(r.name || ''), doc: String(r.cpfCnpj || '').replace(/\D/g, ''), ext: String(r.externalReference || ''),
+    obs: (String(r.company || '') + ' ' + String(r.observations || '')).trim().slice(0, 500) }; }
   catch (e) { if (/chave|acesso/.test(e.message)) throw e; }
   try { cache.put(ck, JSON.stringify(o), 21600); } catch (e) {}
   return (memo[id] = o);
@@ -1670,15 +1679,16 @@ function asaasDadosCasamento_() {
     if (n.length >= 5) (vincNome[n] = vincNome[n] || {})[k] = true;
   }); } catch (e) {}
   // clientes do GDASH: o nome é o mesmo do Asaas; o CPF só quando está inteiro (a exportação corta o CNPJ)
+  const docCad = JSON.parse(JSON.stringify(docK)), gdDoc = {};   // separados por fonte, para a tela "UC dos clientes" do TI
   const gdNome = {};
   try { lerAbaCob_(ss.getSheetByName(ABA_GDASH)).forEach(o => {
     const k = kDe(o['Nova UC']) || kDe(o['UC']); if (!k) return;
     const n = asaasNome_(o['Nome do cliente']); if (n.length >= 5) (gdNome[n] = gdNome[n] || {})[k] = true;
     const d = t(o['CPF/CNPJ']);
-    if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$|^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/.test(d)) (docK[dig(d)] = docK[dig(d)] || {})[k] = true;
+    if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$|^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/.test(d)) { (docK[dig(d)] = docK[dig(d)] || {})[k] = true; (gdDoc[dig(d)] = gdDoc[dig(d)] || {})[k] = true; }
     if (!nomeDe[k]) nomeDe[k] = t(o['Nome do cliente']);
   }); } catch (e) {}
-  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome, gdNome: gdNome };
+  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome, gdNome: gdNome, docCad: docCad, gdDoc: gdDoc };
 }
 
 /* ===================== CLIENTES DO GDASH (versão 76) =====================
@@ -1721,6 +1731,15 @@ function asaasDiag(id) {
   const ks = (m, x) => m && m[x] ? Object.keys(m[x]) : [];
   passos.push('Referência externa: ' + (p.ext ? p.ext + ' → ' + (B.ucK[dig(p.ext)] || 'UC não está nas Cobranças') : 'vazia'));
   const uDesc = asaasUcsDoTexto_(p.desc); passos.push('UC na descrição: ' + (uDesc.length ? uDesc.map(u => u + ' → ' + (B.ucK[u] || 'não está nas Cobranças')).join(', ') : 'nenhuma'));
+  try {   // cadastro atual do cliente no Asaas (pode ter mudado depois que o pagamento foi lido)
+    const ch = asaasChave_(); let cid = String(o['Cliente ID (Asaas)'] || '').trim();
+    if (ch && !cid) cid = String(asaasGet_('/payments/' + encodeURIComponent(id), ch).customer || '');
+    if (ch && cid) { const cl = asaasCliente_(cid, ch, {}); p.obs = cl.obs || '';
+      if (cl.nome && cl.nome !== p.nome) { passos.push('Nome no Asaas agora: "' + cl.nome + '" (era "' + p.nome + '")'); p.nome = cl.nome; }
+      if (cl.doc && cl.doc !== p.doc) { passos.push('CPF/CNPJ no Asaas agora: ' + cl.doc.length + ' dígitos (mudou)'); p.doc = cl.doc; }
+      const uObs = asaasUcsDoTexto_(p.obs); passos.push('UC em Empresa/Observações do Asaas: ' + (uObs.length ? uObs.map(u => u + ' → ' + (B.ucK[u] || 'não está nas Cobranças')).join(', ') : (p.obs ? 'nenhuma (texto: "' + p.obs.slice(0, 60) + '")' : 'campos vazios')));
+    }
+  } catch (e) { passos.push('Não consegui ler o cliente no Asaas agora: ' + e.message); }
   const uNome = asaasUcsDoTexto_(p.nome); passos.push('UC no nome do cliente: ' + (uNome.length ? uNome.map(u => u + ' → ' + (B.ucK[u] || 'não está nas Cobranças')).join(', ') : 'nenhuma'));
   passos.push('CPF/CNPJ no cadastro/GDASH/faturas: ' + (ks(B.docK, p.doc).join(', ') || 'não achado'));
   passos.push('Pagamento anterior do mesmo cliente: ' + ((ks(B.vincDoc, p.doc).concat(ks(B.vincNome, asaasNome_(p.nome)))).join(', ') || 'nenhum'));
@@ -1754,8 +1773,8 @@ function asaasCasar_(p, B) {
   let ks = [], via = '';
   const extUc = String(p.ext || '').replace(/\D/g, '');
   if (extUc.length >= 7 && B.ucK[extUc]) { ks = [B.ucK[extUc]]; via = 'referência externa'; }
-  // UC escrita na descrição da cobrança ou no nome do cliente (ex.: "CASA DAS LINGUICAS - UC 3082102653" no GDASH/Asaas)
-  [['desc', 'número da UC na descrição'], ['nome', 'número da UC no nome do cliente']].forEach(([campo, rotulo]) => {
+  // UC escrita na descrição da cobrança, no nome do cliente ou nos campos Empresa/Observações do cliente no Asaas (ex.: "UC 3082102653")
+  [['desc', 'número da UC na descrição'], ['nome', 'número da UC no nome do cliente'], ['obs', 'número da UC no cadastro do Asaas (Empresa/Observações)']].forEach(([campo, rotulo]) => {
     if (ks.length || !p[campo]) return;
     const achadas = asaasUcsDoTexto_(p[campo]).filter(u => B.ucK[u]);
     if (achadas.length) { ks = Object.keys(achadas.reduce((a, u) => { a[B.ucK[u]] = true; return a; }, {})); via = rotulo; }
@@ -1849,22 +1868,37 @@ function asaasSincronizar_(simular) {
     if (ja[p.id]) return;
     const cl = asaasCliente_(p.customer, chave, memo);
     const pago = String(p.clientPaymentDate || p.paymentDate || p.confirmedDate || '').slice(0, 10) || hoje;
-    const d = { valor: Number(p.value) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || ''), desc: String(p.description || '') };
+    const d = { valor: Number(p.value) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || ''), desc: String(p.description || ''), obs: cl.obs };
     if (!d.venc) d.venc = pago;
     const r = casar(d);
     res.novos++; res[r.res]++;
     if (r.res === 'marcada') marcar.push({ k: r.k, c: r.c, pago: pago, nome: B.nomeDe[r.k] || cl.nome });
     novas.push([p.id, cl.nome, cl.doc, d.valor, Number(p.netValue) || '', dt(d.venc), dt(pago), String(p.billingType || ''), String(p.status || ''),
       String(p.description || '').slice(0, 300), String(p.invoiceUrl || ''), ASAAS_RES_[r.res], r.k ? "'" + r.k : '', r.c ? "'" + r.c : '',
-      r.k ? (B.nomeDe[r.k] || '') : '', r.motivo || '', lerEm, r.res === 'marcada' ? 'Asaas (automático)' : '', d.ext]);
+      r.k ? (B.nomeDe[r.k] || '') : '', r.motivo || '', lerEm, r.res === 'marcada' ? 'Asaas (automático)' : '', d.ext, String(p.customer || '')]);
   });
-  // os que estavam em "Conferir": a cobrança pode ter aparecido depois (fatura lida, cálculo novo)
-  const revisar = [];
+  // os que estavam em "Conferir": a cobrança pode ter aparecido depois (fatura lida, cálculo novo) ou o cadastro no Asaas foi corrigido
+  const atualizarCli = [];
+  const revisar = [], pagCli = {};   // pagamento → cliente do Asaas (linhas antigas não guardavam o cliente)
+  pags.forEach(p => { pagCli[p.id] = p.customer; });
   Object.keys(ja).forEach(id => {
     const o = ja[id]; if (String(o['Resultado']).trim() !== ASAAS_RES_.conferir || String(o['Resolvido por'] || '').trim()) return;
     const d = { valor: Number(o['Valor (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
-      nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || '') };
+      nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '' };
+    // o cadastro do cliente no Asaas pode ter mudado (nome com a UC, UC em Empresa/Observações, CNPJ certo): lê de novo
+    let cid = String(o['Cliente ID (Asaas)'] || '').trim() || pagCli[id] || '';
+    if (!cid) { try { cid = String(asaasGet_('/payments/' + encodeURIComponent(id), chave).customer || ''); } catch (e) { if (/chave|acesso/.test(e.message)) throw e; } }
+    const novo = {};
+    if (cid) {
+      const cl = asaasCliente_(cid, chave, memo);
+      if (cl.nome && cl.nome !== d.nome) { d.nome = novo.nome = cl.nome; }
+      if (cl.doc && cl.doc !== d.doc) { d.doc = novo.doc = cl.doc; }
+      if (cl.ext && !d.ext) { d.ext = novo.ext = cl.ext; }
+      d.obs = cl.obs || '';
+      if (!String(o['Cliente ID (Asaas)'] || '').trim()) novo.cid = cid;
+    }
     const r = casar(d);
+    if (Object.keys(novo).length) atualizarCli.push({ linha: o._linha, novo: novo });
     if (r.res === 'conferir') {   // continua para conferir: atualiza o motivo e o cliente achado (com o GDASH, ele pode ter aparecido)
       const kAntes = String(o['UC (chave)'] || '').replace(/\D/g, ''), mAntes = String(o['Motivo'] || '').replace(/ \(revisto em .*\)$/, '');
       if ((r.k || '') !== kAntes || r.motivo !== mAntes) revisar.push({ linha: o._linha, r: r });
@@ -1882,6 +1916,12 @@ function asaasSincronizar_(simular) {
     if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, COLS_ASAAS.length).setValues(novas);
     if (novas.length) sh.getRange(sh.getLastRow() - novas.length + 1, 6, novas.length, 2).setNumberFormat('dd/MM/yyyy');
     const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), col = n => cab.indexOf(n) + 1;
+    atualizarCli.forEach(x => {
+      if (x.novo.nome) sh.getRange(x.linha, col('Cliente (Asaas)')).setValue(x.novo.nome);
+      if (x.novo.doc) sh.getRange(x.linha, col('CPF/CNPJ')).setValue("'" + x.novo.doc);
+      if (x.novo.ext && col('Ref. externa')) sh.getRange(x.linha, col('Ref. externa')).setValue(x.novo.ext);
+      if (x.novo.cid && col('Cliente ID (Asaas)')) sh.getRange(x.linha, col('Cliente ID (Asaas)')).setValue(x.novo.cid);
+    });
     revisar.forEach(x => {
       sh.getRange(x.linha, col('Resultado')).setValue(ASAAS_RES_[x.r.res]);
       sh.getRange(x.linha, col('UC (chave)')).setValue(x.r.k ? "'" + x.r.k : ''); sh.getRange(x.linha, col('Mês')).setValue(x.r.c ? "'" + x.r.c : '');
@@ -1893,6 +1933,166 @@ function asaasSincronizar_(simular) {
   props.setProperty('ASAAS_ULTIMA', JSON.stringify({ em: lerEm, lidos: pags.length, res: res }));
   props.deleteProperty('ASAAS_ERRO');
   return { ok: true, desde: desdeBusca, lidos: pags.length, res: res };
+}
+
+/* ===================== ASAAS: UC NA "REFERÊNCIA EXTERNA" DO CLIENTE (versão 80, só o TI) =====================
+ * O portal sugere a UC de cada cliente do Asaas a partir do que já tem (GDASH importado, pagamentos já ligados, valores pagos ×
+ * cobranças, cadastro do portal, UC escrita no nome/Empresa/Observações) e, depois que o TI confere e confirma, grava a UC no
+ * campo externalReference do cliente no Asaas. Só preenche campo VAZIO, nunca troca o que já existe. Cada gravação fica na aba
+ * "Asaas UC gravadas" e pode ser desfeita. Depois disso o pagamento liga direto pela UC (é o primeiro passo do casamento). */
+const ABA_ASAAS_UC = 'Asaas UC gravadas';
+const COLS_ASAAS_UC = ['Quando', 'Quem', 'Cliente ID (Asaas)', 'Cliente (Asaas)', 'CPF/CNPJ', 'Antes', 'Gravado', 'UC (chave)', 'Cliente (portal)', 'Fontes', 'Resultado', 'Desfeito em', 'Desfeito por'];
+const ASAAS_UC_FONTE_ = { gdash: 'GDASH', lig: 'Pagamento já ligado', val: 'Valores pagos = cobranças', cad: 'Cadastro do portal', txt: 'UC escrita no Asaas', nome: 'Nome igual' };
+
+/** Grava no Asaas (PUT; se o Asaas não aceitar o método, tenta POST, que é o jeito antigo de atualizar). */
+function asaasEnviar_(caminho, corpo, chave) {
+  const vai = metodo => UrlFetchApp.fetch(asaasBase_(chave) + caminho, { method: metodo, muteHttpExceptions: true, payload: JSON.stringify(corpo),
+    headers: { access_token: chave, 'Content-Type': 'application/json', 'User-Agent': 'portal-ozz' } });
+  let r = vai('put');
+  if (r.getResponseCode() === 405 || r.getResponseCode() === 404) r = vai('post');
+  const st = r.getResponseCode();
+  if (st === 401) throw new Error('o Asaas recusou a chave de API');
+  if (st === 403) throw new Error('a chave de API não tem permissão para alterar clientes (libere a permissão de escrita de clientes na chave, no Asaas)');
+  if (st === 429) throw new Error('o Asaas pediu para esperar (muitas alterações seguidas); tente de novo em alguns minutos');
+  if (st >= 300) throw new Error('o Asaas respondeu ' + st + ': ' + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText());
+}
+function asaasClientesTodos_(chave) {
+  const out = [];
+  for (let off = 0, voltas = 0; voltas < 60; voltas++) {
+    const r = asaasGet_('/customers?limit=100&offset=' + off, chave);
+    (r.data || []).forEach(c => { if (c && c.id && !c.deleted) out.push(c); });
+    if (!r.hasMore || !(r.data || []).length) break;
+    off += (r.data || []).length;
+  }
+  return out;
+}
+
+/** Prévia: para cada cliente do Asaas, a UC sugerida e de onde veio. Não grava nada. */
+function asaasUcPrevia() {
+  const chave = asaasChave_();
+  if (!chave) return { ok: false, erro: 'falta a chave de API do Asaas (Propriedades do script: ASAAS_API_KEY)' };
+  let clientes;
+  try { clientes = asaasClientesTodos_(chave); } catch (e) { return { ok: false, erro: e.message }; }
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), B = asaasDadosCasamento_();
+  const dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, ''), t = x => String(x == null ? '' : x).trim();
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : t(x);
+  // dados de cada UC do portal para mostrar na prévia
+  const info = {};
+  lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).forEach(o => { const k = dig(o['UC (chave)']); if (k.length >= 7) info[k] = { nome: t(o['Cliente']), uc: t(o['UC']) || k, ucA: t(o['UC antiga']), cidade: t(o['Cidade']), usina: t(o['Investidor']) }; });
+  const inf = k => info[k] || { nome: B.nomeDe[k] || '', uc: k, ucA: '', cidade: '', usina: '' };
+  // pagamentos do Asaas já lidos, por cliente
+  const pags = lerAbaCob_(ss.getSheetByName(ABA_ASAAS)).filter(o => t(o['Resultado']) !== ASAAS_RES_.ignorada);
+  const porCid = {}, porDoc = {}, porNome = {};
+  pags.forEach(o => { const cid = t(o['Cliente ID (Asaas)']), d = dig(o['CPF/CNPJ']), n = asaasNome_(o['Cliente (Asaas)']);
+    if (cid) (porCid[cid] = porCid[cid] || []).push(o); else { if (d) (porDoc[d] = porDoc[d] || []).push(o); if (n) (porNome[n] = porNome[n] || []).push(o); } });
+  const dias = (a, b) => Math.abs(Date.parse(a + 'T12:00:00') - Date.parse(b + 'T12:00:00')) / 864e5;
+  const linhas = [], resumo = { total: 0, tem: 0, marcados: 0, duvida: 0, sem: 0 };
+  clientes.forEach(c => {
+    resumo.total++;
+    const cid = String(c.id), nome = t(c.name), doc = dig(c.cpfCnpj), nn = asaasNome_(nome), atual = t(c.externalReference);
+    const obs = (t(c.company) + ' ' + t(c.observations)).trim();
+    const L = { cid: cid, nome: nome, doc: doc, atual: atual, cands: [], marcado: false, aviso: '' };
+    if (atual) {   // já tem: não mexe; só mostra a quem pertence
+      const k = B.ucK[dig(atual)];
+      L.situacao = 'tem'; L.aviso = k ? 'já tem a UC de ' + inf(k).nome : 'já tem um valor que não é UC do portal (pode ser do GDASH): não mexo';
+      resumo.tem++; linhas.push(L); return;
+    }
+    const meus = (porCid[cid] || []).concat(doc ? (porDoc[doc] || []) : [], nn ? (porNome[nn] || []).filter(o => !doc || !dig(o['CPF/CNPJ']) || dig(o['CPF/CNPJ']) === doc) : []);
+    const F = {};   // k → { fonte: texto }
+    const add = (k, f, txt) => { if (!k) return; (F[k] = F[k] || {})[f] = F[k][f] || txt; };
+    Object.keys((doc && B.gdDoc[doc]) || {}).forEach(k => add(k, 'gdash', 'mesmo CPF/CNPJ no GDASH'));
+    Object.keys(B.gdNome[nn] || {}).forEach(k => add(k, 'gdash', 'mesmo nome no GDASH'));
+    Object.keys((doc && B.docCad[doc]) || {}).forEach(k => add(k, 'cad', 'mesmo CPF/CNPJ no cadastro/rateio/faturas'));
+    meus.forEach(o => { if (t(o['Resultado']) === ASAAS_RES_.marcada || t(o['Resultado']) === ASAAS_RES_.ja) { const k = dig(o['UC (chave)']);
+      if (k.length >= 7) add(k, 'lig', 'pagamento de ' + (iso(o['Pago em']) || '?') + ' ligado ' + (/automático/.test(t(o['Resolvido por'])) ? 'automaticamente' : 'por ' + (t(o['Resolvido por']) || 'alguém'))); } });
+    [nome, obs].forEach(x => asaasUcsDoTexto_(x).forEach(u => { if (B.ucK[u]) add(B.ucK[u], 'txt', 'UC ' + u + ' escrita no ' + (x === nome ? 'nome' : 'campo Empresa/Observações')); }));
+    Object.keys(B.nomeK[nn] || {}).forEach(k => add(k, 'nome', 'nome igual ao do portal'));
+    // valores pagos × cobranças de cada candidata
+    Object.keys(F).forEach(k => {
+      const bate = meus.filter(o => { const v = Number(o['Valor (R$)']) || 0, vc = iso(o['Vencimento']);
+        return v > 0 && (B.porK[k] || []).some(x => x.vals.some(y => Math.abs(y - v) < 0.02) && (!vc || !x.vencs.length || x.vencs.some(z => dias(z, vc) <= 10))); });
+      if (bate.length) add(k, 'val', bate.slice(0, 3).map(o => 'R$ ' + (Number(o['Valor (R$)']) || 0).toFixed(2).replace('.', ',') + ' venc. ' + iso(o['Vencimento'])).join(' · ') + ' = cobrança da UC');
+    });
+    const fortes = ['gdash', 'lig', 'val', 'cad', 'txt'];
+    L.cands = Object.keys(F).map(k => { const i = inf(k), fs = Object.keys(F[k]);
+      return { k: k, nome: i.nome, uc: i.uc, ucA: i.ucA, cidade: i.cidade, usina: i.usina, gravar: i.uc || k,
+        fontes: fs.map(f => ({ f: f, nome: ASAAS_UC_FONTE_[f], txt: F[k][f] })), fortes: fs.filter(f => fortes.indexOf(f) >= 0).length }; })
+      .sort((a, b) => b.fortes - a.fortes || b.fontes.length - a.fontes.length);
+    if (!L.cands.length) { L.situacao = 'sem'; L.aviso = 'não achei a UC deste cliente'; resumo.sem++; }
+    else if (L.cands.length > 1) { L.situacao = 'duvida'; L.aviso = L.cands.length + ' UCs possíveis: escolha'; resumo.duvida++; }
+    else if (L.cands[0].fortes >= 2) { L.situacao = 'ok'; L.marcado = true; resumo.marcados++; }
+    else { L.situacao = 'duvida'; L.aviso = L.cands[0].fortes ? 'só uma fonte confirma: confira' : 'só pelo nome: confira'; resumo.duvida++; }
+    linhas.push(L);
+  });
+  const ordem = { ok: 0, duvida: 1, sem: 2, tem: 3 };
+  linhas.sort((a, b) => ordem[a.situacao] - ordem[b.situacao] || a.nome.localeCompare(b.nome, 'pt-BR'));
+  return { ok: true, linhas: linhas, resumo: resumo, gdash: !!ss.getSheetByName(ABA_GDASH) };
+}
+
+/** Grava a UC nos clientes escolhidos. itens = [{ cid, uc, k, fontes }]. Confere de novo no Asaas antes de gravar. */
+function asaasUcGravar(itens, usuario) {
+  const chave = asaasChave_();
+  if (!chave) return { ok: false, erro: 'falta a chave de API do Asaas' };
+  if (!Array.isArray(itens) || !itens.length) return { ok: false, erro: 'nenhum cliente marcado' };
+  if (itens.length > 60) return { ok: false, erro: 'no máximo 60 por vez' };
+  const B = asaasDadosCasamento_(), dig = v => String(v == null ? '' : v).replace(/\D/g, '');
+  const quem = usuario.nome || usuario.email || '', res = [], log = [];
+  let parou = '';
+  itens.forEach(it => {
+    const cid = String(it.cid || '').trim(), uc = String(it.uc || '').trim(), k = B.ucK[dig(uc)];
+    const r = { cid: cid, uc: uc };
+    if (parou) { r.res = 'não enviado'; r.erro = parou; res.push(r); return; }
+    if (!/^cus_\w+$/.test(cid) || !k) { r.res = 'erro'; r.erro = !k ? 'UC não é do portal' : 'cliente inválido'; res.push(r); return; }
+    let c;
+    try { c = asaasGet_('/customers/' + encodeURIComponent(cid), chave); } catch (e) { r.res = 'erro'; r.erro = e.message; res.push(r); if (/chave|esperar/.test(e.message)) parou = e.message; return; }
+    const antes = String(c.externalReference || '').trim();
+    const linha = [new Date(), quem, cid, String(c.name || ''), "'" + dig(c.cpfCnpj), antes ? "'" + antes : '', "'" + uc, "'" + k, B.nomeDe[k] || '', String(it.fontes || '').slice(0, 300)];
+    if (antes) { r.res = dig(antes) === dig(uc) ? 'já estava' : 'pulado'; r.erro = r.res === 'pulado' ? 'o cliente já tem "' + antes + '" na Referência externa' : ''; res.push(r); return; }
+    try {
+      const novo = asaasEnviar_('/customers/' + encodeURIComponent(cid), { externalReference: uc }, chave);
+      if (String(novo.externalReference || '') !== uc) throw new Error('o Asaas não guardou a UC');
+      r.res = 'gravado'; log.push(linha.concat(['Gravado', '', '']));
+      try { CacheService.getScriptCache().remove('asaas_cli_' + cid); } catch (e) {}
+    } catch (e) { r.res = 'erro'; r.erro = e.message; log.push(linha.concat(['Erro: ' + e.message.slice(0, 150), '', ''])); if (/chave|permissão|esperar/.test(e.message)) parou = e.message; }
+    res.push(r);
+  });
+  if (log.length) {
+    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try { const sh = abaCob_(ABA_ASAAS_UC, COLS_ASAAS_UC); sh.getRange(sh.getLastRow() + 1, 1, log.length, COLS_ASAAS_UC.length).setValues(log);
+      sh.getRange(sh.getLastRow() - log.length + 1, 1, log.length, 1).setNumberFormat('dd/MM/yyyy HH:mm'); } finally { lock.releaseLock(); }
+  }
+  const n = res.filter(x => x.res === 'gravado').length;
+  return { ok: true, res: res, gravados: n, parou: parou };
+}
+
+function asaasUcHist() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS_UC);
+  if (!sh) return { ok: true, linhas: [] };
+  const tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone(), f = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'dd/MM/yyyy HH:mm') : String(x || '');
+  const l = lerAbaCob_(sh).map(o => ({ linha: o._linha, quando: f(o['Quando']), quem: String(o['Quem'] || ''), cid: String(o['Cliente ID (Asaas)'] || ''), nome: String(o['Cliente (Asaas)'] || ''),
+    gravado: String(o['Gravado'] || ''), cliente: String(o['Cliente (portal)'] || ''), fontes: String(o['Fontes'] || ''), res: String(o['Resultado'] || ''), desfeito: f(o['Desfeito em']), desfeitoPor: String(o['Desfeito por'] || '') }));
+  return { ok: true, linhas: l.reverse().slice(0, 500) };
+}
+
+/** Desfaz uma gravação: apaga a UC do cliente no Asaas, se ela ainda for a que o portal gravou. */
+function asaasUcDesfazer(linha, usuario) {
+  const chave = asaasChave_(); if (!chave) return { ok: false, erro: 'falta a chave de API do Asaas' };
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS_UC);
+  if (!sh || linha < 2 || linha > sh.getLastRow()) return { ok: false, erro: 'registro não encontrado' };
+  const o = lerAbaCob_(sh).find(x => x._linha === linha);
+  if (!o || String(o['Resultado']) !== 'Gravado' || String(o['Desfeito em'] || '').trim()) return { ok: false, erro: 'esse registro não pode ser desfeito' };
+  const cid = String(o['Cliente ID (Asaas)']).trim(), gravado = String(o['Gravado']).trim();
+  try {
+    const c = asaasGet_('/customers/' + encodeURIComponent(cid), chave), agora = String(c.externalReference || '').trim();
+    if (agora && agora !== gravado) return { ok: false, erro: 'no Asaas a Referência externa agora é "' + agora + '" (mudou depois): não mexi' };
+    if (agora) asaasEnviar_('/customers/' + encodeURIComponent(cid), { externalReference: '' }, chave);
+    try { CacheService.getScriptCache().remove('asaas_cli_' + cid); } catch (e) {}
+  } catch (e) { return { ok: false, erro: e.message }; }
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+  sh.getRange(linha, cab.indexOf('Desfeito em') + 1).setValue(new Date()).setNumberFormat('dd/MM/yyyy HH:mm');
+  sh.getRange(linha, cab.indexOf('Desfeito por') + 1).setValue(usuario.nome || usuario.email || '');
+  return { ok: true };
 }
 
 /** Rode no editor do Apps Script para testar a chave: mostra quantos pagamentos acharia e quantos ligaria, sem gravar nada. */
