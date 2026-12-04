@@ -481,7 +481,7 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .auc-bar{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--card);border-top:1px solid var(--line)}
 .tf-tab td,.tf-tab th{white-space:nowrap}.tf-tab td.num small{display:block;color:var(--muted);font-size:11px}
 .cb-as-diag pre{white-space:pre-wrap;font-size:12.5px;margin:0;background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:8px 10px}
-.pd-up{cursor:pointer}.pd-up.disabled{opacity:.6;pointer-events:none}
+.tm-ret{margin-top:14px}.pd-up{cursor:pointer}.pd-up.disabled{opacity:.6;pointer-events:none}
 .cb-parc-aviso{display:block;margin-top:6px;color:var(--muted,#666)}
 .cb-plano-campos{display:flex;flex-wrap:wrap;gap:10px}.cb-plano-campos label{flex:1 1 140px}
 .cb-edit select{font:inherit;font-size:14.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
@@ -1172,6 +1172,13 @@ body.locked{overflow:hidden}
           <a class="btn pri" id="dl" href="#">⬇️ Baixar Termo (.docx)</a>
           <button class="btn sec" id="tmPdf" type="button" disabled>📄 Termo em PDF (para assinar no gov.br)</button>
           <button class="btn sec" id="btnNew">➕ Gerar novo Termo</button>
+        </div>
+        <div class="tm-ret hidden" id="tmRet">
+          <div class="note"><b>Devolver ao vendedor:</b> baixe o PDF e confira. Se estiver tudo certo, devolva o PDF gerado; se achou algum erro, baixe o Word, corrija, salve em PDF e envie o arquivo corrigido.</div>
+          <div class="actions" style="justify-content:center">
+            <button class="btn pri" id="tmRetOk" type="button" disabled>✅ Está certo — devolver ao vendedor</button>
+            <label class="btn sec pd-up" id="tmRetUp">📤 Corrigi — enviar PDF e devolver<input type="file" accept="application/pdf,.pdf" id="tmRetFile" hidden></label>
+          </div>
         </div>
         <div class="note" id="tmPdfSt" style="margin-top:8px"></div>
       </div>
@@ -6495,8 +6502,8 @@ function pdRender(){
   const assin=x=>pdAssinAcoes(x,atende);
   const acoes=x=>{
     if(x.sit==='Aguardando assinatura'||x.sit==='Assinado')return assin(x);
-    if(!atende)return x.sit==='Recusado'?`<button class="btn pri sm" type="button" data-prop="${E(x.numero)}">Abrir a proposta e pedir de novo →</button>`:x.sit==='Termo feito'?'<span class="pd-ok">✓ Termo pronto</span>':'<span class="pd-esp">Aguardando a administradora</span>';
-    return x.sit==='Aberto'||x.sit==='Em andamento'?`<button class="btn pri sm" type="button" data-fazer="${E(x.id)}">Fazer o termo →</button><button class="btn sec sm" type="button" data-rec="${E(x.id)}">Recusar</button>`:`<button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`};
+    if(!atende)return x.sit==='Recusado'?`<button class="btn pri sm" type="button" data-prop="${E(x.numero)}">Abrir a proposta e pedir de novo →</button>`:x.sit==='Termo feito'?'<span class="pd-esp">Termo feito, em conferência</span>':'<span class="pd-esp">Aguardando a administradora</span>';
+    return x.sit==='Aberto'||x.sit==='Em andamento'?`<button class="btn pri sm" type="button" data-fazer="${E(x.id)}">Fazer o termo →</button><button class="btn sec sm" type="button" data-rec="${E(x.id)}">Recusar</button>`:`${x.sit==='Termo feito'?`<label class="btn pri sm pd-up" title="Envie o PDF do termo (conferido ou corrigido): o pedido fica Aguardando assinatura">📤 Devolver termo em PDF<input type="file" accept="application/pdf,.pdf" data-devolver="${E(x.numero)}" hidden></label>`:''}<button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`};
   $('pdCorpo').innerHTML=l.length?l.map(x=>`<tr data-id="${E(x.id)}"><td><b>${E(atende?x.vend:'Pedido '+x.id.replace(/^PT-/,''))}</b><small>${E(x.em)}</small></td><td data-l="Proposta">nº ${E(x.numero)}</td>
     <td><b>${E(x.cliente)}</b><small>${x.uc?'UC '+E(x.uc):''}${x.tipo?' · '+E(x.tipo):''}</small>${x.whats?`<small>WhatsApp: <a href="https://wa.me/55${E(x.whats.replace(/^55(?=\d{10,11}$)/,''))}" target="_blank" rel="noopener">${E(x.whats)}</a></small>`:''}${x.repNome?'<small>Representante: '+E(x.repNome)+(x.repCpf?' · CPF '+E(x.repCpf):'')+'</small>':''}
       ${atende?`<div class="cb-as-acao" style="margin-top:4px">${x.temDoc?`<button class="btn sec sm" type="button" data-arq="doc" data-id="${E(x.id)}">📄 Documento</button>`:''}${x.temContrato?`<button class="btn sec sm" type="button" data-arq="contrato" data-id="${E(x.id)}">📄 Contrato social</button>`:''}${x.temSelfie?`<button class="btn sec sm" type="button" data-arq="selfie" data-id="${E(x.id)}">📷 Selfie</button>`:''}</div>`:''}</td>
@@ -6513,6 +6520,15 @@ function pdRender(){
     if(x.sit==='Aberto'&&!await atual(b,x.id,'Em andamento'))return;
     pdExtra={numero:x.numero,celular:x.whats?x.whats.replace(/^55(?=\d{10,11}$)/,'').replace(/^(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3'):'',rep_nome:x.repNome,rep_cpf:x.repCpf,email:x.emailCli||''};
     abrir('ger','termo');setTimeout(()=>{$('tbUc').value=x.numero;$('tbForm').requestSubmit()},50)});
+  // termo feito e não devolvido (ex.: a página foi fechada): envia o PDF ao pedido
+  $('pdCorpo').querySelectorAll('input[data-devolver]').forEach(inp=>inp.onchange=async()=>{
+    const f=inp.files[0];inp.value='';if(!f)return;const lab=inp.closest('label');
+    if(f.size>15*1024*1024){alert('O PDF passa de 15 MB.');return}
+    if(new TextDecoder().decode(await f.slice(0,5).arrayBuffer())!=='%PDF-'){alert('Este arquivo não é PDF.');return}
+    lab.classList.add('disabled');lab.firstChild.textContent='⏳ Devolvendo…';
+    const r=await sheetApi('ped_termo_pdf',{pedido:{numero:inp.dataset.devolver,b64:await lerB64(f),nome:f.name}},{espera:90000});
+    if(!r||!r.ok||r.semPedido){alert('⚠️ '+((r&&r.erro)||'pedido não encontrado'));pdRender();return}
+    alert('✅ Termo devolvido ao vendedor (Aguardando assinatura).');pdAbrir(true)});
   // recusar: o motivo é obrigatório (o vendedor recebe o aviso com ele)
   $('pdCorpo').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const id=b.dataset.rec,box=$('pdCorpo').querySelector(`[data-acoes="${CSS.escape(id)}"]`);
     box.innerHTML=`<div class="pd-recform"><label>Motivo da recusa <small>o vendedor recebe este retorno</small><textarea maxlength="500" placeholder="Ex.: o contrato social está ilegível, mande uma foto melhor"></textarea></label>
@@ -6758,6 +6774,7 @@ $('btnGen').onclick=async()=>{
     $('dl').href=URL.createObjectURL(blob);
     $('dl').download=nomeDocOzz(tv('num_proposta'),'TERMO DE ADESAO',tv('codigo_uc'));
     const V=termoValues();
+    const pedAntes=!!(pd.lista&&pd.lista.some(x=>x.numero===String(V.num_proposta||'').trim()&&x.sit!=='Recusado'));
     const reg=await sheetApi('termo',{dados:{num_proposta:V.num_proposta,consultor:consultorAtual(),titular:V.titular,documento:V.documento,codigo_uc:V.codigo_uc,
       distribuidora:V.distribuidora,classe_uc:V.classe_uc,endereco:V.endereco,cidade:V.cidade,consumo:V.consumo,modalidade:V.modalidade,
       data_assinatura:dataBR(V.data_assinatura),rep_nome:V.rep_nome,celular:V.celular||'',email:V.email||'',cep:V.cep||'',bairro:V.bairro||'',serasa:true}});
@@ -6765,7 +6782,7 @@ $('btnGen').onclick=async()=>{
     sheetStatus('termoSheetSt',reg,'✅ Registrado na planilha.'+(reg&&reg.pedidos?' Pedido de termo do vendedor fechado.':'')+({criado:' Cliente adicionado ao cadastro, com o desconto da proposta.',completado:' Cadastro do cliente completado (desconto da proposta e consumo onde estavam vazios).',igual:' Cliente já estava no cadastro.'}[reg&&reg.cadastro]||''));
     if(reg&&(reg.cadastro==='criado'||reg.cadastro==='completado'))cli.lista=null;   // a Tabela de clientes relê na próxima vez
     $('load3').style.display='none';$('done').classList.remove('hidden');
-    termoPdfPreparar(blob,V);
+    termoPdfPreparar(blob,V,pedAntes||!!(reg&&reg.pedidos));
   }catch(e){$('load3').style.display='none';$('err3').textContent='⚠️ Erro ao gerar o documento: '+e.message;$('err3').style.display='block'}
 };
 /* ===== Termo em PDF para assinar no gov.br (assinador.iti.br) =====
@@ -6783,17 +6800,39 @@ async function termoPdfGerar(){
   if(!r||!r.ok)throw new Error((r&&r.erro)||'sem resposta da planilha');
   t.pdf=b64Blob(r.pdf,'application/pdf');return t.pdf;
 }
-async function termoPdfPreparar(blob,V){
+async function termoPdfPreparar(blob,V,temPedido){
+  // o PDF NÃO vai mais sozinho ao vendedor: quem fez o termo confere e devolve (o gerado ou um corrigido)
   termoPdf={blob,nome:nomeDocOzz(V.num_proposta,'TERMO DE ADESAO',V.codigo_uc).replace(/\.docx$/,'.pdf'),numero:V.num_proposta,pdf:null};
-  const bt=$('tmPdf'),st=$('tmPdfSt');bt.disabled=true;st.textContent='⏳ Gerando o PDF para assinatura…';
+  const bt=$('tmPdf'),st=$('tmPdfSt');bt.disabled=true;$('tmRetOk').disabled=true;
+  $('tmRet').classList.toggle('hidden',!temPedido);$('tmRetUp').classList.remove('disabled');
+  st.textContent='⏳ Gerando o PDF para assinatura…';
   try{
-    const pdf=await termoPdfGerar();bt.disabled=false;
-    const r=await sheetApi('ped_termo_pdf',{pedido:{numero:termoPdf.numero,b64:await lerB64(pdf),nome:termoPdf.nome}},{espera:90000});
-    if(r&&r.ok&&!r.semPedido){st.innerHTML='✅ PDF pronto e enviado ao pedido do vendedor: ele aparece como <b>Aguardando assinatura</b>. O cliente assina em <a href="https://assinador.iti.br" target="_blank" rel="noopener">assinador.iti.br</a> (gov.br) e o PDF assinado volta em <b>Pedidos de termo</b>.';try{pd.lista=null}catch(e){}}
-    else if(r&&r.ok)st.innerHTML='✅ PDF pronto. Baixe e mande ao cliente para assinar em <a href="https://assinador.iti.br" target="_blank" rel="noopener">assinador.iti.br</a> (gov.br).';
-    else st.textContent='PDF pronto (não consegui ligar ao pedido: '+((r&&r.erro)||'erro')+(/ação desconhecida/.test((r&&r.erro)||'')?' — atualize o script para a versão 73':'')+').';
-  }catch(e){bt.disabled=false;st.textContent='⚠️ Não consegui gerar o PDF: '+e.message+'. Clique no botão para tentar de novo.'}
+    await termoPdfGerar();bt.disabled=false;$('tmRetOk').disabled=false;
+    st.innerHTML=temPedido?'✅ PDF pronto. Baixe, confira e devolva ao vendedor com um dos botões acima.'
+      :'✅ PDF pronto. Baixe e mande ao cliente para assinar em <a href="https://assinador.iti.br" target="_blank" rel="noopener">assinador.iti.br</a> (gov.br).';
+  }catch(e){bt.disabled=false;st.textContent='⚠️ Não consegui gerar o PDF: '+e.message+'. Clique em "Termo em PDF" para tentar de novo'+(temPedido?', ou envie o PDF corrigido.':'.')}
 }
+/* devolve o termo em PDF ao pedido do vendedor (fica "Aguardando assinatura"); serve para o PDF gerado e para um corrigido */
+async function termoDevolver(pdf,corrigido){
+  const st=$('tmPdfSt'),ok=$('tmRetOk'),up=$('tmRetUp');ok.disabled=true;up.classList.add('disabled');
+  st.textContent='⏳ Devolvendo o termo ao vendedor…';
+  try{
+    const nome=corrigido?termoPdf.nome.replace(/\.pdf$/i,' (corrigido).pdf'):termoPdf.nome;
+    const r=await sheetApi('ped_termo_pdf',{pedido:{numero:termoPdf.numero,b64:await lerB64(pdf),nome}},{espera:90000});
+    if(r&&r.ok&&!r.semPedido){st.innerHTML='✅ Termo '+(corrigido?'corrigido ':'')+'devolvido ao vendedor: o pedido está <b>Aguardando assinatura</b>. O cliente assina em <a href="https://assinador.iti.br" target="_blank" rel="noopener">assinador.iti.br</a> (gov.br) e o PDF assinado volta em <b>Pedidos de termo</b>.';
+      $('tmRet').classList.add('hidden');try{pd.lista=null;sinoRender()}catch(e){}return}
+    if(r&&r.ok){st.textContent='Não há pedido do vendedor para esta proposta. Baixe o PDF e mande ao cliente.';$('tmRet').classList.add('hidden');return}
+    st.textContent='⚠️ Não consegui devolver: '+((r&&r.erro)||'sem resposta da planilha')+'. Tente de novo.';
+  }catch(e){st.textContent='⚠️ Não consegui devolver: '+e.message+'. Tente de novo.'}
+  ok.disabled=!termoPdf.pdf;up.classList.remove('disabled');
+}
+$('tmRetOk').onclick=async()=>{if(!termoPdf)return;try{const pdf=await termoPdfGerar();if(pdf)await termoDevolver(pdf,false)}catch(e){$('tmPdfSt').textContent='⚠️ '+e.message}};
+$('tmRetFile').onchange=async()=>{const inp=$('tmRetFile'),f=inp.files[0];inp.value='';if(!f||!termoPdf)return;
+  if(f.size>15*1024*1024){alert('O PDF passa de 15 MB.');return}
+  const ini=new TextDecoder().decode(await f.slice(0,5).arrayBuffer());
+  if(ini!=='%PDF-'){alert('Este arquivo não é PDF. No Word: Arquivo → Salvar como → PDF, e envie esse arquivo.');return}
+  if(!confirm('Devolver ao vendedor o arquivo "'+f.name+'" no lugar do PDF gerado?'))return;
+  await termoDevolver(f,true)};
 $('tmPdf').onclick=async()=>{const bt=$('tmPdf');bt.disabled=true;try{const pdf=await termoPdfGerar();if(pdf)rgBaixar(pdf,termoPdf.nome)}catch(e){$('tmPdfSt').textContent='⚠️ '+e.message}finally{bt.disabled=false}};
 
 /* Modelo oficial do Termo de Adesão (embutido) */
