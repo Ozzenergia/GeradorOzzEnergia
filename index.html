@@ -1776,6 +1776,12 @@ function parseFaturaOCR(T){
   const cpf=(T.match(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g)||[]).find(x=>!/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(x)||true);
   // (a UC nova tem o mesmo formato do CPF: 760.013.001-35 — CPF só se vier rotulado)
   const cpfR=T.match(/CPF:?\s*(\d{3}\.\d{3}\.\d{3}-\d{2})/);if(cpfR)d.cpf=cpfR[1];
+  {// nome do titular (2º bloco, junto do CPF/CNPJ); o do 1º bloco (entrega) fica de reserva
+    const di=L.findIndex(l=>/(CPF|CNPJ)\b/i.test(l)&&!/02\.?016\.?440/.test(l.replace(/\s/g,''))&&!/Inscri/i.test(l));
+    // na foto o OCR junta colunas na mesma linha: corta as datas e o nº da UC que vêm depois do nome/endereço
+    const L2=L.map(l=>l.replace(/\s+\d{2}\/\d{2}\/\d{4}.*$/,'').replace(/\s+\d{1,3}(?:\.\d{3}){3}-\d{2}.*$/,'').replace(/\s+\d{8,12}$/,''));
+    const tit2=nomeTitularBloco2(L2,di);
+    if(tit2&&tit2.length>=5){if(d.titular&&normNomeFat(d.titular)!==normNomeFat(tit2))d.titular_entrega=d.titular;d.titular=tit2}}
   const ucR=T.match(/\b(\d{3})\s?[.,·]\s?(\d{3})\s?[.,·]\s?(\d{3})\s?[-–—~]\s?(\d{2})\b/);   // tolera "613,160.001–18"
   if(ucR){const uc=ucR[1]+'.'+ucR[2]+'.'+ucR[3]+'-'+ucR[4];if(!d.cpf||uc!==d.cpf)d.codigo_uc=uc}
   const cl=T.match(/C\S{0,2}assifica\S*\s*:?\s*(Convencional[^|\n]*?)(?=\s+Tipo\b|\s*\||\s*$)/im);if(cl)d.classe_uc=cl[1].replace(/\s+/g,' ').trim();
@@ -5677,6 +5683,17 @@ setupDrop($('fatDrop'),$('fatFile'),propLerFatura);
 $('skipFat').onclick=()=>{propFatArq=null;openReview({},'')};
 
 /* Leitor específico: fatura DANF3E do grupo CPFL (RGE Sul, CPFL Paulista, Piratininga, Santa Cruz) */
+/* Nome do TITULAR da UC: o 2º bloco da fatura (junto do CPF/CNPJ e da UC). O 1º bloco, no topo, é só o endereço de ENTREGA
+   da conta e pode ser de outra pessoa/empresa. L = linhas; di = linha do CPF/CNPJ. Devolve '' se não achar. */
+const normNomeFat=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/gi,'').toUpperCase();
+function nomeTitularBloco2(L,di){
+  if(di<1)return '';
+  let iE=-1;for(let k=Math.max(0,di-5);k<di;k++)if(/,\s*\d/.test(L[k]||'')){iE=k;break}
+  if(iE<1)return '';
+  const pare=x=>!x||x.length<4||/^(UC|LOTE|N[ºO°]|CEP|DANF3E)\b/.test(x)||/:|\d{2}\/\d{2}|Pr[óo]xima|leitura|TENS[ÃA]O|Trif[áa]sico|Bif[áa]sico|Monof[áa]sico|Classifica|Fornecimento|Lim\.|Disp\./i.test(x)||!/^[A-ZÀ-Ü0-9&.,'\/\- ]+$/.test(x)||!/[A-ZÀ-Ü]{2}/.test(x);
+  const nome=[];for(let k=iE-1;k>=Math.max(0,iE-2);k--){const x=String(L[k]||'').replace(/\s+/g,' ').trim();if(pare(x))break;nome.unshift(x)}
+  return nome.join(' ').trim();
+}
 const MES3='JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ';
 const titleCase=s=>s.toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g,w=>w.toLowerCase());
 function parseCPFL(t){
@@ -5707,6 +5724,9 @@ function parseCPFL(t){
     if(!/\*/.test(doc)){if(doc.replace(/\D/g,'').length===14)d.cnpj=doc;else d.cpf=doc}
     for(let k=di+1;k<Math.min(L.length,di+4);k++){const u=L[k].match(/^(\d{8,12}|\d{1,3}(?:\.\d{3}){3}-\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2})$/);/* formato antigo e o novo (REN ANEEL 1095/24: 1.609.379.001-25) */if(u){d.codigo_uc=u[1];break}}
     const end2=L.slice(Math.max(0,di-5),di).find(s=>/,\s*\d/.test(s));end2Glob=end2||d._end1;
+    // nome: sempre o do titular (2º bloco); o do 1º bloco fica só como reserva e para avisar quando for outro
+    const tit2=nomeTitularBloco2(L,di);
+    if(tit2){if(d.titular&&normNomeFat(d.titular)!==normNomeFat(tit2))d.titular_entrega=d.titular;d.titular=tit2}
     d.endereco=[end2||d._end1,d.bairro].filter(Boolean).join(', ');
   }
   d.logradouro=(end2Glob||'');delete d._end1;
@@ -5772,6 +5792,7 @@ function openReview(d,warn,leitura){
   refreshNumBadge();
   FX.forEach(k=>{const el=$('fx_'+k);el.value=propData[k]||''});
   // fatura com histórico curto: os meses que ela não traz ficam em branco e não entram na média
+  if(d.titular_entrega){const nota=`A conta é entregue para ${d.titular_entrega}, mas o titular da UC (quem vai na proposta) é ${d.titular}.`;warn=warn?warn+' · '+nota:nota}
   if(d._histFaltam&&d._histFaltam<12){const n=12-d._histFaltam,nota=`A fatura só traz ${n} ${n===1?'mês':'meses'} de histórico: os outros ficaram em branco e não entram na média.`;warn=warn?warn+' · '+nota:nota}
   for(let i=0;i<12;i++)$('h'+i).value=d.hist&&d.hist[i]!=null?String(d.hist[i]):'';
   propData.histMes=(d.histMes&&d.histMes.length===12)?d.histMes:null;
