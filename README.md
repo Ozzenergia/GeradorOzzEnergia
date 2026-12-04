@@ -24,7 +24,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   - A fatura usada na proposta fica **guardada no Drive sem prazo** (pasta *Faturas das propostas (portal OZZ)*, uma subpasta por UC, "UC 2229830001"; script 71), junto com o **dia da leitura** e o **dia do vencimento** (colunas novas na aba Propostas). As faturas que já estavam soltas na pasta principal vão sozinhas para a pasta da UC (na atualização automática).
   - Sempre que o termo acha a proposta na planilha (pela busca da UC **ou** enviando o arquivo da proposta), o portal **puxa a fatura do Drive sozinho**, preenche o que falta e mostra o botão **📄 Ver a fatura**.
   - **Modalidade de cobrança** vem sempre **Única** (dá para trocar para Dupla).
-  - O termo **não tem mais e-mail** (saiu da tela, do pedido de termo e do modelo Word).
+  - O termo **não tem mais e-mail** (saiu da tela, do pedido de termo e do modelo Word). Se um modelo importado ainda tiver a linha "E-mail: {email}", ela sai inteira do termo gerado (não fica linha em branco).
   - Representante legal: só **nome** e **CPF** (saíram cargo/qualificação e RG, inclusive do modelo Word).
   - **CPF ou CNPJ no mesmo modelo:** pelo documento do cliente, o termo escreve a procuração da **empresa** ("inscrita no CNPJ…, com sede em…, neste ato representada por seu(sua) sócio(a) … CPF …") ou da **pessoa física** ("inscrito(a) no CPF…, residente e domiciliado(a) em…"), e o rótulo da assinatura sai "CNPJ:" ou "CPF:". Pessoa física sem representante preenchido: a procuração sai no nome e CPF do próprio titular.
   - Caixa obrigatória **"Realizei a consulta no SERASA"** antes de gerar o termo; fica registrado na coluna *Consulta SERASA* da aba Termos (quem e quando).

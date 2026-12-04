@@ -6918,6 +6918,10 @@ async function buildTermo(){
   // remove o amarelo dos campos preenchidos; os vazios (____) continuam destacados
   const z=doc.getZip();let xml=z.file('word/document.xml').asText();
   xml=xml.replace(/<w:r>(?:(?!<\/w:r>).)*?<\/w:r>/gs,r=>r.includes('<w:highlight w:val="yellow"/>')&&!/<w:t[^>]*>[^<]*__/.test(r)?r.replace('<w:highlight w:val="yellow"/>',''):r);
+  // o termo não usa mais e-mail: em modelo antigo/importado, a linha "E-mail: ____" vazia sai inteira (não fica linha em branco)
+  xml=xml.replace(/<w:p[ >](?:(?!<\/w:p>).)*?<\/w:p>/gs,p=>{const t=(p.match(/<w:t[^>]*>[^<]*/g)||[]).map(x=>x.replace(/<w:t[^>]*>/,'')).join('');
+    return /^\s*E-?\s?mail[^:]*:\s*_*\s*$/i.test(t)?'':p});
+  xml=xml.replace(/<w:tc>((?:<w:tcPr>(?:(?!<\/w:tcPr>).)*<\/w:tcPr>)?)<\/w:tc>/gs,'<w:tc>$1<w:p/></w:tc>');   // célula não pode ficar sem parágrafo
   z.file('word/document.xml',xml);
   return z.generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
