@@ -1861,6 +1861,17 @@ function asaasCasar_(p, B) {
   else if (cand.length > 1) { const ex = cand.filter(exato); if (ex.length === 1) esc = ex[0]; }
   if (esc && via === 'nome' && !(ok(esc) && exato(esc))) esc = null;   // só pelo nome: exige valor e vencimento exatos
   if (esc) return { res: 'marcada', k: esc.k, c: esc.c, motivo: 'pelo ' + via + ', valor e vencimento' };
+  // pelo GDASH o cliente é certo (mesmo pagamento): o vencimento do Asaas pode ser outro (cobrança atrasada ou adiantada).
+  // Vale a cobrança em aberto com o MESMO valor até 3 meses antes ou depois; com mais de uma, a de vencimento mais perto.
+  if (/^GDASH/.test(via)) {
+    const c2 = abertas.filter(x => ok(x) && Math.abs(mi(x.c) - mi(mesV)) <= 3);
+    const dist = x => x.vencs.length ? Math.min.apply(null, x.vencs.map(v => dias(v, p.venc))) : Math.abs(mi(x.c) - mi(mesV)) * 30 + 15;
+    c2.sort((a, b) => dist(a) - dist(b));
+    if (c2.length === 1 || (c2.length > 1 && dist(c2[0]) < dist(c2[1]))) {
+      const x = c2[0], vc = x.vencs[0] ? x.vencs[0].split('-').reverse().join('/') : x.c.split('-').reverse().join('/');
+      return { res: 'marcada', k: x.k, c: x.c, motivo: 'pelo GDASH (mesmo pagamento) e mesmo valor; vencimento diferente (Asaas ' + p.venc.split('-').reverse().join('/') + ', portal ' + vc + ')' };
+    }
+  }
   const jaPaga = todas.filter(x => x.paga && ok(x) && perto(x));
   if (jaPaga.length === 1 && /^Asaas/.test(jaPaga[0].pagaPor || '')) return { res: 'conferir', k: jaPaga[0].k, motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' };
   if (jaPaga.length === 1) return { res: 'ja', k: jaPaga[0].k, c: jaPaga[0].c, motivo: 'a cobrança já estava marcada paga em ' + jaPaga[0].paga.split('-').reverse().join('/') };
