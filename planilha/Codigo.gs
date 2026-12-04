@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '84 (Asaas · UC dos clientes: ignora número que não é UC e avisa quando o nome é de outra pessoa)';
+const VERSAO_SCRIPT = '84 (Asaas · UC dos clientes: aceita cliente só do cadastro do portal, ignora número que não é UC e avisa nome de outra pessoa)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1662,8 +1662,9 @@ function asaasDadosCasamento_() {
   });
   const kDe = u => ucK[dig(u)] || (dig(u).length >= 7 ? dig(u) : '');
   const addDoc = (doc, uc) => { const d = dig(doc), k = kDe(uc); if ((d.length === 11 || d.length === 14) && k) (docK[d] = docK[d] || {})[k] = true; };
+  const ucCad = {};   // UCs que só estão no cadastro do portal (cliente novo, ainda fora da planilha de controle): só para a tela "UC dos clientes"
   try { cadastroLinhas_(abaCadastro_()).forEach(r => { if (!t(r[0])) return; const o = cadastroObj_(r);
-    [o.uc, o.ucAntiga].forEach(u => { addDoc(o.doc, u); const k = kDe(u); if (k) { addNome(o.nome, k); if (!nomeDe[k]) nomeDe[k] = o.nome; } }); }); } catch (e) {}
+    [o.uc, o.ucAntiga].forEach(u => { const d = dig(u); if (d.length >= 7 && !ucK[d]) ucCad[d] = d; addDoc(o.doc, u); const k = kDe(u); if (k) { addNome(o.nome, k); if (!nomeDe[k]) nomeDe[k] = o.nome; } }); }); } catch (e) {}
   try { ratLer_('benef').forEach(b => addDoc(b.doc, b.uc)); } catch (e) {}
   try { lerAbaCob_(ss.getSheetByName('Faturas Lidas')).forEach(o => { if (!/\*/.test(t(o['CPF/CNPJ']))) addDoc(o['CPF/CNPJ'], o['UC']); }); } catch (e) {}
   // cobranças: k|mês → valores e vencimentos possíveis (planilha, portal e o que foi marcado)
@@ -1699,7 +1700,7 @@ function asaasDadosCasamento_() {
     if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$|^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/.test(d)) { (docK[dig(d)] = docK[dig(d)] || {})[k] = true; (gdDoc[dig(d)] = gdDoc[dig(d)] || {})[k] = true; }
     if (!nomeDe[k]) nomeDe[k] = t(o['Nome do cliente']);
   }); } catch (e) {}
-  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome, gdNome: gdNome, docCad: docCad, gdDoc: gdDoc };
+  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome, gdNome: gdNome, docCad: docCad, gdDoc: gdDoc, ucCad: ucCad };
 }
 
 /* ===================== CLIENTES DO GDASH (versão 76) =====================
@@ -2021,7 +2022,7 @@ function asaasUcPrevia() {
     Object.keys((doc && B.docCad[doc]) || {}).forEach(k => add(k, 'cad', 'mesmo CPF/CNPJ no cadastro/rateio/faturas'));
     meus.forEach(o => { if (t(o['Resultado']) === ASAAS_RES_.marcada || t(o['Resultado']) === ASAAS_RES_.ja) { const k = dig(o['UC (chave)']);
       if (k.length >= 7) add(k, 'lig', 'pagamento de ' + (iso(o['Pago em']) || '?') + ' ligado ' + (/automático/.test(t(o['Resolvido por'])) ? 'automaticamente' : 'por ' + (t(o['Resolvido por']) || 'alguém'))); } });
-    [nome, obs].forEach(x => asaasUcsDoTexto_(x).forEach(u => { if (B.ucK[u]) add(B.ucK[u], 'txt', 'UC ' + u + ' escrita no ' + (x === nome ? 'nome' : 'campo Empresa/Observações')); }));
+    [nome, obs].forEach(x => asaasUcsDoTexto_(x).forEach(u => { const kk = B.ucK[u] || B.ucCad[u]; if (kk) add(kk, 'txt', 'UC ' + u + ' escrita no ' + (x === nome ? 'nome' : 'campo Empresa/Observações')); }));
     Object.keys(B.nomeK[nn] || {}).forEach(k => add(k, 'nome', 'nome igual ao do portal'));
     // valores pagos × cobranças de cada candidata
     Object.keys(F).forEach(k => {
@@ -2059,7 +2060,7 @@ function asaasUcGravar(itens, usuario) {
   const quem = usuario.nome || usuario.email || '', res = [], log = [];
   let parou = '';
   itens.forEach(it => {
-    const cid = String(it.cid || '').trim(), uc = String(it.uc || '').trim(), k = B.ucK[dig(uc)];
+    const cid = String(it.cid || '').trim(), uc = String(it.uc || '').trim(), k = B.ucK[dig(uc)] || B.ucCad[dig(uc)];
     const r = { cid: cid, uc: uc };
     if (parou) { r.res = 'não enviado'; r.erro = parou; res.push(r); return; }
     if (!/^cus_\w+$/.test(cid) || !k) { r.res = 'erro'; r.erro = !k ? 'UC não é do portal' : 'cliente inválido'; res.push(r); return; }
