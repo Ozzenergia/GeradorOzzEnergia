@@ -1789,13 +1789,23 @@ function asaasDiag(id) {
   const uDesc = asaasUcsDoTexto_(p.desc); passos.push('UC na descrição: ' + (uDesc.length ? uDesc.map(u => u + ' → ' + (B.ucK[u] || 'não está nas Cobranças')).join(', ') : 'nenhuma'));
   try {   // cadastro atual do cliente no Asaas (pode ter mudado depois que o pagamento foi lido)
     const ch = asaasChave_(); let cid = String(o['Cliente ID (Asaas)'] || '').trim();
-    if (ch && !cid) cid = String(asaasGet_('/payments/' + encodeURIComponent(id), ch).customer || '');
+    if (ch && (!cid || !p.valorOrig)) { const pg = asaasGet_('/payments/' + encodeURIComponent(id), ch); if (!cid) cid = String(pg.customer || '');
+      if (!p.valorOrig) p.valorOrig = Number(pg.originalValue) || 0; }
     if (ch && cid) { const cl = asaasCliente_(cid, ch, {}); p.obs = cl.obs || '';
       if (cl.nome && cl.nome !== p.nome) { passos.push('Nome no Asaas agora: "' + cl.nome + '" (era "' + p.nome + '")'); p.nome = cl.nome; }
       if (cl.doc && cl.doc !== p.doc) { passos.push('CPF/CNPJ no Asaas agora: ' + cl.doc.length + ' dígitos (mudou)'); p.doc = cl.doc; }
       const uObs = asaasUcsDoTexto_(p.obs); passos.push('UC em Empresa/Observações do Asaas: ' + (uObs.length ? uObs.map(u => u + ' → ' + (B.ucK[u] || 'não está nas Cobranças')).join(', ') : (p.obs ? 'nenhuma (texto: "' + p.obs.slice(0, 60) + '")' : 'campos vazios')));
     }
   } catch (e) { passos.push('Não consegui ler o cliente no Asaas agora: ' + e.message); }
+  const brl = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+  passos.push('Valor: pago ' + brl(p.valor) + (p.valorOrig > 0 && Math.abs(p.valorOrig - p.valor) > 0.009
+    ? ' · original ' + brl(p.valorOrig) + (p.valor > p.valorOrig ? ' (juros/multa ' : ' (desconto ') + brl(Math.abs(p.valor - p.valorOrig)) + ')' : ' (sem juros nem desconto)')
+    + ' · vencimento ' + p.venc.split('-').reverse().join('/'));
+  try {   // a cobrança do GDASH com esse mesmo pagamento (só a última leitura guardada, sem chamar a API)
+    const g = gdashLer_().find(x => x.pay === id);
+    if (g) { p.gd = g.ucs; passos.push('GDASH: cobrança ' + brl(g.v) + ' · venc. ' + g.venc.split('-').reverse().join('/') + ' · ref. ' + (g.ref || '?') + ' · UC ' + g.ucs.join(' / ') + ' → ' + (g.ucs.map(u => B.ucK[dig(u)]).filter(Boolean)[0] || 'UC não está nas Cobranças')); }
+    else passos.push('GDASH: nenhuma cobrança com esse pagamento (aba GDASH Cobranças)');
+  } catch (e) {}
   const uNome = asaasUcsDoTexto_(p.nome); passos.push('UC no nome do cliente: ' + (uNome.length ? uNome.map(u => u + ' → ' + (B.ucK[u] || 'não está nas Cobranças')).join(', ') : 'nenhuma'));
   passos.push('CPF/CNPJ no cadastro/GDASH/faturas: ' + (ks(B.docK, p.doc).join(', ') || 'não achado'));
   passos.push('Pagamento anterior do mesmo cliente: ' + ((ks(B.vincDoc, p.doc).concat(ks(B.vincNome, asaasNome_(p.nome)))).join(', ') || 'nenhum'));
