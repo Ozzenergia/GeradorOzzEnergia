@@ -908,7 +908,7 @@ body.locked{overflow:hidden}
         <div class="plan-warn" id="planWarn"></div>
         <div class="esp-box hidden" id="espBox">
           <label>Desconto especial (%)<input id="espPct" type="text" inputmode="decimal" maxlength="5" placeholder="ex.: 20"></label>
-          <label>Proposta no nome de (recebe a venda)<select id="espVend"><option value="">mim (meu login)</option></select></label>
+          <label>Proposta no nome de (recebe a venda)<select id="espVend"><option value=""></option></select></label>
         </div>
 
         <div class="sec-t dark">Valores que irão para a proposta</div>
@@ -5858,16 +5858,18 @@ const PLANO_ESP=99,ESP_MAX=22;
 const podeEspecial=()=>['admin','ti'].includes(perfilVisto())&&!isVisitor();
 const espPct=()=>{const n=Number($('espPct').value.replace('%','').replace(',','.').trim());return n>0&&n<=ESP_MAX?n:0};
 let espVendCarregado=false;
+// a primeira opção é a própria pessoa logada (valor vazio = o nome do login)
+const espEu=()=>`<option value="">${anaEsc(String((sessao()||{}).nome||'').trim()||'Eu')}</option>`;
 // quem recebe a venda: qualquer pessoa da aba Usuários (vendedores primeiro; inativos no fim)
 async function espVendedores(){
   if(espVendCarregado||!sheetUrl())return;espVendCarregado=true;
-  const sel=$('espVend'),antes=sel.value;sel.innerHTML='<option value="">mim (meu login)</option><option disabled>carregando a lista…</option>';
+  const sel=$('espVend'),antes=sel.value,eu0=espEu();sel.innerHTML=eu0+'<option disabled>carregando a lista…</option>';
   const r=await sheetApi('usuarios_nomes',{todos:true},{espera:40000}).catch(e=>({ok:false,erro:e.message}));
-  if(!r||!r.ok){espVendCarregado=false;sel.innerHTML='<option value="">mim (meu login)</option><option disabled>⚠️ não consegui ler a aba Usuários</option>';return}
+  if(!r||!r.ok){espVendCarregado=false;sel.innerHTML=eu0+'<option disabled>⚠️ não consegui ler a aba Usuários</option>';return}
   const eu=String((sessao()||{}).nome||'').trim(),E=anaEsc,l=(r.usuarios||[]).filter(u=>u.nome&&u.nome!==eu);
   const grupo=(rot,x)=>x.length?`<optgroup label="${rot}">${x.map(u=>`<option value="${E(u.nome)}">${E(u.nome)}${u.ativo===false?' (inativo)':''}</option>`).join('')}</optgroup>`:'';
   const at=l.filter(u=>u.ativo!==false),nome={vendedor:'Vendedores',admin:'Admin',administrativo:'Administrativo',ti:'TI'};
-  sel.innerHTML='<option value="">mim (meu login)</option>'+['vendedor','administrativo','admin','ti'].map(p=>grupo(nome[p],at.filter(u=>u.perfil===p))).join('')+grupo('Inativos',l.filter(u=>u.ativo===false));
+  sel.innerHTML=eu0+['vendedor','administrativo','admin','ti'].map(p=>grupo(nome[p],at.filter(u=>u.perfil===p))).join('')+grupo('Inativos',l.filter(u=>u.ativo===false));
   if(antes&&[...sel.options].some(o=>o.value===antes))sel.value=antes;
 }
 function renderPlans(){
@@ -5891,7 +5893,7 @@ function renderPlans(){
   $('planWarn').textContent=p&&isFinite(m)&&m<p.min?'⚠️ Consumo abaixo do mínimo deste plano':'';
 }
 $('plans').addEventListener('click',e=>{const b=e.target.closest('.plan');if(!b)return;planSel=+b.dataset.i;renderPlans();renderVals();
-  if(planSel===PLANO_ESP){espVendedores();if(!espPct())$('espPct').focus()}});
+  if(planSel===PLANO_ESP){if(!espVendCarregado&&$('espVend').options.length<2)$('espVend').innerHTML=espEu();espVendedores();if(!espPct())$('espPct').focus()}});
 $('espPct').addEventListener('input',()=>{const n=Number($('espPct').value.replace(',','.'));$('planWarn').textContent=$('espPct').value.trim()&&!espPct()?'⚠️ O desconto especial vai de 0 a '+ESP_MAX+'%'+(n>ESP_MAX?' (máximo '+ESP_MAX+'%)':''):'';
   const el=$('plans').children[cfg.planos.length];if(el){const v=espPct();el.querySelector('b').textContent=v?fmtBR(v,v%1?1:0)+'%':'—'}renderVals()});
 
