@@ -2224,6 +2224,38 @@ function gdashMapa_() {
     return m;
   } catch (e) { console.error('GDASH: ' + e.message); return null; }
 }
+/** Diagnóstico (só leitura): para cada pagamento em Conferir, o que o GDASH diz e por que não virou Pago. Rode no editor. */
+function gdashDiagnosticoConferir() {
+  const L = [], log = x => L.push(x), dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
+  try { CacheService.getScriptCache().remove('gdash_mapa_v1'); } catch (e) {}
+  const G = gdashMapa_();
+  if (!G) { log('GDASH: sem mapa (falta GDASH_API_KEY ou o GDASH deu erro: veja Execuções)'); Logger.log(L.join('\n')); return; }
+  log('Pagamentos do Asaas com UC no GDASH: ' + Object.keys(G).length);
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), B = asaasDadosCasamento_();
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : String(x || '').trim();
+  const conf = lerAbaCob_(ss.getSheetByName(ABA_ASAAS)).filter(o => String(o['Resultado']).trim() === ASAAS_RES_.conferir);
+  const cont = { semGdash: 0, ucFora: 0, resolvido: [], ficou: {} };
+  log('Em Conferir: ' + conf.length + (conf.filter(o => String(o['Resolvido por'] || '').trim()).length ? ' (' + conf.filter(o => String(o['Resolvido por'] || '').trim()).length + ' com "Resolvido por" preenchido: a consulta não revê esses)' : ''));
+  conf.forEach(o => {
+    const id = String(o['ID Asaas'] || '').trim(), g = G[id], nome = String(o['Cliente (Asaas)'] || ''), v = Number(o['Valor (R$)']) || 0;
+    if (!g) { cont.semGdash++; return; }
+    const ks = g.map(u => B.ucK[dig(u)]).filter(Boolean);
+    if (!ks.length) { cont.ucFora++; log('UC fora da aba Cobranças Clientes: ' + nome + ' → ' + g.join(', ')); return; }
+    const d = { valor: v, venc: iso(o['Vencimento']), pago: iso(o['Pago em']), doc: dig(o['CPF/CNPJ']), nome: nome, ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '', gd: g };
+    if (!d.venc) d.venc = d.pago;
+    const r = asaasCasar_(d, B);
+    if (r.res !== 'conferir') { cont.resolvido.push(nome + ' → ' + r.res + ' (' + r.motivo + ')'); return; }
+    const mot = r.motivo.replace(' (mesmo pagamento)', '');
+    (cont.ficou[mot] = cont.ficou[mot] || []).push(nome + ' · R$ ' + v.toFixed(2) + ' venc. ' + d.venc + ' · UC ' + ks.join('/') + ' · cobranças do portal: ' +
+      ([].concat.apply([], ks.map(k => B.porK[k] || [])).slice(-4).map(x => x.c + ' R$ ' + x.vals.map(y => y.toFixed(2)).join('|') + (x.vencs[0] ? ' venc ' + x.vencs[0] : '') + (x.paga ? ' PAGA ' + x.paga : '')).join(' ; ') || 'nenhuma'));
+  });
+  log('Sem cobrança no GDASH com esse pagamento: ' + cont.semGdash + ' · UC do GDASH fora do portal: ' + cont.ucFora);
+  log('✅ Seriam resolvidos agora: ' + cont.resolvido.length + (cont.resolvido.length ? '\n   ' + cont.resolvido.slice(0, 30).join('\n   ') : ''));
+  Object.keys(cont.ficou).forEach(m => log('⏸ Continuam em Conferir — ' + m + ': ' + cont.ficou[m].length + '\n   ' + cont.ficou[m].slice(0, 12).join('\n   ')));
+  log('(Nada foi gravado.)');
+  Logger.log(L.join('\n'));
+  return L.join('\n');
+}
 function gdashTestar() {
   const L = [], log = x => L.push(x), dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
   try {
