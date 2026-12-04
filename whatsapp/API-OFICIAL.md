@@ -50,3 +50,41 @@ Clientes → **Avisos de leitura** → **⚙️ WhatsApp**: deve aparecer "API o
 - **Enviar automático** manda sozinho nos dias úteis (aviso de fim de semana vai na sexta).
 - Tudo fica na aba **Avisos WhatsApp**. Erros comuns aparecem explicados (token expirado, modelo não aprovado, número fora da lista de teste…).
 - Celular com 8 dígitos na planilha ganha o 9 na frente automaticamente.
+
+## 5. Avisos dos pedidos de termo (script 87)
+O portal avisa no WhatsApp:
+- **Termo solicitado** → quem faz o termo (perfis admin, administrativo e ti);
+- **Termo devolvido** (PDF pronto para assinar) e **termo recusado** → o vendedor do pedido.
+
+Só recebe quem tem o celular na nova coluna **WhatsApp** da aba **Usuários** (com DDD; quem não quer receber, deixa vazio).
+Usa o mesmo WhatsApp dos avisos de leitura (oficial ou Evolution). Se o WhatsApp falhar, o pedido segue normal e o erro fica na aba **Avisos WhatsApp**.
+
+Na API oficial, crie mais três modelos (categoria **Utilidade**, **Português (BR)**, campos nesta ordem):
+
+**Nome:** `termo_solicitado`
+```
+📝 Novo pedido de Termo de Adesão no portal OZZ.
+Vendedor: {{1}}
+Cliente: {{2}}
+Proposta nº {{3}}
+Abra o portal em Pedidos de termo para fazer o termo.
+```
+Exemplos: {{1}} `João da Silva` · {{2}} `COMERCIAL DE ALIMENTOS WEBER LTDA` · {{3}} `700123`
+
+**Nome:** `termo_devolvido`
+```
+✅ Olá, {{1}}! O Termo de Adesão de {{2}} (proposta nº {{3}}) está pronto para assinar.
+Baixe o PDF no portal em Pedidos de termo e mande ao cliente assinar em assinador.iti.br (gov.br).
+```
+Exemplos: {{1}} `João` · {{2}} `COMERCIAL DE ALIMENTOS WEBER LTDA` · {{3}} `700123`
+
+**Nome:** `termo_recusado`
+```
+⚠️ Olá, {{1}}! O pedido de termo de {{2}} (proposta nº {{3}}) foi recusado.
+Motivo: {{4}}.
+Veja no portal em Pedidos de termo.
+```
+Exemplos: {{1}} `João` · {{2}} `COMERCIAL DE ALIMENTOS WEBER LTDA` · {{3}} `700123` · {{4}} `o documento está ilegível`
+
+Outros nomes? Coloque em `WA_MODELO_TERMO_PEDIDO`, `WA_MODELO_TERMO_DEVOLVIDO` e `WA_MODELO_TERMO_RECUSADO`.
+Com a Evolution API não precisa de modelo: o portal manda o texto direto.
