@@ -1712,14 +1712,14 @@ function asaasDadosCasamento_() {
   try { ratLer_('benef').forEach(b => addDoc(b.doc, b.uc)); } catch (e) {}
   try { lerAbaCob_(ss.getSheetByName('Faturas Lidas')).forEach(o => { if (!/\*/.test(t(o['CPF/CNPJ']))) addDoc(o['CPF/CNPJ'], o['UC']); }); } catch (e) {}
   // cobranças: k|mês → valores e vencimentos possíveis (planilha, portal e o que foi marcado)
-  const cob = {}, pega = (k, c) => (cob[k + '|' + c] = cob[k + '|' + c] || { k: k, c: c, vals: [], vencs: [], paga: '' });
+  const cob = {}, pega = (k, c) => (cob[k + '|' + c] = cob[k + '|' + c] || { k: k, c: c, vals: [], vencs: [], refs: [], paga: '' });
   lerAbaCob_(ss.getSheetByName(ABA_COB)).forEach(o => {
     const k = dig(o['UC (chave)']), c = mesTxt_(o['Mês']); if (k.length < 7 || !/^\d{4}-\d{2}$/.test(c) || t(o['Aba']) === '(fora das abas)') return;
-    const x = pega(k, c), v = num(o['Fatura (R$)']), vc = iso(o['Cobrança']);
-    if (v > 0) x.vals.push(v); if (vc) x.vencs.push(vc);
+    const x = pega(k, c), v = num(o['Fatura (R$)']), vc = iso(o['Cobrança']), rf = mesTxt_(o['Mês ref. RGE']);
+    if (v > 0) x.vals.push(v); if (vc) x.vencs.push(vc); if (/^\d{4}-\d{2}$/.test(rf) && x.refs.indexOf(rf) < 0) x.refs.push(rf);
   });
   try { cobPortalLer_().forEach(p => { if (!p.k || !p.c) return; const x = pega(ucK[p.k] || p.k, p.c), v = p.aj != null ? p.aj : p.calc;
-    if (v > 0) x.vals.push(v); if (p.venc) x.vencs.push(p.venc); if (p.aj == null && p.gdv && p.gdv.length > 1) p.gdv.forEach(g => x.vals.push(g)); }); } catch (e) {}
+    if (v > 0) x.vals.push(v); if (p.venc) x.vencs.push(p.venc); if (/^\d{4}-\d{2}$/.test(p.ref) && x.refs.indexOf(p.ref) < 0) x.refs.push(p.ref); if (p.aj == null && p.gdv && p.gdv.length > 1) p.gdv.forEach(g => x.vals.push(g)); }); } catch (e) {}
   const and = lerAndamento_();
   Object.keys(and).forEach(ch => { const a = and[ch], i = ch.lastIndexOf('|'), x = pega(ch.slice(0, i), ch.slice(i + 1));
     if (a.valor > 0) x.vals.unshift(a.valor); if (a.venc) x.vencs.unshift(a.venc); x.paga = a.paga || ''; x.pagaPor = a.pagaPor || ''; });
@@ -1803,7 +1803,7 @@ function asaasDiag(id) {
     + ' · vencimento ' + p.venc.split('-').reverse().join('/'));
   try {   // a cobrança do GDASH com esse mesmo pagamento (só a última leitura guardada, sem chamar a API)
     const g = gdashLer_().find(x => x.pay === id);
-    if (g) { p.gd = g.ucs; passos.push('GDASH: cobrança ' + brl(g.v) + ' · venc. ' + g.venc.split('-').reverse().join('/') + ' · ref. ' + (g.ref || '?') + ' · UC ' + g.ucs.join(' / ') + ' → ' + (g.ucs.map(u => B.ucK[dig(u)]).filter(Boolean)[0] || 'UC não está nas Cobranças')); }
+    if (g) { p.gd = g.ucs; p.gdRef = g.ref; p.gdV = g.v; passos.push('GDASH: cobrança ' + brl(g.v) + ' · venc. ' + g.venc.split('-').reverse().join('/') + ' · ref. ' + (g.ref || '?') + ' · UC ' + g.ucs.join(' / ') + ' → ' + (g.ucs.map(u => B.ucK[dig(u)]).filter(Boolean)[0] || 'UC não está nas Cobranças')); }
     else passos.push('GDASH: nenhuma cobrança com esse pagamento (aba GDASH Cobranças)');
   } catch (e) {}
   const uNome = asaasUcsDoTexto_(p.nome); passos.push('UC no nome do cliente: ' + (uNome.length ? uNome.map(u => u + ' → ' + (B.ucK[u] || 'não está nas Cobranças')).join(', ') : 'nenhuma'));
@@ -1818,7 +1818,7 @@ function asaasDiag(id) {
   }
   const r = asaasCasar_(p, B);
   if (r.k) {
-    const cs = (B.porK[r.k] || []).filter(x => !x.paga).map(x => x.c + ': ' + (x.vals.length ? x.vals.map(v => 'R$ ' + v.toFixed(2)).join(' / ') : 'sem valor') + (x.vencs.length ? ' · venc. ' + x.vencs.join(' / ') : ''));
+    const cs = (B.porK[r.k] || []).filter(x => !x.paga).map(x => x.c + ': ' + (x.vals.length ? x.vals.map(v => 'R$ ' + v.toFixed(2)).join(' / ') : 'sem valor') + (x.vencs.length ? ' · venc. ' + x.vencs.join(' / ') : '') + (x.refs && x.refs.length ? ' · ref. RGE ' + x.refs.join(' / ') : ''));
     passos.push('Cobranças em aberto desse cliente: ' + (cs.join(' | ') || 'nenhuma'));
   }
   passos.push('Resultado agora: ' + r.res + ' · ' + r.motivo + (r.k ? ' (UC ' + r.k + (r.c ? ', ' + r.c : '') + ')' : ''));
@@ -1899,12 +1899,30 @@ function asaasCasar0_(p, B) {
       return { res: 'marcada', k: x.k, c: x.c, motivo: 'pelo GDASH (mesmo pagamento) e mesmo valor; vencimento diferente (Asaas ' + p.venc.split('-').reverse().join('/') + ', portal ' + vc + ')' };
     }
   }
+  // versão 88: o GDASH diz o mesmo pagamento e a referência da conta da RGE que ele cobrou (ex.: 08/2026). Se o valor original
+  // do Asaas é o que o GDASH cobrou, liga na cobrança em aberto do cliente com essa mesma referência, mesmo com o valor do portal
+  // diferente (o GDASH calcula a cobrança e o portal/planilha às vezes dão outro valor: refaturamento, ajuste…).
+  const brl = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+  const gdRefBR = /^\d{4}-\d{2}$/.test(p.gdRef || '') ? p.gdRef.slice(5) + '/' + p.gdRef.slice(0, 4) : '';
+  let semRef = '';
+  if (/^GDASH/.test(via) && gdRefBR && p.gdV > 0 && ![p.valor, p.valorOrig].some(a => a > 0 && bate(a, p.gdV))) semRef = ' (o GDASH cobrou ' + brl(p.gdV) + ', diferente do valor do Asaas)';
+  else if (/^GDASH/.test(via) && gdRefBR && p.gdV > 0) {
+    const temRef = x => (x.refs || []).indexOf(p.gdRef) >= 0, c3 = abertas.filter(temRef), pg3 = todas.filter(x => x.paga && temRef(x));
+    if (c3.length === 1) {
+      const x = c3[0];
+      return { res: 'marcada', k: x.k, c: x.c, motivo: 'pelo GDASH (mesmo pagamento) e mesma referência da RGE (' + gdRefBR + ')' +
+        (x.vals.length && !ok(x) ? '; valor diferente: GDASH cobrou ' + brl(p.gdV) + ', portal ' + brl(x.vals[0]) : '') };
+    }
+    if (!c3.length && pg3.length) return { res: 'conferir', k: pg3[0].k, motivo: 'pelo GDASH é a referência ' + gdRefBR + ', mas essa cobrança já está paga (' + pg3[0].c + ' em ' + pg3[0].paga.split('-').reverse().join('/') + '): possível pagamento em duplicidade' };
+    if (c3.length > 1) return { res: 'conferir', k: c3[0].k, motivo: 'pelo GDASH é a referência ' + gdRefBR + ', mas há ' + c3.length + ' cobranças em aberto com essa referência (' + c3.map(x => x.c).join(', ') + ')' };
+    semRef = ' (nenhuma cobrança em aberto com a referência ' + gdRefBR + ' do GDASH)';
+  }
   const jaPaga = todas.filter(x => x.paga && ok(x) && perto(x));
   if (jaPaga.length === 1 && /^Asaas/.test(jaPaga[0].pagaPor || '')) return { res: 'conferir', k: jaPaga[0].k, motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' };
   if (jaPaga.length === 1) return { res: 'ja', k: jaPaga[0].k, c: jaPaga[0].c, motivo: 'a cobrança já estava marcada paga em ' + jaPaga[0].paga.split('-').reverse().join('/') };
   const k1 = ks.length === 1 ? ks[0] : '';
   if (cand.length > 1) return { res: 'conferir', k: k1, motivo: 'mais de uma cobrança do cliente com esse valor e vencimento' };
-  if (abertas.some(perto)) return { res: 'conferir', k: k1, motivo: 'cliente achado pelo ' + via + ', mas o valor não bate com a cobrança do mês' };
+  if (abertas.some(perto)) return { res: 'conferir', k: k1, motivo: 'cliente achado pelo ' + via + ', mas o valor não bate com a cobrança do mês' + semRef };
   return { res: 'conferir', k: k1, motivo: 'cliente achado pelo ' + via + ', mas não há cobrança em aberto perto desse vencimento' };
 }
 
@@ -1949,7 +1967,8 @@ function asaasSincronizar_(simular) {
   catch (e) { if (!simular) props.setProperty('ASAAS_ERRO', JSON.stringify({ em: Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm'), erro: e.message })); return { ok: false, erro: e.message }; }
   const sh = simular ? SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS) : abaCob_(ABA_ASAAS, COLS_ASAAS);
   const ja = {}; lerAbaCob_(sh).forEach(o => { const id = String(o['ID Asaas'] || '').trim(); if (id) ja[id] = o; });
-  const G = gdashMapa_() || {};   // pagamento do Asaas → UCs pela cobrança do GDASH (vazio sem GDASH_API_KEY)
+  const G = {}, GI = {};   // pagamento do Asaas → UCs (e a cobrança do GDASH) pela cobrança do GDASH (vazio sem GDASH_API_KEY)
+  (gdashAtualizar_() || []).forEach(g => { if (g.pay) { G[g.pay] = g.ucs; GI[g.pay] = g; } });
   if (!simular && Object.keys(G).length) cobPortalComLock_();   // cria a cobrança do mês que só o GDASH tem, antes de casar
   // lido DEPOIS de criar as cobranças do GDASH: senão a cobrança nova só entraria no casamento na consulta seguinte
   const B = asaasDadosCasamento_(), memo = {}, novas = [], marcar = [], res = { marcada: 0, conferir: 0, ja: 0, novos: 0, revistos: 0 };
@@ -1963,7 +1982,7 @@ function asaasSincronizar_(simular) {
     if (ja[p.id]) return;
     const cl = asaasCliente_(p.customer, chave, memo);
     const pago = String(p.clientPaymentDate || p.paymentDate || p.confirmedDate || '').slice(0, 10) || hoje;
-    const d = { valor: Number(p.value) || 0, valorOrig: Number(p.originalValue) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || ''), desc: String(p.description || ''), obs: cl.obs, gd: G[p.id] };
+    const d = { valor: Number(p.value) || 0, valorOrig: Number(p.originalValue) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || ''), desc: String(p.description || ''), obs: cl.obs, gd: G[p.id], gdRef: (GI[p.id] || {}).ref, gdV: (GI[p.id] || {}).v };
     if (!d.venc) d.venc = pago;
     const r = casar(d);
     res.novos++; res[r.res]++;
@@ -1980,7 +1999,7 @@ function asaasSincronizar_(simular) {
   Object.keys(ja).forEach(id => {
     const o = ja[id]; if (String(o['Resultado']).trim() !== ASAAS_RES_.conferir || String(o['Resolvido por'] || '').trim()) return;
     const d = { valor: Number(o['Valor (R$)']) || 0, valorOrig: Number(o['Valor original (R$)']) || pagOrig[id] || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
-      nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '', gd: G[id] };
+      nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '', gd: G[id], gdRef: (GI[id] || {}).ref, gdV: (GI[id] || {}).v };
     const novo = {};
     // o cadastro do cliente no Asaas pode ter mudado (nome com a UC, UC em Empresa/Observações, CNPJ certo): lê de novo
     let cid = String(o['Cliente ID (Asaas)'] || '').trim() || pagCli[id] || '';
@@ -2297,7 +2316,8 @@ function gdashMapa_() {
 function gdashDiagnosticoConferir() {
   const L = [], log = x => L.push(x), dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
   try { CacheService.getScriptCache().remove('gdash_lido_v1'); } catch (e) {}
-  const G = gdashMapa_();
+  const GL = gdashAtualizar_(), G = GL ? {} : null, GI = {};
+  (GL || []).forEach(g => { if (g.pay) { G[g.pay] = g.ucs; GI[g.pay] = g; } });
   if (!G) { log('GDASH: sem mapa (falta GDASH_API_KEY ou o GDASH deu erro: veja Execuções)'); Logger.log(L.join('\n')); return; }
   log('Pagamentos do Asaas com UC no GDASH: ' + Object.keys(G).length);
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), B = asaasDadosCasamento_();
@@ -2310,7 +2330,7 @@ function gdashDiagnosticoConferir() {
     if (!g) { cont.semGdash++; return; }
     const ks = g.map(u => B.ucK[dig(u)]).filter(Boolean);
     if (!ks.length) { cont.ucFora++; log('UC fora da aba Cobranças Clientes: ' + nome + ' → ' + g.join(', ')); return; }
-    const d = { valor: v, valorOrig: Number(o['Valor original (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']), doc: dig(o['CPF/CNPJ']), nome: nome, ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '', gd: g };
+    const d = { valor: v, valorOrig: Number(o['Valor original (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']), doc: dig(o['CPF/CNPJ']), nome: nome, ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '', gd: g, gdRef: (GI[id] || {}).ref, gdV: (GI[id] || {}).v };
     if (!d.venc) d.venc = d.pago;
     const r = asaasCasar_(d, B);
     if (r.res !== 'conferir') { cont.resolvido.push(nome + ' → ' + r.res + ' (' + r.motivo + ')'); return; }
