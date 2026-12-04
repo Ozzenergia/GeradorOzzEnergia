@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '82 (Avisos de leitura: envio pelo WhatsApp com a Evolution API, manual e automático)';
+const VERSAO_SCRIPT = '83 (Avisos de leitura: API oficial do WhatsApp (Meta), com modelos aprovados; a Evolution fica como opção)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -3486,7 +3486,7 @@ function leitAvisos() {
   return { ok: true, linhas: linhas, meses: meses.map(x => x.ano + '-' + p2(x.m + 1)),
     msg: { antes: props.getProperty('LEIT_MSG_ANTES') || LEIT_MSG_PADRAO_.antes, dia: props.getProperty('LEIT_MSG_DIA') || LEIT_MSG_PADRAO_.dia },
     hoje: Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd'),
-    wa: { configurado: !!(evoCfg_().url && evoCfg_().key) }, auto: leitAutoCfg_() };
+    wa: { configurado: !!waProv_(), provedor: waProv_() }, auto: leitAutoCfg_() };
 }
 
 /** Marca na aba LEITURA a situação da leitura (pinta a célula como na legenda da aba). est: avisado | feita | naoachei | limpar */
@@ -3576,16 +3576,89 @@ function evoReq_(metodo, caminho, corpo) {
   return { ok: false, cod: cod, erro: 'a Evolution API respondeu ' + cod + (m ? ': ' + (typeof m === 'string' ? m : JSON.stringify(m)).slice(0, 300) : '') };
 }
 
-/** Situação da conexão: open = conectado; close/connecting = precisa ler o QR Code no painel da Evolution. */
-function leitWaStatus() {
-  const r = evoReq_('get', '/instance/connectionState/{inst}');
-  if (!r.ok) return { ok: true, configurado: !r.semCfg, conectado: false, erro: r.erro };
-  const st = String((r.r && r.r.instance && r.r.instance.state) || (r.r && r.r.state) || '');
-  return { ok: true, configurado: true, conectado: st === 'open', estado: st, instancia: evoCfg_().inst };
+/* ===================== API OFICIAL DO WHATSAPP (Meta, versão 83) =====================
+ * Propriedades do script: WA_TOKEN (token permanente do usuário do sistema; nunca no site nem no GitHub), WA_PHONE_ID
+ * (Phone number ID), WA_WABA_ID (opcional: ID da conta do WhatsApp Business, para conferir os modelos), WA_MODELO_ANTES e
+ * WA_MODELO_DIA (nomes dos modelos; padrão lembrete_leitura_antes / lembrete_leitura_dia), WA_IDIOMA (padrão pt_BR).
+ * WA_PROVEDOR = meta | evolution escolhe à força; sem ele, vale a Meta se WA_TOKEN e WA_PHONE_ID existirem.
+ * A API oficial só manda no privado (não nos grupos) e só com modelo aprovado pela Meta. */
+function waProv_() {
+  const p = PropertiesService.getScriptProperties(), f = String(p.getProperty('WA_PROVEDOR') || '').trim().toLowerCase();
+  if (f === 'meta' || f === 'evolution') return f;
+  if (p.getProperty('WA_TOKEN') && p.getProperty('WA_PHONE_ID')) return 'meta';
+  if (p.getProperty('EVO_URL') && p.getProperty('EVO_KEY')) return 'evolution';
+  return '';
+}
+function metaCfg_() {
+  const p = PropertiesService.getScriptProperties(), g = k => String(p.getProperty(k) || '').trim();
+  return { token: g('WA_TOKEN'), phone: g('WA_PHONE_ID'), waba: g('WA_WABA_ID'), versao: g('WA_GRAPH_VERSAO') || 'v23.0', idioma: g('WA_IDIOMA') || 'pt_BR',
+    modelos: { antes: g('WA_MODELO_ANTES') || 'lembrete_leitura_antes', dia: g('WA_MODELO_DIA') || 'lembrete_leitura_dia' } };
+}
+function metaReq_(metodo, caminho, corpo) {
+  const c = metaCfg_();
+  if (!c.token || !c.phone) return { ok: false, semCfg: true, erro: 'API oficial não configurada: faltam WA_TOKEN e WA_PHONE_ID nas propriedades do script' };
+  const op = { method: metodo, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + c.token } };
+  if (corpo) { op.contentType = 'application/json'; op.payload = JSON.stringify(corpo); }
+  let r;
+  try { r = UrlFetchApp.fetch('https://graph.facebook.com/' + c.versao + '/' + caminho, op); }
+  catch (e) { return { ok: false, erro: 'não consegui falar com a Meta: ' + e.message }; }
+  const cod = r.getResponseCode(); let j = null; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+  if (cod >= 200 && cod < 300 && !(j && j.error)) return { ok: true, r: j };
+  const e = (j && j.error) || {}, n = Number(e.code) || 0;
+  const dica = { 190: 'o token (WA_TOKEN) é inválido ou expirou: gere um token permanente do usuário do sistema',
+    132001: 'o modelo não existe ou ainda não foi aprovado nesse idioma', 132000: 'o número de campos ({{1}}, {{2}}…) não bate com o modelo',
+    131030: 'este número não está na lista de destinatários do número de teste da Meta (cadastre-o no app, em Configuração da API)',
+    131026: 'a mensagem não pôde ser entregue (o número tem WhatsApp?)', 131056: 'muitas mensagens para o mesmo número em pouco tempo',
+    368: 'a Meta bloqueou temporariamente o envio deste número (qualidade)', 100: 'algum dado do pedido é inválido' }[n];
+  return { ok: false, cod: cod, codMeta: n, erro: 'a Meta recusou' + (dica ? ': ' + dica : '') + (e.message ? ' (' + String(e.message).slice(0, 200) + ')' : ' (HTTP ' + cod + ')') };
+}
+/** Celular do Brasil no formato da API: 55 + DDD + número (celular de 8 dígitos ganha o 9 na frente). */
+function waTelBR_(tel) {
+  let d = String(tel || '').replace(/\D/g, '');
+  if (d.length === 10 && /[6-9]/.test(d.charAt(2))) d = d.slice(0, 2) + '9' + d.slice(2);
+  return d.length === 11 || d.length === 10 ? '55' + d : '';
+}
+/** Os campos dos modelos (a ordem precisa ser a mesma dos {{n}} aprovados na Meta). */
+function leitParams_(tipo, L, data) {
+  const uc = leitUc_(L) || 'não informada', br = data.slice(8, 10) + '/' + data.slice(5, 7) + '/' + data.slice(0, 4);
+  return tipo === 'dia' ? [leitNome_(L.nome), br, uc] : [leitNome_(L.nome), uc, LEIT_SEM_[new Date(data + 'T12:00:00').getDay()], br];
+}
+function metaEnviar_(tipo, L, data) {
+  const c = metaCfg_(), to = waTelBR_(L.tel);
+  if (!to) return { ok: false, erro: 'sem telefone válido na coluna CONTATO' };
+  const r = metaReq_('post', c.phone + '/messages', { messaging_product: 'whatsapp', to: to, type: 'template',
+    template: { name: c.modelos[tipo], language: { code: c.idioma }, components: [{ type: 'body', parameters: leitParams_(tipo, L, data).map(t => ({ type: 'text', text: String(t) })) }] } });
+  if (!r.ok) return r;
+  return { ok: true, id: String((r.r.messages && r.r.messages[0] && r.r.messages[0].id) || ''), waId: String((r.r.contacts && r.r.contacts[0] && r.r.contacts[0].wa_id) || '') };
 }
 
-/** Grupos do número conectado (para ligar cada usina ao seu grupo). */
+/** Situação da conexão. Meta: dados do número e dos modelos. Evolution: open = conectado (senão, ler o QR Code). */
+function leitWaStatus() {
+  const prov = waProv_();
+  if (prov === 'meta') {
+    const c = metaCfg_(), r = metaReq_('get', c.phone + '?fields=display_phone_number,verified_name,quality_rating,name_status');
+    if (!r.ok) return { ok: true, configurado: true, provedor: 'meta', conectado: false, erro: r.erro };
+    const o = { ok: true, configurado: true, provedor: 'meta', conectado: true, numero: r.r.display_phone_number || '', nome: r.r.verified_name || '',
+      qualidade: r.r.quality_rating || '', nomeStatus: r.r.name_status || '', modelos: {} };
+    if (c.waba) ['antes', 'dia'].forEach(t => {
+      const m = metaReq_('get', c.waba + '/message_templates?name=' + encodeURIComponent(c.modelos[t]) + '&fields=name,status,language,components&limit=20');
+      const l = m.ok && m.r && Array.isArray(m.r.data) ? m.r.data.filter(x => x.name === c.modelos[t]) : [];
+      const x = l.filter(y => y.language === c.idioma)[0] || l[0];
+      o.modelos[t] = x ? { nome: x.name, status: x.status, idioma: x.language, corpo: ((x.components || []).filter(k => k.type === 'BODY')[0] || {}).text || '' }
+        : { nome: c.modelos[t], status: m.ok ? 'NÃO ENCONTRADO' : 'não consegui conferir', erro: m.ok ? '' : m.erro };
+    });
+    else ['antes', 'dia'].forEach(t => { o.modelos[t] = { nome: c.modelos[t], status: '' }; });
+    return o;
+  }
+  if (!prov) return { ok: true, configurado: false, conectado: false };
+  const r = evoReq_('get', '/instance/connectionState/{inst}');
+  if (!r.ok) return { ok: true, configurado: !r.semCfg, provedor: 'evolution', conectado: false, erro: r.erro };
+  const st = String((r.r && r.r.instance && r.r.instance.state) || (r.r && r.r.state) || '');
+  return { ok: true, configurado: true, provedor: 'evolution', conectado: st === 'open', estado: st, instancia: evoCfg_().inst };
+}
+
 function leitWaGrupos() {
+  if (waProv_() === 'meta') return { ok: false, erro: 'a API oficial do WhatsApp não manda nos grupos: os avisos vão no privado do CONTATO' };
   const r = evoReq_('get', '/group/fetchAllGroups/{inst}?getParticipants=false');
   if (!r.ok) return r;
   const l = (Array.isArray(r.r) ? r.r : []).map(g => ({ id: String(g.id || ''), nome: String(g.subject || ''), tam: Number(g.size) || 0 }))
@@ -3630,12 +3703,20 @@ function leitLog_(linhas) {
 
 /** Envia um aviso e, se der certo, pinta a célula de laranja (avisado). Monta o texto aqui no servidor. */
 function leitEnviarUm_(A, L, x, tipo, para, quem) {
-  const destino = para === 'grupo' ? L.grupoJid : (L.tel ? '55' + L.tel : '');
-  if (!destino) return { ok: false, erro: para === 'grupo' ? 'esta usina ainda não tem grupo do WhatsApp ligado' : 'sem telefone válido na coluna CONTATO' };
-  const texto = leitTexto_(A.msg, tipo, L, x.data, para);
-  const r = evoReq_('post', '/message/sendText/{inst}', { number: destino, text: texto });
+  const meta = waProv_() === 'meta';
+  if (meta) para = 'pessoa';
+  let r, dest;
+  if (meta) {
+    r = metaEnviar_(tipo, L, x.data); dest = L.contato + ' (oficial)';
+    if (r.ok) r.r = { key: { id: r.id } };
+  } else {
+    const destino = para === 'grupo' ? L.grupoJid : (L.tel ? '55' + L.tel : '');
+    if (!destino) return { ok: false, erro: para === 'grupo' ? 'esta usina ainda não tem grupo do WhatsApp ligado' : 'sem telefone válido na coluna CONTATO' };
+    r = evoReq_('post', '/message/sendText/{inst}', { number: destino, text: leitTexto_(A.msg, tipo, L, x.data, para) });
+    dest = para === 'grupo' ? 'grupo ' + (L.grupoNome || L.grupoJid) : L.contato;
+  }
+  if (!r.ok && /sem telefone/.test(r.erro || '')) return r;
   const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm:ss');
-  const dest = para === 'grupo' ? 'grupo ' + (L.grupoNome || L.grupoJid) : L.contato;
   const id = r.ok ? String((r.r && r.r.key && r.r.key.id) || '') : '';
   leitLog_([[agora, quem, L.nome, x.data, tipo === 'dia' ? 'no dia' : '2 dias antes', dest, r.ok ? 'enviado' : 'falhou: ' + r.erro, id, String(L.linha), String(x.col)]]);
   if (!r.ok) return r;
@@ -3696,17 +3777,28 @@ function leitEnvioAutomatico() {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) return;
   try {
     const A = leitAvisos(); if (!A.ok) { leitAutoUlt_('erro: ' + A.erro); return; }
-    const pend = leitPendentesHoje_(A, hoje); if (!pend.length) { leitAutoUlt_('nada para enviar'); return; }
+    let pend = leitPendentesHoje_(A, hoje); if (!pend.length) { leitAutoUlt_('nada para enviar'); return; }
     const st = leitWaStatus(); if (!st.conectado) { leitAutoUlt_('não enviei: ' + (st.erro || 'WhatsApp desconectado (' + st.estado + ')') + '. Tento de novo na próxima hora.'); return; }
+    if (st.provedor === 'meta') {
+      const ruim = ['antes', 'dia'].filter(t => pend.some(p => p.tipo === t) && st.modelos[t] && st.modelos[t].status && st.modelos[t].status !== 'APPROVED');
+      if (ruim.length) { leitAutoUlt_('não enviei: ' + (ruim.length > 1 ? 'os modelos ' : 'o modelo ') + ruim.map(t => '"' + st.modelos[t].nome + '" (' + st.modelos[t].status + ')').join(' e ') + (ruim.length > 1 ? ' não estão aprovados' : ' não está aprovado') + ' na Meta.'); return; }
+    }
+    // o que já falhou 2 vezes hoje não tenta de novo (número errado, sem WhatsApp…): fica para o envio manual
+    const hojeBR = Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy'), falhas = {}, shL = SpreadsheetApp.getActive().getSheetByName(ABA_AVISOS_WA);
+    if (shL && shL.getLastRow() > 1) shL.getRange(2, 1, shL.getLastRow() - 1, 7).getValues().forEach(r => {
+      if (String(r[0]).indexOf(hojeBR) === 0 && String(r[6]).indexOf('falhou') === 0) { const k = leitChaveEnv_(r[2], String(r[3]), r[4] === 'no dia' ? 'dia' : 'antes'); falhas[k] = (falhas[k] || 0) + 1; } });
+    const antesFiltro = pend.length;
+    pend = pend.filter(p => (falhas[leitChaveEnv_(p.L.nome, p.x.data, p.tipo)] || 0) < 2);
+    if (!pend.length) { leitAutoUlt_('nada novo: ' + antesFiltro + ' aviso(s) falharam 2 vezes hoje (veja a aba Avisos WhatsApp)'); return; }
     let ok = 0, falha = 0, sem = 0;
     pend.forEach((p, i) => {
-      const para = p.L.grupoJid ? 'grupo' : 'pessoa';
-      if (!p.L.grupoJid && !p.L.tel) { sem++; return; }
+      const meta = waProv_() === 'meta', para = !meta && p.L.grupoJid ? 'grupo' : 'pessoa';
+      if (para === 'pessoa' && !p.L.tel) { sem++; return; }
       if (i) Utilities.sleep(2000 + Math.floor(Math.random() * 3000));   // intervalo entre mensagens
       const r = leitEnviarUm_(A, p.L, p.x, p.tipo, para, 'automático');
       if (r.ok) ok++; else falha++;
     });
-    leitAutoUlt_(ok + ' enviado(s)' + (falha ? ', ' + falha + ' com falha' : '') + (sem ? ', ' + sem + ' sem grupo nem telefone' : ''));
+    leitAutoUlt_(ok + ' enviado(s)' + (falha ? ', ' + falha + ' com falha' : '') + (sem ? ', ' + sem + (waProv_() === 'meta' ? ' sem telefone' : ' sem grupo nem telefone') : ''));
   } finally { lock.releaseLock(); }
 }
 function leitAutoUlt_(txt) {
