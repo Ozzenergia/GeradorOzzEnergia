@@ -1386,7 +1386,7 @@ body.locked{overflow:hidden}
   <div class="ana-tabela cb-lista" id="aucTabBox" hidden><div class="ana-scroll"><table class="auc-tab">
     <thead><tr><th>Cliente no Asaas</th><th>UC sugerida e de onde veio</th><th>Situação</th></tr></thead><tbody id="aucCorpo"></tbody>
   </table></div>
-  <div class="auc-bar"><span id="aucConta"></span><button class="btn sm" id="aucGravar" type="button" disabled>Gravar no Asaas</button><small class="muted">Os marcados de verde já vêm conferidos por 2 fontes. Os amarelos você decide.</small></div></div>
+  <div class="auc-bar"><span id="aucConta"></span><button class="btn sec sm" id="aucTodos" type="button" title="Marca os clientes que estão aparecendo na lista (respeita o filtro e a busca)">☑ Marcar os da lista</button><button class="btn sec sm" id="aucNenhum" type="button">☐ Desmarcar todos</button><button class="btn sm" id="aucGravar" type="button" disabled>Gravar no Asaas</button><small class="muted">Os marcados de verde já vêm conferidos por 2 fontes. Os amarelos você decide.</small></div></div>
   <div class="ana-tabela cb-lista" id="aucHistBox" hidden><div class="ana-scroll"><table class="auc-tab">
     <thead><tr><th>Quando</th><th>Quem</th><th>Cliente no Asaas</th><th>UC gravada</th><th>Resultado</th><th></th></tr></thead><tbody id="aucHist"></tbody>
   </table></div></div>
@@ -5312,10 +5312,12 @@ async function aucMontar(){
     (r.gdash?'':' · <b>⚠️ importe o GDASH antes</b> (Cobranças → Asaas → Importar clientes do GDASH): é uma das fontes principais');
   $('aucFiltros').hidden=false;$('aucTabBox').hidden=false;aucRender();
 }
-function aucRender(){
-  if(!auc.linhas)return;const E=anaEsc,q=String(auc.busca||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),qd=auc.busca.replace(/\D/g,'');
-  const l=auc.linhas.filter(L=>(auc.ver==='todos'||(auc.ver?L.situacao===auc.ver:(L.situacao==='ok'||L.situacao==='duvida')))&&
+function aucVisiveis(){const q=String(auc.busca||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),qd=auc.busca.replace(/\D/g,'');
+  return auc.linhas.filter(L=>(auc.ver==='todos'||(auc.ver?L.situacao===auc.ver:(L.situacao==='ok'||L.situacao==='duvida')))&&
     (!q||String(L.nome).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q)||L.cands.some(c=>String(c.nome).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q))||(qd.length>=3&&(L.doc.includes(qd)||L.cands.some(c=>String(c.uc).replace(/\D/g,'').includes(qd)||String(c.ucA).replace(/\D/g,'').includes(qd))))));
+}
+function aucRender(){
+  if(!auc.linhas)return;const E=anaEsc,l=aucVisiveis();
   const st={ok:['ok','certo'],duvida:['warn','dúvida'],sem:['err','sem UC'],tem:['','já tem']};
   $('aucCorpo').innerHTML=l.length?l.slice(0,600).map(L=>{
     const pode=L.situacao==='ok'||L.situacao==='duvida';
@@ -5326,6 +5328,13 @@ function aucRender(){
     :'<tr><td colspan="3" class="ana-vazio">Nenhum cliente neste filtro.</td></tr>';
   aucConta();
 }
+$('aucTodos').onclick=()=>{
+  const l=aucVisiveis().filter(L=>(L.situacao==='ok'||L.situacao==='duvida')&&L.cands.length);
+  const um=l.filter(L=>L.cands.length===1),varias=l.length-um.length,duv=um.filter(L=>L.situacao==='duvida').length,dif=um.filter(L=>L.cands[0].nomeDif).length;
+  if(!um.length){alert(varias?'Os clientes da lista têm mais de uma UC possível: escolha um por um.':'Nenhum cliente da lista para marcar.');return}
+  if((duv||varias)&&!confirm(`Marcar ${um.length} cliente${um.length===1?'':'s'} da lista?`+(duv?`\n\n⚠️ ${duv} ${duv===1?'está':'estão'} em DÚVIDA (amarelo)${dif?', '+dif+' com nome diferente':''}: confira antes de gravar.`:'')+(varias?`\n\n${varias} com mais de uma UC possível ${varias===1?'fica':'ficam'} de fora (escolha à mão).`:'')))return;
+  um.forEach(L=>{auc.esc[L.cid]=L.cands[0].k});aucRender()};
+$('aucNenhum').onclick=()=>{auc.esc={};aucRender()};
 function aucConta(){const n=Object.keys(auc.esc).length;$('aucConta').innerHTML=`<b>${n}</b> marcado${n===1?'':'s'} para gravar`;$('aucGravar').disabled=!n}
 $('aucCorpo').addEventListener('change',e=>{const c=e.target.closest('input[data-cid]');if(!c)return;
   if(c.checked){auc.esc[c.dataset.cid]=c.dataset.k;$('aucCorpo').querySelectorAll(`input[data-cid="${CSS.escape(c.dataset.cid)}"]`).forEach(o=>{if(o!==c)o.checked=false})}
