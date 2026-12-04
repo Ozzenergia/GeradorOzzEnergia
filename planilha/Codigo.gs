@@ -22,7 +22,7 @@ const ABA_PROPOSTAS = 'Propostas';
 const ABA_TERMOS = 'Termos';
 const ABA_CONFIG = 'Config';
 const ABA_USUARIOS = 'Usuários';
-const COLS_USUARIOS = ['E-mail', 'Nome', 'Perfil', 'Ativo'];
+const COLS_USUARIOS = ['E-mail', 'Nome', 'Perfil', 'Ativo', 'WhatsApp'];   // WhatsApp (versão 87): recebe os avisos dos pedidos de termo
 
 /* Perfis (coluna Perfil da aba Usuários) e as áreas do portal que cada um usa.
    ger = Geradores (propostas) · ter = Termo de Adesão (o vendedor não faz) · cad = registrar/alterar clientes e importar contas (o vendedor não faz) · pos = Pós-venda. O TI ainda pode "ver como" outro perfil no portal. */
@@ -130,6 +130,7 @@ function configurar() {
   abaCadastro_();
   completaCabecalho_(cria(ABA_TERMOS, COLS_TERMOS), COLS_TERMOS);
   const us = cria(ABA_USUARIOS, COLS_USUARIOS);
+  completaCabecalho_(us, COLS_USUARIOS);
   us.getRange(2, 3, Math.max(us.getMaxRows() - 1, 1), 1).setDataValidation(SpreadsheetApp.newDataValidation()
     .requireValueInList(Object.keys(PERFIS_), true).setAllowInvalid(true)
     .setHelpText('ti = tudo + ver como outro perfil · admin = tudo · administrativo = só geradores · vendedor = geradores e pós-venda').build());
@@ -191,7 +192,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '86 (Proposta com desconto especial: Admin e Administrativo escolhem qualquer pessoa da aba Usuários para receber a venda)';
+const VERSAO_SCRIPT = '87 (Aviso no WhatsApp: termo solicitado vai para quem faz o termo; termo devolvido ou recusado vai para o vendedor)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -730,7 +731,9 @@ function pedAbrir(d, usuario) {
       obs, 'Aberto', '', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), '',
       pj ? 'CNPJ' : 'CPF', whats, pj ? repNome : '', pj ? repCpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : '', urls.doc || '', urls.contrato || '', emailCli, urls.selfie || ''].map(limpa));
     sh.getRange(sh.getLastRow(), 2).setNumberFormat('dd/MM/yyyy HH:mm');
+    var novo = { vend: usuario.nome || usuario.email, email: usuario.email || '', cliente: (prop.dados || {}).titular || '', numero: numero };
   } finally { lock.releaseLock(); }
+  waAvisoTermo_('pedido', novo);
   return pedListar(usuario);
 }
 
@@ -756,7 +759,9 @@ function pedAtualizar(d, usuario) {
     put('Situação', sit); put('Atendido por', usuario.nome || usuario.email || '');
     put('Atualizado em', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
     if (d.resp != null) put('Resposta', limpa(String(d.resp).trim().slice(0, 500)));
+    var recusado = sit === 'Recusado' && o.sit !== 'Recusado' ? o : null;
   } finally { lock.releaseLock(); }
+  if (recusado) waAvisoTermo_('recusado', recusado, String(d.resp || '').trim().slice(0, 300));
   return pedListar(usuario);
 }
 
@@ -813,8 +818,10 @@ function pedTermoPdf(d, usuario) {
     const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => sh.getRange(o._linha, cab.indexOf(n) + 1).setValue(v);
     put('Termo para assinar (Drive)', f.getUrl()); put('Situação', 'Aguardando assinatura');
     put('Atendido por', usuario.nome || usuario.email || ''); put('Atualizado em', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
-    return { ok: true, id: o.id };
+    var devolvido = o;
   } finally { lock.releaseLock(); }
+  const wa = waAvisoTermo_('devolvido', devolvido);
+  return { ok: true, id: devolvido.id, whats: wa };
 }
 /** O termo assinado volta (vendedor do pedido ou quem faz o termo). d = { id, b64 } */
 function pedAssinado(d, usuario) {
@@ -3912,6 +3919,61 @@ function leitLog_(linhas) {
   if (!linhas.length) return;
   const sh = abaCob_(ABA_AVISOS_WA, COLS_AVISOS_WA);
   sh.getRange(sh.getLastRow() + 1, 1, linhas.length, COLS_AVISOS_WA.length).setNumberFormat('@').setValues(linhas);
+}
+
+/* ===================== AVISOS DOS PEDIDOS DE TERMO NO WHATSAPP (versão 87) =====================
+ * Termo solicitado → quem faz o termo (Admin, Administrativo, TI) que tem WhatsApp na aba Usuários.
+ * Termo devolvido (PDF para assinar) ou recusado → o vendedor do pedido, se tiver WhatsApp na aba Usuários.
+ * Usa o mesmo WhatsApp dos avisos de leitura (API oficial ou Evolution). Na API oficial, cada aviso é um modelo aprovado:
+ * WA_MODELO_TERMO_PEDIDO (padrão termo_solicitado), WA_MODELO_TERMO_DEVOLVIDO (termo_devolvido), WA_MODELO_TERMO_RECUSADO (termo_recusado).
+ * Nunca atrapalha o pedido: sem WhatsApp configurado ou com erro, o portal segue e o resultado fica na aba Avisos WhatsApp. */
+function waUsuarios_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_USUARIOS);
+  if (!sh) return [];
+  if (sh.getLastColumn() < COLS_USUARIOS.length) completaCabecalho_(sh, COLS_USUARIOS);
+  return lerAbaCob_(sh).map(o => ({ email: String(o['E-mail'] || '').trim().toLowerCase(), nome: String(o['Nome'] || o['E-mail'] || '').trim(),
+    perfil: perfil_(o['Perfil']), ativo: /^(sim|s|x|ativo|true)$/i.test(String(o['Ativo'] || '').trim()), tel: waTelBR_(String(o['WhatsApp'] || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')) }))
+    .filter(u => u.ativo && u.tel);
+}
+function waTermoTexto_(tipo, u, x, motivo) {
+  const prim = String(u.nome || '').split(/\s+/)[0];
+  if (tipo === 'pedido') return { p: [x.vend, x.cliente || '—', x.numero],
+    t: '📝 *Novo pedido de Termo de Adesão* no portal OZZ\nVendedor: ' + x.vend + '\nCliente: ' + (x.cliente || '—') + '\nProposta nº ' + x.numero + '\n\nAbra o portal em *Pedidos de termo* para fazer o termo.' };
+  if (tipo === 'devolvido') return { p: [prim, x.cliente || '—', x.numero],
+    t: '✅ Olá, ' + prim + '! O Termo de Adesão de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') está pronto para assinar.\n\nBaixe o PDF no portal em *Pedidos de termo* e mande ao cliente assinar em assinador.iti.br (gov.br). Depois envie o PDF assinado pelo portal.' };
+  return { p: [prim, x.cliente || '—', x.numero, motivo || '—'],
+    t: '⚠️ Olá, ' + prim + '! O pedido de termo de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') foi recusado.\nMotivo: ' + (motivo || '—') + '\n\nVeja no portal em *Pedidos de termo*.' };
+}
+function waAvisoTermo_(tipo, x, motivo) {
+  try {
+    if (!x) return null;
+    const prov = waProv_(); if (!prov) return null;   // WhatsApp não configurado: sem aviso
+    const us = waUsuarios_();
+    let para;
+    if (tipo === 'pedido') para = us.filter(u => podeTermo_(u) && u.email !== String(x.email || '').toLowerCase());
+    else { const e = String(x.email || '').toLowerCase(), n = normNome_(x.vend);
+      para = us.filter(u => (e && u.email === e)); if (!para.length) para = us.filter(u => normNome_(u.nome) === n); para = para.slice(0, 1); }
+    if (!para.length) return { enviados: 0, semNumero: true };
+    const P = PropertiesService.getScriptProperties(), modelo = P.getProperty({ pedido: 'WA_MODELO_TERMO_PEDIDO', devolvido: 'WA_MODELO_TERMO_DEVOLVIDO', recusado: 'WA_MODELO_TERMO_RECUSADO' }[tipo])
+      || { pedido: 'termo_solicitado', devolvido: 'termo_devolvido', recusado: 'termo_recusado' }[tipo];
+    const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm:ss'), log = [];
+    let ok = 0;
+    para.forEach(u => {
+      const m = waTermoTexto_(tipo, u, x, motivo);
+      let r;
+      if (prov === 'meta') {
+        const c = metaCfg_();
+        r = metaReq_('post', c.phone + '/messages', { messaging_product: 'whatsapp', to: u.tel, type: 'template',
+          template: { name: modelo, language: { code: c.idioma }, components: [{ type: 'body', parameters: m.p.map(t => ({ type: 'text', text: String(t).replace(/\s+/g, ' ').slice(0, 300) })) }] } });
+      } else r = evoReq_('post', '/message/sendText/{inst}', { number: u.tel, text: m.t });
+      const id = r.ok ? String((r.r && ((r.r.messages && r.r.messages[0] && r.r.messages[0].id) || (r.r.key && r.r.key.id))) || '') : '';
+      if (r.ok) ok++;
+      log.push([agora, 'portal', 'Termo: ' + (x.cliente || '') + ' (proposta ' + x.numero + ')', '', { pedido: 'termo solicitado', devolvido: 'termo devolvido', recusado: 'termo recusado' }[tipo],
+        u.nome + (prov === 'meta' ? ' (oficial)' : ''), r.ok ? 'enviado' : 'falhou: ' + r.erro, id, '', '']);
+    });
+    leitLog_(log);
+    return { enviados: ok, falhas: para.length - ok };
+  } catch (e) { return { erro: e.message }; }
 }
 
 /** Envia um aviso e, se der certo, pinta a célula de laranja (avisado). Monta o texto aqui no servidor. */
