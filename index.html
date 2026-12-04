@@ -6193,7 +6193,7 @@ function mergeTermo(p,f){
     if(a){d[k]=a;src[k]=sa}else if(b){d[k]=b;src[k]=sb}});
   return {d,src};
 }
-/* Termo pela fatura com energia injetada: se a UC já é cliente da OZZ, a energia é crédito da OZZ e o consumo volta para a média */
+/* Termo pela fatura com energia injetada: avisa se a UC é uma usina geradora da OZZ */
 async function termoInjOzz(f,sol){
   const mh=f&&f._mediaHist;if(f)delete f._mediaHist;
   if(!sol||!mh||!sessao()||isVisitor())return;
@@ -6201,15 +6201,12 @@ async function termoInjOzz(f,sol){
   const r=await sheetApi('uc_ozz',{uc},{espera:30000}).catch(()=>null);
   if(!(r&&r.ok&&r.ozz)||soDig($('t_codigo_uc').value)!==uc)return;
   if(r.tipo==='usina'){const w=$('warn1');w.className='alert warn';w.style.display='block';w.textContent=`⚠️ Esta UC é uma USINA geradora da OZZ${r.nome?' ('+r.nome+')':''}: a energia injetada é a geração dela. Confira se o Termo é mesmo para esta UC.`;return}
-  const c=$('t_consumo');if(c&&c.value===f.consumo){c.value=mh;c.dispatchEvent(new Event('input',{bubbles:true}))}
-  const w=$('warn1');w.className='alert warn';w.style.display='block';
-  const antes=w.textContent.replace(/^⚠️\s*/,'').replace(sol,'').trim();
-  w.textContent=`⚠️ Esta UC já é cliente da OZZ (está ${r.onde}): a energia injetada da fatura são créditos da OZZ, não placa do cliente. Usei a média do histórico (${mh} kWh). Se for placa do cliente, corrija o consumo para ${f.consumo} kWh.`+(antes?' '+antes:'');
+  // o consumo do termo já é a média do histórico (com ou sem placa): aqui só o aviso de usina
 }
 $('dualGo').onclick=()=>{
   const {d,src}=mergeTermo(dual.p,dual.f);
-  // fatura com energia solar: o consumo vale o da fatura (mês − injetada), igual à proposta
-  const sol=dual.f&&dual.f._solar;if(sol){d.consumo=dual.f.consumo;src.consumo='f'}
+  // fatura com histórico: o consumo do termo é a média de 12 meses da fatura (consumo total, sem descontar o injetado)
+  const sol=dual.f&&dual.f._solar;if(dual.f&&dual.f.consumo&&dual.f._mediaHist){d.consumo=dual.f.consumo;src.consumo='f'}
   openTermo(d,'ambos',sol||'',src);if(sol)termoInjOzz(dual.f,sol);
 };
 const isoHoje=()=>{const h=new Date();return `${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}-${String(h.getDate()).padStart(2,'0')}`};
@@ -6263,10 +6260,11 @@ function fromFaturaD(f){
   const h=(f.hist||[]).filter(v=>isFinite(v)&&v>0),te=num(f.consumo_te),inj=num(f.inj_te);
   // mesma regra da proposta: cliente com energia solar usa o consumo do mês − energia injetada
   if(h.length)d._mediaHist=fmtBR(Math.round(h.reduce((a,b)=>a+b,0)/h.length));else if(isFinite(te))d._mediaHist=fmtBR(te);
-  if(isFinite(te)&&isFinite(inj)&&inj>0){d.consumo=fmtBR(Math.max(0,Math.round(te-inj)));
-    d._solar=`☀️ Cliente com energia solar: consumo = ${fmtBR(te)} − ${fmtBR(inj)} kWh injetados = ${d.consumo} kWh (sem a média do histórico).`}
-  else if(h.length)d.consumo=fmtBR(Math.round(h.reduce((a,b)=>a+b,0)/h.length));
+  // no termo vai a média de 12 meses do consumo total, mesmo com energia solar (a proposta é que usa o mês − injetado)
+  if(h.length)d.consumo=fmtBR(Math.round(h.reduce((a,b)=>a+b,0)/h.length));
   else if(f.consumo_te)d.consumo=fmtBR(num(f.consumo_te));
+  if(isFinite(te)&&isFinite(inj)&&inj>0&&d.consumo)
+    d._solar=`☀️ A fatura tem ${fmtBR(inj)} kWh de energia injetada: no termo vai ${h.length?`a média de ${h.length} ${h.length>1?'meses':'mês'} do consumo total`:'o consumo do mês (o histórico não foi lido: confira)'} (${d.consumo} kWh), sem descontar o injetado.`;
   return d;
 }
 function setTermo(d,onlyEmpty){
@@ -6636,12 +6634,16 @@ $('sinoBtn').onclick=e=>{e.stopPropagation();const abre=$('sinoMenu').classList.
 document.addEventListener('click',e=>{if(!$('sino').contains(e.target))sinoFechar()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sinoMenu').classList.contains('hidden')){sinoFechar();$('sinoBtn').focus()}});
 try{sinoIniciar()}catch(e){}   // a 1ª aplicação do perfil acontece antes deste trecho carregar
+/* média do "Histórico 12 meses (kWh)" gravado com a proposta ("10/2026: 2340 · 11/2026: 3390"): é o consumo do termo
+   (consumo total, sem descontar a energia injetada; a proposta de cliente com placa usa o mês − injetado) */
+function mediaHistTxt(s){const v=String(s||'').split('·').map(x=>num((x.split(':')[1]||'').trim())).filter(v=>isFinite(v)&&v>0);
+  return v.length?fmtBR(Math.round(v.reduce((a,b)=>a+b,0)/v.length)):''}
 /* registro da proposta na planilha → campos do Termo */
 function termoDaPropostaSalva(x){
   const dist=x.distribuidora?((/RGE|CPFL/i.test(x.distribuidora)&&!/^CPFL/i.test(x.distribuidora)?'CPFL - ':'')+x.distribuidora.toUpperCase()+(x.uf&&!/\/[A-Z]{2}$/.test(x.distribuidora)?'/'+x.uf:'')):'';
   const cid=x.cidade?municipioCorreto(x.cidade,x.uf):'';
   return {codigo_uc:x.codigo_uc,distribuidora:dist,classe_uc:x.classe_uc,titular:x.titular,documento:x.cnpj||x.cpf,endereco:x.endereco,bairro:x.bairro,cep:x.cep,
-    cidade:cid?cid+(x.uf&&!/\/[A-Z]{2}$/.test(cid)?'/'+x.uf:''):'',email:x.email,celular:x.celular,consumo:x.consumo,
+    cidade:cid?cid+(x.uf&&!/\/[A-Z]{2}$/.test(cid)?'/'+x.uf:''):'',email:x.email,celular:x.celular,consumo:mediaHistTxt(x.historico)||x.consumo,
     dia_leitura:x.dia_leitura||'',dia_vencimento:x.dia_vencimento||''};
 }
 /* 1ª tela do Termo: busca a proposta salva pela UC (ou nº) e mostra se está salva e se já tem termo */
@@ -6683,6 +6685,9 @@ async function lookupProposta(){
     const vals=termoDaPropostaSalva(r.dados);
     const pre=[];
     Object.keys(vals).forEach(k=>{const e=$(tid(k));if(e&&vals[k]&&!e.value.trim()){e.value=vals[k];e.classList.remove('empty');pre.push((ALL.find(f=>f.id===k)||{}).label||k)}});
+    // o consumo que veio da proposta (mês − injetado, se tinha placa) vira a média de 12 meses gravada com ela
+    {const mh=mediaHistTxt(r.dados.historico),e=$(tid('consumo'));
+     if(mh&&e&&num(e.value)===num(r.dados.consumo)&&num(mh)!==num(e.value)){e.value=mh;e.classList.remove('empty');pre.push('Consumo médio (média de 12 meses)')}}
     if(pre.length){const w=$('warn1');w.className='alert ok-note';w.style.display='block';
       w.textContent=`✅ Completei pelo registro da proposta ${r.numero||''} na planilha: ${pre.join(', ')}. Confira antes de gerar.`}
     // a fatura foi guardada no Drive quando a proposta foi feita: puxa sozinha (vale também quando o termo abriu pelo arquivo da proposta)

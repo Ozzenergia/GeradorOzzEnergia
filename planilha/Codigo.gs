@@ -983,7 +983,7 @@ function buscarPorUC(uc, numero) {
   return { ok: true, encontrada: true, numero: t(1), data: dt, plano: t(14), consultor: t(2), desconto: t(15), qtd: qtd, termo: termo,
     fatura: propFaturaInfo_(r, cP),
     dados: { titular: t(3), cpf: t(4), cnpj: t(5), codigo_uc: t(6), distribuidora: t(7), endereco: t(8), cep: t(9), cidade: t(10), uf: t(11),
-      consumo: t(13), classe_uc: t(21), bairro: t(22), email: t(23), celular: t(24),
+      consumo: t(13), classe_uc: t(21), bairro: t(22), email: t(23), celular: t(24), inj_te: t(28), historico: t(29),   // histórico (versão 88): a média vai no termo
       dia_leitura: cP('Dia da leitura') >= 0 ? t(cP('Dia da leitura')) : '', dia_vencimento: cP('Dia do vencimento') >= 0 ? t(cP('Dia do vencimento')) : '' } };
 }
 
