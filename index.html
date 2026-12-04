@@ -5855,7 +5855,7 @@ $('propGrid').addEventListener('input',e=>{if(CALC_DEPS.includes(e.target.datase
 
 /* Plano Especial (versão 85): só Admin e TI; % digitado (até 22%), liberado pela diretoria na negociação */
 const PLANO_ESP=99,ESP_MAX=22;
-const podeEspecial=()=>['admin','ti'].includes(perfilVisto())&&!isVisitor();
+const podeEspecial=()=>['admin','administrativo','ti'].includes(perfilVisto())&&!isVisitor();
 const espPct=()=>{const n=Number($('espPct').value.replace('%','').replace(',','.').trim());return n>0&&n<=ESP_MAX?n:0};
 let espVendCarregado=false;
 // a primeira opção é a própria pessoa logada (valor vazio = o nome do login)

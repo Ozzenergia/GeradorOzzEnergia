@@ -78,7 +78,7 @@ const COLS_PROPOSTAS = ['Data/hora', 'Nº proposta', 'Consultor', 'Cliente', 'CP
    no login dele com o plano "Especial" e um % maior (até DESC_ESPECIAL_MAX), podendo deixá-la no nome do vendedor. */
 const PLANO_ESPECIAL = 'Especial';
 const DESC_ESPECIAL_MAX = 22;
-const podeDescEspecial_ = u => !!u && (u.perfil === 'admin' || u.perfil === 'ti');
+const podeDescEspecial_ = u => !!u && (['admin', 'administrativo', 'ti'].indexOf(u.perfil) >= 0);
 const COLS_TERMOS = ['Data/hora', 'Nº proposta', 'Consultor', 'Titular', 'CPF/CNPJ', 'UC', 'Distribuidora',
   'Classe', 'Endereço', 'Cidade/UF', 'Consumo médio (kWh)', 'Modalidade', 'Data de assinatura', 'Representante',
   'Celular', 'E-mail', 'Consulta SERASA'];
@@ -191,7 +191,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '86 (Proposta com desconto especial: o Admin escolhe qualquer pessoa da aba Usuários para receber a venda)';
+const VERSAO_SCRIPT = '86 (Proposta com desconto especial: Admin e Administrativo escolhem qualquer pessoa da aba Usuários para receber a venda)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -546,7 +546,7 @@ function registrarProposta(d, usuario) {
   // desconto especial: só Admin e TI, e no máximo DESC_ESPECIAL_MAX %
   let origem = '';
   if (String(d.plano || '').trim().toLowerCase() === PLANO_ESPECIAL.toLowerCase()) {
-    if (usuario && usuario.email && !podeDescEspecial_(usuario)) return { ok: false, erro: 'só o Admin faz proposta com desconto especial' };
+    if (usuario && usuario.email && !podeDescEspecial_(usuario)) return { ok: false, erro: 'só Admin, Administrativo e TI fazem proposta com desconto especial' };
     const pct = Number(String(d.desconto || '').replace(',', '.'));
     if (!(pct > 0 && pct <= DESC_ESPECIAL_MAX)) return { ok: false, erro: 'o desconto especial precisa ser de 0 a ' + DESC_ESPECIAL_MAX + '%' };
     const quem = (usuario && (usuario.nome || usuario.email)) || d.consultor || '';
