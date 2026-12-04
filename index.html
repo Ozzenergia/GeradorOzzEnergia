@@ -658,6 +658,9 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .plan i{font-style:normal;font-size:11.5px;color:var(--muted)}
 .plan.sel{background:var(--p2);border-color:var(--p2);color:#fff}
 .plan.sel small,.plan.sel i{color:rgba(255,255,255,.8)}
+.plan.plan-esp{border-style:dashed}.esp-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;margin-top:10px;padding:12px 14px;border:1px dashed var(--primary-line,var(--line));border-radius:12px}
+.esp-box label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.esp-box input,.esp-box select{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.esp-box p{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--muted)}
 .plan-warn{min-height:20px;text-align:center;font-size:12.5px;color:var(--err);margin-top:8px}
 .vals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .val{background:var(--bg);border-radius:12px;padding:12px;text-align:center}
@@ -903,6 +906,11 @@ body.locked{overflow:hidden}
         <div class="sec-t">Plano de desconto</div>
         <div class="plans" id="plans"></div>
         <div class="plan-warn" id="planWarn"></div>
+        <div class="esp-box hidden" id="espBox">
+          <label>Desconto especial (%)<input id="espPct" type="text" inputmode="decimal" maxlength="5" placeholder="ex.: 20" aria-describedby="espNota"></label>
+          <label>Proposta no nome de<select id="espVend"><option value="">mim (meu login)</option></select></label>
+          <p id="espNota">Só Admin e TI veem o plano Especial. Use quando a diretoria liberar um % maior na negociação (máximo 22%). Escolha o vendedor para a proposta aparecer nas Propostas salvas dele.</p>
+        </div>
 
         <div class="sec-t dark">Valores que irão para a proposta</div>
         <div class="vals">
@@ -1242,7 +1250,7 @@ body.locked{overflow:hidden}
   <div class="ficha" role="dialog" aria-modal="true" aria-labelledby="psMNome" tabindex="-1">
     <div class="ficha-top">
       <div><h2 id="psMNome">Proposta</h2><p id="psMSub"></p></div>
-      <div class="acts"><button class="btn pri sm hidden" id="psMTermo" type="button">Solicitar Termo de Adesão →</button><button class="btn pri sm hidden" id="psMPedir" type="button">📨 Pedir Termo de Adesão</button><button class="ficha-x" id="psMFechar" type="button" aria-label="Fechar">×</button></div>
+      <div class="acts"><button class="btn pri sm hidden" id="psMTermo" type="button">Solicitar Termo de Adesão →</button><button class="btn pri sm hidden" id="psMPedir" type="button">📨 Pedir Termo de Adesão</button><button class="btn sec sm hidden" id="psMPdf" type="button">📄 Baixar PDF</button><button class="ficha-x" id="psMFechar" type="button" aria-label="Fechar">×</button></div>
     </div>
     <div class="ficha-corpo" id="psMCorpo"></div>
   </div>
@@ -5846,12 +5854,27 @@ function recompute(auto){
 function extraValues(){const o={};$('propGrid').querySelectorAll('[data-key]').forEach(el=>o[el.dataset.key]=el.value.trim());return o}
 $('propGrid').addEventListener('input',e=>{if(CALC_DEPS.includes(e.target.dataset.key))recompute()});
 
+/* Plano Especial (versão 85): só Admin e TI; % digitado (até 22%), liberado pela diretoria na negociação */
+const PLANO_ESP=99,ESP_MAX=22;
+const podeEspecial=()=>['admin','ti'].includes(perfilVisto())&&!isVisitor();
+const espPct=()=>{const n=Number($('espPct').value.replace('%','').replace(',','.').trim());return n>0&&n<=ESP_MAX?n:0};
+let espVendCarregado=false;
+async function espVendedores(){
+  if(espVendCarregado||!sheetUrl())return;espVendCarregado=true;
+  const r=await sheetApi('usuarios_nomes',{}).catch(()=>null);if(!r||!r.ok){espVendCarregado=false;return}
+  const eu=String((sessao()||{}).nome||'').trim(),l=(r.usuarios||[]).filter(u=>u.nome&&u.nome!==eu).sort((a,b)=>(a.perfil==='vendedor'?0:1)-(b.perfil==='vendedor'?0:1)||a.nome.localeCompare(b.nome,'pt-BR'));
+  $('espVend').innerHTML='<option value="">mim (meu login)</option>'+l.map(u=>`<option>${anaEsc(u.nome)}</option>`).join('');
+}
 function renderPlans(){
   const m=propData._media;
   // atualiza os cartões sem recriá-los (recriar no meio de um clique faz o clique se perder)
-  const box=$('plans');
-  if(box.children.length!==cfg.planos.length)
-    box.innerHTML=cfg.planos.map((p,i)=>`<button type="button" class="plan" data-i="${i}"><small></small><b></b><i></i></button>`).join('');
+  const box=$('plans'),esp=podeEspecial();
+  if(!esp&&planSel===PLANO_ESP)planSel=-1;
+  if(box.children.length!==cfg.planos.length+(esp?1:0))
+    box.innerHTML=cfg.planos.map((p,i)=>`<button type="button" class="plan" data-i="${i}"><small></small><b></b><i></i></button>`).join('')
+      +(esp?`<button type="button" class="plan plan-esp" data-i="${PLANO_ESP}"><small>✨ Especial</small><b></b><i>liberado pela diretoria · até ${ESP_MAX}%</i></button>`:'');
+  if(esp){const el=box.children[cfg.planos.length],v=espPct();el.classList.toggle('sel',planSel===PLANO_ESP);el.querySelector('b').textContent=v?fmtBR(v,v%1?1:0)+'%':'—'}
+  $('espBox').classList.toggle('hidden',!(esp&&planSel===PLANO_ESP));
   cfg.planos.forEach((p,i)=>{
     const el=box.children[i],low=isFinite(m)&&m<p.min;
     el.classList.toggle('sel',i===planSel);
@@ -5862,10 +5885,13 @@ function renderPlans(){
   const p=cfg.planos[planSel];
   $('planWarn').textContent=p&&isFinite(m)&&m<p.min?'⚠️ Consumo abaixo do mínimo deste plano':'';
 }
-$('plans').addEventListener('click',e=>{const b=e.target.closest('.plan');if(!b)return;planSel=+b.dataset.i;renderPlans();renderVals()});
+$('plans').addEventListener('click',e=>{const b=e.target.closest('.plan');if(!b)return;planSel=+b.dataset.i;renderPlans();renderVals();
+  if(planSel===PLANO_ESP){espVendedores();if(!espPct())$('espPct').focus()}});
+$('espPct').addEventListener('input',()=>{const n=Number($('espPct').value.replace(',','.'));$('planWarn').textContent=$('espPct').value.trim()&&!espPct()?'⚠️ O desconto especial vai de 0 a '+ESP_MAX+'%'+(n>ESP_MAX?' (máximo '+ESP_MAX+'%)':''):'';
+  const el=$('plans').children[cfg.planos.length];if(el){const v=espPct();el.querySelector('b').textContent=v?fmtBR(v,v%1?1:0)+'%':'—'}renderVals()});
 
 function values(){
-  const m=propData._media,p=cfg.planos[planSel]||{nome:'',desc:0},tar=Number(cfg.tarifa)||0;
+  const m=propData._media,p=planSel===PLANO_ESP?{nome:'Especial',desc:espPct(),min:0}:cfg.planos[planSel]||{nome:'',desc:0},tar=Number(cfg.tarifa)||0;
   const comp=isFinite(propData._comp)?propData._comp:m;   // energia compensável (consumo − custo de disponibilidade)
   const cm=isFinite(m)?m*tar:NaN,ca=cm*12,em=isFinite(comp)?comp*tar*p.desc/100:NaN,ea=em*12;
   return {cm,ca,em,ea,p,comp};
@@ -5938,13 +5964,14 @@ $('propGen').onclick=async()=>{
     const buf=loadTemplateBuf();
     if(!buf)throw new Error(propDefaultErr?'o modelo padrão não carregou ('+propDefaultErr+'). Importe um modelo pelo ícone ao lado de "Modelo".':'o modelo ainda está carregando, tente de novo em alguns segundos.');
     if(!tplTags.length)throw new Error('o modelo não tem campos {…} para preencher.');
+    if(planSel===PLANO_ESP&&!espPct()){$('espPct').focus();throw new Error('digite o desconto especial (de 0 a '+ESP_MAX+'%).')}
     const V=buildValues(),data={};
     // numeração: a planilha reserva o número e registra a proposta; sem planilha, usa o contador do navegador
     let reg={off:true};
     if(isVisitor()){V.numero_proposta='TESTE-'+V.numero_proposta;reg={ok:false,off:true,visitante:true}}
     else if(sheetUrl()){
       btn.disabled=true;btn.textContent='Registrando na planilha…';
-      reg=await sheetApi('proposta',{dados:{consultor:consultorAtual(),titular:V.titular,cpf:V.cpf,cnpj:V.cnpj,codigo_uc:V.codigo_uc,distribuidora:V.distribuidora,
+      reg=await sheetApi('proposta',{dados:{consultor:consultorAtual(),consultor_para:planSel===PLANO_ESP?$('espVend').value:'',titular:V.titular,cpf:V.cpf,cnpj:V.cnpj,codigo_uc:V.codigo_uc,distribuidora:V.distribuidora,
         endereco:V.endereco,cep:V.cep,cidade:propData.cidade,uf:V.uf,tensao:V.tensao,consumo:V.consumo,plano:V.plano,desconto:V.desconto,
         custo_mensal:V.custo_mensal,custo_anual:V.custo_anual,economia_mensal:V.economia_mensal,economia_anual:V.economia_anual,modelo:$('pmName').textContent,
         // o que mais a fatura trouxe: guardado na planilha (o histórico também alimenta o Rateio)
@@ -6275,7 +6302,7 @@ function psRender(){
     <td data-l="Proposta"><b>${E(d['Nº proposta'])}</b></td><td data-l="Emitida">${psEmit(p)?anaDataBR(psEmit(p)):E(d['Data/hora'])}</td><td data-l="Validade">${psValidade(p)}</td>
     <td><b>${E(d['Cliente'])}</b><small>${E(d['UC']?'UC '+d['UC']:'')}${!vend&&d['Consultor']?' · '+E(d['Consultor']):''}</small></td>
     <td data-l="Cidade">${d['Cidade']?E(d['Cidade']+(d['UF']?'/'+d['UF']:'')):'—'}</td>
-    <td class="num" data-l="Consumo">${d['Consumo médio (kWh)']?E(d['Consumo médio (kWh)'])+' kWh':'—'}${d['Plano']?'<small>'+E(d['Plano'])+(d['Desconto (%)']?' · '+E(d['Desconto (%)'])+'%':'')+'</small>':''}</td><td data-l="Termo">${psTermoTag(p)}</td></tr>`}).join('')
+    <td class="num" data-l="Consumo">${d['Consumo médio (kWh)']?E(d['Consumo médio (kWh)'])+' kWh':'—'}${d['Plano']?'<small>'+E(d['Plano'])+(d['Desconto (%)']?' · '+E(String(d['Desconto (%)']).replace('.',','))+'%':'')+'</small>':''}</td><td data-l="Termo">${psTermoTag(p)}</td></tr>`}).join('')
     :`<tr><td colspan="7" class="ana-vazio">${ps.lista.length?(q?'Nenhuma proposta com essa pesquisa.':'Nenhuma proposta '+(ps.mes?'em '+PS_MESES[ps.mes-1]+' ':'')+(ps.ano?'de '+ps.ano:'')+' com esses filtros.'):'Nenhuma proposta salva ainda.'}</td></tr>`;
   const venc=l.filter(p=>p.vencida).length;
   $('psRodape').innerHTML=`<span>${l.length} proposta${l.length===1?'':'s'}${l.length>500?' (mostrando 500)':''}</span><span>${l.length-venc} válida${l.length-venc===1?'':'s'} · ${venc} vencida${venc===1?'':'s'}</span>`;
@@ -6309,6 +6336,8 @@ function psDetalhe(linha){
   if(p.termoFeito)ped='<p class="ps-ped">✅ O Termo de Adesão desta proposta já foi feito.</p>';
   else if(x)ped=`<p class="ps-ped">📨 Pedido de termo <b>${E(x.sit)}</b> · aberto em ${E(x.em)}${x.por?' · atendido por '+E(x.por):''}${x.resp?'<br>Resposta: '+E(x.resp):''}</p>`;
   $('psMCorpo').insertAdjacentHTML('afterbegin',ped?`<section class="ficha-bloco"><h3>Termo de Adesão</h3>${ped}</section>`:'');
+  if(d['Origem'])$('psMCorpo').insertAdjacentHTML('afterbegin',`<section class="ficha-bloco"><h3>Desconto especial</h3><p class="ps-ped">✨ ${E(d['Origem'])}</p></section>`);
+  $('psMPdf').classList.toggle('hidden',!d['Cliente']);$('psMPdf').onclick=()=>psPdfSalva(p);
   $('psMPedir').onclick=()=>{
     if($('psPedBox'))return;
     const pj=String(d['CNPJ']||'').replace(/\D/g,'').length===14;
@@ -6360,6 +6389,24 @@ $('psModal').addEventListener('click',e=>{if(e.target===$('psModal'))psFechar()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('psModal').classList.contains('hidden'))psFechar()});
 $('psAtualizar').onclick=()=>psAbrir(true);
 $('psSolic').onclick=()=>{pd.f='todos';abrir('ger','pedidos')};
+/* PDF de uma proposta salva: refeito no portal com o que ficou na planilha (modelo padrão OZZ) */
+async function psPdfSalva(p){
+  const d=p.d,bt=$('psMPdf'),txt=bt.textContent;if(bt.disabled)return;
+  const reais=v=>{const t=String(v??'').trim();if(!t)return NaN;return /,|R\$/.test(t)?Number(t.replace(/[^\d,\-]/g,'').replace(',','.')):Number(t)};
+  const din=v=>{const n=reais(v);return isFinite(n)&&String(v||'').trim()?brl(n):String(v||'')};
+  const cons=psNum(d['Consumo médio (kWh)']),uf=String(d['UF']||'').trim(),cid=municipioCorreto(String(d['Cidade']||''),uf);
+  const m=String(d['Data/hora']||'').match(/(\d{2})\/(\d{2})\/(\d{4})/),dt=m?new Date(+m[3],+m[2]-1,+m[1]):new Date();
+  const V={numero_proposta:d['Nº proposta'],titular:d['Cliente'],cidade_uf:[cid,uf].filter(Boolean).join(' - ').toUpperCase(),
+    data_extenso:`${dt.getDate()} de ${MESES[dt.getMonth()]} de ${dt.getFullYear()}`,consumo:cons?fmtBR(cons):'',consumo_anual:cons?fmtBR(Math.round(cons*12)):'',
+    custo_mensal:din(d['Custo mensal']),custo_anual:din(d['Custo anual']),economia_mensal:din(d['Economia mensal']),economia_anual:din(d['Economia anual']),
+    plano:d['Plano'],desconto:(n=>isFinite(n)&&String(d['Desconto (%)']||'').trim()?fmtBR(n,n%1?1:0):d['Desconto (%)'])(Number(String(d['Desconto (%)']||'').replace(',','.'))),codigo_uc:d['UC'],endereco:d['Endereço'],cep:d['CEP'],
+    cidade:cid?municipioCorreto(fmtNomeProprio(cid),uf):'',uf,documento:d['CPF']||d['CNPJ']||'',doc_tipo:d['CNPJ']&&!d['CPF']?'CNPJ':'CPF'};
+  bt.disabled=true;bt.textContent='⏳ Gerando o PDF…';
+  try{rgBaixar(await propostaPdfLocal(V),nomeDocOzz(V.numero_proposta,'PROPOSTA',V.codigo_uc).replace(/\.docx$/,'.pdf'))}
+  catch(e){alert('⚠️ Não consegui gerar o PDF: '+e.message)}
+  finally{bt.disabled=false;bt.textContent=txt}
+}
+
 $('psBusca').addEventListener('input',e=>{ps.busca=e.target.value;psRender()});
 document.querySelectorAll('#psFiltro button').forEach(b=>b.onclick=()=>{ps.f=b.dataset.f;psRender()});
 $('psMes').onchange=e=>{ps.mes=e.target.value;ps.mesMexido=true;psRender()};
