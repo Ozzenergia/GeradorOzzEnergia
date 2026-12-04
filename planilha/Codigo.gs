@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '83 (Avisos de leitura: API oficial do WhatsApp (Meta), com modelos aprovados; a Evolution fica como opção)';
+const VERSAO_SCRIPT = '84 (Asaas · UC dos clientes: ignora número que não é UC e avisa quando o nome é de outra pessoa)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1771,6 +1771,10 @@ function asaasDiag(id) {
 }
 
 /** UCs escritas num texto: a nova (1.582.204.001-75 ou 1582204001-75), a antiga de 10 dígitos (3090667471) ou depois de "UC". */
+/** UC no formato da RGE/CPFL: antiga (10 dígitos, começa com 30 ou 40) ou nova (1.234.567.001-23). */
+function asaasUcFormatoOk_(u) { const d = String(u || '').replace(/\D/g, ''); return /^(30|40)\d{8}$/.test(d) || /^\d{4,7}00\d\d{2}$/.test(d); }
+/** Palavras que identificam um nome (sem LTDA, DA, DE…), para comparar o nome do Asaas com o do portal. */
+function asaasPalavras_(n) { return asaasNome_(n).split(' ').filter(w => w.length >= 3 && !/^(DAS|DOS|COM|PARA|SOLAR|ENERGIA|USINA)$/.test(w) && !/^\d+$/.test(w)); }
 function asaasUcsDoTexto_(t) {
   t = String(t || ''); const out = {};
   (t.match(/\d{1,3}(?:\.?\d{3}){2}\.?00\d-?\d{2}/g) || []).forEach(x => { out[x.replace(/\D/g, '')] = true; });
@@ -2002,7 +2006,7 @@ function asaasUcPrevia() {
   clientes.forEach(c => {
     resumo.total++;
     const cid = String(c.id), nome = t(c.name), doc = dig(c.cpfCnpj), nn = asaasNome_(nome), atual = t(c.externalReference);
-    const obs = (t(c.company) + ' ' + t(c.observations)).trim();
+    const obs = (t(c.company) + ' ' + t(c.observations)).trim(), pA = asaasPalavras_(nome);
     const L = { cid: cid, nome: nome, doc: doc, atual: atual, cands: [], marcado: false, aviso: '' };
     if (atual) {   // já tem: não mexe; só mostra a quem pertence
       const k = B.ucK[dig(atual)];
@@ -2025,14 +2029,18 @@ function asaasUcPrevia() {
         return v > 0 && (B.porK[k] || []).some(x => x.vals.some(y => Math.abs(y - v) < 0.02) && (!vc || !x.vencs.length || x.vencs.some(z => dias(z, vc) <= 10))); });
       if (bate.length) add(k, 'val', bate.slice(0, 3).map(o => 'R$ ' + (Number(o['Valor (R$)']) || 0).toFixed(2).replace('.', ',') + ' venc. ' + iso(o['Vencimento'])).join(' · ') + ' = cobrança da UC');
     });
-    const fortes = ['gdash', 'lig', 'val', 'cad', 'txt'];
+    const fortes = ['gdash', 'lig', 'val', 'cad', 'txt'], invalidas = [];
     L.cands = Object.keys(F).map(k => { const i = inf(k), fs = Object.keys(F[k]);
-      return { k: k, nome: i.nome, uc: i.uc, ucA: i.ucA, cidade: i.cidade, usina: i.usina, gravar: i.uc || k,
+      if (!asaasUcFormatoOk_(i.uc || k)) { invalidas.push((i.uc || k) + ' (' + (i.nome || '?') + ')'); return null; }   // número que não tem formato de UC (cadastro de teste, digitação errada)
+      // nome do cliente no Asaas × nome no portal: sem nenhuma palavra em comum, avisa (pode ser outra pessoa com o mesmo CPF digitado errado)
+      const pN = asaasPalavras_(i.nome), nomeDif = !!(pA.length && pN.length && !pN.some(w => pA.indexOf(w) >= 0));
+      return { k: k, nome: i.nome, uc: i.uc, ucA: i.ucA, cidade: i.cidade, usina: i.usina, gravar: i.uc || k, nomeDif: nomeDif,
         fontes: fs.map(f => ({ f: f, nome: ASAAS_UC_FONTE_[f], txt: F[k][f] })), fortes: fs.filter(f => fortes.indexOf(f) >= 0).length }; })
-      .sort((a, b) => b.fortes - a.fortes || b.fontes.length - a.fontes.length);
-    if (!L.cands.length) { L.situacao = 'sem'; L.aviso = 'não achei a UC deste cliente'; resumo.sem++; }
+      .filter(Boolean).sort((a, b) => (a.nomeDif ? 1 : 0) - (b.nomeDif ? 1 : 0) || b.fortes - a.fortes || b.fontes.length - a.fontes.length);
+    if (!L.cands.length) { L.situacao = 'sem'; L.aviso = invalidas.length ? 'só achei número que não é UC válida: ' + invalidas.join(', ') + ' (corrija esse cadastro no portal)' : 'não achei a UC deste cliente'; resumo.sem++; }
+    else if (L.cands.length === 1 && L.cands[0].nomeDif && L.cands[0].fortes < 3) { L.situacao = 'duvida'; L.aviso = 'o nome no portal é outro (' + L.cands[0].nome + '): pode ser o CPF/CNPJ digitado errado em algum cadastro. Confira antes de gravar'; resumo.duvida++; }
     else if (L.cands.length > 1) { L.situacao = 'duvida'; L.aviso = L.cands.length + ' UCs possíveis: escolha'; resumo.duvida++; }
-    else if (L.cands[0].fortes >= 2) { L.situacao = 'ok'; L.marcado = true; resumo.marcados++; }
+    else if (L.cands[0].fortes >= 2) { L.situacao = 'ok'; L.marcado = true; resumo.marcados++; if (L.cands[0].nomeDif) L.aviso = 'o nome no portal é outro (' + L.cands[0].nome + '), mas ' + L.cands[0].fortes + ' fontes confirmam (ex.: quem paga é outra pessoa)'; }
     else { L.situacao = 'duvida'; L.aviso = L.cands[0].fortes ? 'só uma fonte confirma: confira' : 'só pelo nome: confira'; resumo.duvida++; }
     linhas.push(L);
   });

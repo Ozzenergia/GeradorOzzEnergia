@@ -5319,7 +5319,7 @@ function aucRender(){
   const st={ok:['ok','certo'],duvida:['warn','dúvida'],sem:['err','sem UC'],tem:['','já tem']};
   $('aucCorpo').innerHTML=l.length?l.slice(0,600).map(L=>{
     const pode=L.situacao==='ok'||L.situacao==='duvida';
-    const cands=L.cands.map(c=>`<label class="auc-c">${pode?`<input type="checkbox" data-cid="${E(L.cid)}" data-k="${E(c.k)}"${auc.esc[L.cid]===c.k?' checked':''}>`:''}<span><b>UC ${E(c.uc)}</b>${c.ucA?' <span class="muted">(antiga '+E(c.ucA)+')</span>':''} · ${E(c.nome)}${c.cidade?' · '+E(c.cidade):''}${c.usina?' · usina '+E(c.usina):''}
+    const cands=L.cands.map(c=>`<label class="auc-c">${pode?`<input type="checkbox" data-cid="${E(L.cid)}" data-k="${E(c.k)}"${auc.esc[L.cid]===c.k?' checked':''}>`:''}<span><b>UC ${E(c.uc)}</b>${c.ucA?' <span class="muted">(antiga '+E(c.ucA)+')</span>':''} · ${E(c.nome)}${c.nomeDif?' <span class="fx-neg" title="Nenhuma palavra do nome bate com o nome do cliente no Asaas">⚠️ nome diferente</span>':''}${c.cidade?' · '+E(c.cidade):''}${c.usina?' · usina '+E(c.usina):''}
       ${c.fontes.map(f=>`<div class="auc-f">${f.f==='nome'?'○':'✔'} <b>${E(f.nome)}:</b> ${E(f.txt)}</div>`).join('')}</span></label>`).join('');
     return `<tr class="${L.situacao}"><td><b>${E(L.nome)}</b><div class="auc-f">${E(aucDoc(L.doc))||'sem CPF/CNPJ'} · ${E(L.cid)}</div>${L.atual?`<div class="auc-f">Referência externa: <b>${E(L.atual)}</b></div>`:''}</td>
       <td>${cands||'<span class="muted">—</span>'}</td><td><span class="auc-st ${st[L.situacao][0]}">${st[L.situacao][1]}</span>${L.aviso?'<div class="auc-f">'+E(L.aviso)+'</div>':''}</td></tr>`}).join('')
