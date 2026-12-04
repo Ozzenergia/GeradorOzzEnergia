@@ -2160,6 +2160,7 @@ function asaasTestar() {
 
 /* ===================== GDASH: TESTE DA API PÚBLICA (só leitura) =====================
  * Propriedade do script GDASH_API_KEY (GDASH → Configurações → API Keys; nunca no site, no GitHub ou no chat).
+ * A chave vai no cabeçalho x-api-key (documentação: https://public-api.gdash.io/llms.txt).
  * Rode a função gdashTestar no editor: lê as cobranças pagas do GDASH dos últimos 60 dias, descobre a UC de cada uma e
  * compara com os pagamentos do Asaas da aba "Asaas Pagamentos" (pelo ID do pagamento no Asaas). NADA é gravado. */
 const GDASH_URL = 'https://public-api.gdash.io/api/v1';
@@ -2168,17 +2169,17 @@ function gdashGet_(caminho, q) {
   if (!key) throw new Error('falta a propriedade do script GDASH_API_KEY');
   const tira = x => String(x || '').split(key).join('***');
   const qs = Object.keys(q || {}).filter(k => q[k] !== '' && q[k] != null).map(k => k + '=' + encodeURIComponent(q[k])).join('&');
-  const url = GDASH_URL + caminho + '?apikey=' + encodeURIComponent(key) + (qs ? '&' + qs : '');
+  const url = GDASH_URL + caminho + (qs ? '?' + qs : '');   // a chave vai no cabeçalho x-api-key, nunca na URL (fica em log)
   let r = null;
   for (let i = 0; i < 3; i++) {   // só erro 5xx ou de rede tenta de novo (1 s, 2 s)
-    try { r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }); }
+    try { r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'x-api-key': key, Accept: 'application/json' } }); }
     catch (e) { if (i === 2) throw new Error('não consegui falar com o GDASH: ' + tira(e.message)); Utilities.sleep(1000 * Math.pow(2, i)); continue; }
     if (r.getResponseCode() >= 500 && i < 2) { Utilities.sleep(1000 * Math.pow(2, i)); continue; }
     break;
   }
   const cod = r.getResponseCode(); let j = null; try { j = JSON.parse(r.getContentText()); } catch (e) {}
   if (cod >= 200 && cod < 300 && j && j.ok !== false && j.success !== false) return j;
-  throw new Error('o GDASH respondeu ' + cod + (j && j.message ? ': ' + tira(j.message) : '') + (cod === 400 ? ' (chave inválida ou desabilitada?)' : ''));
+  throw new Error('o GDASH respondeu ' + cod + (j && j.message ? ': ' + tira(j.message) : '') + (cod === 400 || cod === 401 || cod === 403 ? ' (chave inválida ou desabilitada?)' : ''));
 }
 /** Lê todas as páginas (paginação por cursor = data de criação do último item). */
 function gdashTodas_(caminho, q, max) {
@@ -2196,12 +2197,22 @@ function gdashTestar() {
   const L = [], log = x => L.push(x), dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
   try {
     const desde = Utilities.formatDate(new Date(Date.now() - 60 * 864e5), 'UTC', "yyyy-MM-dd'T'00:00:00'Z'");
-    const cobs = gdashTodas_('/solar/payments/charges', { paid_date_from: desde }, 3000);
-    log('GDASH OK. Cobranças com pagamento desde ' + desde.slice(0, 10) + ': ' + cobs.length);
-    if (!cobs.length) { Logger.log(L.join('\n')); return; }
+    let cobs = gdashTodas_('/solar/payments/charges', { paid_date_from: desde }, 3000);
+    log('GDASH OK. Cobranças com pagamento desde ' + desde.slice(0, 10) + ' (filtro do GDASH): ' + cobs.length);
+    if (!cobs.length) {   // o filtro de data pode não ter funcionado: lê as mais recentes sem filtro e separa as pagas aqui
+      const amostra = gdashGet_('/solar/payments/charges', { limit: 5 }), d0 = amostra.data || [];
+      log('Sem filtro, o GDASH devolveu ' + d0.length + ' cobrança(s) na 1ª página. Campos: ' + (d0[0] ? Object.keys(d0[0]).join(', ') : '—'));
+      d0.slice(0, 3).forEach((c, i) => log('Bruto ' + (i + 1) + ': status=' + c.status + ' · due_date=' + c.due_date + ' · paid_date=' + c.paid_date + ' · created_at=' + c.created_at + ' · transaction_id=' + c.transaction_id
+        + ' · providerData=' + JSON.stringify(c.providerData || null) + ' · consumer_units=' + JSON.stringify(c.consumer_units || null)));
+      if (!d0.length) { log('O GDASH não devolveu nenhuma cobrança nem sem filtro: confira se a chave é da organização certa (a OZZ) e se as cobranças são geradas por ele.'); Logger.log(L.join('\n')); return L.join('\n'); }
+      const todas = gdashTodas_('/solar/payments/charges', {}, 1500), lim = desde.slice(0, 10);
+      cobs = todas.filter(c => c.paid_date && String(c.paid_date).slice(0, 10) >= lim);
+      log('Lidas ' + todas.length + ' cobranças sem filtro (as mais recentes); com pagamento desde ' + lim + ': ' + cobs.length);
+      if (!cobs.length) { Logger.log(L.join('\n')); return L.join('\n'); }
+    }
     const conta = {}; cobs.forEach(c => { const k = (c.status || '?') + ' / ' + ((c.providerData || {}).provider || 'sem provedor'); conta[k] = (conta[k] || 0) + 1; });
     log('Situação / provedor: ' + Object.keys(conta).map(k => k + ' = ' + conta[k]).join(' · '));
-    cobs.slice(0, 3).forEach((c, i) => log('Exemplo ' + (i + 1) + ': providerData = ' + JSON.stringify(c.providerData || null) + ' · consumer_units = ' + JSON.stringify(c.consumer_units || null)
+    cobs.slice(0, 3).forEach((c, i) => log('Exemplo ' + (i + 1) + ': transaction_id = ' + (c.transaction_id || '—') + ' · providerData = ' + JSON.stringify(c.providerData || null) + ' · consumer_units = ' + JSON.stringify(c.consumer_units || null)
       + ' · valor ' + c.amount + ' · venc. ' + String(c.due_date || '').slice(0, 10) + ' · pago ' + String(c.paid_date || '').slice(0, 10) + ' · ref. ' + String(c.month_reference || '').slice(0, 10)));
     // consumer_units pode vir com o número da UC ou com o identificador interno (uid): resolve pela rota das UCs
     const precisaUid = cobs.some(c => (c.consumer_units || []).some(u => dig(u).length < 7 || dig(u).length !== String(u).trim().length));
@@ -2217,7 +2228,7 @@ function gdashTestar() {
     const pags = {}; lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS)).forEach(o => { const id = String(o['ID Asaas'] || '').trim(); if (id) pags[id] = o; });
     const r = { comId: 0, achados: 0, iguais: 0, diferentes: [], conferir: [], semUcPortal: [], semPagamento: 0, variasUcs: 0 };
     cobs.forEach(c => {
-      const pd = c.providerData || {}, id = String(pd.provider_object_id || '').trim();
+      const pd = c.providerData || {}, id = String(c.transaction_id || pd.provider_object_id || '').trim();   // transaction_id = id da cobrança no Asaas
       const ucs = (c.consumer_units || []).map(ucDe).filter(u => u.n.length >= 7);
       if (ucs.length > 1) r.variasUcs++;
       if (!/^pay_/.test(id)) return;
