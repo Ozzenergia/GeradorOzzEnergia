@@ -1930,9 +1930,10 @@ function asaasSincronizar_(simular) {
   catch (e) { if (!simular) props.setProperty('ASAAS_ERRO', JSON.stringify({ em: Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm'), erro: e.message })); return { ok: false, erro: e.message }; }
   const sh = simular ? SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS) : abaCob_(ABA_ASAAS, COLS_ASAAS);
   const ja = {}; lerAbaCob_(sh).forEach(o => { const id = String(o['ID Asaas'] || '').trim(); if (id) ja[id] = o; });
-  const B = asaasDadosCasamento_(), memo = {}, novas = [], marcar = [], res = { marcada: 0, conferir: 0, ja: 0, novos: 0, revistos: 0 };
   const G = gdashMapa_() || {};   // pagamento do Asaas → UCs pela cobrança do GDASH (vazio sem GDASH_API_KEY)
   if (!simular && Object.keys(G).length) cobPortalComLock_();   // cria a cobrança do mês que só o GDASH tem, antes de casar
+  // lido DEPOIS de criar as cobranças do GDASH: senão a cobrança nova só entraria no casamento na consulta seguinte
+  const B = asaasDadosCasamento_(), memo = {}, novas = [], marcar = [], res = { marcada: 0, conferir: 0, ja: 0, novos: 0, revistos: 0 };
   const sTz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
   const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, sTz, 'yyyy-MM-dd') : String(x || '').trim();
   const dt = s => s ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)), 12) : '';
