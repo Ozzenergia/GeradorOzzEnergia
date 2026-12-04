@@ -71,7 +71,14 @@ const COLS_PROPOSTAS = ['Data/hora', 'Nº proposta', 'Consultor', 'Cliente', 'CP
   // a partir da versão 57: validade da proposta
   'Validade (dias)', 'Válida até',
   // a partir da versão 65: o que o termo precisa da fatura e a própria fatura (guardada no Drive até a proposta vencer)
-  'Dia da leitura', 'Dia do vencimento', 'Fatura (Drive)', 'Fatura guardada até'];
+  'Dia da leitura', 'Dia do vencimento', 'Fatura (Drive)', 'Fatura guardada até',
+  // a partir da versão 85: proposta com desconto especial (feita pelo Admin) diz quem fez
+  'Origem'];
+/* Desconto especial (versão 85): o vendedor negocia e avisa; com a liberação da diretoria, o Admin (ou o TI) faz a proposta
+   no login dele com o plano "Especial" e um % maior (até DESC_ESPECIAL_MAX), podendo deixá-la no nome do vendedor. */
+const PLANO_ESPECIAL = 'Especial';
+const DESC_ESPECIAL_MAX = 22;
+const podeDescEspecial_ = u => !!u && (u.perfil === 'admin' || u.perfil === 'ti');
 const COLS_TERMOS = ['Data/hora', 'Nº proposta', 'Consultor', 'Titular', 'CPF/CNPJ', 'UC', 'Distribuidora',
   'Classe', 'Endereço', 'Cidade/UF', 'Consumo médio (kWh)', 'Modalidade', 'Data de assinatura', 'Representante',
   'Celular', 'E-mail', 'Consulta SERASA'];
@@ -184,7 +191,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '84 (Asaas · UC dos clientes: aceita cliente só do cadastro do portal, ignora número que não é UC e avisa nome de outra pessoa)';
+const VERSAO_SCRIPT = '85 (Desconto especial: o Admin faz a proposta com plano Especial até 22%, no nome do vendedor se quiser)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -212,7 +219,7 @@ function doPost(e) {
     if (usuario.email && area && ![].concat(area).some(a => PERFIS_[usuario.perfil].areas.indexOf(a) >= 0))
       return json({ ok: false, erro: 'o perfil ' + PERFIS_[usuario.perfil].nome + ' não tem acesso a ' + NOME_AREA_[[].concat(area)[0]], perfil: true });
     if (usuario.nome && req.dados) req.dados.consultor = usuario.nome; // o nome vem do login, não do navegador
-    if (req.acao === 'proposta') return json(registrarProposta(req.dados || {}));
+    if (req.acao === 'proposta') return json(registrarProposta(req.dados || {}, usuario));
     if (req.acao === 'docx_pdf') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(docxParaPdf_(req.docx, req.nome));
@@ -523,7 +530,23 @@ function buscarUsuario_(email) {
 }
 
 /** Reserva o próximo número (sem repetir, mesmo com dois consultores ao mesmo tempo) e grava a proposta. */
-function registrarProposta(d) {
+function registrarProposta(d, usuario) {
+  // desconto especial: só Admin e TI, e no máximo DESC_ESPECIAL_MAX %
+  let origem = '';
+  if (String(d.plano || '').trim().toLowerCase() === PLANO_ESPECIAL.toLowerCase()) {
+    if (usuario && usuario.email && !podeDescEspecial_(usuario)) return { ok: false, erro: 'só o Admin faz proposta com desconto especial' };
+    const pct = Number(String(d.desconto || '').replace(',', '.'));
+    if (!(pct > 0 && pct <= DESC_ESPECIAL_MAX)) return { ok: false, erro: 'o desconto especial precisa ser de 0 a ' + DESC_ESPECIAL_MAX + '%' };
+    const quem = (usuario && (usuario.nome || usuario.email)) || d.consultor || '';
+    // no nome do vendedor que negociou (precisa estar ativo na aba Usuários)
+    const para = String(d.consultor_para || '').trim();
+    if (para && podeDescEspecial_(usuario)) {
+      const u = nomesUsuarios_().find(x => normNome_(x.nome) === normNome_(para));
+      if (!u) return { ok: false, erro: '"' + para + '" não está ativo na aba Usuários' };
+      d.consultor = u.nome;
+    }
+    origem = 'Desconto especial de ' + String(d.desconto).replace('.', ',') + '% feito por ' + quem;
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -546,7 +569,7 @@ function registrarProposta(d) {
       d.endereco, d.cep, d.cidade, d.uf, d.tensao, d.consumo, d.plano, d.desconto,
       d.custo_mensal, d.custo_anual, d.economia_mensal, d.economia_anual, d.modelo,
       d.classe_uc, d.bairro, d.email, d.celular, d.tarifa, mesFat ? String(mesFat).slice(4) + '/' + String(mesFat).slice(0, 4) : '',
-      d.consumo_te, d.inj_te, histTxt, validadeDias, validaAte, String(d.dia_leitura || '').replace(/\D/g, '').slice(0, 2), String(d.dia_vencimento || '').replace(/\D/g, '').slice(0, 2), '', ''].map(limpa));
+      d.consumo_te, d.inj_te, histTxt, validadeDias, validaAte, String(d.dia_leitura || '').replace(/\D/g, '').slice(0, 2), String(d.dia_vencimento || '').replace(/\D/g, '').slice(0, 2), '', '', origem].map(limpa));
     SpreadsheetApp.flush();
     let consumo = null;
     try { consumo = consumoDaProposta_(d.codigo_uc, hist, numero); } catch (e) { console.error('Consumo da proposta: ' + e.message); }
