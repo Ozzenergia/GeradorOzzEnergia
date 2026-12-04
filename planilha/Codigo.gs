@@ -191,7 +191,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '85 (Desconto especial: o Admin faz a proposta com plano Especial até 22%, no nome do vendedor se quiser)';
+const VERSAO_SCRIPT = '86 (Proposta com desconto especial: o Admin escolhe qualquer pessoa da aba Usuários para receber a venda)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -244,7 +244,7 @@ function doPost(e) {
     }
     if (req.acao === 'usuarios_nomes') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
-      return json({ ok: true, usuarios: nomesUsuarios_() });
+      return json({ ok: true, usuarios: req.todos ? pessoasUsuarios_() : nomesUsuarios_() });
     }
     if (req.acao === 'prop_fatura' || req.acao === 'prop_fatura_ler') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -517,6 +517,18 @@ function nomesUsuarios_() {
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 
+/** Todas as pessoas da aba Usuários, ativas ou não (versão 86: o Admin escolhe quem recebe a venda da proposta). */
+function pessoasUsuarios_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_USUARIOS);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const vistos = {};
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
+    .filter(r => String(r[0]).trim() || String(r[1]).trim())
+    .map(r => ({ nome: String(r[1] || r[0]).trim(), perfil: perfil_(r[2]), ativo: /^(sim|s|x|ativo|true)$/i.test(String(r[3]).trim()) }))
+    .filter(u => vistos[normNome_(u.nome)] ? false : (vistos[normNome_(u.nome)] = true))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
 function buscarUsuario_(email) {
   const sh = SpreadsheetApp.getActive().getSheetByName(ABA_USUARIOS);
   if (!sh || sh.getLastRow() < 2) return null;
@@ -541,8 +553,8 @@ function registrarProposta(d, usuario) {
     // no nome do vendedor que negociou (precisa estar ativo na aba Usuários)
     const para = String(d.consultor_para || '').trim();
     if (para && podeDescEspecial_(usuario)) {
-      const u = nomesUsuarios_().find(x => normNome_(x.nome) === normNome_(para));
-      if (!u) return { ok: false, erro: '"' + para + '" não está ativo na aba Usuários' };
+      const u = pessoasUsuarios_().find(x => normNome_(x.nome) === normNome_(para));
+      if (!u) return { ok: false, erro: '"' + para + '" não está na aba Usuários' };
       d.consultor = u.nome;
     }
     origem = 'Desconto especial de ' + String(d.desconto).replace('.', ',') + '% feito por ' + quem;

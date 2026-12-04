@@ -908,8 +908,8 @@ body.locked{overflow:hidden}
         <div class="plan-warn" id="planWarn"></div>
         <div class="esp-box hidden" id="espBox">
           <label>Desconto especial (%)<input id="espPct" type="text" inputmode="decimal" maxlength="5" placeholder="ex.: 20" aria-describedby="espNota"></label>
-          <label>Proposta no nome de<select id="espVend"><option value="">mim (meu login)</option></select></label>
-          <p id="espNota">Só Admin e TI veem o plano Especial. Use quando a diretoria liberar um % maior na negociação (máximo 22%). Escolha o vendedor para a proposta aparecer nas Propostas salvas dele.</p>
+          <label>Proposta no nome de (recebe a venda)<select id="espVend"><option value="">mim (meu login)</option></select></label>
+          <p id="espNota">Só Admin e TI veem o plano Especial. Use quando a diretoria liberar um % maior na negociação (máximo 22%). Escolha quem recebe a venda (qualquer pessoa da aba Usuários): a proposta fica no nome dela e aparece nas Propostas salvas dela.</p>
         </div>
 
         <div class="sec-t dark">Valores que irão para a proposta</div>
@@ -5859,11 +5859,17 @@ const PLANO_ESP=99,ESP_MAX=22;
 const podeEspecial=()=>['admin','ti'].includes(perfilVisto())&&!isVisitor();
 const espPct=()=>{const n=Number($('espPct').value.replace('%','').replace(',','.').trim());return n>0&&n<=ESP_MAX?n:0};
 let espVendCarregado=false;
+// quem recebe a venda: qualquer pessoa da aba Usuários (vendedores primeiro; inativos no fim)
 async function espVendedores(){
   if(espVendCarregado||!sheetUrl())return;espVendCarregado=true;
-  const r=await sheetApi('usuarios_nomes',{}).catch(()=>null);if(!r||!r.ok){espVendCarregado=false;return}
-  const eu=String((sessao()||{}).nome||'').trim(),l=(r.usuarios||[]).filter(u=>u.nome&&u.nome!==eu).sort((a,b)=>(a.perfil==='vendedor'?0:1)-(b.perfil==='vendedor'?0:1)||a.nome.localeCompare(b.nome,'pt-BR'));
-  $('espVend').innerHTML='<option value="">mim (meu login)</option>'+l.map(u=>`<option>${anaEsc(u.nome)}</option>`).join('');
+  const sel=$('espVend'),antes=sel.value;sel.innerHTML='<option value="">mim (meu login)</option><option disabled>carregando a lista…</option>';
+  const r=await sheetApi('usuarios_nomes',{todos:true},{espera:40000}).catch(e=>({ok:false,erro:e.message}));
+  if(!r||!r.ok){espVendCarregado=false;sel.innerHTML='<option value="">mim (meu login)</option><option disabled>⚠️ não consegui ler a aba Usuários</option>';return}
+  const eu=String((sessao()||{}).nome||'').trim(),E=anaEsc,l=(r.usuarios||[]).filter(u=>u.nome&&u.nome!==eu);
+  const grupo=(rot,x)=>x.length?`<optgroup label="${rot}">${x.map(u=>`<option value="${E(u.nome)}">${E(u.nome)}${u.ativo===false?' (inativo)':''}</option>`).join('')}</optgroup>`:'';
+  const at=l.filter(u=>u.ativo!==false),nome={vendedor:'Vendedores',admin:'Admin',administrativo:'Administrativo',ti:'TI'};
+  sel.innerHTML='<option value="">mim (meu login)</option>'+['vendedor','administrativo','admin','ti'].map(p=>grupo(nome[p],at.filter(u=>u.perfil===p))).join('')+grupo('Inativos',l.filter(u=>u.ativo===false));
+  if(antes&&[...sel.options].some(o=>o.value===antes))sel.value=antes;
 }
 function renderPlans(){
   const m=propData._media;
