@@ -2196,9 +2196,19 @@ function gdashTestar() {
   const L = [], log = x => L.push(x), dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
   try {
     const desde = Utilities.formatDate(new Date(Date.now() - 60 * 864e5), 'UTC', "yyyy-MM-dd'T'00:00:00'Z'");
-    const cobs = gdashTodas_('/solar/payments/charges', { paid_date_from: desde }, 3000);
-    log('GDASH OK. Cobranças com pagamento desde ' + desde.slice(0, 10) + ': ' + cobs.length);
-    if (!cobs.length) { Logger.log(L.join('\n')); return; }
+    let cobs = gdashTodas_('/solar/payments/charges', { paid_date_from: desde }, 3000);
+    log('GDASH OK. Cobranças com pagamento desde ' + desde.slice(0, 10) + ' (filtro do GDASH): ' + cobs.length);
+    if (!cobs.length) {   // o filtro de data pode não ter funcionado: lê as mais recentes sem filtro e separa as pagas aqui
+      const amostra = gdashGet_('/solar/payments/charges', { limit: 5 }), d0 = amostra.data || [];
+      log('Sem filtro, o GDASH devolveu ' + d0.length + ' cobrança(s) na 1ª página. Campos: ' + (d0[0] ? Object.keys(d0[0]).join(', ') : '—'));
+      d0.slice(0, 3).forEach((c, i) => log('Bruto ' + (i + 1) + ': status=' + c.status + ' · due_date=' + c.due_date + ' · paid_date=' + c.paid_date + ' · created_at=' + c.created_at
+        + ' · providerData=' + JSON.stringify(c.providerData || null) + ' · consumer_units=' + JSON.stringify(c.consumer_units || null)));
+      if (!d0.length) { log('O GDASH não devolveu nenhuma cobrança nem sem filtro: confira se a chave é da organização certa (a OZZ) e se as cobranças são geradas por ele.'); Logger.log(L.join('\n')); return L.join('\n'); }
+      const todas = gdashTodas_('/solar/payments/charges', {}, 1500), lim = desde.slice(0, 10);
+      cobs = todas.filter(c => c.paid_date && String(c.paid_date).slice(0, 10) >= lim);
+      log('Lidas ' + todas.length + ' cobranças sem filtro (as mais recentes); com pagamento desde ' + lim + ': ' + cobs.length);
+      if (!cobs.length) { Logger.log(L.join('\n')); return L.join('\n'); }
+    }
     const conta = {}; cobs.forEach(c => { const k = (c.status || '?') + ' / ' + ((c.providerData || {}).provider || 'sem provedor'); conta[k] = (conta[k] || 0) + 1; });
     log('Situação / provedor: ' + Object.keys(conta).map(k => k + ' = ' + conta[k]).join(' · '));
     cobs.slice(0, 3).forEach((c, i) => log('Exemplo ' + (i + 1) + ': providerData = ' + JSON.stringify(c.providerData || null) + ' · consumer_units = ' + JSON.stringify(c.consumer_units || null)
