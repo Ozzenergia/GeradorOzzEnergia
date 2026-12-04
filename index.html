@@ -1793,7 +1793,14 @@ function parseFaturaOCR(T){
     if(dts.length>=2){d.dia_vencimento=String(+dts.at(-1).slice(0,2));d.dia_leitura=String(+dts.at(-2).slice(0,2))}}
   if(!d.dia_vencimento){const m=T.match(new RegExp('\\b(?:'+MES3+')\\/20\\d\\d\\s+(\\d{2})\\/\\d{2}\\/\\d{4}'));if(m)d.dia_vencimento=String(+m[1])}
   if(!d.dia_leitura){const m=T.match(/Pr[óo]xima leitura:?\s*(\d{2})\//i);if(m)d.dia_leitura=String(+m[1])}
-  const inj=T.match(/Energia\s+[Ii]njetada[^\n]*?(\d{1,3}(?:\.\d{3})+|\d{3,5})\s*\S{0,25}$/m);if(inj)d.inj_te=String(Math.round(+inj[1].replace(/\./g,'')));
+  // energia injetada: primeiro a tabela do medidor ("Energia Injetada único 58641 59391 1,00 750"), que se confere sozinha:
+  // kWh = (leitura atual − anterior) × constante. Na foto a tabela de operações às vezes troca a vírgula por 9 ("7509.0000").
+  {let s=0,ok=false;T.split('\n').forEach(l=>{
+    const m=l.match(/Energia\s+Inj\S*[^\d\n]*?(\d{3,7})\s+(\d{3,7})\s+(\d{1,3})\s*[,.]\s*(\d{1,2})(?:\s+(\d{1,3}(?:\.\d{3})+|\d{1,6})\b)?/i);if(!m)return;
+    const dif=(+m[2]-+m[1])*+(m[3]+'.'+m[4]),kwh=+(m[5]||'').replace(/\./g,'');
+    if(kwh>0&&(Math.abs(dif-kwh)<=1||dif<=0)){s+=kwh;ok=true}else if(dif>0&&dif<1e6){s+=Math.round(dif);ok=true}});   // dif ≤ 0: o medidor virou (99999 → 0)
+   if(ok)d.inj_te=String(Math.round(s))}
+  const inj=!d.inj_te&&T.match(/Energia\s+[Ii]njetada[^\n]*?(\d{1,3}(?:\.\d{3})+|\d{3,5})\s*\S{0,25}$/m);if(inj)d.inj_te=String(Math.round(+inj[1].replace(/\./g,'')));
   // tabela "Descrição da operação": quantidade faturada (ex.: 3.060,0000). Na foto a linha TE costuma sair embaralhada,
   // então usa a TUSD, que tem a mesma quantidade (consumo e energia injetada de outra UC: "Energ Atv Inj. oUC mPT")
   {const qt=l=>{const m=l.match(/(\d{1,3})[.\s]?(\d{3})\s*[,\/.]{1,2}\s*\d{4}\b/);return m?+(m[1]+m[2]):NaN};
