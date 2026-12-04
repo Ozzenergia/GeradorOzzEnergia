@@ -4144,7 +4144,7 @@ function cbPreparar(r){
   const ultAba=meses[meses.length-1]||'';cb.soPortal=[];
   Object.values(pcs).forEach(p=>{if(p.usada)return;const c=cli[p.k]||cliDig[p.k];if(!c){p.semCliente=true;return}
     if(ultAba&&p.c<ultAba){p.antiga=true;return}
-    const x=cbAplicaAnd({k:c.k,c:p.c,l:0,v:p.valor,s:'nao_emitiu',st:'',ref:p.ref,cob:p.venc,vr:p.vr,conf:'',rge:'',pg:'',refPg:'',obs:'',soPortal:true,pc:p,
+    const x=cbAplicaAnd({k:c.k,c:p.c,l:0,v:p.valor,s:p.planoDe==='GDASH'?'aguardando':'nao_emitiu',st:'',ref:p.ref,cob:p.venc,vr:p.vr,conf:'',rge:'',pg:'',refPg:'',obs:'',soPortal:true,pc:p,
       and:p.and||null,cli:c,v0:p.valor,cob0:p.venc,vPlan:null,vDoPortal:true});
     p.usada=true;x.i=L.length;L.push(x);c.lista.push(x);cb.soPortal.push(x);if(!meses.includes(p.c))meses.push(p.c)});
   meses.sort();
@@ -4507,7 +4507,7 @@ function cbRender(){
 /* Cobranças criadas pelo portal: etiqueta na lista e a vista "Planilha × portal" (período em paralelo) */
 function cbPortalTag(x){
   const p=x.pc;if(!p)return '';
-  if(x.vDoPortal)return '<small class="cb-portal">do portal'+(p.aj!=null?' (ajustada)':'')+'</small>';
+  if(x.vDoPortal)return '<small class="cb-portal">'+(p.planoDe==='GDASH'?'do GDASH':'do portal')+(p.aj!=null?' (ajustada)':'')+'</small>';
   if(p.valor==null)return '<small class="cb-portal dif">portal: '+(p.sit==='Falta o plano'?'falta o plano':'conferir')+'</small>';
   if(!(x.vPlan>0))return '<small class="cb-portal">portal '+brl(p.valor)+'</small>';
   const d=p.valor-x.vPlan;
