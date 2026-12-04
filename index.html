@@ -1389,7 +1389,7 @@ body.locked{overflow:hidden}
   <div id="aucSt" aria-live="polite">Clique em <b>Montar prévia</b>: o portal lê os clientes do Asaas e sugere a UC de cada um. Nada é gravado até você confirmar.</div>
   <div class="ana-filtros" id="aucFiltros" hidden>
     <input id="aucBusca" type="search" placeholder="Buscar por cliente, CPF/CNPJ ou UC" aria-label="Buscar" style="flex:1 1 240px">
-    <label class="ps-f">Mostrar<select id="aucVer"><option value="">Para gravar e com dúvida</option><option value="ok">Só as certas (marcadas)</option><option value="duvida">Só com dúvida</option><option value="sem">Sem UC achada</option><option value="tem">Já têm Referência externa</option><option value="todos">Todos</option></select></label>
+    <label class="ps-f">Mostrar<select id="aucVer"><option value="">Para gravar e com dúvida</option><option value="esc">Só as que eu marquei ☑</option><option value="ok">Só as certas (verdes)</option><option value="duvida">Só com dúvida</option><option value="sem">Sem UC achada</option><option value="tem">Já têm Referência externa</option><option value="todos">Todos</option></select></label>
   </div>
   <div class="ana-tabela cb-lista" id="aucTabBox" hidden><div class="ana-scroll"><table class="auc-tab">
     <thead><tr><th>Cliente no Asaas</th><th>UC sugerida e de onde veio</th><th>Situação</th></tr></thead><tbody id="aucCorpo"></tbody>
@@ -5321,7 +5321,7 @@ async function aucMontar(){
   $('aucFiltros').hidden=false;$('aucTabBox').hidden=false;aucRender();
 }
 function aucVisiveis(){const q=String(auc.busca||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),qd=auc.busca.replace(/\D/g,'');
-  return auc.linhas.filter(L=>(auc.ver==='todos'||(auc.ver?L.situacao===auc.ver:(L.situacao==='ok'||L.situacao==='duvida')))&&
+  return auc.linhas.filter(L=>(auc.ver==='todos'||(auc.ver==='esc'?!!auc.esc[L.cid]:auc.ver?L.situacao===auc.ver:(L.situacao==='ok'||L.situacao==='duvida')))&&
     (!q||String(L.nome).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q)||L.cands.some(c=>String(c.nome).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q))||(qd.length>=3&&(L.doc.includes(qd)||L.cands.some(c=>String(c.uc).replace(/\D/g,'').includes(qd)||String(c.ucA).replace(/\D/g,'').includes(qd))))));
 }
 function aucRender(){
