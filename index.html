@@ -1353,10 +1353,11 @@ body.locked{overflow:hidden}
     <p id="ltWaSt" style="margin:0 0 10px"></p>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ltAutoAtivo"> Enviar automático nos dias úteis, a partir das</label>
       <select id="ltAutoHora" aria-label="Hora do envio automático"></select><button class="btn sm" id="ltAutoSalvar" type="button">Salvar</button></div>
-    <small class="muted" style="display:block;margin-top:8px">O automático manda no grupo ligado à usina (sem grupo, no privado do contato), uma vez por aviso, e pinta a célula de laranja. Aviso de "2 dias antes" que cai no sábado ou domingo vai na sexta. Se o computador do WhatsApp estiver desligado, tenta de novo de hora em hora até as 18h.</small>
+    <small class="muted" style="display:block;margin-top:8px"><span id="ltAutoOnde">O automático manda no grupo ligado à usina (sem grupo, no privado do contato)</span>, uma vez por aviso, e pinta a célula de laranja. Aviso de "2 dias antes" que cai no sábado ou domingo vai na sexta. <span id="ltAutoFalha">Se o computador do WhatsApp estiver desligado, tenta de novo de hora em hora até as 18h.</span></small>
     <p id="ltAutoUlt" class="muted" style="margin:8px 0 0;font-size:13px"></p>
   </div>
   <div id="ltMsgBox" hidden>
+    <p id="ltMsgNota" class="lt-env" hidden style="margin:0 0 8px">Com a API oficial, o que vai para o investidor é o <b>modelo aprovado na Meta</b>. Estas mensagens valem para o Copiar / WhatsApp manual.</p>
     <div class="lt-msgs"><label><b>2 dias antes</b><textarea id="ltMsgAntes"></textarea></label><label><b>No dia da leitura</b><textarea id="ltMsgDia"></textarea></label></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 16px"><button class="btn sm" id="ltMsgSalvar" type="button">Salvar mensagens</button><small class="muted">Use <code>{investidor}</code>, <code>{data}</code>, <code>{diasemana}</code> e <code>{uc}</code>: o portal troca pelos dados de cada usina.</small></div>
   </div>
@@ -5191,6 +5192,7 @@ async function ltAbrir(forcar){
   if(!lt.mesIni){lt.mesIni=1;const m=r.hoje.slice(0,7);lt.mes=ms.includes(m)?m:'';}$('ltMes').value=lt.mes;
   ltRender();
 }
+const LT_MST={APPROVED:'aprovado',PENDING:'em análise na Meta: ainda não envia',REJECTED:'recusado pela Meta',PAUSED:'pausado pela Meta',DISABLED:'desativado'};
 const LT_EST={avisado:'avisado',feita:'leitura feita',naoachei:'não encontrei'};
 function ltEst(x){return x.est?`<span class="lt-tag ${x.est}">${LT_EST[x.est]}</span>`:'<span class="muted">pendente</span>'}
 function ltFiltra(){const h=lt.d.hoje,q=String(lt.busca||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),qd=lt.busca.replace(/\D/g,'');
@@ -5212,12 +5214,13 @@ function ltRender(){
       <td>${dia(av)}${av===h?' <span class="lt-tag dia">avisar hoje</span>':''}${fds?' <span class="lt-tag antes" title="O aviso cai no fim de semana">fim de semana</span>':''}</td>
       <td class="lt-nome">${E(L.nome)}</td><td>${E(ltUc(L)||'—')}</td><td>${L.tel?E(L.contato):'<span class="fx-neg" title="Sem telefone válido na coluna CONTATO">'+(E(L.contato)||'—')+'</span>'}${L.grupoJid||L.grupo?` <span title="${E(L.grupoNome?'Grupo: '+L.grupoNome:'Tem link do grupo')}">👥</span>`:''}</td>
       <td>${ltEst(x)}</td><td><button class="btn ${lt.aberto===i.id?'':'sec '}sm" type="button" data-lt-ab="${i.id}">${lt.aberto===i.id?'Fechar':'Avisar ▾'}</button></td></tr>`;
-    if(lt.aberto===i.id){const bloco=tipo=>{const m=ltMsg(tipo,L,x),wa=L.tel?`https://wa.me/55${L.tel}?text=${encodeURIComponent(m)}`:'';
-        return `<div class="lt-card"><b>${tipo==='antes'?'2 dias antes ('+ltBR(av)+')':'No dia ('+ltBR(x.data)+')'}</b><pre>${E(m)}</pre><div class="lt-acoes"><button class="btn sec sm" type="button" data-lt-cp="${tipo}">📋 Copiar</button>${L.grupo?`<a class="btn sec sm" href="${E(L.grupo)}" target="_blank" rel="noopener">👥 Abrir grupo</a>`:''}${wa?`<a class="btn sec sm" href="${E(wa)}" target="_blank" rel="noopener">💬 WhatsApp ${E(L.contato)}</a>`:''}</div>
-          ${lt.d.wa.configurado&&(L.grupoJid||L.tel)?`<div class="lt-acoes" style="margin-top:8px">${L.grupoJid?`<button class="btn sm" type="button" data-lt-env="${tipo}" data-para="grupo">📤 Enviar no grupo</button>`:''}${L.tel?`<button class="btn ${L.grupoJid?'sec ':''}sm" type="button" data-lt-env="${tipo}" data-para="pessoa">📤 Enviar no privado</button>`:''}</div>`:''}
+    if(lt.aberto===i.id){const meta=lt.d.wa.provedor==='meta',bloco=tipo=>{const m=ltMsg(tipo,L,x),mo=meta?ltModelo(tipo,L,x):null,wa=L.tel?`https://wa.me/55${L.tel}?text=${encodeURIComponent(m)}`:'';
+        return `<div class="lt-card"><b>${tipo==='antes'?'2 dias antes ('+ltBR(av)+')':'No dia ('+ltBR(x.data)+')'}</b>${meta?`<div class="lt-env">Vai pelo modelo da Meta <b>${E(mo.nome)}</b>${mo.status?(mo.status==='APPROVED'?' (✅ aprovado)':' <span class="fx-neg">('+E(LT_MST[mo.status]||mo.status)+')</span>'):''}${mo.texto?':':'. Campos: '+E(mo.campos.join(' · '))}</div>`:''}<pre>${E(meta&&mo&&mo.texto?mo.texto:m)}</pre><div class="lt-acoes"><button class="btn sec sm" type="button" data-lt-cp="${tipo}">📋 Copiar</button>${L.grupo?`<a class="btn sec sm" href="${E(L.grupo)}" target="_blank" rel="noopener">👥 Abrir grupo</a>`:''}${wa?`<a class="btn sec sm" href="${E(wa)}" target="_blank" rel="noopener">💬 WhatsApp ${E(L.contato)}</a>`:''}</div>
+          ${meta?(L.tel?`<div class="lt-acoes" style="margin-top:8px"><button class="btn sm" type="button" data-lt-env="${tipo}" data-para="pessoa">📤 Enviar no WhatsApp oficial (${E(L.contato)})</button></div>`:'<div class="lt-env fx-neg">Sem telefone válido na coluna CONTATO: não dá para enviar pela API oficial.</div>')
+          :lt.d.wa.configurado&&(L.grupoJid||L.tel)?`<div class="lt-acoes" style="margin-top:8px">${L.grupoJid?`<button class="btn sm" type="button" data-lt-env="${tipo}" data-para="grupo">📤 Enviar no grupo</button>`:''}${L.tel?`<button class="btn ${L.grupoJid?'sec ':''}sm" type="button" data-lt-env="${tipo}" data-para="pessoa">📤 Enviar no privado</button>`:''}</div>`:''}
           ${x.env&&x.env[tipo]?`<div class="lt-env">✔ enviado pelo portal em ${E(x.env[tipo])}</div>`:''}</div>`};
       r+=`<tr class="lt-det"><td colspan="7"><div class="lt-det-grid">${bloco('antes')}${bloco('dia')}</div>
-        <div class="lt-acoes" style="margin-top:10px"><button class="btn sm" type="button" data-lt-mk="avisado">✅ Avisei</button><button class="btn sec sm" type="button" data-lt-mk="feita">Leitura feita</button><button class="btn sec sm" type="button" data-lt-mk="naoachei">Não encontrei</button>${x.est?'<button class="btn sec sm" type="button" data-lt-mk="limpar" title="Volta a célula para a cor original">↺ Desfazer</button>':''}${lt.d.wa.configurado?`<button class="btn sec sm" type="button" data-lt-grsel="1">👥 ${L.grupoJid?'Trocar grupo ('+E(L.grupoNome||'ligado')+')':'Escolher grupo'}</button>`:''}<button class="btn sec sm" type="button" data-lt-gr="1">${L.grupo?'✏️ Link do grupo':'+ Link do grupo'}</button></div>
+        <div class="lt-acoes" style="margin-top:10px"><button class="btn sm" type="button" data-lt-mk="avisado">✅ Avisei</button><button class="btn sec sm" type="button" data-lt-mk="feita">Leitura feita</button><button class="btn sec sm" type="button" data-lt-mk="naoachei">Não encontrei</button>${x.est?'<button class="btn sec sm" type="button" data-lt-mk="limpar" title="Volta a célula para a cor original">↺ Desfazer</button>':''}${lt.d.wa.configurado&&!meta?`<button class="btn sec sm" type="button" data-lt-grsel="1">👥 ${L.grupoJid?'Trocar grupo ('+E(L.grupoNome||'ligado')+')':'Escolher grupo'}</button>`:''}<button class="btn sec sm" type="button" data-lt-gr="1">${L.grupo?'✏️ Link do grupo':'+ Link do grupo'}</button></div>
         ${lt.grSel?`<div class="lt-grsel">${lt.grupos?`<select id="ltGrLista" aria-label="Grupo do WhatsApp"><option value="">— sem grupo —</option>${lt.grupos.map(g=>`<option value="${E(g.id)}" ${g.id===L.grupoJid?'selected':''}>${E(g.nome)}${g.tam?' ('+g.tam+')':''}</option>`).join('')}</select><button class="btn sm" type="button" data-lt-grok="1">Salvar grupo</button>`:'<span class="muted">Buscando os grupos do WhatsApp…</span>'}</div>`:''}</td></tr>`}
     return r}).join('')
     :'<tr><td colspan="7" class="ana-vazio">Nenhuma leitura neste filtro.</td></tr>';
@@ -5234,7 +5237,7 @@ $('ltCorpo').addEventListener('click',async e=>{
   const it=lt.itens.find(i=>i.id===lt.aberto);if(!it)return;const{L,x}=it;
   const cp=e.target.closest('[data-lt-cp]'),gr=e.target.closest('[data-lt-gr]'),mk=e.target.closest('[data-lt-mk]');
   const env=e.target.closest('[data-lt-env]'),grsel=e.target.closest('[data-lt-grsel]'),grok=e.target.closest('[data-lt-grok]');
-  if(env){const tipo=env.dataset.ltEnv,para=env.dataset.para,dest=para==='grupo'?'no grupo "'+(L.grupoNome||'da usina')+'"':'no privado de '+L.contato;
+  if(env){const tipo=env.dataset.ltEnv,para=env.dataset.para,dest=para==='grupo'?'no grupo "'+(L.grupoNome||'da usina')+'"':(lt.d.wa.provedor==='meta'?'pela API oficial para ':'no privado de ')+L.contato;
     if(!confirm(`Enviar agora o aviso "${tipo==='dia'?'no dia':'2 dias antes'}" ${dest}?`))return;
     env.disabled=true;env.textContent='Enviando…';
     let r=await sheetApi('leit_enviar',{linha:L.linha,col:x.col,nome:L.nome,data:x.data,tipo,para},{espera:60000});
@@ -5255,19 +5258,34 @@ $('ltCorpo').addEventListener('click',async e=>{
     x.est=est==='limpar'?'':est;ltRender()}
 });
 $('ltAtualizar').onclick=()=>ltAbrir(true);
-function ltWaPill(){const p=$('ltWa'),w=lt.wa;if(!lt.d){p.hidden=true;return}p.hidden=false;
+/* modelo da Meta: os campos na mesma ordem do servidor (leitParams_); com WA_WABA_ID o portal mostra o texto aprovado preenchido */
+function ltModelo(tipo,L,x){const uc=ltUc(L)||'não informada',br=ltBRA(x.data);
+  const campos=tipo==='dia'?[ltNome(L.nome),br,uc]:[ltNome(L.nome),uc,LT_SEM[ltD(x.data).getDay()],br];
+  const mo=(lt.wa&&lt.wa.modelos||{})[tipo]||{nome:tipo==='dia'?'lembrete_leitura_dia':'lembrete_leitura_antes'};
+  return {nome:mo.nome,status:mo.status||'',campos,texto:mo.corpo?mo.corpo.replace(/\{\{(\d+)\}\}/g,(_,n)=>campos[n-1]!=null?campos[n-1]:''):''}}
+function ltWaPill(){const p=$('ltWa'),w=lt.wa,meta=lt.d&&lt.d.wa.provedor==='meta';if(!lt.d){p.hidden=true;return}p.hidden=false;
   if(!lt.d.wa.configurado){p.className='lt-tag';p.textContent='WhatsApp: não configurado'}
   else if(!w){p.className='lt-tag';p.textContent='WhatsApp: verificando…'}
-  else{p.className='lt-tag '+(w.conectado?'wa-ok':'wa-off');p.textContent=w.conectado?'WhatsApp conectado':'WhatsApp desconectado'}
-  $('ltWaSt').innerHTML=!lt.d.wa.configurado?'O envio pelo portal ainda não está ligado: falta instalar a Evolution API no computador do escritório e colocar <code>EVO_URL</code> e <code>EVO_KEY</code> nas propriedades do script. Enquanto isso, use Copiar / WhatsApp.'
-    :!w?'Verificando a conexão…':w.conectado?`✅ Conectado (conexão <b>${anaEsc(w.instancia||'')}</b>). Os botões 📤 Enviar mandam direto pelo WhatsApp da OZZ.`
-    :`⚠️ ${anaEsc(w.erro||('O WhatsApp não está conectado ('+(w.estado||'?')+'). Abra o painel da Evolution no computador do escritório e leia o QR Code.'))}`}
+  else{p.className='lt-tag '+(w.conectado?'wa-ok':'wa-off');p.textContent=(meta?'WhatsApp oficial ':'WhatsApp ')+(w.conectado?'conectado':'com problema')}
+  $('ltAutoOnde').textContent=meta?'O automático manda pela API oficial no privado do CONTATO da planilha':'O automático manda no grupo ligado à usina (sem grupo, no privado do contato)';
+  const E=anaEsc,stTxt=s=>({APPROVED:'✅ aprovado',PENDING:'⏳ em análise',REJECTED:'❌ recusado',PAUSED:'⏸ pausado',DISABLED:'⛔ desativado'})[s]||s||'não conferido (falta WA_WABA_ID)';
+  $('ltWaSt').innerHTML=!lt.d.wa.configurado?'O envio pelo portal ainda não está ligado. <b>API oficial:</b> coloque <code>WA_TOKEN</code> e <code>WA_PHONE_ID</code> (e <code>WA_WABA_ID</code> para conferir os modelos) nas propriedades do script. Enquanto isso, use Copiar / WhatsApp.'
+    :!w?'Verificando a conexão…'
+    :meta?(w.conectado?`✅ <b>API oficial do WhatsApp</b> ligada: ${E(w.nome||'')} ${E(w.numero||'')}${w.qualidade?' · qualidade <b>'+E({GREEN:'alta',YELLOW:'média',RED:'baixa'}[w.qualidade]||w.qualidade)+'</b>':''}.<br>
+      Modelos: “2 dias antes” <b>${E(w.modelos.antes.nome)}</b> ${stTxt(w.modelos.antes.status)} · “no dia” <b>${E(w.modelos.dia.nome)}</b> ${stTxt(w.modelos.dia.status)}.
+      <br><small class="muted">A API oficial manda no privado do investidor (não nos grupos) e só com o modelo aprovado: para mudar o texto, crie um modelo novo na Meta.</small>`
+      :`⚠️ ${E(w.erro||'não consegui falar com a Meta')}`)
+    :w.conectado?`✅ Conectado (conexão <b>${E(w.instancia||'')}</b>). Os botões 📤 Enviar mandam direto pelo WhatsApp da OZZ.`
+    :`⚠️ ${E(w.erro||('O WhatsApp não está conectado ('+(w.estado||'?')+'). Abra o painel da Evolution no computador do escritório e leia o QR Code.'))}`;
+  $('ltMsgNota').hidden=!meta;
+  $('ltAutoFalha').textContent=meta?'Se a Meta recusar um envio, tenta de novo na hora seguinte (no máximo 2 vezes no dia); o que falhar fica na aba Avisos WhatsApp para enviar à mão.':'Se o computador do WhatsApp estiver desligado, tenta de novo de hora em hora até as 18h.';
+  if(lt.d&&lt.aberto)ltRender()}
 async function ltWaCheca(){lt.wa=null;ltWaPill();if(!lt.d.wa.configurado)return;const r=await sheetApi('leit_wa_status',{},{espera:30000});lt.wa=r&&r.ok?r:{conectado:false,erro:(r&&r.erro)||'não consegui verificar'};ltWaPill()}
 function ltAutoMostra(){const a=lt.d.auto||{};$('ltAutoHora').innerHTML=[7,8,9,10,11,12,13,14,15,16,17].map(h=>`<option value="${h}" ${h===(a.hora||9)?'selected':''}>${h}h</option>`).join('');
   $('ltAutoAtivo').checked=!!a.ativo;$('ltAutoUlt').textContent=a.ult?'Última rodada do automático: '+a.ult:(a.ativo?'O automático ainda não rodou.':'')}
 $('ltWaBt').onclick=()=>{$('ltWaBox').hidden=!$('ltWaBox').hidden;if(!$('ltWaBox').hidden&&lt.d)ltWaCheca()};
 $('ltAutoSalvar').onclick=async()=>{const b=$('ltAutoSalvar'),ativo=$('ltAutoAtivo').checked;
-  if(ativo&&!lt.d.wa.configurado){alert('Primeiro é preciso ligar a Evolution API (EVO_URL e EVO_KEY nas propriedades do script).');$('ltAutoAtivo').checked=false;return}
+  if(ativo&&!lt.d.wa.configurado){alert('Primeiro é preciso ligar o WhatsApp: API oficial (WA_TOKEN e WA_PHONE_ID) ou Evolution (EVO_URL e EVO_KEY) nas propriedades do script.');$('ltAutoAtivo').checked=false;return}
   b.disabled=true;const r=await sheetApi('leit_auto',{ativo,hora:+$('ltAutoHora').value},{espera:30000});b.disabled=false;
   if(!r||!r.ok){alert('Não salvei: '+((r&&r.erro)||'falhou'));return}lt.d.auto=r.auto;ltAutoMostra();b.textContent='✔ Salvo';setTimeout(()=>b.textContent='Salvar',1500)};
 $('ltMsgBt').onclick=()=>{$('ltMsgBox').hidden=!$('ltMsgBox').hidden};
