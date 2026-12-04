@@ -1635,7 +1635,8 @@ function ctlMarcar(d, usuario) {
  * Tudo que foi lido fica na aba "Asaas Pagamentos" (o ID do Asaas não é lido duas vezes). */
 const ABA_ASAAS = 'Asaas Pagamentos';
 const COLS_ASAAS = ['ID Asaas', 'Cliente (Asaas)', 'CPF/CNPJ', 'Valor (R$)', 'Valor pago (R$)', 'Vencimento', 'Pago em', 'Forma', 'Situação no Asaas',
-  'Descrição', 'Link da cobrança', 'Resultado', 'UC (chave)', 'Mês', 'Cliente (portal)', 'Motivo', 'Lido em', 'Resolvido por', 'Ref. externa', 'Cliente ID (Asaas)'];
+  'Descrição', 'Link da cobrança', 'Resultado', 'UC (chave)', 'Mês', 'Cliente (portal)', 'Motivo', 'Lido em', 'Resolvido por', 'Ref. externa', 'Cliente ID (Asaas)',
+  'Valor original (R$)'];   // versão 88: pago com juros/multa (ou desconto), o Asaas troca o valor; o original é o da cobrança do portal
 const ASAAS_RES_ = { marcada: 'Marcada', conferir: 'Conferir', ignorada: 'Ignorada', ja: 'Já estava paga' };
 
 function asaasChave_() { return String(PropertiesService.getScriptProperties().getProperty('ASAAS_API_KEY') || '').trim(); }
@@ -1778,7 +1779,7 @@ function asaasDiag(id) {
   const tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone(), iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : String(x || '').trim();
   const dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
   const B = asaasDadosCasamento_(), passos = [];
-  const p = { valor: Number(o['Valor (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']), doc: dig(o['CPF/CNPJ']), nome: String(o['Cliente (Asaas)'] || ''),
+  const p = { valor: Number(o['Valor (R$)']) || 0, valorOrig: Number(o['Valor original (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']), doc: dig(o['CPF/CNPJ']), nome: String(o['Cliente (Asaas)'] || ''),
     ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || '') };
   const shG = SpreadsheetApp.getActive().getSheetByName(ABA_GDASH), nG = shG ? Math.max(0, shG.getLastRow() - 1) : 0;
   passos.push('Script ' + VERSAO_SCRIPT.split(' ')[0] + ' · aba GDASH Clientes: ' + (shG ? nG + ' linhas' : 'NÃO EXISTE (importe a exportação do GDASH)'));
@@ -1828,6 +1829,12 @@ function asaasUcsDoTexto_(t) {
 }
 /** Liga um pagamento (p = { valor, venc, pago, doc, nome, ext, desc }) a uma cobrança. Devolve { res, k, c, motivo }. */
 function asaasCasar_(p, B) {
+  const r = asaasCasar0_(p, B);
+  if (r.res === 'marcada' && p.valorOrig > 0 && Math.abs(p.valorOrig - p.valor) > 0.009)
+    r.motivo += ' · pago R$ ' + p.valor.toFixed(2).replace('.', ',') + (p.valor > p.valorOrig ? ' com juros/multa' : ' com desconto') + ' sobre R$ ' + p.valorOrig.toFixed(2).replace('.', ',');
+  return r;
+}
+function asaasCasar0_(p, B) {
   const dias = (a, b) => Math.abs(Date.parse(a + 'T12:00:00') - Date.parse(b + 'T12:00:00')) / 864e5;
   let ks = [], via = '';
   // 1º: a cobrança do GDASH com o mesmo id de pagamento do Asaas diz a UC (só as UCs que o portal conhece)
@@ -1857,8 +1864,10 @@ function asaasCasar_(p, B) {
     if (ks.length) via = 'nome';
   }
   if (!ks.length) return { res: 'conferir', motivo: 'cliente do Asaas não encontrado no portal' + (p.doc ? ' (o CPF/CNPJ não está no cadastro)' : '') };
-  const tol = Math.max(0.05, p.valor * 0.005), mesV = p.venc.slice(0, 7);
-  const ok = x => x.vals.some(v => Math.abs(v - p.valor) <= tol);
+  const mesV = p.venc.slice(0, 7), alvos = [p.valor];
+  if (p.valorOrig > 0 && Math.abs(p.valorOrig - p.valor) > 0.009) alvos.push(p.valorOrig);   // pago com juros/multa ou desconto
+  const bate = (v, a) => Math.abs(v - a) <= Math.max(0.05, a * 0.005);
+  const ok = x => x.vals.some(v => alvos.some(a => bate(v, a)));
   const mi = s => Number(s.slice(0, 4)) * 12 + Number(s.slice(5, 7));
   const perto = x => x.vencs.some(v => dias(v, p.venc) <= 7) || x.c === mesV || (!x.vencs.length && Math.abs(mi(x.c) - mi(mesV)) <= 1);
   const exato = x => x.vencs.some(v => v === p.venc);
@@ -1944,27 +1953,30 @@ function asaasSincronizar_(simular) {
     if (ja[p.id]) return;
     const cl = asaasCliente_(p.customer, chave, memo);
     const pago = String(p.clientPaymentDate || p.paymentDate || p.confirmedDate || '').slice(0, 10) || hoje;
-    const d = { valor: Number(p.value) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || ''), desc: String(p.description || ''), obs: cl.obs, gd: G[p.id] };
+    const d = { valor: Number(p.value) || 0, valorOrig: Number(p.originalValue) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || ''), desc: String(p.description || ''), obs: cl.obs, gd: G[p.id] };
     if (!d.venc) d.venc = pago;
     const r = casar(d);
     res.novos++; res[r.res]++;
     if (r.res === 'marcada') marcar.push({ k: r.k, c: r.c, pago: pago, nome: B.nomeDe[r.k] || cl.nome });
     novas.push([p.id, cl.nome, cl.doc, d.valor, Number(p.netValue) || '', dt(d.venc), dt(pago), String(p.billingType || ''), String(p.status || ''),
       String(p.description || '').slice(0, 300), String(p.invoiceUrl || ''), ASAAS_RES_[r.res], r.k ? "'" + r.k : '', r.c ? "'" + r.c : '',
-      r.k ? (B.nomeDe[r.k] || '') : '', r.motivo || '', lerEm, r.res === 'marcada' ? 'Asaas (automático)' : '', d.ext, String(p.customer || '')]);
+      r.k ? (B.nomeDe[r.k] || '') : '', r.motivo || '', lerEm, r.res === 'marcada' ? 'Asaas (automático)' : '', d.ext, String(p.customer || ''), d.valorOrig || d.valor]);
   });
   // os que estavam em "Conferir": a cobrança pode ter aparecido depois (fatura lida, cálculo novo) ou o cadastro no Asaas foi corrigido
   const atualizarCli = [];
   const revisar = [], pagCli = {};   // pagamento → cliente do Asaas (linhas antigas não guardavam o cliente)
-  pags.forEach(p => { pagCli[p.id] = p.customer; });
+  const pagOrig = {};   // pagamento → valor original (linhas antigas não guardavam)
+  pags.forEach(p => { pagCli[p.id] = p.customer; pagOrig[p.id] = Number(p.originalValue) || Number(p.value) || 0; });
   Object.keys(ja).forEach(id => {
     const o = ja[id]; if (String(o['Resultado']).trim() !== ASAAS_RES_.conferir || String(o['Resolvido por'] || '').trim()) return;
-    const d = { valor: Number(o['Valor (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
+    const d = { valor: Number(o['Valor (R$)']) || 0, valorOrig: Number(o['Valor original (R$)']) || pagOrig[id] || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
       nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '', gd: G[id] };
+    const novo = {};
     // o cadastro do cliente no Asaas pode ter mudado (nome com a UC, UC em Empresa/Observações, CNPJ certo): lê de novo
     let cid = String(o['Cliente ID (Asaas)'] || '').trim() || pagCli[id] || '';
-    if (!cid) { try { cid = String(asaasGet_('/payments/' + encodeURIComponent(id), chave).customer || ''); } catch (e) { if (/chave|acesso/.test(e.message)) throw e; } }
-    const novo = {};
+    if (!cid || !d.valorOrig) { try { const pg = asaasGet_('/payments/' + encodeURIComponent(id), chave); if (!cid) cid = String(pg.customer || '');
+      if (!d.valorOrig) d.valorOrig = Number(pg.originalValue) || Number(pg.value) || 0; } catch (e) { if (/chave|acesso/.test(e.message)) throw e; } }
+    if (d.valorOrig && !(Number(o['Valor original (R$)']) > 0)) novo.orig = d.valorOrig;
     if (cid) {
       const cl = asaasCliente_(cid, chave, memo);
       if (cl.nome && cl.nome !== d.nome) { d.nome = novo.nome = cl.nome; }
@@ -1997,6 +2009,7 @@ function asaasSincronizar_(simular) {
       if (x.novo.doc) sh.getRange(x.linha, col('CPF/CNPJ')).setValue("'" + x.novo.doc);
       if (x.novo.ext && col('Ref. externa')) sh.getRange(x.linha, col('Ref. externa')).setValue(x.novo.ext);
       if (x.novo.cid && col('Cliente ID (Asaas)')) sh.getRange(x.linha, col('Cliente ID (Asaas)')).setValue(x.novo.cid);
+      if (x.novo.orig && col('Valor original (R$)')) sh.getRange(x.linha, col('Valor original (R$)')).setValue(x.novo.orig);
     });
     revisar.forEach(x => {
       sh.getRange(x.linha, col('Resultado')).setValue(ASAAS_RES_[x.r.res]);
@@ -2287,7 +2300,7 @@ function gdashDiagnosticoConferir() {
     if (!g) { cont.semGdash++; return; }
     const ks = g.map(u => B.ucK[dig(u)]).filter(Boolean);
     if (!ks.length) { cont.ucFora++; log('UC fora da aba Cobranças Clientes: ' + nome + ' → ' + g.join(', ')); return; }
-    const d = { valor: v, venc: iso(o['Vencimento']), pago: iso(o['Pago em']), doc: dig(o['CPF/CNPJ']), nome: nome, ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '', gd: g };
+    const d = { valor: v, valorOrig: Number(o['Valor original (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']), doc: dig(o['CPF/CNPJ']), nome: nome, ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '', gd: g };
     if (!d.venc) d.venc = d.pago;
     const r = asaasCasar_(d, B);
     if (r.res !== 'conferir') { cont.resolvido.push(nome + ' → ' + r.res + ' (' + r.motivo + ')'); return; }
