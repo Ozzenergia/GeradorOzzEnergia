@@ -660,7 +660,7 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .plan.sel small,.plan.sel i{color:rgba(255,255,255,.8)}
 .plan.plan-esp{border-style:dashed}.esp-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;margin-top:10px;padding:12px 14px;border:1px dashed var(--primary-line,var(--line));border-radius:12px}
 .esp-box label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.esp-box input,.esp-box select{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
-.esp-box p{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--muted)}
+
 .plan-warn{min-height:20px;text-align:center;font-size:12.5px;color:var(--err);margin-top:8px}
 .vals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .val{background:var(--bg);border-radius:12px;padding:12px;text-align:center}
@@ -907,9 +907,8 @@ body.locked{overflow:hidden}
         <div class="plans" id="plans"></div>
         <div class="plan-warn" id="planWarn"></div>
         <div class="esp-box hidden" id="espBox">
-          <label>Desconto especial (%)<input id="espPct" type="text" inputmode="decimal" maxlength="5" placeholder="ex.: 20" aria-describedby="espNota"></label>
-          <label>Proposta no nome de<select id="espVend"><option value="">mim (meu login)</option></select></label>
-          <p id="espNota">Só Admin e TI veem o plano Especial. Use quando a diretoria liberar um % maior na negociação (máximo 22%). Escolha o vendedor para a proposta aparecer nas Propostas salvas dele.</p>
+          <label>Desconto especial (%)<input id="espPct" type="text" inputmode="decimal" maxlength="5" placeholder="ex.: 20"></label>
+          <label>Proposta no nome de (recebe a venda)<select id="espVend"><option value=""></option></select></label>
         </div>
 
         <div class="sec-t dark">Valores que irão para a proposta</div>
@@ -5856,14 +5855,22 @@ $('propGrid').addEventListener('input',e=>{if(CALC_DEPS.includes(e.target.datase
 
 /* Plano Especial (versão 85): só Admin e TI; % digitado (até 22%), liberado pela diretoria na negociação */
 const PLANO_ESP=99,ESP_MAX=22;
-const podeEspecial=()=>['admin','ti'].includes(perfilVisto())&&!isVisitor();
+const podeEspecial=()=>['admin','administrativo','ti'].includes(perfilVisto())&&!isVisitor();
 const espPct=()=>{const n=Number($('espPct').value.replace('%','').replace(',','.').trim());return n>0&&n<=ESP_MAX?n:0};
 let espVendCarregado=false;
+// a primeira opção é a própria pessoa logada (valor vazio = o nome do login)
+const espEu=()=>`<option value="">${anaEsc(String((sessao()||{}).nome||'').trim()||'Eu')}</option>`;
+// quem recebe a venda: qualquer pessoa da aba Usuários (vendedores primeiro; inativos no fim)
 async function espVendedores(){
   if(espVendCarregado||!sheetUrl())return;espVendCarregado=true;
-  const r=await sheetApi('usuarios_nomes',{}).catch(()=>null);if(!r||!r.ok){espVendCarregado=false;return}
-  const eu=String((sessao()||{}).nome||'').trim(),l=(r.usuarios||[]).filter(u=>u.nome&&u.nome!==eu).sort((a,b)=>(a.perfil==='vendedor'?0:1)-(b.perfil==='vendedor'?0:1)||a.nome.localeCompare(b.nome,'pt-BR'));
-  $('espVend').innerHTML='<option value="">mim (meu login)</option>'+l.map(u=>`<option>${anaEsc(u.nome)}</option>`).join('');
+  const sel=$('espVend'),antes=sel.value,eu0=espEu();sel.innerHTML=eu0+'<option disabled>carregando a lista…</option>';
+  const r=await sheetApi('usuarios_nomes',{todos:true},{espera:40000}).catch(e=>({ok:false,erro:e.message}));
+  if(!r||!r.ok){espVendCarregado=false;sel.innerHTML=eu0+'<option disabled>⚠️ não consegui ler a aba Usuários</option>';return}
+  const eu=String((sessao()||{}).nome||'').trim(),E=anaEsc,l=(r.usuarios||[]).filter(u=>u.nome&&u.nome!==eu);
+  const grupo=(rot,x)=>x.length?`<optgroup label="${rot}">${x.map(u=>`<option value="${E(u.nome)}">${E(u.nome)}${u.ativo===false?' (inativo)':''}</option>`).join('')}</optgroup>`:'';
+  const at=l.filter(u=>u.ativo!==false),nome={vendedor:'Vendedores',admin:'Admin',administrativo:'Administrativo',ti:'TI'};
+  sel.innerHTML=eu0+['vendedor','administrativo','admin','ti'].map(p=>grupo(nome[p],at.filter(u=>u.perfil===p))).join('')+grupo('Inativos',l.filter(u=>u.ativo===false));
+  if(antes&&[...sel.options].some(o=>o.value===antes))sel.value=antes;
 }
 function renderPlans(){
   const m=propData._media;
@@ -5886,7 +5893,7 @@ function renderPlans(){
   $('planWarn').textContent=p&&isFinite(m)&&m<p.min?'⚠️ Consumo abaixo do mínimo deste plano':'';
 }
 $('plans').addEventListener('click',e=>{const b=e.target.closest('.plan');if(!b)return;planSel=+b.dataset.i;renderPlans();renderVals();
-  if(planSel===PLANO_ESP){espVendedores();if(!espPct())$('espPct').focus()}});
+  if(planSel===PLANO_ESP){if(!espVendCarregado&&$('espVend').options.length<2)$('espVend').innerHTML=espEu();espVendedores();if(!espPct())$('espPct').focus()}});
 $('espPct').addEventListener('input',()=>{const n=Number($('espPct').value.replace(',','.'));$('planWarn').textContent=$('espPct').value.trim()&&!espPct()?'⚠️ O desconto especial vai de 0 a '+ESP_MAX+'%'+(n>ESP_MAX?' (máximo '+ESP_MAX+'%)':''):'';
   const el=$('plans').children[cfg.planos.length];if(el){const v=espPct();el.querySelector('b').textContent=v?fmtBR(v,v%1?1:0)+'%':'—'}renderVals()});
 
