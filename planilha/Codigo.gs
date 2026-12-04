@@ -184,7 +184,7 @@ function gerarCodigo_() {
   PropertiesService.getScriptProperties().setProperty('CODIGO', 'OZZ-' + partes.join('-'));
 }
 
-const VERSAO_SCRIPT = '83 (Avisos de leitura: API oficial do WhatsApp (Meta), com modelos aprovados; a Evolution fica como opção)';
+const VERSAO_SCRIPT = '84 (Asaas · UC dos clientes: aceita cliente só do cadastro do portal, ignora número que não é UC e avisa nome de outra pessoa)';
 // Planilha de controle (PROGRAMAÇÃO / CLIENTES): o pós-venda busca os clientes na aba CLIENTES dela. Pode trocar em Config!B4.
 const PLANILHA_CLIENTES_PADRAO = '1aASwKbuJxs09pq3mh6pTDBq-O5usmIv-G3ZqMC5YfUQ';
 const ABA_CLIENTES_EXT = 'CLIENTES';
@@ -1662,8 +1662,9 @@ function asaasDadosCasamento_() {
   });
   const kDe = u => ucK[dig(u)] || (dig(u).length >= 7 ? dig(u) : '');
   const addDoc = (doc, uc) => { const d = dig(doc), k = kDe(uc); if ((d.length === 11 || d.length === 14) && k) (docK[d] = docK[d] || {})[k] = true; };
+  const ucCad = {};   // UCs que só estão no cadastro do portal (cliente novo, ainda fora da planilha de controle): só para a tela "UC dos clientes"
   try { cadastroLinhas_(abaCadastro_()).forEach(r => { if (!t(r[0])) return; const o = cadastroObj_(r);
-    [o.uc, o.ucAntiga].forEach(u => { addDoc(o.doc, u); const k = kDe(u); if (k) { addNome(o.nome, k); if (!nomeDe[k]) nomeDe[k] = o.nome; } }); }); } catch (e) {}
+    [o.uc, o.ucAntiga].forEach(u => { const d = dig(u); if (d.length >= 7 && !ucK[d]) ucCad[d] = d; addDoc(o.doc, u); const k = kDe(u); if (k) { addNome(o.nome, k); if (!nomeDe[k]) nomeDe[k] = o.nome; } }); }); } catch (e) {}
   try { ratLer_('benef').forEach(b => addDoc(b.doc, b.uc)); } catch (e) {}
   try { lerAbaCob_(ss.getSheetByName('Faturas Lidas')).forEach(o => { if (!/\*/.test(t(o['CPF/CNPJ']))) addDoc(o['CPF/CNPJ'], o['UC']); }); } catch (e) {}
   // cobranças: k|mês → valores e vencimentos possíveis (planilha, portal e o que foi marcado)
@@ -1699,7 +1700,7 @@ function asaasDadosCasamento_() {
     if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$|^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/.test(d)) { (docK[dig(d)] = docK[dig(d)] || {})[k] = true; (gdDoc[dig(d)] = gdDoc[dig(d)] || {})[k] = true; }
     if (!nomeDe[k]) nomeDe[k] = t(o['Nome do cliente']);
   }); } catch (e) {}
-  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome, gdNome: gdNome, docCad: docCad, gdDoc: gdDoc };
+  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome, gdNome: gdNome, docCad: docCad, gdDoc: gdDoc, ucCad: ucCad };
 }
 
 /* ===================== CLIENTES DO GDASH (versão 76) =====================
@@ -1771,6 +1772,10 @@ function asaasDiag(id) {
 }
 
 /** UCs escritas num texto: a nova (1.582.204.001-75 ou 1582204001-75), a antiga de 10 dígitos (3090667471) ou depois de "UC". */
+/** UC no formato da RGE/CPFL: antiga (10 dígitos, começa com 30 ou 40) ou nova (1.234.567.001-23). */
+function asaasUcFormatoOk_(u) { const d = String(u || '').replace(/\D/g, ''); return /^(30|40)\d{8}$/.test(d) || /^\d{4,7}00\d\d{2}$/.test(d); }
+/** Palavras que identificam um nome (sem LTDA, DA, DE…), para comparar o nome do Asaas com o do portal. */
+function asaasPalavras_(n) { return asaasNome_(n).split(' ').filter(w => w.length >= 3 && !/^(DAS|DOS|COM|PARA|SOLAR|ENERGIA|USINA)$/.test(w) && !/^\d+$/.test(w)); }
 function asaasUcsDoTexto_(t) {
   t = String(t || ''); const out = {};
   (t.match(/\d{1,3}(?:\.?\d{3}){2}\.?00\d-?\d{2}/g) || []).forEach(x => { out[x.replace(/\D/g, '')] = true; });
@@ -2002,7 +2007,7 @@ function asaasUcPrevia() {
   clientes.forEach(c => {
     resumo.total++;
     const cid = String(c.id), nome = t(c.name), doc = dig(c.cpfCnpj), nn = asaasNome_(nome), atual = t(c.externalReference);
-    const obs = (t(c.company) + ' ' + t(c.observations)).trim();
+    const obs = (t(c.company) + ' ' + t(c.observations)).trim(), pA = asaasPalavras_(nome);
     const L = { cid: cid, nome: nome, doc: doc, atual: atual, cands: [], marcado: false, aviso: '' };
     if (atual) {   // já tem: não mexe; só mostra a quem pertence
       const k = B.ucK[dig(atual)];
@@ -2017,7 +2022,7 @@ function asaasUcPrevia() {
     Object.keys((doc && B.docCad[doc]) || {}).forEach(k => add(k, 'cad', 'mesmo CPF/CNPJ no cadastro/rateio/faturas'));
     meus.forEach(o => { if (t(o['Resultado']) === ASAAS_RES_.marcada || t(o['Resultado']) === ASAAS_RES_.ja) { const k = dig(o['UC (chave)']);
       if (k.length >= 7) add(k, 'lig', 'pagamento de ' + (iso(o['Pago em']) || '?') + ' ligado ' + (/automático/.test(t(o['Resolvido por'])) ? 'automaticamente' : 'por ' + (t(o['Resolvido por']) || 'alguém'))); } });
-    [nome, obs].forEach(x => asaasUcsDoTexto_(x).forEach(u => { if (B.ucK[u]) add(B.ucK[u], 'txt', 'UC ' + u + ' escrita no ' + (x === nome ? 'nome' : 'campo Empresa/Observações')); }));
+    [nome, obs].forEach(x => asaasUcsDoTexto_(x).forEach(u => { const kk = B.ucK[u] || B.ucCad[u]; if (kk) add(kk, 'txt', 'UC ' + u + ' escrita no ' + (x === nome ? 'nome' : 'campo Empresa/Observações')); }));
     Object.keys(B.nomeK[nn] || {}).forEach(k => add(k, 'nome', 'nome igual ao do portal'));
     // valores pagos × cobranças de cada candidata
     Object.keys(F).forEach(k => {
@@ -2025,14 +2030,18 @@ function asaasUcPrevia() {
         return v > 0 && (B.porK[k] || []).some(x => x.vals.some(y => Math.abs(y - v) < 0.02) && (!vc || !x.vencs.length || x.vencs.some(z => dias(z, vc) <= 10))); });
       if (bate.length) add(k, 'val', bate.slice(0, 3).map(o => 'R$ ' + (Number(o['Valor (R$)']) || 0).toFixed(2).replace('.', ',') + ' venc. ' + iso(o['Vencimento'])).join(' · ') + ' = cobrança da UC');
     });
-    const fortes = ['gdash', 'lig', 'val', 'cad', 'txt'];
+    const fortes = ['gdash', 'lig', 'val', 'cad', 'txt'], invalidas = [];
     L.cands = Object.keys(F).map(k => { const i = inf(k), fs = Object.keys(F[k]);
-      return { k: k, nome: i.nome, uc: i.uc, ucA: i.ucA, cidade: i.cidade, usina: i.usina, gravar: i.uc || k,
+      if (!asaasUcFormatoOk_(i.uc || k)) { invalidas.push((i.uc || k) + ' (' + (i.nome || '?') + ')'); return null; }   // número que não tem formato de UC (cadastro de teste, digitação errada)
+      // nome do cliente no Asaas × nome no portal: sem nenhuma palavra em comum, avisa (pode ser outra pessoa com o mesmo CPF digitado errado)
+      const pN = asaasPalavras_(i.nome), nomeDif = !!(pA.length && pN.length && !pN.some(w => pA.indexOf(w) >= 0));
+      return { k: k, nome: i.nome, uc: i.uc, ucA: i.ucA, cidade: i.cidade, usina: i.usina, gravar: i.uc || k, nomeDif: nomeDif,
         fontes: fs.map(f => ({ f: f, nome: ASAAS_UC_FONTE_[f], txt: F[k][f] })), fortes: fs.filter(f => fortes.indexOf(f) >= 0).length }; })
-      .sort((a, b) => b.fortes - a.fortes || b.fontes.length - a.fontes.length);
-    if (!L.cands.length) { L.situacao = 'sem'; L.aviso = 'não achei a UC deste cliente'; resumo.sem++; }
+      .filter(Boolean).sort((a, b) => (a.nomeDif ? 1 : 0) - (b.nomeDif ? 1 : 0) || b.fortes - a.fortes || b.fontes.length - a.fontes.length);
+    if (!L.cands.length) { L.situacao = 'sem'; L.aviso = invalidas.length ? 'só achei número que não é UC válida: ' + invalidas.join(', ') + ' (corrija esse cadastro no portal)' : 'não achei a UC deste cliente'; resumo.sem++; }
+    else if (L.cands.length === 1 && L.cands[0].nomeDif && L.cands[0].fortes < 3) { L.situacao = 'duvida'; L.aviso = 'o nome no portal é outro (' + L.cands[0].nome + '): pode ser o CPF/CNPJ digitado errado em algum cadastro. Confira antes de gravar'; resumo.duvida++; }
     else if (L.cands.length > 1) { L.situacao = 'duvida'; L.aviso = L.cands.length + ' UCs possíveis: escolha'; resumo.duvida++; }
-    else if (L.cands[0].fortes >= 2) { L.situacao = 'ok'; L.marcado = true; resumo.marcados++; }
+    else if (L.cands[0].fortes >= 2) { L.situacao = 'ok'; L.marcado = true; resumo.marcados++; if (L.cands[0].nomeDif) L.aviso = 'o nome no portal é outro (' + L.cands[0].nome + '), mas ' + L.cands[0].fortes + ' fontes confirmam (ex.: quem paga é outra pessoa)'; }
     else { L.situacao = 'duvida'; L.aviso = L.cands[0].fortes ? 'só uma fonte confirma: confira' : 'só pelo nome: confira'; resumo.duvida++; }
     linhas.push(L);
   });
@@ -2051,7 +2060,7 @@ function asaasUcGravar(itens, usuario) {
   const quem = usuario.nome || usuario.email || '', res = [], log = [];
   let parou = '';
   itens.forEach(it => {
-    const cid = String(it.cid || '').trim(), uc = String(it.uc || '').trim(), k = B.ucK[dig(uc)];
+    const cid = String(it.cid || '').trim(), uc = String(it.uc || '').trim(), k = B.ucK[dig(uc)] || B.ucCad[dig(uc)];
     const r = { cid: cid, uc: uc };
     if (parou) { r.res = 'não enviado'; r.erro = parou; res.push(r); return; }
     if (!/^cus_\w+$/.test(cid) || !k) { r.res = 'erro'; r.erro = !k ? 'UC não é do portal' : 'cliente inválido'; res.push(r); return; }
