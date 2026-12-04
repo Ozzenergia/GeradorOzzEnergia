@@ -2158,6 +2158,90 @@ function asaasTestar() {
   return r;
 }
 
+/* ===================== GDASH: TESTE DA API PÚBLICA (só leitura) =====================
+ * Propriedade do script GDASH_API_KEY (GDASH → Configurações → API Keys; nunca no site, no GitHub ou no chat).
+ * Rode a função gdashTestar no editor: lê as cobranças pagas do GDASH dos últimos 60 dias, descobre a UC de cada uma e
+ * compara com os pagamentos do Asaas da aba "Asaas Pagamentos" (pelo ID do pagamento no Asaas). NADA é gravado. */
+const GDASH_URL = 'https://public-api.gdash.io/api/v1';
+function gdashGet_(caminho, q) {
+  const key = String(PropertiesService.getScriptProperties().getProperty('GDASH_API_KEY') || '').trim();
+  if (!key) throw new Error('falta a propriedade do script GDASH_API_KEY');
+  const tira = x => String(x || '').split(key).join('***');
+  const qs = Object.keys(q || {}).filter(k => q[k] !== '' && q[k] != null).map(k => k + '=' + encodeURIComponent(q[k])).join('&');
+  const url = GDASH_URL + caminho + '?apikey=' + encodeURIComponent(key) + (qs ? '&' + qs : '');
+  let r = null;
+  for (let i = 0; i < 3; i++) {   // só erro 5xx ou de rede tenta de novo (1 s, 2 s)
+    try { r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }); }
+    catch (e) { if (i === 2) throw new Error('não consegui falar com o GDASH: ' + tira(e.message)); Utilities.sleep(1000 * Math.pow(2, i)); continue; }
+    if (r.getResponseCode() >= 500 && i < 2) { Utilities.sleep(1000 * Math.pow(2, i)); continue; }
+    break;
+  }
+  const cod = r.getResponseCode(); let j = null; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+  if (cod >= 200 && cod < 300 && j && j.ok !== false && j.success !== false) return j;
+  throw new Error('o GDASH respondeu ' + cod + (j && j.message ? ': ' + tira(j.message) : '') + (cod === 400 ? ' (chave inválida ou desabilitada?)' : ''));
+}
+/** Lê todas as páginas (paginação por cursor = data de criação do último item). */
+function gdashTodas_(caminho, q, max) {
+  const out = [], vistos = {}, lim = 100; let cursor = '';   // mesma data de criação em duas páginas: não conta duas vezes
+  for (let p = 0; p < 60 && out.length < (max || 5000); p++) {
+    const j = gdashGet_(caminho, Object.assign({}, q, { limit: lim, cursor: cursor })), d = j.data || [];
+    d.forEach(x => { const id = String(x.id || x.uid || ''); if (id && vistos[id]) return; if (id) vistos[id] = true; out.push(x); });
+    const u = d[d.length - 1] || {}, prox = j.nextCursor !== undefined ? j.nextCursor : (d.length >= lim ? (u.created_at || u.createdAt || '') : '');
+    if (!prox || !d.length || prox === cursor) break;
+    cursor = prox;
+  }
+  return out;
+}
+function gdashTestar() {
+  const L = [], log = x => L.push(x), dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
+  try {
+    const desde = Utilities.formatDate(new Date(Date.now() - 60 * 864e5), 'UTC', "yyyy-MM-dd'T'00:00:00'Z'");
+    const cobs = gdashTodas_('/solar/payments/charges', { paid_date_from: desde }, 3000);
+    log('GDASH OK. Cobranças com pagamento desde ' + desde.slice(0, 10) + ': ' + cobs.length);
+    if (!cobs.length) { Logger.log(L.join('\n')); return; }
+    const conta = {}; cobs.forEach(c => { const k = (c.status || '?') + ' / ' + ((c.providerData || {}).provider || 'sem provedor'); conta[k] = (conta[k] || 0) + 1; });
+    log('Situação / provedor: ' + Object.keys(conta).map(k => k + ' = ' + conta[k]).join(' · '));
+    cobs.slice(0, 3).forEach((c, i) => log('Exemplo ' + (i + 1) + ': providerData = ' + JSON.stringify(c.providerData || null) + ' · consumer_units = ' + JSON.stringify(c.consumer_units || null)
+      + ' · valor ' + c.amount + ' · venc. ' + String(c.due_date || '').slice(0, 10) + ' · pago ' + String(c.paid_date || '').slice(0, 10) + ' · ref. ' + String(c.month_reference || '').slice(0, 10)));
+    // consumer_units pode vir com o número da UC ou com o identificador interno (uid): resolve pela rota das UCs
+    const precisaUid = cobs.some(c => (c.consumer_units || []).some(u => dig(u).length < 7 || dig(u).length !== String(u).trim().length));
+    const porUid = {};
+    if (precisaUid) {
+      const ucs = gdashTodas_('/solar/consumer-units', {}, 5000);
+      ucs.forEach(u => { porUid[String(u.uid)] = { n: dig(u.novoNumeroInstalacao) || dig(u.numeroInstalacao), a: dig(u.numeroInstalacao), ger: !!u.unidadeGeradora }; });
+      log('UCs no GDASH: ' + ucs.length + ' (as cobranças trazem o identificador interno; resolvi pelo número da instalação)');
+    }
+    const ucDe = u => { const s = String(u || '').trim(); if (porUid[s]) return porUid[s]; return { n: dig(s), a: '', ger: false }; };
+    // pagamentos do Asaas já lidos pelo portal, pelo ID do pagamento
+    const B = asaasDadosCasamento_(), chaveDe = u => B.ucK[dig(u)] || '';
+    const pags = {}; lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS)).forEach(o => { const id = String(o['ID Asaas'] || '').trim(); if (id) pags[id] = o; });
+    const r = { comId: 0, achados: 0, iguais: 0, diferentes: [], conferir: [], semUcPortal: [], semPagamento: 0, variasUcs: 0 };
+    cobs.forEach(c => {
+      const pd = c.providerData || {}, id = String(pd.provider_object_id || '').trim();
+      const ucs = (c.consumer_units || []).map(ucDe).filter(u => u.n.length >= 7);
+      if (ucs.length > 1) r.variasUcs++;
+      if (!/^pay_/.test(id)) return;
+      r.comId++;
+      const o = pags[id]; if (!o) { r.semPagamento++; return; }
+      r.achados++;
+      const ks = ucs.map(u => chaveDe(u.n) || chaveDe(u.a)).filter(Boolean), kPortal = dig(o['UC (chave)']), res = String(o['Resultado'] || '').trim();
+      const nome = String(o['Cliente (Asaas)'] || ''), txt = nome + ' (R$ ' + (Number(o['Valor (R$)']) || 0).toFixed(2) + ')';
+      if (!ks.length) { r.semUcPortal.push(txt + ': UC no GDASH ' + (ucs.map(u => u.n).join(', ') || '—') + ' não está na aba Cobranças Clientes'); return; }
+      if (res === ASAAS_RES_.conferir || !kPortal) { r.conferir.push(txt + ' → UC ' + ks.join(', ')); return; }
+      if (ks.indexOf(kPortal) >= 0) r.iguais++; else r.diferentes.push(txt + ': portal ligou na UC ' + kPortal + ', GDASH diz ' + ks.join(', '));
+    });
+    log('Cobranças do GDASH com o ID do pagamento no Asaas (pay_…): ' + r.comId + ' de ' + cobs.length + (r.variasUcs ? ' · ' + r.variasUcs + ' cobranças com mais de uma UC' : ''));
+    log('Achadas na aba Asaas Pagamentos: ' + r.achados + ' (as outras ' + r.semPagamento + ' o portal ainda não leu do Asaas ou são de antes)');
+    log('✅ Mesma UC que o portal já tinha ligado: ' + r.iguais);
+    log('⚠️ UC diferente da que o portal ligou: ' + r.diferentes.length + (r.diferentes.length ? '\n   ' + r.diferentes.slice(0, 15).join('\n   ') : ''));
+    log('➕ Em Conferir (ou sem cliente) que o GDASH resolveria: ' + r.conferir.length + (r.conferir.length ? '\n   ' + r.conferir.slice(0, 20).join('\n   ') : ''));
+    if (r.semUcPortal.length) log('UC do GDASH que o portal não conhece: ' + r.semUcPortal.length + '\n   ' + r.semUcPortal.slice(0, 10).join('\n   '));
+    log('(Nada foi gravado.)');
+  } catch (e) { log('GDASH: ' + e.message); }
+  Logger.log(L.join('\n'));
+  return L.join('\n');
+}
+
 /** O que a tela mostra: situação da ligação e os pagamentos dos últimos 120 dias. */
 function asaasDados_() {
   const props = PropertiesService.getScriptProperties(), ligado = !!asaasChave_();
