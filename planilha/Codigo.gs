@@ -2021,6 +2021,8 @@ function asaasClientesTodos_(chave) {
 
 /** Prévia: para cada cliente do Asaas, a UC sugerida e de onde veio. Não grava nada. */
 function asaasUcPrevia() {
+  // usina geradora (Rateio Usinas ou lista de usinas da planilha de controle) fica de fora: só as unidades consumidoras pagam boleto
+  const TIPOS = tiposUc_(), ehUsina = (k, i) => [k, i && i.uc, i && i.ucA].some(u => { const t = TIPOS[String(u || '').replace(/\D/g, '')]; return !!(t && t[0] === 'usina'); });
   const chave = asaasChave_();
   if (!chave) return { ok: false, erro: 'falta a chave de API do Asaas (Propriedades do script: ASAAS_API_KEY)' };
   let clientes;
@@ -2065,15 +2067,16 @@ function asaasUcPrevia() {
         return v > 0 && (B.porK[k] || []).some(x => x.vals.some(y => Math.abs(y - v) < 0.02) && (!vc || !x.vencs.length || x.vencs.some(z => dias(z, vc) <= 10))); });
       if (bate.length) add(k, 'val', bate.slice(0, 3).map(o => 'R$ ' + (Number(o['Valor (R$)']) || 0).toFixed(2).replace('.', ',') + ' venc. ' + iso(o['Vencimento'])).join(' · ') + ' = cobrança da UC');
     });
-    const fortes = ['gdash', 'lig', 'val', 'cad', 'txt'], invalidas = [];
+    const fortes = ['gdash', 'lig', 'val', 'cad', 'txt'], invalidas = [], usinas = [];
     L.cands = Object.keys(F).map(k => { const i = inf(k), fs = Object.keys(F[k]);
       if (!asaasUcFormatoOk_(i.uc || k)) { invalidas.push((i.uc || k) + ' (' + (i.nome || '?') + ')'); return null; }   // número que não tem formato de UC (cadastro de teste, digitação errada)
+      if (ehUsina(k, i)) { usinas.push((i.uc || k) + (i.nome ? ' (' + i.nome + ')' : '')); return null; }   // usina geradora não paga boleto: nunca vai no cliente do Asaas
       // nome do cliente no Asaas × nome no portal: sem nenhuma palavra em comum, avisa (pode ser outra pessoa com o mesmo CPF digitado errado)
       const pN = asaasPalavras_(i.nome), nomeDif = !!(pA.length && pN.length && !pN.some(w => pA.indexOf(w) >= 0));
       return { k: k, nome: i.nome, uc: i.uc, ucA: i.ucA, cidade: i.cidade, usina: i.usina, gravar: i.uc || k, nomeDif: nomeDif,
         fontes: fs.map(f => ({ f: f, nome: ASAAS_UC_FONTE_[f], txt: F[k][f] })), fortes: fs.filter(f => fortes.indexOf(f) >= 0).length }; })
       .filter(Boolean).sort((a, b) => (a.nomeDif ? 1 : 0) - (b.nomeDif ? 1 : 0) || b.fortes - a.fortes || b.fontes.length - a.fontes.length);
-    if (!L.cands.length) { L.situacao = 'sem'; L.aviso = invalidas.length ? 'só achei número que não é UC válida: ' + invalidas.join(', ') + ' (corrija esse cadastro no portal)' : 'não achei a UC deste cliente'; resumo.sem++; }
+    if (!L.cands.length) { L.situacao = 'sem'; L.aviso = invalidas.length ? 'só achei número que não é UC válida: ' + invalidas.join(', ') + ' (corrija esse cadastro no portal)' : usinas.length ? 'só achei UC de usina geradora (' + usinas.join(', ') + '): usina não vai no Asaas' : 'não achei a UC deste cliente'; resumo.sem++; }
     else if (L.cands.length === 1 && L.cands[0].nomeDif && L.cands[0].fortes < 3) { L.situacao = 'duvida'; L.aviso = 'o nome no portal é outro (' + L.cands[0].nome + '): pode ser o CPF/CNPJ digitado errado em algum cadastro. Confira antes de gravar'; resumo.duvida++; }
     else if (L.cands.length > 1) { L.situacao = 'duvida'; L.aviso = L.cands.length + ' UCs possíveis: escolha'; resumo.duvida++; }
     else if (L.cands[0].fortes >= 2) { L.situacao = 'ok'; L.marcado = true; resumo.marcados++; if (L.cands[0].nomeDif) L.aviso = 'o nome no portal é outro (' + L.cands[0].nome + '), mas ' + L.cands[0].fortes + ' fontes confirmam (ex.: quem paga é outra pessoa)'; }
@@ -2099,6 +2102,7 @@ function asaasUcGravar(itens, usuario) {
     const r = { cid: cid, uc: uc };
     if (parou) { r.res = 'não enviado'; r.erro = parou; res.push(r); return; }
     if (!/^cus_\w+$/.test(cid) || !k) { r.res = 'erro'; r.erro = !k ? 'UC não é do portal' : 'cliente inválido'; res.push(r); return; }
+    { const tp = tipoUc_(uc) || tipoUc_(k); if (tp && tp[0] === 'usina') { r.res = 'erro'; r.erro = 'essa UC é de usina geradora (' + (tp[1] || '') + '): não vai no Asaas'; res.push(r); return; } }
     let c;
     try { c = asaasGet_('/customers/' + encodeURIComponent(cid), chave); } catch (e) { r.res = 'erro'; r.erro = e.message; res.push(r); if (/chave|esperar/.test(e.message)) parou = e.message; return; }
     const antes = String(c.externalReference || '').trim();
