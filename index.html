@@ -457,6 +457,7 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .tf-drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px;border:2px dashed var(--line);border-radius:14px;background:var(--card);cursor:pointer;margin-bottom:10px;text-align:center}
 .tf-drop.over{border-color:var(--brand,#5b3bd6);background:color-mix(in srgb,var(--brand,#5b3bd6) 6%,var(--card))}.tf-drop span{font-size:13px;color:var(--muted)}
 .tf-prog{font-size:13px;margin-bottom:8px;display:grid;gap:2px}.tf-prog .err{color:var(--err,#b3261e)}
+.disp-linha{margin-top:6px}.disp-falta{color:var(--warn,#b45309);font-size:13px}
 .lt-wabox{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px 16px;margin:0 0 16px}.lt-tag.wa-ok{background:var(--ok-soft)}.lt-tag.wa-off{background:var(--err-soft)}
 .lt-env{font-size:12px;color:var(--muted);margin-top:6px}.lt-grsel{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.lt-grsel select{max-width:360px}
 .lt-tab th.lt-ord{cursor:pointer;user-select:none;white-space:nowrap}.lt-tab th.lt-ord::after{content:' ↕';opacity:.35}.lt-tab th.lt-ord.asc::after{content:' ▲';opacity:1}.lt-tab th.lt-ord.desc::after{content:' ▼';opacity:1}
@@ -879,8 +880,9 @@ body.locked{overflow:hidden}
           <div class="f"><label>UF</label><input id="fx_uf" maxlength="2" placeholder="RS"></div>
           <div class="f"><label>Nº unidade consumidora</label><input id="fx_codigo_uc"></div>
           <div class="f"><label>Distribuidora</label><input id="fx_distribuidora"></div>
-          <div class="f wide"><label>Tensão nominal (V)</label>
+          <div class="f"><label>Tensão nominal (V)</label>
             <div class="suf"><select id="fx_tensao"><option value="">Selecione...</option><option>220</option><option>380</option></select><span>V</span></div></div>
+          <div class="f"><label>Tipo de fornecimento</label><select id="fx_fornecimento"><option value="">Selecione...</option><option>Monofásico</option><option>Bifásico</option><option>Trifásico</option></select></div>
         </div>
 
         <div class="sec-t">Composição do consumo (da fatura)</div>
@@ -1789,6 +1791,7 @@ function parseFaturaOCR(T){
   else{const m=T.match(/EMISS\S*\s*:?\s*[\s\S]{0,40}?(\d{2})\/(\d{2})\/(20\d\d)/i)||T.match(new RegExp('(?:CIP|TUSD|TE)\\s+('+MES3+')\\s*[\\/I1l]\\s*(\\d{2})\\b'));
     if(m&&m.length===4)d._ref=[MES3.split('|')[+m[2]-1],+m[3]];else if(m)d._ref=[m[1],2000+(+m[2])];
     else if(hv>=0){const dts=(T.split('\n')[hv+1]||'').match(/\d{2}\/(\d{2})\/(20\d\d)/g)||[];if(dts.length){const [dd,mm,yy]=dts.at(-1).split('/');d._ref=[MES3.split('|')[+mm-1],+yy]}}}
+  {const f=fornecDe(T);if(f)d.fornecimento=f}
   return d;
 }
 /* rótulos dos 13 meses do histórico (mais recente primeiro), a partir do mês de referência */
@@ -5601,7 +5604,11 @@ KNOWN.cidade.label='Cidade';
 for(let i=1;i<=12;i++)KNOWN['mes'+i]={label:'Mês '+i,alias:['mes'+i,'historico'+i,'hist'+i]};
 for(const k in ALIAS)delete ALIAS[k];
 for(const[k,v]of Object.entries(KNOWN)){ALIAS[norm(k)]=k;v.alias.forEach(a=>ALIAS[norm(a)]=k)}
-const FX=['titular','cpf','cnpj','endereco','cep','cidade','uf','codigo_uc','distribuidora','tensao','consumo_te','inj_te'];
+const FX=['titular','cpf','cnpj','endereco','cep','cidade','uf','codigo_uc','distribuidora','tensao','fornecimento','consumo_te','inj_te'];
+/* Custo de disponibilidade (REN ANEEL 1000): a distribuidora sempre cobra esse mínimo, mesmo com créditos; a energia compensável é consumo − ele */
+const DISP_KWH={'Monofásico':30,'Bifásico':50,'Trifásico':100};
+function fornecDe(t){const m=String(t||'').match(/Tipo\s+de\s+Fornecimento:?\s*(MONO|BI|TRI)F[ÁA]SICO/i)||String(t||'').match(/\b(MONO|BI|TRI)F[ÁA]SICO\b/i);
+  return m?({MONO:'Monofásico',BI:'Bifásico',TRI:'Trifásico'})[m[1].toUpperCase()]:''}
 /* chaves preenchidas pela tela (não aparecem em "Outros campos") */
 const COVERED=new Set([...FX,'documento','consumo','consumo_anual','plano','desconto','custo_mensal','custo_anual','valor_mensal','valor_anual',
   'economia_mensal','economia_anual','tarifa','doc_tipo','cidade_uf','numero_proposta','data','data_extenso','validade',...Array.from({length:12},(_,i)=>'mes'+(i+1))]);
@@ -5693,7 +5700,7 @@ function parseCPFL(t){
   }
   return d;
 }
-function extractFatura(t){return corrigeCidade(extractFatura0(t))}
+function extractFatura(t){const d=corrigeCidade(extractFatura0(t));if(d&&!d.fornecimento){const f=fornecDe(t);if(f)d.fornecimento=f}return d}
 function extractFatura0(t){
   const cp=t&&parseCPFL(t);
   if(cp&&(cp.titular||cp.codigo_uc))return cp;
@@ -5791,6 +5798,13 @@ function recompute(auto){
     $('method').textContent='📊 Método: média do histórico';
     $('sumBox').innerHTML='Preencha o histórico ou o Consumo TE para calcular o consumo médio.';
   }
+  // custo de disponibilidade: sai da energia que dá para compensar (a economia é sobre ela; o consumo e o plano não mudam)
+  const disp=DISP_KWH[propData.fornecimento]||0;
+  propData._disp=disp;propData._comp=isFinite(media)?Math.max(0,media-disp):NaN;
+  if(isFinite(media)){const sb=$('sumBox'),esc=sb.querySelector('.inj-orig');if(esc)esc.remove();
+    sb.insertAdjacentHTML('beforeend',disp?`<div class="disp-linha">− Custo de disponibilidade (${anaEsc(propData.fornecimento.toLowerCase())}): ${fmtBR(disp)} kWh<hr><b>= Energia compensável: ${fmtBR(Math.round(propData._comp))} kWh</b><br><small>A distribuidora sempre cobra esse mínimo; a economia é calculada sobre a energia compensável.</small></div>`
+      :'<div class="disp-linha disp-falta">⚠️ Escolha o <b>Tipo de fornecimento</b> (mono 30, bi 50, tri 100 kWh): sem ele a economia sai sem descontar o custo de disponibilidade.</div>');
+    if(esc)sb.appendChild(esc)}
   propData._media=media;
   propData.consumo=isFinite(media)?fmtBR(Math.round(media)):'';
   // plano: na 1ª abertura escolhe o maior plano elegível
@@ -5825,8 +5839,9 @@ $('plans').addEventListener('click',e=>{const b=e.target.closest('.plan');if(!b)
 
 function values(){
   const m=propData._media,p=cfg.planos[planSel]||{nome:'',desc:0},tar=Number(cfg.tarifa)||0;
-  const cm=isFinite(m)?m*tar:NaN,ca=cm*12,em=cm*p.desc/100,ea=ca*p.desc/100;
-  return {cm,ca,em,ea,p};
+  const comp=isFinite(propData._comp)?propData._comp:m;   // energia compensável (consumo − custo de disponibilidade)
+  const cm=isFinite(m)?m*tar:NaN,ca=cm*12,em=isFinite(comp)?comp*tar*p.desc/100:NaN,ea=em*12;
+  return {cm,ca,em,ea,p,comp};
 }
 function renderVals(){
   const v=values();
@@ -5853,6 +5868,8 @@ function buildValues(){
   o.plano=v.p.nome;o.desconto=fmtBR(v.p.desc,v.p.desc%1?1:0);
   o.custo_mensal=o.valor_mensal=brl(v.cm);o.custo_anual=o.valor_anual=brl(v.ca);
   o.economia_mensal=brl(v.em);o.economia_anual=brl(v.ea);
+  o.fornecimento=propData.fornecimento||'';o.custo_disponibilidade=propData._disp?fmtBR(propData._disp):'';
+  o.energia_compensavel=isFinite(v.comp)?fmtBR(Math.round(v.comp)):'';
   o.tarifa=fmtBR(Number(cfg.tarifa),2);
   o.numero_proposta=propData.numero_proposta;o.data=hoje();
   const vd=new Date();vd.setDate(vd.getDate()+(parseInt(o.validade_dias)||15));o.validade=vd.toLocaleDateString('pt-BR');
