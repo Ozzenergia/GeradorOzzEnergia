@@ -6437,7 +6437,7 @@ function psDetalhe(linha){
       ${pj?`<label>Contrato social * <small>PDF, JPG ou PNG, até 8 MB</small><input id="psPedContrato" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>
       <label>Nome do representante legal *<input id="psPedRep" maxlength="100"></label>
       <label>CPF do representante *<input id="psPedRepCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="psPedRepCpfSt"><em class="ps-val" id="psPedRepCpfSt" aria-live="polite"></em></label>`:''}
-      <label>Selfie do cliente <small>opcional · foto do cliente (de preferência segurando o documento) · JPG ou PNG, até 8 MB</small><input id="psPedSelfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user"></label>
+      <label>Selfie do cliente <small>opcional · foto do cliente (de preferência segurando o documento) · JPG ou PNG, até 8 MB</small><input id="psPedSelfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
       <label class="largo">Observação para a administradora <small>opcional: forma de assinatura, dia combinado…</small><textarea id="psPedObs" maxlength="500"></textarea></label>
       <div class="largo" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri sm" type="button" id="psPedEnviar">Enviar pedido</button><span id="psPedSt" style="font-size:13px"></span></div></div></section>`);
     // máscara e limite: não dá para digitar mais dígitos que o necessário, e o campo já diz se está certo
