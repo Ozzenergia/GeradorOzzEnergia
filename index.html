@@ -1784,7 +1784,7 @@ function parseFaturaOCR(T){
   // (a UC nova tem o mesmo formato do CPF: 760.013.001-35 — CPF só se vier rotulado)
   const cpfR=T.match(/CPF:?\s*(\d{3}\.\d{3}\.\d{3}-\d{2})/);if(cpfR)d.cpf=cpfR[1];
   {// nome do titular (2º bloco, junto do CPF/CNPJ); o do 1º bloco (entrega) fica de reserva
-    const di=L.findIndex(l=>/(CPF|CNPJ)\b/i.test(l)&&!/02\.?016\.?440/.test(l.replace(/\s/g,''))&&!/Inscri/i.test(l));
+    const di=L.findIndex(l=>/(CPF|CNPJ)\s*[:.]?\s*\d/i.test(l)&&!/02\.?016\.?440/.test(l.replace(/\s/g,''))&&!/Inscri/i.test(l));
     // na foto o OCR junta colunas na mesma linha: corta as datas e o nº da UC que vêm depois do nome/endereço
     const L2=L.map(l=>l.replace(/\s+\d{2}\/\d{2}\/\d{4}.*$/,'').replace(/\s+\d{1,3}(?:\.\d{3}){3}-\d{2}.*$/,'').replace(/\s+\d{8,12}$/,''));
     const tit2=nomeTitularBloco2(L2,di);
@@ -1884,6 +1884,15 @@ async function ocrFatura(src,prog){
   const ws=(r1.data.words||[]).filter(x=>x.text.length>2&&x.confidence>40);
   if(ws.length<15)throw new Error('não deu para ler o texto da foto. Tire a foto de frente, com boa luz e a fatura inteira aparecendo');
   const pg={x0:Math.min(...ws.map(x=>x.bbox.x0)),y0:Math.min(...ws.map(x=>x.bbox.y0)),x1:Math.max(...ws.map(x=>x.bbox.x1)),y1:Math.max(...ws.map(x=>x.bbox.y1))};
+  // titular: na foto o OCR junta o nome do 2º bloco com o quadro da UC ao lado ("VITORINO WEBER CIA LTDA SA 394! 180.001-80").
+  // Refaz as linhas só com as palavras da coluna da esquerda (onde ficam nome, endereço e CPF/CNPJ) e procura o nome de novo.
+  try{const lim=pg.x0+(pg.x1-pg.x0)*0.46;
+    const Ls=(r1.data.lines||[]).map(l=>{let t=(l.words||[]).filter(x=>x.bbox.x1<=lim).map(x=>x.text).join(' ').replace(/[|“”"`´~^_=—–]+/g,' ').replace(/\s+/g,' ').trim().split(' ');
+      while(t.length&&(/[a-zà-ü]/.test(t.at(-1))||!/[A-ZÀ-Ü0-9]/.test(t.at(-1))))t.pop();return t.join(' ')}).filter(Boolean);
+    const di=Ls.findIndex(l=>/(CPF|CNPJ)\s*[:.]?\s*\d/i.test(l)&&!/02\.?016\.?440/.test(l.replace(/\s/g,''))&&!/Inscri/i.test(l));
+    const tit=nomeTitularBloco2(Ls,di);
+    if(tit&&tit.length>=5&&normNomeFat(tit)!==normNomeFat(d.titular)){if(d.titular&&normNomeFat(d.titular)!==normNomeFat(d.titular_entrega||''))d.titular_entrega=d.titular_entrega||d.titular;d.titular=tit}
+  }catch(e){}
   const R=(a,b,c,e)=>({left:Math.round(pg.x0+(pg.x1-pg.x0)*a),top:Math.round(pg.y0+(pg.y1-pg.y0)*b),width:Math.round((pg.x1-pg.x0)*(c-a)),height:Math.round((pg.y1-pg.y0)*(e-b))});
   // UC: recorte do bloco central, só dígitos
   etapa(0.7,0.75,'Conferindo a UC…');
