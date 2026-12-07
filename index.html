@@ -5447,7 +5447,7 @@ const MENU={
     {id:'prop',ic:'📊',nome:'Propostas',desc:'Fatura → proposta preenchida em segundos',sec:'tab-prop'},
     {id:'salvas',ic:'🗂️',nome:'Propostas salvas',desc:'Ver as propostas já feitas, com a data e a validade',sec:'tab-psal',largo:true,aoAbrir:()=>psAbrir()},
     {id:'pedidos',ic:'📨',nome:'Pedidos de termo',desc:'Acompanhar e atender os pedidos de Termo de Adesão',sec:'tab-ped',largo:true,area:'ped',aoAbrir:()=>pdAbrir()},
-    {id:'assinaturas',ic:'✍️',nome:'Assinaturas',desc:'Termos esperando a assinatura do cliente pelo gov.br e os já assinados',sec:'tab-assin',largo:true,area:'ped',aoAbrir:()=>asAbrir()},   // vendedor acompanha as dele; quem tem o Termo atende
+    {id:'assinaturas',ic:'✍️',nome:'Assinaturas',desc:'Termos esperando a assinatura do cliente pelo gov.br e os já assinados',sec:'tab-assin',largo:true,area:'ter',aoAbrir:()=>asAbrir()},   // só quem faz o Termo (o vendedor não vê)
     {id:'termo',ic:'📄',nome:'Termo de Adesão',desc:'Termo preenchido a partir da proposta ou da fatura',sec:'tab-termo',area:'ter'}]},
   cli:{nome:'👥 Clientes',itens:[
     {id:'uc',ic:'🔎',nome:'Consultar UC',desc:'Tudo de uma UC ou usina numa tela só',sec:'tab-uc',largo:true,aoAbrir:()=>ucAbrir()},
