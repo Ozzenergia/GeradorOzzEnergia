@@ -6315,7 +6315,7 @@ function tagSources(map){
   ALL.forEach(fl=>{const lab=$(tid(fl.id)).closest('.f').querySelector('.tag');if(!lab)return;
     if(!lab.dataset.orig){lab.dataset.orig=lab.textContent;lab.dataset.cls=lab.className}
     const s=map&&map[fl.id];
-    if(s){lab.textContent=s==='f'?'FATURA':'PROPOSTA';lab.className='tag '+(s==='f'?'src-f':'src-p')}
+    if(s){lab.textContent=s==='f'?'FATURA':s==='ped'?'PEDIDO':'PROPOSTA';lab.className='tag '+(s==='f'?'src-f':'src-p')}
     else{lab.textContent=lab.dataset.orig;lab.className=lab.dataset.cls}});
 }
 /* ===== Propostas salvas: lê a aba Propostas da planilha do portal (vendedor vê só as dele) ===== */
@@ -6777,10 +6777,17 @@ $('tbForm').addEventListener('submit',async e=>{
     ${r.qtd>1?`<br><small>Esta UC tem ${r.qtd} propostas salvas: usei a mais recente.</small>`:''}
     ${r.termo?`<div class="tb-aviso">⚠️ Já existe termo gerado para esta UC${r.termo.data?' em '+E(r.termo.data):''}${r.termo.numero?' (proposta '+E(r.termo.numero)+')':''}${r.termo.consultor?' por '+E(r.termo.consultor):''}. Gere de novo só se for para substituir.</div>`:''}
     <div class="tb-acoes"><button class="btn pri" type="button" id="tbUsar">Usar esta proposta no termo →</button></div>`;
-  $('tbUsar').onclick=()=>{
+  $('tbUsar').onclick=async()=>{
     const d=termoDaPropostaSalva(x);d.num_proposta=r.numero;
-    if(pdExtra&&pdExtra.numero===r.numero){['celular','rep_nome','rep_cpf'].forEach(k=>{if(pdExtra[k])d[k]=pdExtra[k]})}
+    // dados do pedido de termo (WhatsApp, representante, e-mail): do botão "Fazer termo" ou procurando o pedido dessa proposta
+    let ex=pdExtra&&String(pdExtra.numero).trim()===String(r.numero).trim()?pdExtra:null;
+    if(!ex){try{
+      if(!pd.lista){const b=$('tbUsar');b.disabled=true;b.textContent='Buscando o pedido…';const lp=await sheetApi('ped_listar',{},{espera:40000});if(lp&&lp.ok)pd.lista=lp.pedidos||[]}
+      const pe=(pd.lista||[]).find(o=>String(o.numero).trim()===String(r.numero).trim());
+      if(pe)ex={celular:pe.whats?pe.whats.replace(/^55(?=\d{10,11}$)/,'').replace(/^(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3'):'',rep_nome:pe.repNome,rep_cpf:pe.repCpf,email:pe.emailCli||''};
+    }catch(e){}}
     const map={};Object.keys(d).forEach(k=>{if(d[k])map[k]='p'});
+    if(ex)['celular','rep_nome','rep_cpf'].forEach(k=>{if(ex[k]){d[k]=ex[k];map[k]='ped'}});
     const temDias=d.dia_leitura&&d.dia_vencimento;
     openTermo(d,'proposta','Dados da proposta nº '+r.numero+' salva na planilha'+(r.fatura?' e da fatura guardada com ela':temDias?'':'. Adicione a fatura para o dia da leitura e do vencimento')+'. Confira tudo antes de gerar.',map);
     try{const v=$('compVer');if(v)v.remove()}catch(e){}
