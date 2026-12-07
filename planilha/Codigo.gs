@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -237,9 +237,11 @@ function doPost(e) {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(pedAssinado(req.pedido || {}, usuario));
     }
-    if (req.acao === 'ped_abrir' || req.acao === 'ped_listar' || req.acao === 'ped_atualizar') {
+    if (req.acao === 'ped_abrir' || req.acao === 'ped_listar' || req.acao === 'ped_atualizar' || req.acao === 'ped_corrigir' || req.acao === 'ped_alteracao') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       if (req.acao === 'ped_abrir') return json(pedAbrir(req.pedido || {}, usuario));
+      if (req.acao === 'ped_corrigir') return json(pedCorrigir(req.pedido || {}, usuario));
+      if (req.acao === 'ped_alteracao') return json(pedPedirAlteracao(req.pedido || {}, usuario));
       if (req.acao === 'ped_atualizar') return json(pedAtualizar(req.pedido || {}, usuario));
       return json(pedListar(usuario));
     }
@@ -666,7 +668,7 @@ function cpfValido_(c) {
   return dv(9) === Number(c[9]) && dv(10) === Number(c[10]);
 }
 const PED_TIPOS_ARQ_ = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-const PED_SIT_ = ['Aberto', 'Em andamento', 'Termo feito', 'Recusado', 'Aguardando assinatura', 'Assinado'];
+const PED_SIT_ = ['Aberto', 'Em andamento', 'Termo feito', 'Recusado', 'Alteração pedida', 'Aguardando assinatura', 'Assinado'];
 const normNome_ = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
 function pedAba_() { return abaCob_(ABA_PEDIDOS, COLS_PEDIDOS); }
 function pedLer_() {
@@ -694,7 +696,7 @@ function pedAbrir(d, usuario) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
   try {
-    const ja = pedLer_().find(x => x.numero === numero && (x.sit === 'Aberto' || x.sit === 'Em andamento'));
+    const ja = pedLer_().find(x => x.numero === numero && (x.sit === 'Aberto' || x.sit === 'Em andamento' || x.sit === 'Alteração pedida'));
     if (ja) return { ok: false, erro: 'já existe um pedido aberto para essa proposta (aberto em ' + ja.em + ' por ' + ja.vend + ')' };
     if (prop.termo) return { ok: false, erro: 'essa proposta já tem termo gerado em ' + prop.termo.data };
     // o que é obrigatório para pedir o termo: WhatsApp e documento de identificação; CNPJ também contrato social e representante legal
@@ -750,11 +752,13 @@ function pedAtualizar(d, usuario) {
   if (!id || PED_SIT_.indexOf(sit) < 0) return { ok: false, erro: 'pedido inválido' };
   // recusar exige o motivo: o vendedor recebe o aviso com ele
   if (sit === 'Recusado' && String(d.resp || '').trim().length < 10) return { ok: false, erro: 'escreva o motivo da recusa (pelo menos 10 letras): o vendedor vai receber esse retorno' };
+  if (sit === 'Alteração pedida' && String(d.resp || '').trim().length < 10) return { ok: false, erro: 'escreva o que o vendedor precisa alterar (pelo menos 10 letras)' };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
   try {
     const sh = pedAba_(), o = pedLer_().find(x => x.id === id);
     if (!o) return { ok: false, erro: 'pedido não encontrado' };
+    var alterar = sit === 'Alteração pedida' ? o : null;
     const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => sh.getRange(o._linha, cab.indexOf(n) + 1).setValue(v);
     put('Situação', sit); put('Atendido por', usuario.nome || usuario.email || '');
     put('Atualizado em', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
@@ -762,6 +766,67 @@ function pedAtualizar(d, usuario) {
     var recusado = sit === 'Recusado' && o.sit !== 'Recusado' ? o : null;
   } finally { lock.releaseLock(); }
   if (recusado) waAvisoTermo_('recusado', recusado, String(d.resp || '').trim().slice(0, 300));
+  if (alterar) waAvisoTermo_('alteracao', alterar, String(d.resp || '').trim().slice(0, 300));
+  return pedListar(usuario);
+}
+
+/** Tela do termo gerado: pede uma alteração ao vendedor no pedido daquela proposta (o último que não foi recusado).
+ *  O pedido continua o mesmo (dados, documentos e a proposta): o vendedor corrige e reenvia. d = { numero, resp } */
+function pedPedirAlteracao(d, usuario) {
+  const numero = String(d && d.numero || '').trim();
+  const l = pedLer_().filter(x => x.numero === numero && x.sit !== 'Recusado'), o = l[l.length - 1];
+  if (!o) return { ok: false, erro: 'esta proposta não tem pedido do vendedor' };
+  return pedAtualizar({ id: o.id, sit: 'Alteração pedida', resp: d.resp }, usuario);
+}
+/** O vendedor corrige o que a administradora pediu e reenvia o MESMO pedido (volta para "Aberto").
+ *  Só troca o que veio: arquivo não enviado continua o que já estava. d = { id, whats, email, repNome, repCpf, obs, arquivos } */
+function pedCorrigir(d, usuario) {
+  const id = String(d && d.id || '').trim();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const o = pedLer_().find(x => x.id === id);
+    if (!o) return { ok: false, erro: 'pedido não encontrado' };
+    const meu = normNome_(o.vend) === normNome_(usuario.nome) || (usuario.email && o.email.toLowerCase() === String(usuario.email).toLowerCase());
+    if (!meu && !podeTermo_(usuario)) return { ok: false, erro: 'esse pedido não é seu' };
+    if (o.sit !== 'Alteração pedida') return { ok: false, erro: 'este pedido não está esperando alteração (situação: ' + o.sit + ')' };
+    const pj = o.tipo === 'CNPJ';
+    const whats = String(d.whats || '').replace(/\D/g, ''), repNome = String(d.repNome || '').trim(), repCpf = String(d.repCpf || '').replace(/\D/g, '');
+    const emailCli = String(d.email || '').trim().toLowerCase().slice(0, 120), falta = [];
+    if (whats.length < 10 || whats.length > 13) falta.push('WhatsApp');
+    if (emailCli && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailCli)) falta.push('e-mail do cliente (completo)');
+    if (pj && repNome.length < 5) falta.push('nome do representante legal');
+    if (pj && !cpfValido_(repCpf)) falta.push('CPF do representante (válido)');
+    if (falta.length) return { ok: false, erro: 'falta preencher: ' + falta.join(', ') };
+    const arq = d.arquivos || {}, prontos = [];
+    const NOMES = { doc: ['o documento', 'Documento de identificação'], contrato: ['o contrato social', 'Contrato social'], selfie: ['a selfie', 'Selfie'] };
+    for (const k of ['doc', 'contrato', 'selfie']) {
+      const a = arq[k]; if (!a || !a.b64) continue;
+      const tipo = String(a.tipo || '').toLowerCase(), ext = PED_TIPOS_ARQ_[tipo];
+      if (!ext || (k === 'selfie' && ext === 'pdf')) return { ok: false, erro: NOMES[k][0] + ' precisa ser ' + (k === 'selfie' ? 'uma foto (JPG ou PNG)' : 'PDF, JPG ou PNG') };
+      const bytes = Utilities.base64Decode(a.b64);
+      if (bytes.length > 8 * 1024 * 1024) return { ok: false, erro: NOMES[k][0] + ' passa de 8 MB' };
+      prontos.push({ k: k, blob: Utilities.newBlob(bytes, tipo, NOMES[k][1] + ' (corrigido).' + ext) });
+    }
+    const urls = {};
+    if (prontos.length) {
+      try { const pasta = pastaDoPedido_(o); prontos.forEach(x => { urls[x.k] = pasta.createFile(x.blob).getUrl(); }); }
+      catch (e) { return { ok: false, erro: 'não consegui guardar os arquivos no Drive: ' + e.message }; }
+    }
+    const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(o._linha, c + 1).setValue(v); };
+    const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+    put('WhatsApp', limpa(whats)); put('E-mail do cliente', limpa(emailCli));
+    if (pj) { put('Representante legal', limpa(repNome)); put('CPF do representante', repCpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')); }
+    if (urls.doc) put('Documento de identificação (Drive)', urls.doc);
+    if (urls.contrato) put('Contrato social (Drive)', urls.contrato);
+    if (urls.selfie) put('Selfie (Drive)', urls.selfie);
+    const nota = limpa(String(d.obs || '').trim().slice(0, 300));
+    // a observação guarda o histórico: o que foi pedido e o que o vendedor respondeu
+    put('Observação do vendedor', limpa(String([o.obs, 'Alteração pedida' + (o.por ? ' por ' + o.por : '') + ': ' + o.resp, 'Corrigido em ' + agora + (nota ? ': ' + nota : '')].filter(Boolean).join(' · ')).slice(0, 1500)));
+    put('Situação', 'Aberto'); put('Resposta', ''); put('Atualizado em', agora);
+    var corrigido = { vend: o.vend, email: o.email, cliente: o.cliente, numero: o.numero, corrigido: true };
+  } finally { lock.releaseLock(); }
+  waAvisoTermo_('pedido', corrigido);
   return pedListar(usuario);
 }
 
@@ -4045,7 +4110,9 @@ function waUsuarios_() {
 function waTermoTexto_(tipo, u, x, motivo) {
   const prim = String(u.nome || '').split(/\s+/)[0];
   if (tipo === 'pedido') return { p: [x.vend, x.cliente || '—', x.numero],
-    t: '📝 *Novo pedido de Termo de Adesão* no portal OZZ\nVendedor: ' + x.vend + '\nCliente: ' + (x.cliente || '—') + '\nProposta nº ' + x.numero + '\n\nAbra o portal em *Pedidos de termo* para fazer o termo.' };
+    t: (x.corrigido ? '🔁 *Pedido de Termo corrigido pelo vendedor* no portal OZZ' : '📝 *Novo pedido de Termo de Adesão* no portal OZZ') + '\nVendedor: ' + x.vend + '\nCliente: ' + (x.cliente || '—') + '\nProposta nº ' + x.numero + '\n\nAbra o portal em *Pedidos de termo* para fazer o termo.' };
+  if (tipo === 'alteracao') return { p: [prim, x.cliente || '—', x.numero, motivo || '—'],
+    t: '✏️ Olá, ' + prim + '! O termo de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') precisa de uma alteração.\nO que alterar: ' + (motivo || '—') + '\n\nNo portal, em *Pedidos de termo*, clique em *Corrigir e reenviar*: os dados e os documentos do pedido continuam lá.' };
   if (tipo === 'devolvido') return { p: [prim, x.cliente || '—', x.numero],
     t: '✅ Olá, ' + prim + '! O Termo de Adesão de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') está pronto para assinar.\n\nBaixe o PDF no portal em *Pedidos de termo* e mande ao cliente assinar em assinador.iti.br (gov.br). Depois envie o PDF assinado pelo portal.' };
   return { p: [prim, x.cliente || '—', x.numero, motivo || '—'],
@@ -4061,8 +4128,9 @@ function waAvisoTermo_(tipo, x, motivo) {
     else { const e = String(x.email || '').toLowerCase(), n = normNome_(x.vend);
       para = us.filter(u => (e && u.email === e)); if (!para.length) para = us.filter(u => normNome_(u.nome) === n); para = para.slice(0, 1); }
     if (!para.length) return { enviados: 0, semNumero: true };
-    const P = PropertiesService.getScriptProperties(), modelo = P.getProperty({ pedido: 'WA_MODELO_TERMO_PEDIDO', devolvido: 'WA_MODELO_TERMO_DEVOLVIDO', recusado: 'WA_MODELO_TERMO_RECUSADO' }[tipo])
-      || { pedido: 'termo_solicitado', devolvido: 'termo_devolvido', recusado: 'termo_recusado' }[tipo];
+    const P = PropertiesService.getScriptProperties(), modelo = P.getProperty({ pedido: 'WA_MODELO_TERMO_PEDIDO', devolvido: 'WA_MODELO_TERMO_DEVOLVIDO', recusado: 'WA_MODELO_TERMO_RECUSADO', alteracao: 'WA_MODELO_TERMO_ALTERACAO' }[tipo])
+      || { pedido: 'termo_solicitado', devolvido: 'termo_devolvido', recusado: 'termo_recusado', alteracao: '' }[tipo];
+    if (prov === 'meta' && !modelo) return { enviados: 0, semModelo: true };   // WhatsApp oficial sem modelo aprovado para este aviso: fica só o sino
     const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm:ss'), log = [];
     let ok = 0;
     para.forEach(u => {
@@ -4075,7 +4143,7 @@ function waAvisoTermo_(tipo, x, motivo) {
       } else r = evoReq_('post', '/message/sendText/{inst}', { number: u.tel, text: m.t });
       const id = r.ok ? String((r.r && ((r.r.messages && r.r.messages[0] && r.r.messages[0].id) || (r.r.key && r.r.key.id))) || '') : '';
       if (r.ok) ok++;
-      log.push([agora, 'portal', 'Termo: ' + (x.cliente || '') + ' (proposta ' + x.numero + ')', '', { pedido: 'termo solicitado', devolvido: 'termo devolvido', recusado: 'termo recusado' }[tipo],
+      log.push([agora, 'portal', 'Termo: ' + (x.cliente || '') + ' (proposta ' + x.numero + ')', '', { pedido: x.corrigido ? 'termo corrigido' : 'termo solicitado', devolvido: 'termo devolvido', recusado: 'termo recusado', alteracao: 'alteração pedida' }[tipo],
         u.nome + (prov === 'meta' ? ' (oficial)' : ''), r.ok ? 'enviado' : 'falhou: ' + r.erro, id, '', '']);
     });
     leitLog_(log);
