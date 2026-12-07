@@ -693,42 +693,49 @@ function pedAbrir(d, usuario) {
   const prop = buscarPorUC('', numero);
   if (!prop.encontrada) return { ok: false, erro: 'a proposta nº ' + numero + ' não está na planilha' };
   if (usuario.perfil === 'vendedor' && normNome_(prop.consultor) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  const aberto = () => pedLer_().find(x => x.numero === numero && (x.sit === 'Aberto' || x.sit === 'Em andamento' || x.sit === 'Alteração pedida'));
+  // conferências e arquivos no Drive SEM a trava da planilha: a trava é de todo o script (Asaas, Leitor…) e subir fotos demora
+  let ja = aberto();
+  if (ja) return { ok: false, erro: 'já existe um pedido aberto para essa proposta (aberto em ' + ja.em + ' por ' + ja.vend + ')' };
+  if (prop.termo) return { ok: false, erro: 'essa proposta já tem termo gerado em ' + prop.termo.data };
+  // o que é obrigatório para pedir o termo: WhatsApp e documento de identificação; CNPJ também contrato social e representante legal
+  const pj = String((prop.dados || {}).cnpj || '').replace(/\D/g, '').length === 14;
+  const whats = String(d.whats || '').replace(/\D/g, ''), repNome = String(d.repNome || '').trim(), repCpf = String(d.repCpf || '').replace(/\D/g, '');
+  const arq = d.arquivos || {}, falta = [];
+  if (whats.length < 10 || whats.length > 13) falta.push('WhatsApp');
+  const emailCli = String(d.email || '').trim().toLowerCase().slice(0, 120);
+  if (emailCli && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailCli)) falta.push('e-mail do cliente (completo)');
+  if (!arq.doc || !arq.doc.b64) falta.push('documento de identificação');
+  if (pj) {
+    if (!arq.contrato || !arq.contrato.b64) falta.push('contrato social');
+    if (repNome.length < 5) falta.push('nome do representante legal');
+    if (!cpfValido_(repCpf)) falta.push('CPF do representante (válido)');
+  }
+  if (falta.length) return { ok: false, erro: 'falta preencher: ' + falta.join(', ') };
+  const id = 'PT-' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyMMddHHmmss');
+  // arquivos: pasta "Pedidos de Termo (portal OZZ)/<pedido> - <cliente>" no Drive de quem publicou o script
+  const urls = {}, prontos = [];
+  const NOMES = { doc: ['o documento', 'Documento de identificação'], contrato: ['o contrato social', 'Contrato social'], selfie: ['a selfie', 'Selfie'] };
+  for (const k of ['doc', 'contrato', 'selfie']) {   // confere tudo antes de criar a pasta (a selfie é opcional)
+    const a = arq[k]; if (!a || !a.b64) continue;
+    const tipo = String(a.tipo || '').toLowerCase(), ext = PED_TIPOS_ARQ_[tipo];
+    if (!ext || (k === 'selfie' && ext === 'pdf')) return { ok: false, erro: NOMES[k][0] + ' precisa ser ' + (k === 'selfie' ? 'uma foto (JPG ou PNG)' : 'PDF, JPG ou PNG') };
+    const bytes = Utilities.base64Decode(a.b64);
+    if (bytes.length > 8 * 1024 * 1024) return { ok: false, erro: NOMES[k][0] + ' passa de 8 MB' };
+    prontos.push({ k: k, blob: Utilities.newBlob(bytes, tipo, NOMES[k][1] + '.' + ext) });
+  }
+  let pasta;
   try {
-    const ja = pedLer_().find(x => x.numero === numero && (x.sit === 'Aberto' || x.sit === 'Em andamento' || x.sit === 'Alteração pedida'));
-    if (ja) return { ok: false, erro: 'já existe um pedido aberto para essa proposta (aberto em ' + ja.em + ' por ' + ja.vend + ')' };
-    if (prop.termo) return { ok: false, erro: 'essa proposta já tem termo gerado em ' + prop.termo.data };
-    // o que é obrigatório para pedir o termo: WhatsApp e documento de identificação; CNPJ também contrato social e representante legal
-    const pj = String((prop.dados || {}).cnpj || '').replace(/\D/g, '').length === 14;
-    const whats = String(d.whats || '').replace(/\D/g, ''), repNome = String(d.repNome || '').trim(), repCpf = String(d.repCpf || '').replace(/\D/g, '');
-    const arq = d.arquivos || {}, falta = [];
-    if (whats.length < 10 || whats.length > 13) falta.push('WhatsApp');
-    const emailCli = String(d.email || '').trim().toLowerCase().slice(0, 120);
-    if (emailCli && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailCli)) falta.push('e-mail do cliente (completo)');
-    if (!arq.doc || !arq.doc.b64) falta.push('documento de identificação');
-    if (pj) {
-      if (!arq.contrato || !arq.contrato.b64) falta.push('contrato social');
-      if (repNome.length < 5) falta.push('nome do representante legal');
-      if (!cpfValido_(repCpf)) falta.push('CPF do representante (válido)');
-    }
-    if (falta.length) return { ok: false, erro: 'falta preencher: ' + falta.join(', ') };
-    const sh = pedAba_(), id = 'PT-' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyMMddHHmmss');
-    // arquivos: pasta "Pedidos de Termo (portal OZZ)/<pedido> - <cliente>" no Drive de quem publicou o script
-    const urls = {}, prontos = [];
-    const NOMES = { doc: ['o documento', 'Documento de identificação'], contrato: ['o contrato social', 'Contrato social'], selfie: ['a selfie', 'Selfie'] };
-    for (const k of ['doc', 'contrato', 'selfie']) {   // confere tudo antes de criar a pasta (a selfie é opcional)
-      const a = arq[k]; if (!a || !a.b64) continue;
-      const tipo = String(a.tipo || '').toLowerCase(), ext = PED_TIPOS_ARQ_[tipo];
-      if (!ext || (k === 'selfie' && ext === 'pdf')) return { ok: false, erro: NOMES[k][0] + ' precisa ser ' + (k === 'selfie' ? 'uma foto (JPG ou PNG)' : 'PDF, JPG ou PNG') };
-      const bytes = Utilities.base64Decode(a.b64);
-      if (bytes.length > 8 * 1024 * 1024) return { ok: false, erro: NOMES[k][0] + ' passa de 8 MB' };
-      prontos.push({ k: k, blob: Utilities.newBlob(bytes, tipo, NOMES[k][1] + '.' + ext) });
-    }
-    try {
-      const pasta = pastaPedidos_().createFolder(id + ' - ' + String((prop.dados || {}).titular || numero).slice(0, 60));
-      prontos.forEach(x => { urls[x.k] = pasta.createFile(x.blob).getUrl(); });
-    } catch (e) { return { ok: false, erro: 'não consegui guardar os arquivos no Drive: ' + e.message }; }
+    pasta = pastaPedidos_().createFolder(id + ' - ' + String((prop.dados || {}).titular || numero).slice(0, 60));
+    prontos.forEach(x => { urls[x.k] = pasta.createFile(x.blob).getUrl(); });
+  } catch (e) { return { ok: false, erro: 'não consegui guardar os arquivos no Drive: ' + e.message }; }
+  // a trava só para gravar a linha (rápido); espera até 2 minutos se outra tarefa estiver gravando
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(120000)) { try { pasta.setTrashed(true); } catch (e) {} return { ok: false, erro: 'a planilha está ocupada com outra tarefa (ex.: atualização do Asaas); tente de novo em 1 minuto' }; }
+  try {
+    ja = aberto();   // outro envio do mesmo pedido pode ter chegado enquanto os arquivos subiam
+    if (ja) { try { pasta.setTrashed(true); } catch (e) {} return { ok: false, erro: 'já existe um pedido aberto para essa proposta (aberto em ' + ja.em + ' por ' + ja.vend + ')' }; }
+    const sh = pedAba_();
     sh.appendRow([id, new Date(), usuario.nome || usuario.email, usuario.email || '', "'" + numero, (prop.dados || {}).titular || '', "'" + ((prop.dados || {}).codigo_uc || ''),
       obs, 'Aberto', '', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), '',
       pj ? 'CNPJ' : 'CPF', whats, pj ? repNome : '', pj ? repCpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : '', urls.doc || '', urls.contrato || '', emailCli, urls.selfie || ''].map(limpa));
@@ -783,7 +790,7 @@ function pedPedirAlteracao(d, usuario) {
 function pedCorrigir(d, usuario) {
   const id = String(d && d.id || '').trim();
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  if (!lock.tryLock(120000)) return { ok: false, erro: 'a planilha está ocupada com outra tarefa (ex.: atualização do Asaas); tente de novo em 1 minuto' };
   try {
     const o = pedLer_().find(x => x.id === id);
     if (!o) return { ok: false, erro: 'pedido não encontrado' };
