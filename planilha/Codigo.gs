@@ -1994,9 +1994,15 @@ function asaasCasar0_(p, B) {
     const txt = 'parcelado em ' + P.n + 'x (soma ' + brlP(P.total) + (P.estimado ? ', estimada pela descrição' : '') + ')';
     if (ab.length === 1 || (ab.length > 1 && dist(ab[0]) < dist(ab[1]))) return { res: 'marcada', k: ab[0].k, c: ab[0].c, parc: P.id || 'x', motivo: 'pelo ' + via + ', ' + txt + ' = cobrança de ' + ab[0].c };
     if (!ab.length && lig.length) return { res: 'marcada', k: lig[0].k, c: lig[0].c, parc: P.id || 'x', motivo: 'pelo ' + via + ', ' + txt + ' = cobrança de ' + lig[0].c + ' (já ligada por outra parcela)' };
+    const outraP = todasP.filter(x => x.paga && !/^Asaas/.test(x.pagaPor || '')).sort((a, b) => dist(a) - dist(b));
+    if (!ab.length && outraP.length) return { res: 'ja', k: outraP[0].k, c: outraP[0].c, motivo: 'pelo ' + via + ', ' + txt + ' = cobrança de ' + outraP[0].c + ', que já estava marcada paga em ' + outraP[0].paga.split('-').reverse().join('/') + (outraP[0].pagaPor ? ' (' + outraP[0].pagaPor + ')' : '') };
     const k1p = ks.length === 1 ? ks[0] : '';
+    // para a equipe ver o porquê: as cobranças do cliente perto do 1º vencimento, com valor e situação
+    const vizP = [].concat.apply([], ks.map(k => B.porK[k] || [])).filter(x => dm(x) >= -5 && dm(x) <= 2).sort((a, b) => a.c < b.c ? -1 : 1)
+      .map(x => x.c + ' ' + (x.vals.length ? x.vals.map(brlP).join('/') : 'sem valor') + (x.paga ? ' (paga ' + x.paga.split('-').reverse().join('/') + ')' : ''));
+    const vizT = vizP.length ? '. Cobranças do cliente: ' + vizP.join('; ') : '. O cliente não tem cobrança no portal de ' + v1.slice(0, 7);
     if (ab.length > 1) return { res: 'conferir', k: k1p, motivo: 'cliente achado pelo ' + via + ', ' + txt + ': mais de uma cobrança em aberto com esse valor total (' + ab.map(x => x.c).join(', ') + ')' };
-    return { res: 'conferir', k: k1p, motivo: 'cliente achado pelo ' + via + ', ' + txt + ': nenhuma cobrança com esse valor total perto do 1º vencimento (' + v1.split('-').reverse().join('/') + ')' };
+    return { res: 'conferir', k: k1p, motivo: 'cliente achado pelo ' + via + ', ' + txt + ': nenhuma cobrança com esse valor total perto do 1º vencimento (' + v1.split('-').reverse().join('/') + ')' + vizT };
   }
   const mesV = p.venc.slice(0, 7), alvos = [p.valor];
   if (p.valorOrig > 0 && Math.abs(p.valorOrig - p.valor) > 0.009) alvos.push(p.valorOrig);   // pago com juros/multa ou desconto
