@@ -2020,16 +2020,16 @@ function asaasCasar0_(p, B) {
         if (!abL.length) return { res: 'ja', k: l[0].k, c: l[0].c, motivo: 'pelo ' + via + ', ' + txt + ' = soma das cobranças de ' + okM[0] + ' das ' + ucsT + ', que já estavam marcadas pagas' };
       }
     }
-    // o mês escrito na descrição ("Parcela 1 de 4. setembro 26", "ref 09/2026"): o parcelamento no cartão costuma ter juros,
-    // então a soma passa do valor da cobrança. Vale a cobrança do cliente desse mês com a soma entre o valor e +20%.
+    // o mês escrito na descrição ("Parcela 1 de 4. setembro 26", "ref 09/2026"): a cobrança desse mês, mesmo com o valor do Asaas
+    // diferente do portal (até 20% para mais ou para menos: cobrança emitida com outro cálculo, ajuste…). O motivo mostra a diferença.
     const mesDesc = asaasMesDoTexto_(p.desc);
     if (mesDesc) {
       const doMes = [].concat.apply([], ks.map(k => B.porK[k] || [])).filter(x => x.c === mesDesc || (x.refs || []).indexOf(mesDesc) >= 0);
-      const cabe = x => x.vals.some(v => v > 0 && P.total >= v - 0.05 && P.total <= v * 1.2);
+      const cabe = x => x.vals.some(v => v > 0 && P.total >= v * 0.8 && P.total <= v * 1.2);
       const cM = doMes.filter(cabe);
       if (cM.length === 1) {
-        const x = cM[0], v = x.vals.filter(v => v > 0 && P.total >= v - 0.05 && P.total <= v * 1.2)[0], dif = P.total - v;
-        const tM = 'pelo ' + via + ', ' + txt + ' = cobrança de ' + x.c + ' (mês na descrição) de ' + brlP(v) + (dif > 0.05 ? '; acréscimo do parcelamento ' + brlP(dif) : '');
+        const x = cM[0], v = x.vals.filter(v => v > 0 && P.total >= v * 0.8 && P.total <= v * 1.2)[0], dif = P.total - v;
+        const tM = 'pelo ' + via + ', ' + txt + ' = cobrança de ' + x.c + ' (mês na descrição)' + (Math.abs(dif) > 0.05 ? '; valor diferente: portal ' + brlP(v) + ', Asaas ' + brlP(P.total) + ' (diferença ' + brlP(Math.abs(dif)) + (dif > 0 ? ' a mais no Asaas)' : ' a menos no Asaas)') : '');
         if (!x.paga) return { res: 'marcada', k: x.k, c: x.c, parc: P.id || 'x', motivo: tM };
         if (/^Asaas/.test(x.pagaPor || '')) return { res: 'marcada', k: x.k, c: x.c, parc: P.id || 'x', motivo: tM + ' (já ligada por outra parcela)' };
         return { res: 'ja', k: x.k, c: x.c, motivo: tM + ', que já estava marcada paga em ' + x.paga.split('-').reverse().join('/') + (x.pagaPor ? ' (' + x.pagaPor + ')' : '') };
