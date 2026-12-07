@@ -1821,17 +1821,18 @@ function asaasDadosCasamento_() {
   try { ratLer_('benef').forEach(b => addDoc(b.doc, b.uc)); } catch (e) {}
   try { lerAbaCob_(ss.getSheetByName('Faturas Lidas')).forEach(o => { if (!/\*/.test(t(o['CPF/CNPJ']))) addDoc(o['CPF/CNPJ'], o['UC']); }); } catch (e) {}
   // cobranças: k|mês → valores e vencimentos possíveis (planilha, portal e o que foi marcado)
-  const cob = {}, pega = (k, c) => (cob[k + '|' + c] = cob[k + '|' + c] || { k: k, c: c, vals: [], vencs: [], refs: [], paga: '' });
+  const cob = {}, pega = (k, c) => (cob[k + '|' + c] = cob[k + '|' + c] || { k: k, c: c, vals: [], vencs: [], refs: [], fontes: [], paga: '' });
   lerAbaCob_(ss.getSheetByName(ABA_COB)).forEach(o => {
     const k = dig(o['UC (chave)']), c = mesTxt_(o['Mês']); if (k.length < 7 || !/^\d{4}-\d{2}$/.test(c) || t(o['Aba']) === '(fora das abas)') return;
     const x = pega(k, c), v = num(o['Fatura (R$)']), vc = iso(o['Cobrança']), rf = mesTxt_(o['Mês ref. RGE']);
-    if (v > 0) x.vals.push(v); if (vc) x.vencs.push(vc); if (/^\d{4}-\d{2}$/.test(rf) && x.refs.indexOf(rf) < 0) x.refs.push(rf);
+    if (v > 0) { x.vals.push(v); x.fontes.push('aba Cobranças (planilha de controle, coluna Fatura (R$), aba ' + (t(o['Aba']) || '?') + '): R$ ' + v.toFixed(2)); }
+    if (vc) x.vencs.push(vc); if (/^\d{4}-\d{2}$/.test(rf) && x.refs.indexOf(rf) < 0) x.refs.push(rf);
   });
   try { cobPortalLer_().forEach(p => { if (!p.k || !p.c) return; const x = pega(ucK[p.k] || p.k, p.c), v = p.aj != null ? p.aj : p.calc;
-    if (v > 0) x.vals.push(v); if (p.venc) x.vencs.push(p.venc); if (/^\d{4}-\d{2}$/.test(p.ref) && x.refs.indexOf(p.ref) < 0) x.refs.push(p.ref); if (p.aj == null && p.gdv && p.gdv.length > 1) p.gdv.forEach(g => x.vals.push(g)); }); } catch (e) {}
+    if (v > 0) { x.vals.push(v); x.fontes.push('aba Cobranças Portal (' + (p.aj != null ? 'ajuste manual; o cálculo pela fatura da RGE dava R$ ' + (Number(p.calc) || 0).toFixed(2) : 'calculado pela fatura da RGE lida') + '): R$ ' + v.toFixed(2)); } if (p.venc) x.vencs.push(p.venc); if (/^\d{4}-\d{2}$/.test(p.ref) && x.refs.indexOf(p.ref) < 0) x.refs.push(p.ref); if (p.aj == null && p.gdv && p.gdv.length > 1) p.gdv.forEach(g => { x.vals.push(g); x.fontes.push('cobrança do GDASH: R$ ' + Number(g).toFixed(2)); }); }); } catch (e) {}
   const and = lerAndamento_();
   Object.keys(and).forEach(ch => { const a = and[ch], i = ch.lastIndexOf('|'), x = pega(ch.slice(0, i), ch.slice(i + 1));
-    if (a.valor > 0) x.vals.unshift(a.valor); if (a.venc) x.vencs.unshift(a.venc); x.paga = a.paga || ''; x.pagaPor = a.pagaPor || ''; });
+    if (a.valor > 0) { x.vals.unshift(a.valor); x.fontes.unshift('aba Cobranças Andamento (valor gravado ao marcar Emitida): R$ ' + a.valor.toFixed(2)); } if (a.venc) x.vencs.unshift(a.venc); x.paga = a.paga || ''; x.pagaPor = a.pagaPor || ''; });
   const porK = {}; Object.keys(cob).forEach(ch => { const x = cob[ch]; (porK[x.k] = porK[x.k] || []).push(x); });
   // pagamentos do Asaas já ligados (automático ou à mão): o mesmo cliente do Asaas (CPF/CNPJ ou nome) é o mesmo cliente do portal.
   // Resolve o caso do cliente cadastrado no Asaas com o CPF do sócio e no portal com o CNPJ da empresa.
@@ -1937,6 +1938,11 @@ function asaasDiag(id) {
     const cs = (B.porK[r.k] || []).filter(x => !x.paga).map(x => x.c + ': ' + (x.vals.length ? x.vals.map(v => 'R$ ' + v.toFixed(2)).join(' / ') : 'sem valor') + (x.vencs.length ? ' · venc. ' + x.vencs.join(' / ') : '') + (x.refs && x.refs.length ? ' · ref. RGE ' + x.refs.join(' / ') : ''));
     passos.push('Cobranças em aberto desse cliente: ' + (cs.join(' | ') || 'nenhuma'));
   }
+  // de onde vem o valor de cada cobrança: o mês ligado, o mês escrito na descrição e os em aberto
+  const kO = r.k || (ks(B.docK, p.doc)[0] || ''), mD = asaasMesDoTexto_(p.desc);
+  if (kO) (B.porK[kO] || []).filter(x => x.c === r.c || x.c === mD || !x.paga).sort((a, b) => a.c < b.c ? -1 : 1).forEach(x => {
+    passos.push('De onde vem o valor de ' + x.c + (x.c === mD ? ' (mês da descrição)' : '') + ': ' + ((x.fontes || []).join(' · ') || 'nenhuma aba tem valor'));
+  });
   passos.push('Resultado agora: ' + r.res + ' · ' + r.motivo + (r.k ? ' (UC ' + r.k + (r.c ? ', ' + r.c : '') + ')' : ''));
   return { ok: true, passos: passos, r: r };
 }
