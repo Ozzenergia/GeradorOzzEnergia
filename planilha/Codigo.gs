@@ -2030,7 +2030,9 @@ function asaasCasar0_(p, B) {
     // diferente do portal (até 20% para mais ou para menos: cobrança emitida com outro cálculo, ajuste…). O motivo mostra a diferença.
     const mesDesc = asaasMesDoTexto_(p.desc);
     if (mesDesc) {
-      const doMes = [].concat.apply([], ks.map(k => B.porK[k] || [])).filter(x => x.c === mesDesc || (x.refs || []).indexOf(mesDesc) >= 0);
+      // primeiro a cobrança DESSE mês; só sem ela vale a que tem a referência da RGE desse mês (dezembro pode cobrar a conta de setembro)
+      const todasM = [].concat.apply([], ks.map(k => B.porK[k] || [])), doMesC = todasM.filter(x => x.c === mesDesc);
+      const doMes = doMesC.length ? doMesC : todasM.filter(x => (x.refs || []).indexOf(mesDesc) >= 0);
       const cabe = x => x.vals.some(v => v > 0 && P.total >= v * 0.8 && P.total <= v * 1.2);
       const cM = doMes.filter(cabe);
       if (cM.length === 1) {
