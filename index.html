@@ -6397,6 +6397,27 @@ function psTermoTag(p){
   const cls={'Aberto':'ped','Em andamento':'hoje','Termo feito':'val','Recusado':'venc','Alteração pedida':'venc','Aguardando assinatura':'hoje','Assinado':'val'}[x.sit]||'';
   return `<span class="ps-st ${cls}">${x.sit==='Aberto'?'Pedido aberto':anaEsc(x.sit)}</span><small>${anaEsc(x.em.slice(0,10))}</small>`;
 }
+/* arquivo do pedido de termo → {nome,tipo,b64}. Foto de celular (3 a 8 MB) é reduzida antes de enviar (lado maior 2000 px,
+   JPEG 85%): continua legível e o envio para a planilha não estoura o tempo. PDF vai como está. */
+async function pedLerArq(f){
+  const b64De=blob=>new Promise((ok,erro)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>erro(new Error('não consegui ler '+f.name));r.readAsDataURL(blob)});
+  const tipo=f.type||(/\.pdf$/i.test(f.name)?'application/pdf':'');
+  if(/^image\/(jpeg|png|webp)$/.test(tipo)&&f.size>600*1024){
+    try{const bmp=await createImageBitmap(f),M=2000,k=Math.min(1,M/Math.max(bmp.width,bmp.height));
+      const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,c.width,c.height);
+      const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85));
+      if(blob&&blob.size<f.size)return {nome:f.name.replace(/\.\w+$/,'')+'.jpg',tipo:'image/jpeg',b64:await b64De(blob)};
+    }catch(e){}   // não deu para reduzir: manda o original
+  }
+  return {nome:f.name,tipo,b64:await b64De(f)};
+}
+/* envio demorou: o Apps Script pode ter terminado mesmo assim. Confere na lista antes de dizer que falhou. */
+async function pedConfereEnvio(numero,id){
+  const r=await sheetApi('ped_listar',{},{espera:40000});if(!r||!r.ok)return null;
+  pd.lista=r.pedidos||[];try{sinoRender()}catch(e){}
+  return (r.pedidos||[]).find(o=>id?o.id===id&&o.sit==='Aberto':o.numero===numero&&o.sit!=='Recusado')||null;
+}
 function psDetalhe(linha){
   const p=ps.lista.find(x=>x.linha===linha);if(!p)return;const E=anaEsc,d=p.d;
   $('psMNome').textContent='Proposta nº '+(d['Nº proposta']||'');
@@ -6441,7 +6462,7 @@ function psDetalhe(linha){
         e.target.value=d.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/,'.$1-$2');valCpf()});
       $('psPedRepCpf').addEventListener('blur',valCpf)}
     $('psPedWhats').focus();
-    const lerArq=f=>new Promise((ok,erro)=>{const r=new FileReader();r.onload=()=>ok({nome:f.name,tipo:f.type||(/\.pdf$/i.test(f.name)?'application/pdf':''),b64:String(r.result).split(',')[1]});r.onerror=()=>erro(new Error('não consegui ler '+f.name));r.readAsDataURL(f)});
+    const lerArq=pedLerArq;
     $('psPedEnviar').onclick=async()=>{const b=$('psPedEnviar'),st=$('psPedSt');
       // confere tudo antes de enviar
       const whats=$('psPedWhats').value.replace(/\D/g,''),fDoc=$('psPedDoc').files[0],fCon=pj?$('psPedContrato').files[0]:null,fSel=$('psPedSelfie').files[0]||null;
@@ -6449,12 +6470,16 @@ function psDetalhe(linha){
       if(!(whats.length===10||whats.length===11&&whats[2]==='9'))falta.push('WhatsApp (DDD + número)');
       if(!fDoc)falta.push('documento de identificação');
       if(pj){if(!fCon)falta.push('contrato social');if(rep.length<5)falta.push('nome do representante legal');if(!cpfOk(cpf))falta.push('CPF do representante (válido)')}
-      const grande=[fDoc,fCon,fSel].find(f=>f&&f.size>8*1024*1024);if(grande)falta.push(grande.name+' passa de 8 MB');
+      const grande=[fDoc,fCon,fSel].find(f=>f&&f.size>(/^image\//.test(f.type)?25:8)*1024*1024);if(grande)falta.push(grande.name+' passa de 8 MB');
       if(fSel&&!/^image\//.test(fSel.type))falta.push('a selfie precisa ser uma foto (JPG ou PNG)');
       if(falta.length){st.style.color='var(--err)';st.textContent='⚠️ Falta: '+falta.join(', ')+'.';return}
       b.disabled=true;st.style.color='';st.textContent='Enviando os documentos…';
       let arquivos;try{arquivos={doc:await lerArq(fDoc)};if(fCon)arquivos.contrato=await lerArq(fCon);if(fSel)arquivos.selfie=await lerArq(fSel)}catch(e){b.disabled=false;st.textContent='⚠️ '+e.message;return}
-      const r=await sheetApi('ped_abrir',{pedido:{numero:d['Nº proposta'],obs:$('psPedObs').value,whats,repNome:rep,repCpf:cpf,arquivos}},{espera:120000});b.disabled=false;
+      st.textContent='Enviando o pedido para a planilha… (pode levar até 1 minuto)';
+      let r=await sheetApi('ped_abrir',{pedido:{numero:d['Nº proposta'],obs:$('psPedObs').value,whats,repNome:rep,repCpf:cpf,arquivos}},{espera:240000});
+      if(r&&!r.ok&&/demorou|sem conexão/.test(r.erro||'')){st.textContent='A planilha demorou: conferindo se o pedido chegou…';
+        const x=await pedConfereEnvio(d['Nº proposta']);if(x)r={ok:true,pedidos:pd.lista}}
+      b.disabled=false;
       if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível enviar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 59';st.style.color='var(--err)';st.textContent='⚠️ '+e;return}
       const novo=(r.pedidos||[]).find(o=>o.numero===d['Nº proposta']);if(novo)p.pedido={id:novo.id,sit:novo.sit,em:novo.em,resp:novo.resp,por:novo.por};
       psRender();psDetalhe(linha)};
@@ -6641,18 +6666,20 @@ function pdCorrigirForm(id){
     e.target.value=d.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/,'.$1-$2')});
   q('whats').focus();
   box.querySelector('[data-canc]').onclick=()=>pdRender();
-  const lerArq=f=>new Promise((ok,erro)=>{const r=new FileReader();r.onload=()=>ok({nome:f.name,tipo:f.type||(/\.pdf$/i.test(f.name)?'application/pdf':''),b64:String(r.result).split(',')[1]});r.onerror=()=>erro(new Error('não consegui ler '+f.name));r.readAsDataURL(f)});
+  const lerArq=pedLerArq;
   box.querySelector('[data-conf]').onclick=async e=>{const b=e.target;
     const whats=q('whats').value.replace(/\D/g,''),rep=pj?q('rep').value.trim():'',cpf=pj?q('cpf').value.replace(/\D/g,''):'',falta=[];
     const fDoc=q('doc').files[0],fCon=pj?q('contrato').files[0]:null,fSel=q('selfie').files[0];
     if(!(whats.length===10||whats.length===11&&whats[2]==='9'))falta.push('WhatsApp (DDD + número)');
     if(pj&&rep.length<5)falta.push('nome do representante legal');if(pj&&!cpfOk(cpf))falta.push('CPF do representante (válido)');
     if(!x.temDoc&&!fDoc)falta.push('documento de identificação');if(pj&&!x.temContrato&&!fCon)falta.push('contrato social');
-    const grande=[fDoc,fCon,fSel].find(f=>f&&f.size>8*1024*1024);if(grande)falta.push(grande.name+' passa de 8 MB');
+    const grande=[fDoc,fCon,fSel].find(f=>f&&f.size>(/^image\//.test(f.type)?25:8)*1024*1024);if(grande)falta.push(grande.name+' passa de 8 MB');
     if(falta.length){msg.textContent='⚠️ Falta: '+falta.join(', ')+'.';return}
     b.disabled=true;msg.className='ps-val';msg.textContent='Enviando…';
     let arquivos={};try{if(fDoc)arquivos.doc=await lerArq(fDoc);if(fCon)arquivos.contrato=await lerArq(fCon);if(fSel)arquivos.selfie=await lerArq(fSel)}catch(er){b.disabled=false;msg.className='ps-val inv';msg.textContent='⚠️ '+er.message;return}
-    const r=await sheetApi('ped_corrigir',{pedido:{id,whats,email:q('email').value.trim(),repNome:rep,repCpf:cpf,obs:q('obs').value,arquivos}},{espera:120000});b.disabled=false;
+    let r=await sheetApi('ped_corrigir',{pedido:{id,whats,email:q('email').value.trim(),repNome:rep,repCpf:cpf,obs:q('obs').value,arquivos}},{espera:240000});
+    if(r&&!r.ok&&/demorou|sem conexão/.test(r.erro||'')){msg.textContent='A planilha demorou: conferindo se chegou…';if(await pedConfereEnvio(x.numero,id))r={ok:true,pedidos:pd.lista}}
+    b.disabled=false;
     if(!r||!r.ok){let er=(r&&r.erro)||'não foi possível reenviar';if(/ação desconhecida/.test(er))er='a planilha do portal ainda não tem esta função: avise a administradora para atualizar o script';msg.className='ps-val inv';msg.textContent='⚠️ '+er;return}
     pd.lista=r.pedidos||[];pdRender();try{sinoRender()}catch(er){}
     alert('✅ Pedido reenviado. A administradora recebe o aviso e gera o termo de novo.')};
