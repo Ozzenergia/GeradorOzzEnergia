@@ -1786,6 +1786,17 @@ function asaasParcelamento_(instId, chave, memo, p) {
   return o;
 }
 
+/** Mês de referência escrito num texto: "setembro 26", "set/2026", "ref 09/2026" → '2026-09' (vazio se não achar). */
+function asaasMesDoTexto_(t) {
+  t = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  let m = t.match(/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s*(?:de\s*|\/\s*|-\s*)?(20\d{2}|\d{2})\b/);
+  if (m) { const a = m[2].length === 2 ? '20' + m[2] : m[2]; return a + '-' + ('0' + (nomes.indexOf(m[1]) + 1)).slice(-2); }
+  m = t.match(/\b(0?[1-9]|1[0-2])\s*\/\s*(20\d{2})\b/);
+  if (m) return m[2] + '-' + ('0' + m[1]).slice(-2);
+  return '';
+}
+
 const asaasNome_ = s => String(s || '').replace(/\(?\s*-?\s*\bUC\b\s*[:nº°.-]*\s*[\d.\-\/]{7,20}\s*\)?/gi, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\b(LTDA|ME|EPP|EIRELI|S\/?A|MEI)\b/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim();
 
 /** Tudo que o casamento precisa, lido das abas DESTA planilha: cobranças por cliente, CPF/CNPJ → cliente e nome → cliente. */
@@ -1810,17 +1821,18 @@ function asaasDadosCasamento_() {
   try { ratLer_('benef').forEach(b => addDoc(b.doc, b.uc)); } catch (e) {}
   try { lerAbaCob_(ss.getSheetByName('Faturas Lidas')).forEach(o => { if (!/\*/.test(t(o['CPF/CNPJ']))) addDoc(o['CPF/CNPJ'], o['UC']); }); } catch (e) {}
   // cobranças: k|mês → valores e vencimentos possíveis (planilha, portal e o que foi marcado)
-  const cob = {}, pega = (k, c) => (cob[k + '|' + c] = cob[k + '|' + c] || { k: k, c: c, vals: [], vencs: [], refs: [], paga: '' });
+  const cob = {}, pega = (k, c) => (cob[k + '|' + c] = cob[k + '|' + c] || { k: k, c: c, vals: [], vencs: [], refs: [], fontes: [], paga: '' });
   lerAbaCob_(ss.getSheetByName(ABA_COB)).forEach(o => {
     const k = dig(o['UC (chave)']), c = mesTxt_(o['Mês']); if (k.length < 7 || !/^\d{4}-\d{2}$/.test(c) || t(o['Aba']) === '(fora das abas)') return;
     const x = pega(k, c), v = num(o['Fatura (R$)']), vc = iso(o['Cobrança']), rf = mesTxt_(o['Mês ref. RGE']);
-    if (v > 0) x.vals.push(v); if (vc) x.vencs.push(vc); if (/^\d{4}-\d{2}$/.test(rf) && x.refs.indexOf(rf) < 0) x.refs.push(rf);
+    if (v > 0) { x.vals.push(v); x.fontes.push('aba Cobranças (planilha de controle, coluna Fatura (R$), aba ' + (t(o['Aba']) || '?') + '): R$ ' + v.toFixed(2)); }
+    if (vc) x.vencs.push(vc); if (/^\d{4}-\d{2}$/.test(rf) && x.refs.indexOf(rf) < 0) x.refs.push(rf);
   });
   try { cobPortalLer_().forEach(p => { if (!p.k || !p.c) return; const x = pega(ucK[p.k] || p.k, p.c), v = p.aj != null ? p.aj : p.calc;
-    if (v > 0) x.vals.push(v); if (p.venc) x.vencs.push(p.venc); if (/^\d{4}-\d{2}$/.test(p.ref) && x.refs.indexOf(p.ref) < 0) x.refs.push(p.ref); if (p.aj == null && p.gdv && p.gdv.length > 1) p.gdv.forEach(g => x.vals.push(g)); }); } catch (e) {}
+    if (v > 0) { x.vals.push(v); x.fontes.push('aba Cobranças Portal (' + (p.aj != null ? 'ajuste manual; o cálculo pela fatura da RGE dava R$ ' + (Number(p.calc) || 0).toFixed(2) : 'calculado pela fatura da RGE lida') + '): R$ ' + v.toFixed(2)); } if (p.venc) x.vencs.push(p.venc); if (/^\d{4}-\d{2}$/.test(p.ref) && x.refs.indexOf(p.ref) < 0) x.refs.push(p.ref); if (p.aj == null && p.gdv && p.gdv.length > 1) p.gdv.forEach(g => { x.vals.push(g); x.fontes.push('cobrança do GDASH: R$ ' + Number(g).toFixed(2)); }); }); } catch (e) {}
   const and = lerAndamento_();
   Object.keys(and).forEach(ch => { const a = and[ch], i = ch.lastIndexOf('|'), x = pega(ch.slice(0, i), ch.slice(i + 1));
-    if (a.valor > 0) x.vals.unshift(a.valor); if (a.venc) x.vencs.unshift(a.venc); x.paga = a.paga || ''; x.pagaPor = a.pagaPor || ''; });
+    if (a.valor > 0) { x.vals.unshift(a.valor); x.fontes.unshift('aba Cobranças Andamento (valor gravado ao marcar Emitida): R$ ' + a.valor.toFixed(2)); } if (a.venc) x.vencs.unshift(a.venc); x.paga = a.paga || ''; x.pagaPor = a.pagaPor || ''; });
   const porK = {}; Object.keys(cob).forEach(ch => { const x = cob[ch]; (porK[x.k] = porK[x.k] || []).push(x); });
   // pagamentos do Asaas já ligados (automático ou à mão): o mesmo cliente do Asaas (CPF/CNPJ ou nome) é o mesmo cliente do portal.
   // Resolve o caso do cliente cadastrado no Asaas com o CPF do sócio e no portal com o CNPJ da empresa.
@@ -1926,6 +1938,11 @@ function asaasDiag(id) {
     const cs = (B.porK[r.k] || []).filter(x => !x.paga).map(x => x.c + ': ' + (x.vals.length ? x.vals.map(v => 'R$ ' + v.toFixed(2)).join(' / ') : 'sem valor') + (x.vencs.length ? ' · venc. ' + x.vencs.join(' / ') : '') + (x.refs && x.refs.length ? ' · ref. RGE ' + x.refs.join(' / ') : ''));
     passos.push('Cobranças em aberto desse cliente: ' + (cs.join(' | ') || 'nenhuma'));
   }
+  // de onde vem o valor de cada cobrança: o mês ligado, o mês escrito na descrição e os em aberto
+  const kO = r.k || (ks(B.docK, p.doc)[0] || ''), mD = asaasMesDoTexto_(p.desc);
+  if (kO) (B.porK[kO] || []).filter(x => x.c === r.c || x.c === mD || !x.paga).sort((a, b) => a.c < b.c ? -1 : 1).forEach(x => {
+    passos.push('De onde vem o valor de ' + x.c + (x.c === mD ? ' (mês da descrição)' : '') + ': ' + ((x.fontes || []).join(' · ') || 'nenhuma aba tem valor'));
+  });
   passos.push('Resultado agora: ' + r.res + ' · ' + r.motivo + (r.k ? ' (UC ' + r.k + (r.c ? ', ' + r.c : '') + ')' : ''));
   return { ok: true, passos: passos, r: r };
 }
@@ -1994,6 +2011,36 @@ function asaasCasar0_(p, B) {
     const txt = 'parcelado em ' + P.n + 'x (soma ' + brlP(P.total) + (P.estimado ? ', estimada pela descrição' : '') + ')';
     if (ab.length === 1 || (ab.length > 1 && dist(ab[0]) < dist(ab[1]))) return { res: 'marcada', k: ab[0].k, c: ab[0].c, parc: P.id || 'x', motivo: 'pelo ' + via + ', ' + txt + ' = cobrança de ' + ab[0].c };
     if (!ab.length && lig.length) return { res: 'marcada', k: lig[0].k, c: lig[0].c, parc: P.id || 'x', motivo: 'pelo ' + via + ', ' + txt + ' = cobrança de ' + lig[0].c + ' (já ligada por outra parcela)' };
+    // cliente com várias UCs: o parcelamento pode pagar a SOMA das cobranças do mesmo mês (uma por UC)
+    if (!ab.length && !lig.length && ks.length > 1) {
+      const meses = {};
+      [].concat.apply([], ks.map(k => B.porK[k] || [])).filter(x => x.vals.length && dm(x) >= -4 && dm(x) <= 1).forEach(x => { (meses[x.c] = meses[x.c] || []).push(x); });
+      const bateS = l => [0, 1].some(j => { const s = l.reduce((a, x) => a + x.vals[j ? x.vals.length - 1 : 0], 0); return alvP.some(a => Math.abs(s - a) <= Math.max(0.05, a * 0.005)); });
+      const okM = Object.keys(meses).filter(c => meses[c].length > 1 && bateS(meses[c]));
+      if (okM.length === 1) {
+        const l = meses[okM[0]], abL = l.filter(x => !x.paga), asL = l.filter(x => x.paga && /^Asaas/.test(x.pagaPor || ''));
+        const ucsT = l.length + ' UCs (' + l.map(x => x.k).join(', ') + ')';
+        if (abL.length === l.length) return { res: 'marcada', k: l[0].k, c: l[0].c, mais: l.slice(1).map(x => ({ k: x.k, c: x.c })), parc: P.id || 'x',
+          motivo: 'pelo ' + via + ', ' + txt + ' = soma das cobranças de ' + okM[0] + ' das ' + ucsT };
+        if (asL.length === l.length) return { res: 'marcada', k: l[0].k, c: l[0].c, parc: P.id || 'x', motivo: 'pelo ' + via + ', ' + txt + ' = soma das cobranças de ' + okM[0] + ' das ' + ucsT + ' (já ligadas por outra parcela)' };
+        if (!abL.length) return { res: 'ja', k: l[0].k, c: l[0].c, motivo: 'pelo ' + via + ', ' + txt + ' = soma das cobranças de ' + okM[0] + ' das ' + ucsT + ', que já estavam marcadas pagas' };
+      }
+    }
+    // o mês escrito na descrição ("Parcela 1 de 4. setembro 26", "ref 09/2026"): a cobrança desse mês, mesmo com o valor do Asaas
+    // diferente do portal (até 20% para mais ou para menos: cobrança emitida com outro cálculo, ajuste…). O motivo mostra a diferença.
+    const mesDesc = asaasMesDoTexto_(p.desc);
+    if (mesDesc) {
+      const doMes = [].concat.apply([], ks.map(k => B.porK[k] || [])).filter(x => x.c === mesDesc || (x.refs || []).indexOf(mesDesc) >= 0);
+      const cabe = x => x.vals.some(v => v > 0 && P.total >= v * 0.8 && P.total <= v * 1.2);
+      const cM = doMes.filter(cabe);
+      if (cM.length === 1) {
+        const x = cM[0], v = x.vals.filter(v => v > 0 && P.total >= v * 0.8 && P.total <= v * 1.2)[0], dif = P.total - v;
+        const tM = 'pelo ' + via + ', ' + txt + ' = cobrança de ' + x.c + ' (mês na descrição)' + (Math.abs(dif) > 0.05 ? '; valor diferente: portal ' + brlP(v) + ', Asaas ' + brlP(P.total) + ' (diferença ' + brlP(Math.abs(dif)) + (dif > 0 ? ' a mais no Asaas)' : ' a menos no Asaas)') : '');
+        if (!x.paga) return { res: 'marcada', k: x.k, c: x.c, parc: P.id || 'x', motivo: tM };
+        if (/^Asaas/.test(x.pagaPor || '')) return { res: 'marcada', k: x.k, c: x.c, parc: P.id || 'x', motivo: tM + ' (já ligada por outra parcela)' };
+        return { res: 'ja', k: x.k, c: x.c, motivo: tM + ', que já estava marcada paga em ' + x.paga.split('-').reverse().join('/') + (x.pagaPor ? ' (' + x.pagaPor + ')' : '') };
+      }
+    }
     const outraP = todasP.filter(x => x.paga && !/^Asaas/.test(x.pagaPor || '')).sort((a, b) => dist(a) - dist(b));
     if (!ab.length && outraP.length) return { res: 'ja', k: outraP[0].k, c: outraP[0].c, motivo: 'pelo ' + via + ', ' + txt + ' = cobrança de ' + outraP[0].c + ', que já estava marcada paga em ' + outraP[0].paga.split('-').reverse().join('/') + (outraP[0].pagaPor ? ' (' + outraP[0].pagaPor + ')' : '') };
     const k1p = ks.length === 1 ? ks[0] : '';
@@ -2107,7 +2154,7 @@ function asaasSincronizar_(simular) {
   const dt = s => s ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)), 12) : '';
   const lerEm = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm');
   const reservadas = {};   // duas cobranças do Asaas não ligam na mesma cobrança do portal na mesma rodada
-  const casar = p => { const r = asaasCasar_(p, B); if (r.res === 'marcada') { const ch = r.k + '|' + r.c; if (r.parc && reservadas[ch] === 'parc:' + r.parc) return r; if (reservadas[ch]) return { res: 'conferir', k: r.k, motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' }; reservadas[ch] = r.parc ? 'parc:' + r.parc : true; } return r; };
+  const casar = p => { const r = asaasCasar_(p, B); if (r.res === 'marcada') { const ch = r.k + '|' + r.c; if (r.parc && reservadas[ch] === 'parc:' + r.parc) return r; if (reservadas[ch]) return { res: 'conferir', k: r.k, motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' }; reservadas[ch] = r.parc ? 'parc:' + r.parc : true; (r.mais || []).forEach(x => { reservadas[x.k + '|' + x.c] = 'parc:' + r.parc; }); } return r; };
   pags.forEach(p => {
     if (ja[p.id]) return;
     const cl = asaasCliente_(p.customer, chave, memo);
@@ -2118,6 +2165,7 @@ function asaasSincronizar_(simular) {
     const r = casar(d);
     res.novos++; res[r.res]++;
     if (r.res === 'marcada') marcar.push({ k: r.k, c: r.c, pago: pago, nome: B.nomeDe[r.k] || cl.nome });
+    if (r.res === 'marcada' && r.mais) r.mais.forEach(x => marcar.push({ k: x.k, c: x.c, pago: pago, nome: B.nomeDe[x.k] || cl.nome }));
     novas.push([p.id, cl.nome, cl.doc, d.valor, Number(p.netValue) || '', dt(d.venc), dt(pago), String(p.billingType || ''), String(p.status || ''),
       String(p.description || '').slice(0, 300), String(p.invoiceUrl || ''), ASAAS_RES_[r.res], r.k ? "'" + r.k : '', r.c ? "'" + r.c : '',
       r.k ? (B.nomeDe[r.k] || '') : '', r.motivo || '', lerEm, r.res === 'marcada' ? 'Asaas (automático)' : '', d.ext, String(p.customer || ''), d.valorOrig || d.valor, String(p.installment || '')]);
@@ -2159,6 +2207,7 @@ function asaasSincronizar_(simular) {
     }
     res.revistos++; res[r.res]++;
     if (r.res === 'marcada') marcar.push({ k: r.k, c: r.c, pago: d.pago, nome: B.nomeDe[r.k] || d.nome });
+    if (r.res === 'marcada' && r.mais) r.mais.forEach(x => marcar.push({ k: x.k, c: x.c, pago: d.pago, nome: B.nomeDe[x.k] || d.nome }));
     revisar.push({ linha: o._linha, r: r });
   });
   if (simular) return { ok: true, simulado: true, desde: desdeBusca, lidos: pags.length, res: res };
