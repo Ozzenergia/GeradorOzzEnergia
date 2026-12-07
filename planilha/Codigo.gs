@@ -1701,7 +1701,7 @@ function ctlMarcar(d, usuario) {
 const ABA_ASAAS = 'Asaas Pagamentos';
 const COLS_ASAAS = ['ID Asaas', 'Cliente (Asaas)', 'CPF/CNPJ', 'Valor (R$)', 'Valor pago (R$)', 'Vencimento', 'Pago em', 'Forma', 'Situação no Asaas',
   'Descrição', 'Link da cobrança', 'Resultado', 'UC (chave)', 'Mês', 'Cliente (portal)', 'Motivo', 'Lido em', 'Resolvido por', 'Ref. externa', 'Cliente ID (Asaas)',
-  'Valor original (R$)'];   // versão 88: pago com juros/multa (ou desconto), o Asaas troca o valor; o original é o da cobrança do portal
+  'Valor original (R$)', 'Parcelamento (Asaas)'];   // parcelamento: id do parcelamento no Asaas (as parcelas somadas pagam UMA cobrança). versão 88: pago com juros/multa (ou desconto), o Asaas troca o valor; o original é o da cobrança do portal
 const ASAAS_RES_ = { marcada: 'Marcada', conferir: 'Conferir', ignorada: 'Ignorada', ja: 'Já estava paga' };
 
 function asaasChave_() { return String(PropertiesService.getScriptProperties().getProperty('ASAAS_API_KEY') || '').trim(); }
@@ -1752,6 +1752,38 @@ function asaasCliente_(id, chave, memo) {
   catch (e) { if (/chave|acesso/.test(e.message)) throw e; }
   try { cache.put(ck, JSON.stringify(o), 21600); } catch (e) {}
   return (memo[id] = o);
+}
+
+/** Parcelamento do Asaas (cartão em 4x etc.): todas as parcelas, a soma e o 1º vencimento. As parcelas juntas pagam UMA cobrança
+ *  do portal (ex.: setembro de R$ 8.690,04 em 4x de R$ 2.172,51). Sem a API, usa "Parcela 1 de 4" da descrição × valor. */
+function asaasParcelamento_(instId, chave, memo, p) {
+  instId = String(instId || '').trim();
+  const m = String(p && p.desc || '').match(/Parcela\s+(\d+)\s+de\s+(\d+)/i);
+  if (!instId && !m) return null;
+  const ck = 'parc_' + instId;
+  if (instId && memo && memo[ck]) return memo[ck];
+  let o = null;
+  if (instId && chave) {
+    const cache = CacheService.getScriptCache();
+    try { const c = cache.get('asaas_' + ck); if (c) o = JSON.parse(c); } catch (e) {}
+    if (!o) try {
+      const r = asaasGet_('/installments/' + encodeURIComponent(instId) + '/payments?limit=100', chave), l = (r.data || []).filter(x => x && !x.deleted);
+      if (l.length > 1) {
+        const vc = l.map(x => String(x.originalDueDate || x.dueDate || '').slice(0, 10)).filter(Boolean).sort();
+        o = { id: instId, n: l.length, total: Math.round(l.reduce((a, x) => a + (Number(x.value) || 0), 0) * 100) / 100,
+          totalOrig: Math.round(l.reduce((a, x) => a + (Number(x.originalValue) || Number(x.value) || 0), 0) * 100) / 100, venc1: vc[0] || '' };
+        try { cache.put('asaas_' + ck, JSON.stringify(o), 21600); } catch (e) {}
+      }
+    } catch (e) { if (/chave|acesso/.test(e.message)) throw e; }
+  }
+  if (!o && m && Number(m[2]) > 1) {   // sem a API: valor da parcela × número de parcelas (a última pode ter centavos de diferença)
+    const n = Number(m[2]), i = Number(m[1]), v1 = String(p.venc || '');
+    let venc1 = '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v1)) { const d = new Date(Number(v1.slice(0, 4)), Number(v1.slice(5, 7)) - 1 - (i - 1), Number(v1.slice(8, 10)), 12); venc1 = Utilities.formatDate(d, 'America/Sao_Paulo', 'yyyy-MM-dd'); }
+    o = { id: instId, n: n, total: Math.round((Number(p.valorOrig) || Number(p.valor) || 0) * n * 100) / 100, totalOrig: 0, venc1: venc1, estimado: true };
+  }
+  if (o && instId && memo) memo[ck] = o;
+  return o;
 }
 
 const asaasNome_ = s => String(s || '').replace(/\(?\s*-?\s*\bUC\b\s*[:nº°.-]*\s*[\d.\-\/]{7,20}\s*\)?/gi, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\b(LTDA|ME|EPP|EIRELI|S\/?A|MEI)\b/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim();
@@ -1873,6 +1905,12 @@ function asaasDiag(id) {
     if (g) { p.gd = g.ucs; p.gdRef = g.ref; p.gdV = g.v; passos.push('GDASH: cobrança ' + brl(g.v) + ' · venc. ' + g.venc.split('-').reverse().join('/') + ' · ref. ' + (g.ref || '?') + ' · UC ' + g.ucs.join(' / ') + ' → ' + (g.ucs.map(u => ondeUc(dig(u))).filter(Boolean)[0] || 'UC não está nas Cobranças nem no cadastro do portal')); }
     else passos.push('GDASH: nenhuma cobrança com esse pagamento (aba GDASH Cobranças)');
   } catch (e) {}
+  try {   // parcelamento (cartão em 4x…): a soma das parcelas é que paga a cobrança
+    const ch = asaasChave_(); let inst = String(o['Parcelamento (Asaas)'] || '').trim();
+    if (!inst && ch && /Parcela\s+\d+\s+de\s+\d+/i.test(p.desc)) inst = String(asaasGet_('/payments/' + encodeURIComponent(id), ch).installment || '');
+    if (inst || /Parcela\s+\d+\s+de\s+\d+/i.test(p.desc)) { p.parc = asaasParcelamento_(inst, ch, {}, p);
+      if (p.parc) passos.push('Parcelamento: ' + p.parc.n + ' parcelas, soma ' + brl(p.parc.total) + (p.parc.estimado ? ' (estimada: valor × parcelas da descrição)' : '') + (p.parc.venc1 ? ' · 1º vencimento ' + p.parc.venc1.split('-').reverse().join('/') : '')); }
+  } catch (e) { passos.push('Não consegui ler o parcelamento no Asaas: ' + e.message); }
   const uNome = asaasUcsDoTexto_(p.nome); passos.push('UC no nome do cliente: ' + (uNome.length ? uNome.map(u => u + ' → ' + (ondeUc(u) || 'não está nas Cobranças')).join(', ') : 'nenhuma'));
   passos.push('CPF/CNPJ no cadastro/GDASH/faturas: ' + (ks(B.docK, p.doc).join(', ') || 'não achado'));
   passos.push('Pagamento anterior do mesmo cliente: ' + ((ks(B.vincDoc, p.doc).concat(ks(B.vincNome, asaasNome_(p.nome)))).join(', ') || 'nenhum'));
@@ -1942,6 +1980,24 @@ function asaasCasar0_(p, B) {
     if (ks.length) via = 'nome';
   }
   if (!ks.length) return { res: 'conferir', motivo: 'cliente do Asaas não encontrado no portal' + (p.doc ? ' (o CPF/CNPJ não está no cadastro)' : '') };
+  // parcelamento (cartão em 4x…): a SOMA das parcelas paga uma cobrança. Procura a cobrança do cliente com o valor total,
+  // de até 4 meses antes a 1 mês depois do 1º vencimento; as outras parcelas ligam na mesma cobrança (não é duplicidade).
+  if (p.parc && p.parc.n > 1 && p.parc.total > 0) {
+    const P = p.parc, v1 = P.venc1 || p.venc, alvP = [P.total], brlP = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+    if (P.totalOrig > 0 && Math.abs(P.totalOrig - P.total) > 0.009) alvP.push(P.totalOrig);
+    const miP = s => Number(s.slice(0, 4)) * 12 + Number(s.slice(5, 7)), dm = x => miP(x.c) - miP(v1.slice(0, 7));
+    const bateP = x => x.vals.some(v => alvP.some(a => Math.abs(v - a) <= Math.max(0.05, a * 0.005)));
+    const dist = x => x.vencs.length ? Math.min.apply(null, x.vencs.map(v => dias(v, v1))) : Math.abs(dm(x)) * 30 + 15;
+    const todasP = [].concat.apply([], ks.map(k => B.porK[k] || [])).filter(x => bateP(x) && dm(x) >= -4 && dm(x) <= 1);
+    const ab = todasP.filter(x => !x.paga).sort((a, b) => dist(a) - dist(b));
+    const lig = todasP.filter(x => x.paga && /^Asaas/.test(x.pagaPor || '')).sort((a, b) => dist(a) - dist(b));
+    const txt = 'parcelado em ' + P.n + 'x (soma ' + brlP(P.total) + (P.estimado ? ', estimada pela descrição' : '') + ')';
+    if (ab.length === 1 || (ab.length > 1 && dist(ab[0]) < dist(ab[1]))) return { res: 'marcada', k: ab[0].k, c: ab[0].c, parc: P.id || 'x', motivo: 'pelo ' + via + ', ' + txt + ' = cobrança de ' + ab[0].c };
+    if (!ab.length && lig.length) return { res: 'marcada', k: lig[0].k, c: lig[0].c, parc: P.id || 'x', motivo: 'pelo ' + via + ', ' + txt + ' = cobrança de ' + lig[0].c + ' (já ligada por outra parcela)' };
+    const k1p = ks.length === 1 ? ks[0] : '';
+    if (ab.length > 1) return { res: 'conferir', k: k1p, motivo: 'cliente achado pelo ' + via + ', ' + txt + ': mais de uma cobrança em aberto com esse valor total (' + ab.map(x => x.c).join(', ') + ')' };
+    return { res: 'conferir', k: k1p, motivo: 'cliente achado pelo ' + via + ', ' + txt + ': nenhuma cobrança com esse valor total perto do 1º vencimento (' + v1.split('-').reverse().join('/') + ')' };
+  }
   const mesV = p.venc.slice(0, 7), alvos = [p.valor];
   if (p.valorOrig > 0 && Math.abs(p.valorOrig - p.valor) > 0.009) alvos.push(p.valorOrig);   // pago com juros/multa ou desconto
   const bate = (v, a) => Math.abs(v - a) <= Math.max(0.05, a * 0.005);
@@ -2045,25 +2101,26 @@ function asaasSincronizar_(simular) {
   const dt = s => s ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)), 12) : '';
   const lerEm = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm');
   const reservadas = {};   // duas cobranças do Asaas não ligam na mesma cobrança do portal na mesma rodada
-  const casar = p => { const r = asaasCasar_(p, B); if (r.res === 'marcada') { const ch = r.k + '|' + r.c; if (reservadas[ch]) return { res: 'conferir', k: r.k, motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' }; reservadas[ch] = true; } return r; };
+  const casar = p => { const r = asaasCasar_(p, B); if (r.res === 'marcada') { const ch = r.k + '|' + r.c; if (r.parc && reservadas[ch] === 'parc:' + r.parc) return r; if (reservadas[ch]) return { res: 'conferir', k: r.k, motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' }; reservadas[ch] = r.parc ? 'parc:' + r.parc : true; } return r; };
   pags.forEach(p => {
     if (ja[p.id]) return;
     const cl = asaasCliente_(p.customer, chave, memo);
     const pago = String(p.clientPaymentDate || p.paymentDate || p.confirmedDate || '').slice(0, 10) || hoje;
     const d = { valor: Number(p.value) || 0, valorOrig: Number(p.originalValue) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || ''), desc: String(p.description || ''), obs: cl.obs, gd: G[p.id], gdRef: (GI[p.id] || {}).ref, gdV: (GI[p.id] || {}).v };
     if (!d.venc) d.venc = pago;
+    if (p.installment || /Parcela\s+\d+\s+de\s+\d+/i.test(d.desc)) d.parc = asaasParcelamento_(p.installment, chave, memo, d);
     const r = casar(d);
     res.novos++; res[r.res]++;
     if (r.res === 'marcada') marcar.push({ k: r.k, c: r.c, pago: pago, nome: B.nomeDe[r.k] || cl.nome });
     novas.push([p.id, cl.nome, cl.doc, d.valor, Number(p.netValue) || '', dt(d.venc), dt(pago), String(p.billingType || ''), String(p.status || ''),
       String(p.description || '').slice(0, 300), String(p.invoiceUrl || ''), ASAAS_RES_[r.res], r.k ? "'" + r.k : '', r.c ? "'" + r.c : '',
-      r.k ? (B.nomeDe[r.k] || '') : '', r.motivo || '', lerEm, r.res === 'marcada' ? 'Asaas (automático)' : '', d.ext, String(p.customer || ''), d.valorOrig || d.valor]);
+      r.k ? (B.nomeDe[r.k] || '') : '', r.motivo || '', lerEm, r.res === 'marcada' ? 'Asaas (automático)' : '', d.ext, String(p.customer || ''), d.valorOrig || d.valor, String(p.installment || '')]);
   });
   // os que estavam em "Conferir": a cobrança pode ter aparecido depois (fatura lida, cálculo novo) ou o cadastro no Asaas foi corrigido
   const atualizarCli = [];
   const revisar = [], pagCli = {};   // pagamento → cliente do Asaas (linhas antigas não guardavam o cliente)
-  const pagOrig = {};   // pagamento → valor original (linhas antigas não guardavam)
-  pags.forEach(p => { pagCli[p.id] = p.customer; pagOrig[p.id] = Number(p.originalValue) || Number(p.value) || 0; });
+  const pagOrig = {}, pagParc = {};   // pagamento → valor original e parcelamento (linhas antigas não guardavam)
+  pags.forEach(p => { pagCli[p.id] = p.customer; pagOrig[p.id] = Number(p.originalValue) || Number(p.value) || 0; if (p.installment) pagParc[p.id] = p.installment; });
   Object.keys(ja).forEach(id => {
     const o = ja[id]; if (String(o['Resultado']).trim() !== ASAAS_RES_.conferir || String(o['Resolvido por'] || '').trim()) return;
     const d = { valor: Number(o['Valor (R$)']) || 0, valorOrig: Number(o['Valor original (R$)']) || pagOrig[id] || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
@@ -2074,6 +2131,11 @@ function asaasSincronizar_(simular) {
     if (!cid || !d.valorOrig) { try { const pg = asaasGet_('/payments/' + encodeURIComponent(id), chave); if (!cid) cid = String(pg.customer || '');
       if (!d.valorOrig) d.valorOrig = Number(pg.originalValue) || Number(pg.value) || 0; } catch (e) { if (/chave|acesso/.test(e.message)) throw e; } }
     if (d.valorOrig && !(Number(o['Valor original (R$)']) > 0)) novo.orig = d.valorOrig;
+    // parcela de um parcelamento: o id vem da coluna, da consulta de agora ou do próprio pagamento no Asaas
+    let inst = String(o['Parcelamento (Asaas)'] || '').trim() || pagParc[id] || '';
+    if (!inst && /Parcela\s+\d+\s+de\s+\d+/i.test(d.desc)) { try { inst = String(asaasGet_('/payments/' + encodeURIComponent(id), chave).installment || ''); } catch (e) { if (/chave|acesso/.test(e.message)) throw e; } }
+    if (inst || /Parcela\s+\d+\s+de\s+\d+/i.test(d.desc)) d.parc = asaasParcelamento_(inst, chave, memo, d);
+    if (inst && !String(o['Parcelamento (Asaas)'] || '').trim()) novo.inst = inst;
     if (cid) {
       const cl = asaasCliente_(cid, chave, memo);
       if (cl.nome && cl.nome !== d.nome) { d.nome = novo.nome = cl.nome; }
@@ -2107,6 +2169,7 @@ function asaasSincronizar_(simular) {
       if (x.novo.ext && col('Ref. externa')) sh.getRange(x.linha, col('Ref. externa')).setValue(x.novo.ext);
       if (x.novo.cid && col('Cliente ID (Asaas)')) sh.getRange(x.linha, col('Cliente ID (Asaas)')).setValue(x.novo.cid);
       if (x.novo.orig && col('Valor original (R$)')) sh.getRange(x.linha, col('Valor original (R$)')).setValue(x.novo.orig);
+      if (x.novo.inst && col('Parcelamento (Asaas)')) sh.getRange(x.linha, col('Parcelamento (Asaas)')).setValue(x.novo.inst);
     });
     revisar.forEach(x => {
       sh.getRange(x.linha, col('Resultado')).setValue(ASAAS_RES_[x.r.res]);
