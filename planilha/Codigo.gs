@@ -1786,6 +1786,17 @@ function asaasParcelamento_(instId, chave, memo, p) {
   return o;
 }
 
+/** Mês de referência escrito num texto: "setembro 26", "set/2026", "ref 09/2026" → '2026-09' (vazio se não achar). */
+function asaasMesDoTexto_(t) {
+  t = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  let m = t.match(/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s*(?:de\s*|\/\s*|-\s*)?(20\d{2}|\d{2})\b/);
+  if (m) { const a = m[2].length === 2 ? '20' + m[2] : m[2]; return a + '-' + ('0' + (nomes.indexOf(m[1]) + 1)).slice(-2); }
+  m = t.match(/\b(0?[1-9]|1[0-2])\s*\/\s*(20\d{2})\b/);
+  if (m) return m[2] + '-' + ('0' + m[1]).slice(-2);
+  return '';
+}
+
 const asaasNome_ = s => String(s || '').replace(/\(?\s*-?\s*\bUC\b\s*[:nº°.-]*\s*[\d.\-\/]{7,20}\s*\)?/gi, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\b(LTDA|ME|EPP|EIRELI|S\/?A|MEI)\b/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim();
 
 /** Tudo que o casamento precisa, lido das abas DESTA planilha: cobranças por cliente, CPF/CNPJ → cliente e nome → cliente. */
@@ -2007,6 +2018,21 @@ function asaasCasar0_(p, B) {
           motivo: 'pelo ' + via + ', ' + txt + ' = soma das cobranças de ' + okM[0] + ' das ' + ucsT };
         if (asL.length === l.length) return { res: 'marcada', k: l[0].k, c: l[0].c, parc: P.id || 'x', motivo: 'pelo ' + via + ', ' + txt + ' = soma das cobranças de ' + okM[0] + ' das ' + ucsT + ' (já ligadas por outra parcela)' };
         if (!abL.length) return { res: 'ja', k: l[0].k, c: l[0].c, motivo: 'pelo ' + via + ', ' + txt + ' = soma das cobranças de ' + okM[0] + ' das ' + ucsT + ', que já estavam marcadas pagas' };
+      }
+    }
+    // o mês escrito na descrição ("Parcela 1 de 4. setembro 26", "ref 09/2026"): o parcelamento no cartão costuma ter juros,
+    // então a soma passa do valor da cobrança. Vale a cobrança do cliente desse mês com a soma entre o valor e +20%.
+    const mesDesc = asaasMesDoTexto_(p.desc);
+    if (mesDesc) {
+      const doMes = [].concat.apply([], ks.map(k => B.porK[k] || [])).filter(x => x.c === mesDesc || (x.refs || []).indexOf(mesDesc) >= 0);
+      const cabe = x => x.vals.some(v => v > 0 && P.total >= v - 0.05 && P.total <= v * 1.2);
+      const cM = doMes.filter(cabe);
+      if (cM.length === 1) {
+        const x = cM[0], v = x.vals.filter(v => v > 0 && P.total >= v - 0.05 && P.total <= v * 1.2)[0], dif = P.total - v;
+        const tM = 'pelo ' + via + ', ' + txt + ' = cobrança de ' + x.c + ' (mês na descrição) de ' + brlP(v) + (dif > 0.05 ? '; acréscimo do parcelamento ' + brlP(dif) : '');
+        if (!x.paga) return { res: 'marcada', k: x.k, c: x.c, parc: P.id || 'x', motivo: tM };
+        if (/^Asaas/.test(x.pagaPor || '')) return { res: 'marcada', k: x.k, c: x.c, parc: P.id || 'x', motivo: tM + ' (já ligada por outra parcela)' };
+        return { res: 'ja', k: x.k, c: x.c, motivo: tM + ', que já estava marcada paga em ' + x.paga.split('-').reverse().join('/') + (x.pagaPor ? ' (' + x.pagaPor + ')' : '') };
       }
     }
     const outraP = todasP.filter(x => x.paga && !/^Asaas/.test(x.pagaPor || '')).sort((a, b) => dist(a) - dist(b));
