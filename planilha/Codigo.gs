@@ -579,10 +579,10 @@ function registrarProposta(d, usuario) {
     const validadeDias = Math.max(1, Math.min(365, parseInt(d.validade_dias, 10) || 10));
     const hj = new Date(), validaAte = new Date(hj.getFullYear(), hj.getMonth(), hj.getDate() + validadeDias, 12);
     sh.appendRow([new Date(), numero, d.consultor, d.titular, d.cpf, d.cnpj, d.codigo_uc, d.distribuidora,
-      d.endereco, d.cep, d.cidade, d.uf, d.tensao, d.consumo, d.plano, d.desconto,
+      d.endereco, d.cep, d.cidade, d.uf, d.tensao, kwhGravar_(d.consumo), d.plano, d.desconto,
       d.custo_mensal, d.custo_anual, d.economia_mensal, d.economia_anual, d.modelo,
       d.classe_uc, d.bairro, d.email, d.celular, d.tarifa, mesFat ? String(mesFat).slice(4) + '/' + String(mesFat).slice(0, 4) : '',
-      d.consumo_te, d.inj_te, histTxt, validadeDias, validaAte, String(d.dia_leitura || '').replace(/\D/g, '').slice(0, 2), String(d.dia_vencimento || '').replace(/\D/g, '').slice(0, 2), '', '', origem].map(limpa));
+      kwhGravar_(d.consumo_te), kwhGravar_(d.inj_te), histTxt, validadeDias, validaAte, String(d.dia_leitura || '').replace(/\D/g, '').slice(0, 2), String(d.dia_vencimento || '').replace(/\D/g, '').slice(0, 2), '', '', origem].map(limpa));
     SpreadsheetApp.flush();
     let consumo = null;
     try { consumo = consumoDaProposta_(d.codigo_uc, hist, numero); } catch (e) { console.error('Consumo da proposta: ' + e.message); }
@@ -990,7 +990,7 @@ function buscarPorUC(uc, numero) {
   return { ok: true, encontrada: true, numero: t(1), data: dt, plano: t(14), consultor: t(2), desconto: t(15), qtd: qtd, termo: termo,
     fatura: propFaturaInfo_(r, cP),
     dados: { titular: t(3), cpf: t(4), cnpj: t(5), codigo_uc: t(6), distribuidora: t(7), endereco: t(8), cep: t(9), cidade: t(10), uf: t(11),
-      consumo: t(13), classe_uc: t(21), bairro: t(22), email: t(23), celular: t(24), inj_te: t(28), historico: t(29),   // histórico (versão 88): a média vai no termo
+      consumo: kwhLer_(r[13]), classe_uc: t(21), bairro: t(22), email: t(23), celular: t(24), inj_te: t(28), historico: t(29),   // histórico (versão 88): a média vai no termo
       dia_leitura: cP('Dia da leitura') >= 0 ? t(cP('Dia da leitura')) : '', dia_vencimento: cP('Dia do vencimento') >= 0 ? t(cP('Dia do vencimento')) : '' } };
 }
 
@@ -3670,7 +3670,7 @@ function cadastroFicha(id, usuario) {
     sp.getRange(2, 1, sp.getLastRow() - 1, 21).getValues().forEach(x => {
       if (!String(x[1]).trim() || !bate(x[6], [x[4], x[5]], x[3])) return;
       out.propostas.push({ data: data(x[0]), numero: String(x[1]), consultor: String(x[2] || ''), plano: String(x[14] || ''),
-        consumo: num(x[13]), desconto: String(x[15] || ''), economiaMensal: num(x[18]), economiaAnual: num(x[19]), uc: String(x[6] || '') });
+        consumo: num(kwhLer_(x[13])), desconto: String(x[15] || ''), economiaMensal: num(x[18]), economiaAnual: num(x[19]), uc: String(x[6] || '') });
     });
   }
   const st = ss.getSheetByName(ABA_TERMOS);
@@ -4456,6 +4456,20 @@ function telefone_(x) {
 }
 
 /** Evita que um texto começando com = + - @ vire fórmula na planilha. */
+/** kWh vindo do site no formato brasileiro ("7.680"): vai como número (7680). Texto com ponto de milhar
+ *  a planilha lê como decimal (7.680 → 7,68). */
+function kwhGravar_(x) {
+  const s = String(x == null ? '' : x).trim();
+  if (/^\d{1,3}(\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, ''));
+  if (/^\d+$/.test(s)) return Number(s);
+  return x;
+}
+/** kWh lido da aba Propostas: o consumo é sempre inteiro; um decimal como 7,68 é o "7.680" que a planilha
+ *  leu errado em propostas antigas → 7680. */
+function kwhLer_(x) {
+  if (typeof x === 'number' && isFinite(x) && x > 0 && x < 1000 && !Number.isInteger(x)) return String(Math.round(x * 1000));
+  return x == null ? '' : String(x).trim();
+}
 function limpa(x) {
   if (x === null || x === undefined) return '';
   if (x instanceof Date || typeof x === 'number') return x;

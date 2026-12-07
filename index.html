@@ -6333,7 +6333,7 @@ function psRender(){
   });
   const txt=h=>String(h||'').replace(/<[^>]+>/g,' ');
   const chave={num:p=>psNum(p.d['Nº proposta']),emit:p=>psEmit(p)+' '+String(1e9+psNum(p.d['Nº proposta'])),val:p=>p.ate||'',cli:p=>sem(p.d['Cliente']),
-    cid:p=>sem(p.d['Cidade']),cons:p=>psNum(p.d['Consumo médio (kWh)']),termo:p=>txt(psTermoTag(p))}[ps.ord];
+    cid:p=>sem(p.d['Cidade']),cons:p=>psNum(consumoProp(p.d['Consumo médio (kWh)'])),termo:p=>txt(psTermoTag(p))}[ps.ord];
   l.sort((a,b)=>{const x=chave(a),y=chave(b);return (x<y?-1:x>y?1:0)*ps.dir});
   document.querySelectorAll('#psFiltro button').forEach(b=>{const on=b.dataset.f===ps.f;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   document.querySelectorAll('#psCab th').forEach(th=>th.setAttribute('aria-sort',th.dataset.o===ps.ord?(ps.dir>0?'ascending':'descending'):'none'));
@@ -6342,7 +6342,7 @@ function psRender(){
     <td data-l="Proposta"><b>${E(d['Nº proposta'])}</b></td><td data-l="Emitida">${psEmit(p)?anaDataBR(psEmit(p)):E(d['Data/hora'])}</td><td data-l="Validade">${psValidade(p)}</td>
     <td><b>${E(d['Cliente'])}</b><small>${E(d['UC']?'UC '+d['UC']:'')}${!vend&&d['Consultor']?' · '+E(d['Consultor']):''}</small></td>
     <td data-l="Cidade">${d['Cidade']?E(d['Cidade']+(d['UF']?'/'+d['UF']:'')):'—'}</td>
-    <td class="num" data-l="Consumo">${d['Consumo médio (kWh)']?E(d['Consumo médio (kWh)'])+' kWh':'—'}${d['Plano']?'<small>'+E(d['Plano'])+(d['Desconto (%)']?' · '+E(String(d['Desconto (%)']).replace('.',','))+'%':'')+'</small>':''}</td><td data-l="Termo">${psTermoTag(p)}</td></tr>`}).join('')
+    <td class="num" data-l="Consumo">${d['Consumo médio (kWh)']?E(consumoProp(d['Consumo médio (kWh)']))+' kWh':'—'}${d['Plano']?'<small>'+E(d['Plano'])+(d['Desconto (%)']?' · '+E(String(d['Desconto (%)']).replace('.',','))+'%':'')+'</small>':''}</td><td data-l="Termo">${psTermoTag(p)}</td></tr>`}).join('')
     :`<tr><td colspan="7" class="ana-vazio">${ps.lista.length?(q?'Nenhuma proposta com essa pesquisa.':'Nenhuma proposta '+(ps.mes?'em '+PS_MESES[ps.mes-1]+' ':'')+(ps.ano?'de '+ps.ano:'')+' com esses filtros.'):'Nenhuma proposta salva ainda.'}</td></tr>`;
   const venc=l.filter(p=>p.vencida).length;
   $('psRodape').innerHTML=`<span>${l.length} proposta${l.length===1?'':'s'}${l.length>500?' (mostrando 500)':''}</span><span>${l.length-venc} válida${l.length-venc===1?'':'s'} · ${venc} vencida${venc===1?'':'s'}</span>`;
@@ -6434,7 +6434,7 @@ async function psPdfSalva(p){
   const d=p.d,bt=$('psMPdf'),txt=bt.textContent;if(bt.disabled)return;
   const reais=v=>{const t=String(v??'').trim();if(!t)return NaN;return /,|R\$/.test(t)?Number(t.replace(/[^\d,\-]/g,'').replace(',','.')):Number(t)};
   const din=v=>{const n=reais(v);return isFinite(n)&&String(v||'').trim()?brl(n):String(v||'')};
-  const cons=psNum(d['Consumo médio (kWh)']),uf=String(d['UF']||'').trim(),cid=municipioCorreto(String(d['Cidade']||''),uf);
+  const cons=psNum(consumoProp(d['Consumo médio (kWh)'])),uf=String(d['UF']||'').trim(),cid=municipioCorreto(String(d['Cidade']||''),uf);
   const m=String(d['Data/hora']||'').match(/(\d{2})\/(\d{2})\/(\d{4})/),dt=m?new Date(+m[3],+m[2]-1,+m[1]):new Date();
   const V={numero_proposta:d['Nº proposta'],titular:d['Cliente'],cidade_uf:[cid,uf].filter(Boolean).join(' - ').toUpperCase(),
     data_extenso:`${dt.getDate()} de ${MESES[dt.getMonth()]} de ${dt.getFullYear()}`,consumo:cons?fmtBR(cons):'',consumo_anual:cons?fmtBR(Math.round(cons*12)):'',
@@ -6636,6 +6636,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sinoMenu').clas
 try{sinoIniciar()}catch(e){}   // a 1ª aplicação do perfil acontece antes deste trecho carregar
 /* média do "Histórico 12 meses (kWh)" gravado com a proposta ("10/2026: 2340 · 11/2026: 3390"): é o consumo do termo
    (consumo total, sem descontar a energia injetada; a proposta de cliente com placa usa o mês − injetado) */
+/* consumo da aba Propostas: é sempre inteiro. Proposta antiga gravou "7.680" e a planilha leu 7,68 → volta a 7.680 */
+function consumoProp(v){const t=String(v==null?'':v).trim();return /^\d{1,3}\.\d{1,2}$/.test(t)?fmtBR(Math.round(parseFloat(t)*1000)):t}
 function mediaHistTxt(s){const v=String(s||'').split('·').map(x=>num((x.split(':')[1]||'').trim())).filter(v=>isFinite(v)&&v>0);
   return v.length?fmtBR(Math.round(v.reduce((a,b)=>a+b,0)/v.length)):''}
 /* registro da proposta na planilha → campos do Termo */
@@ -6643,7 +6645,7 @@ function termoDaPropostaSalva(x){
   const dist=x.distribuidora?((/RGE|CPFL/i.test(x.distribuidora)&&!/^CPFL/i.test(x.distribuidora)?'CPFL - ':'')+x.distribuidora.toUpperCase()+(x.uf&&!/\/[A-Z]{2}$/.test(x.distribuidora)?'/'+x.uf:'')):'';
   const cid=x.cidade?municipioCorreto(x.cidade,x.uf):'';
   return {codigo_uc:x.codigo_uc,distribuidora:dist,classe_uc:x.classe_uc,titular:x.titular,documento:x.cnpj||x.cpf,endereco:x.endereco,bairro:x.bairro,cep:x.cep,
-    cidade:cid?cid+(x.uf&&!/\/[A-Z]{2}$/.test(cid)?'/'+x.uf:''):'',email:x.email,celular:x.celular,consumo:mediaHistTxt(x.historico)||x.consumo,
+    cidade:cid?cid+(x.uf&&!/\/[A-Z]{2}$/.test(cid)?'/'+x.uf:''):'',email:x.email,celular:x.celular,consumo:mediaHistTxt(x.historico)||consumoProp(x.consumo),
     dia_leitura:x.dia_leitura||'',dia_vencimento:x.dia_vencimento||''};
 }
 /* 1ª tela do Termo: busca a proposta salva pela UC (ou nº) e mostra se está salva e se já tem termo */
@@ -6687,7 +6689,7 @@ async function lookupProposta(){
     Object.keys(vals).forEach(k=>{const e=$(tid(k));if(e&&vals[k]&&!e.value.trim()){e.value=vals[k];e.classList.remove('empty');pre.push((ALL.find(f=>f.id===k)||{}).label||k)}});
     // o consumo que veio da proposta (mês − injetado, se tinha placa) vira a média de 12 meses gravada com ela
     {const mh=mediaHistTxt(r.dados.historico),e=$(tid('consumo'));
-     if(mh&&e&&num(e.value)===num(r.dados.consumo)&&num(mh)!==num(e.value)){e.value=mh;e.classList.remove('empty');pre.push('Consumo médio (média de 12 meses)')}}
+     if(mh&&e&&num(e.value)===num(consumoProp(r.dados.consumo))&&num(mh)!==num(e.value)){e.value=mh;e.classList.remove('empty');pre.push('Consumo médio (média de 12 meses)')}}
     if(pre.length){const w=$('warn1');w.className='alert ok-note';w.style.display='block';
       w.textContent=`✅ Completei pelo registro da proposta ${r.numero||''} na planilha: ${pre.join(', ')}. Confira antes de gerar.`}
     // a fatura foi guardada no Drive quando a proposta foi feita: puxa sozinha (vale também quando o termo abriu pelo arquivo da proposta)
