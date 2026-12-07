@@ -425,6 +425,12 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .ps-st.ped{background:#e7effa;color:#1f4b8a}.ps-ped{margin-top:12px}.ps-ped textarea{width:100%;min-height:70px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ps-st.ped{background:#16263d;color:#93c5fd}}:root[data-theme="dark"] .ps-st.ped{background:#16263d;color:#93c5fd}
 .pd-recusa{margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--err-soft);color:var(--err);font-size:13px}.pd-ok{color:var(--ok);font-weight:600;font-size:13px}.pd-esp{color:var(--muted);font-size:13px}
+.tm-ret{margin-top:16px;text-align:left}.tm-ret-tit{margin:0 0 2px;font-size:16px}.tm-ret-sub{margin:0 0 10px;color:var(--muted);font-size:14px}
+.tm-ret-op{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.tm-op{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.tm-op b{font-size:15px}.tm-op small{color:var(--muted);font-size:13px;line-height:1.35}.tm-op:hover{border-color:var(--primary)}.tm-op.pri{border-width:2px;border-color:var(--primary)}
+.tm-op:disabled,.tm-op.disabled{opacity:.55;cursor:default;pointer-events:none}.tm-ret .pd-recform{margin-top:10px}
+.pd-corr{min-width:260px}.pd-corr input:not([type=file]){font:inherit;font-weight:400;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}.pd-corr input[type=file]{font-weight:400;font-size:12px}
 .pd-recform{display:flex;flex-direction:column;gap:6px;min-width:240px}.pd-recform label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.pd-recform small{font-weight:400;color:var(--muted)}.pd-recform textarea{min-height:70px;font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .tm-serasa{display:flex;align-items:flex-start;gap:10px;margin:18px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;cursor:pointer}
 .tm-serasa input{width:18px;height:18px;margin-top:1px;accent-color:var(--primary,#3a0a8c)}.tm-serasa-st{margin:4px 0 0;font-size:13px;color:var(--err);min-height:1px}
@@ -1176,11 +1182,15 @@ body.locked{overflow:hidden}
           <button class="btn sec" id="btnNew">➕ Gerar novo Termo</button>
         </div>
         <div class="tm-ret hidden" id="tmRet">
-          <div class="note"><b>Devolver ao vendedor:</b> baixe o PDF e confira. Se estiver tudo certo, devolva o PDF gerado; se achou algum erro, baixe o Word, corrija, salve em PDF e envie o arquivo corrigido.</div>
-          <div class="actions" style="justify-content:center">
-            <button class="btn pri" id="tmRetOk" type="button" disabled>✅ Está certo — devolver ao vendedor</button>
-            <label class="btn sec pd-up" id="tmRetUp">📤 Corrigi — enviar PDF e devolver<input type="file" accept="application/pdf,.pdf" id="tmRetFile" hidden></label>
+          <h4 class="tm-ret-tit">Este termo foi pedido por um vendedor</h4>
+          <p class="tm-ret-sub">Baixe o PDF, confira e escolha o que fazer. O vendedor só recebe o termo quando você enviar.</p>
+          <div class="tm-ret-op">
+            <button class="tm-op pri" id="tmRetOk" type="button" disabled><b>✅ Está tudo certo</b><small>Envia este PDF ao vendedor para o cliente assinar</small></button>
+            <label class="tm-op" id="tmRetUp"><b>📤 Corrigi o arquivo</b><small>Você corrigiu no Word e salvou em PDF: envia a sua versão no lugar desta</small><input type="file" accept="application/pdf,.pdf" id="tmRetFile" hidden></label>
+            <button class="tm-op" id="tmRetAlt" type="button"><b>✏️ Pedir alteração ao vendedor</b><small>Falta ou está errado algo que só o vendedor resolve. O pedido e a proposta continuam salvos</small></button>
           </div>
+          <div class="pd-recform hidden" id="tmAltBox"><label>O que o vendedor precisa alterar? <small>ele recebe este texto no sino 🔔 e corrige no mesmo pedido</small><textarea id="tmAltTxt" maxlength="500" placeholder="Ex.: o CPF do representante não confere com o documento; mande o contrato social atualizado"></textarea></label>
+            <div class="cb-as-acao"><button class="btn pri sm" type="button" id="tmAltOk">Enviar pedido de alteração</button><button class="btn sec sm" type="button" id="tmAltCanc">Cancelar</button></div></div>
         </div>
         <div class="note" id="tmPdfSt" style="margin-top:8px"></div>
       </div>
@@ -6381,9 +6391,10 @@ const fmtFone=v=>{let d=String(v||'').replace(/\D/g,'');if((d.length===12||d.len
   return d.length<=10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7)};
 const cpfOk=c=>{c=String(c||'').replace(/\D/g,'');if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;const dv=n=>{let s=0;for(let i=0;i<n;i++)s+=+c[i]*(n+1-i);const r=s*10%11;return r===10?0:r};return dv(9)===+c[9]&&dv(10)===+c[10]};
 function psTermoTag(p){
+  if(p.pedido&&p.pedido.sit==='Alteração pedida')return '<span class="ps-st venc">Alteração pedida</span>';
   if(p.termoFeito)return '<span class="ps-st val">Termo realizado ✓</span>';
   const x=p.pedido;if(!x)return '<span class="ps-st">—</span>';
-  const cls={'Aberto':'ped','Em andamento':'hoje','Termo feito':'val','Recusado':'venc','Aguardando assinatura':'hoje','Assinado':'val'}[x.sit]||'';
+  const cls={'Aberto':'ped','Em andamento':'hoje','Termo feito':'val','Recusado':'venc','Alteração pedida':'venc','Aguardando assinatura':'hoje','Assinado':'val'}[x.sit]||'';
   return `<span class="ps-st ${cls}">${x.sit==='Aberto'?'Pedido aberto':anaEsc(x.sit)}</span><small>${anaEsc(x.em.slice(0,10))}</small>`;
 }
 function psDetalhe(linha){
@@ -6397,10 +6408,11 @@ function psDetalhe(linha){
   const podeTermo=areasPermitidas().includes('ter');
   $('psMTermo').classList.toggle('hidden',!podeTermo);
   // pedido de termo: quem não faz o termo (vendedor) pede para a administradora
-  const x=p.pedido,aberto=x&&(x.sit==='Aberto'||x.sit==='Em andamento');
+  const x=p.pedido,aberto=x&&(x.sit==='Aberto'||x.sit==='Em andamento'||x.sit==='Alteração pedida');
   $('psMPedir').classList.toggle('hidden',podeTermo||p.termoFeito||!!aberto);
   let ped='';
-  if(p.termoFeito)ped='<p class="ps-ped">✅ O Termo de Adesão desta proposta já foi feito.</p>';
+  if(x&&x.sit==='Alteração pedida')ped=`<p class="ps-ped">✏️ <b>Alteração pedida</b>${x.por?' por '+E(x.por):''}: ${E(x.resp||'—')}<br>Corrija em <b>Pedidos de termo</b> → <b>Corrigir e reenviar</b> (os dados e documentos do pedido continuam lá).</p>`;
+  else if(p.termoFeito)ped='<p class="ps-ped">✅ O Termo de Adesão desta proposta já foi feito.</p>';
   else if(x)ped=`<p class="ps-ped">📨 Pedido de termo <b>${E(x.sit)}</b> · aberto em ${E(x.em)}${x.por?' · atendido por '+E(x.por):''}${x.resp?'<br>Resposta: '+E(x.resp):''}</p>`;
   $('psMCorpo').insertAdjacentHTML('afterbegin',ped?`<section class="ficha-bloco"><h3>Termo de Adesão</h3>${ped}</section>`:'');
   if(d['Origem'])$('psMCorpo').insertAdjacentHTML('afterbegin',`<section class="ficha-bloco"><h3>Desconto especial</h3><p class="ps-ped">✨ ${E(d['Origem'])}</p></section>`);
@@ -6539,33 +6551,38 @@ function asRender(){
   pdLigaArquivos($('asCorpo'),asRender);
 }
 $('asAtualizar').onclick=()=>asAbrir(true);
-const PD_F={abertos:'Abertos',assinar:'Aguardando assinatura',feitos:'Termo feito / assinado',recusados:'Recusados',todos:'Todos'};
-const pdNoF=(x,f)=>f==='todos'||(f==='abertos'?x.sit==='Aberto'||x.sit==='Em andamento':f==='assinar'?x.sit==='Aguardando assinatura':f==='feitos'?x.sit==='Termo feito'||x.sit==='Assinado':x.sit==='Recusado');
+const PD_F={abertos:'Abertos',alterar:'Alteração pedida',assinar:'Aguardando assinatura',feitos:'Termo feito / assinado',recusados:'Recusados',todos:'Todos'};
+const pdNoF=(x,f)=>f==='todos'||(f==='abertos'?x.sit==='Aberto'||x.sit==='Em andamento':f==='alterar'?x.sit==='Alteração pedida':f==='assinar'?x.sit==='Aguardando assinatura':f==='feitos'?x.sit==='Termo feito'||x.sit==='Assinado':x.sit==='Recusado');
 function pdRender(){
   if(!pd.lista)return;try{sinoRender()}catch(e){}const E=anaEsc;
   const atende=areasPermitidas().includes('ter');   // TI, Admin e Administrativo atendem; o vendedor só acompanha as dele
   $('pdTit').textContent=atende?'Pedidos de termo':'Minhas solicitações de termo';
-  $('pdSub').textContent=atende?'Os vendedores escolhem a proposta e pedem o Termo de Adesão. Faça o termo e o pedido fecha sozinho. Para recusar, escreva o motivo: o vendedor recebe o aviso.'
-    :'Acompanhe aqui os pedidos de Termo de Adesão que você fez. Quando o termo ficar pronto ou o pedido for recusado, o sino 🔔 avisa.';
+  $('pdSub').textContent=atende?'Os vendedores escolhem a proposta e pedem o Termo de Adesão. Faça o termo e o pedido fecha sozinho. Se faltar algo ou tiver erro, peça alteração: o pedido continua salvo e o vendedor corrige. Recuse só quando o pedido não vale.'
+    :'Acompanhe aqui os pedidos de Termo de Adesão que você fez. Quando o termo ficar pronto, precisar de alteração ou o pedido for recusado, o sino 🔔 avisa.';
   $('pdTipos').innerHTML=Object.keys(PD_F).map(f=>`<button type="button" data-f="${f}" class="${pd.f===f?'on':''}" aria-pressed="${pd.f===f}">${PD_F[f]} (${pd.lista.filter(x=>pdNoF(x,f)).length})</button>`).join('');
   $('pdTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{pd.f=b.dataset.f;pdRender()});
   const l=pd.lista.filter(x=>pdNoF(x,pd.f));
-  const cls={'Aberto':'ped','Em andamento':'hoje','Termo feito':'val','Recusado':'venc','Aguardando assinatura':'hoje','Assinado':'val'};
+  const cls={'Aberto':'ped','Em andamento':'hoje','Termo feito':'val','Recusado':'venc','Alteração pedida':'venc','Aguardando assinatura':'hoje','Assinado':'val'};
   // assinatura pelo gov.br: os dois lados baixam o termo em PDF e devolvem o assinado
   const assin=x=>pdAssinAcoes(x,atende);
+  const altBt=x=>`<button class="btn sec sm" type="button" data-alt="${E(x.id)}" title="O pedido volta para o vendedor com tudo o que ele já mandou: ele corrige e reenvia">✏️ Pedir alteração</button>`;
   const acoes=x=>{
-    if(x.sit==='Aguardando assinatura'||x.sit==='Assinado')return assin(x);
+    if(x.sit==='Alteração pedida')return atende?`<span class="pd-esp">Esperando o vendedor corrigir</span><button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`
+      :`<button class="btn pri sm" type="button" data-corr="${E(x.id)}">✏️ Corrigir e reenviar →</button>`;
+    if(x.sit==='Aguardando assinatura')return assin(x)+(atende?altBt(x):'');
+    if(x.sit==='Assinado')return assin(x);
     if(!atende)return x.sit==='Recusado'?`<button class="btn pri sm" type="button" data-prop="${E(x.numero)}">Abrir a proposta e pedir de novo →</button>`:x.sit==='Termo feito'?'<span class="pd-esp">Termo feito, em conferência</span>':'<span class="pd-esp">Aguardando a administradora</span>';
-    return x.sit==='Aberto'||x.sit==='Em andamento'?`<button class="btn pri sm" type="button" data-fazer="${E(x.id)}">Fazer o termo →</button><button class="btn sec sm" type="button" data-rec="${E(x.id)}">Recusar</button>`:`${x.sit==='Termo feito'?`<label class="btn pri sm pd-up" title="Envie o PDF do termo (conferido ou corrigido): o pedido fica Aguardando assinatura">📤 Devolver termo em PDF<input type="file" accept="application/pdf,.pdf" data-devolver="${E(x.numero)}" hidden></label>`:''}<button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`};
+    return x.sit==='Aberto'||x.sit==='Em andamento'?`<button class="btn pri sm" type="button" data-fazer="${E(x.id)}">Fazer o termo →</button>${altBt(x)}<button class="btn sec sm" type="button" data-rec="${E(x.id)}">Recusar</button>`:`${x.sit==='Termo feito'?altBt(x):''}${x.sit==='Termo feito'?`<label class="btn pri sm pd-up" title="Envie o PDF do termo (conferido ou corrigido): o pedido fica Aguardando assinatura">📤 Devolver termo em PDF<input type="file" accept="application/pdf,.pdf" data-devolver="${E(x.numero)}" hidden></label>`:''}<button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`};
   $('pdCorpo').innerHTML=l.length?l.map(x=>`<tr data-id="${E(x.id)}"><td><b>${E(atende?x.vend:'Pedido '+x.id.replace(/^PT-/,''))}</b><small>${E(x.em)}</small></td><td data-l="Proposta">nº ${E(x.numero)}</td>
     <td><b>${E(x.cliente)}</b><small>${x.uc?'UC '+E(x.uc):''}${x.tipo?' · '+E(x.tipo):''}</small>${x.whats?`<small>WhatsApp: <a href="https://wa.me/55${E(x.whats.replace(/^55(?=\d{10,11}$)/,''))}" target="_blank" rel="noopener">${E(x.whats)}</a></small>`:''}${x.repNome?'<small>Representante: '+E(x.repNome)+(x.repCpf?' · CPF '+E(x.repCpf):'')+'</small>':''}
       ${atende?`<div class="cb-as-acao" style="margin-top:4px">${x.temDoc?`<button class="btn sec sm" type="button" data-arq="doc" data-id="${E(x.id)}">📄 Documento</button>`:''}${x.temContrato?`<button class="btn sec sm" type="button" data-arq="contrato" data-id="${E(x.id)}">📄 Contrato social</button>`:''}${x.temSelfie?`<button class="btn sec sm" type="button" data-arq="selfie" data-id="${E(x.id)}">📷 Selfie</button>`:''}</div>`:''}</td>
-    <td class="cb-motivo" data-l="Observação">${E(x.obs)||'—'}${x.resp?(x.sit==='Recusado'?'<div class="pd-recusa"><b>Motivo da recusa:</b> '+E(x.resp)+'</div>':'<small>Resposta: '+E(x.resp)+'</small>'):''}</td>
+    <td class="cb-motivo" data-l="Observação">${E(x.obs)||'—'}${x.resp?(x.sit==='Recusado'?'<div class="pd-recusa"><b>Motivo da recusa:</b> '+E(x.resp)+'</div>':x.sit==='Alteração pedida'?'<div class="pd-recusa"><b>O que alterar:</b> '+E(x.resp)+'</div>':'<small>Resposta: '+E(x.resp)+'</small>'):''}</td>
     <td data-l="Situação"><span class="ps-st ${cls[x.sit]||''}">${E(x.sit)}</span>${x.sit==='Assinado'&&x.assinConf?'<small>'+E(x.assinConf)+'</small><small>'+E(x.assinEm)+'</small>':x.por?'<small>'+E(x.por)+' · '+E(x.atual)+'</small>':''}</td>
     <td data-l="O que fazer"><div class="cb-as-acao" data-acoes="${E(x.id)}">${acoes(x)}</div></td></tr>`).join('')
     :`<tr><td colspan="6" class="ana-vazio">${pd.f==='abertos'?(atende?'Nenhum pedido aberto 🎉':'Nenhuma solicitação esperando.'):'Nada aqui.'}</td></tr>`;
   $('pdRodape').innerHTML=`<span>${l.length} ${atende?'pedido':'solicitaç'}${l.length===1?(atende?'':'ão'):(atende?'s':'ões')}</span><span>${atende?'ficam na aba "Pedidos de Termo" da planilha do portal':'para pedir um termo: Propostas salvas → abra a proposta → Pedir Termo de Adesão'}</span>`;
   pdLigaArquivos($('pdCorpo'),pdRender);
+  $('pdCorpo').querySelectorAll('[data-corr]').forEach(b=>b.onclick=()=>pdCorrigirForm(b.dataset.corr));
   if(!atende){sinoMarcarVistos();return}
   const atual=async(b,id,sit,resp)=>{b.disabled=true;const r=await sheetApi('ped_atualizar',{pedido:{id,sit,resp}},{espera:40000});b.disabled=false;
     if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não foi possível salvar'));return null}pd.lista=r.pedidos||[];try{sinoRender()}catch(e){}return r};
@@ -6592,6 +6609,53 @@ function pdRender(){
       if(m.length<10){msg.textContent='Escreva o motivo (pelo menos 10 letras), para o vendedor saber o que corrigir.';ta.focus();return}
       if(await atual(e.target,id,'Recusado',m))pdRender()}});
   $('pdCorpo').querySelectorAll('[data-reab]').forEach(b=>b.onclick=async()=>{if(await atual(b,b.dataset.reab,'Aberto'))pdRender()});
+  // pedir alteração: o pedido volta ao vendedor com tudo o que ele já mandou (melhor que recusar quando é só um ajuste)
+  $('pdCorpo').querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>{const id=b.dataset.alt,box=$('pdCorpo').querySelector(`[data-acoes="${CSS.escape(id)}"]`);
+    box.innerHTML=`<div class="pd-recform"><label>O que o vendedor precisa alterar? <small>ele corrige no mesmo pedido e reenvia</small><textarea maxlength="500" placeholder="Ex.: mande o documento do representante legível"></textarea></label>
+      <div class="cb-as-acao"><button class="btn pri sm" type="button" data-conf>Pedir alteração</button><button class="btn sec sm" type="button" data-canc>Cancelar</button></div><em class="ps-val inv" aria-live="polite"></em></div>`;
+    const ta=box.querySelector('textarea'),msg=box.querySelector('em');ta.focus();
+    box.querySelector('[data-canc]').onclick=()=>pdRender();
+    box.querySelector('[data-conf]').onclick=async e=>{const m=ta.value.trim();
+      if(m.length<10){msg.textContent='Escreva o que alterar (pelo menos 10 letras).';ta.focus();return}
+      if(await atual(e.target,id,'Alteração pedida',m))pdRender()}});
+}
+/* vendedor: corrige o que a administradora pediu no MESMO pedido (dados já preenchidos; arquivo só se for trocar) */
+function pdCorrigirForm(id){
+  const x=(pd.lista||[]).find(o=>o.id===id);if(!x)return;const E=anaEsc,pj=x.tipo==='CNPJ';
+  const box=$('pdCorpo').querySelector(`[data-acoes="${CSS.escape(id)}"]`);if(!box)return;
+  const arqTxt=(tem,nome)=>tem?`<small>já enviado · escolha outro só se for trocar ${nome}</small>`:`<small>${nome} · PDF, JPG ou PNG, até 8 MB</small>`;
+  box.innerHTML=`<div class="pd-recform pd-corr">
+    <div class="pd-recusa"><b>O que alterar:</b> ${E(x.resp||'—')}</div>
+    <label>WhatsApp do cliente *<input data-c="whats" type="tel" inputmode="numeric" maxlength="15" value="${E(fmtFone(x.whats||''))}"></label>
+    <label>E-mail do cliente <small>opcional</small><input data-c="email" type="email" maxlength="120" value="${E(x.emailCli||'')}"></label>
+    ${pj?`<label>Nome do representante legal *<input data-c="rep" maxlength="100" value="${E(x.repNome||'')}"></label>
+    <label>CPF do representante *<input data-c="cpf" inputmode="numeric" maxlength="14" value="${E(x.repCpf||'')}"></label>`:''}
+    <label>Documento de identificação ${arqTxt(x.temDoc,'o documento')}<input data-c="doc" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>
+    ${pj?`<label>Contrato social ${arqTxt(x.temContrato,'o contrato')}<input data-c="contrato" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>`:''}
+    <label>Selfie do cliente <small>opcional${x.temSelfie?' · já enviada':''}</small><input data-c="selfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <label>O que você corrigiu <small>opcional, para a administradora</small><textarea data-c="obs" maxlength="300"></textarea></label>
+    <div class="cb-as-acao"><button class="btn pri sm" type="button" data-conf>Reenviar pedido</button><button class="btn sec sm" type="button" data-canc>Cancelar</button></div><em class="ps-val inv" aria-live="polite"></em></div>`;
+  const q=k=>box.querySelector(`[data-c="${k}"]`),msg=box.querySelector('em');
+  q('whats').addEventListener('input',e=>{e.target.value=fmtFone(e.target.value)});
+  if(pj)q('cpf').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,11);
+    e.target.value=d.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/,'.$1-$2')});
+  q('whats').focus();
+  box.querySelector('[data-canc]').onclick=()=>pdRender();
+  const lerArq=f=>new Promise((ok,erro)=>{const r=new FileReader();r.onload=()=>ok({nome:f.name,tipo:f.type||(/\.pdf$/i.test(f.name)?'application/pdf':''),b64:String(r.result).split(',')[1]});r.onerror=()=>erro(new Error('não consegui ler '+f.name));r.readAsDataURL(f)});
+  box.querySelector('[data-conf]').onclick=async e=>{const b=e.target;
+    const whats=q('whats').value.replace(/\D/g,''),rep=pj?q('rep').value.trim():'',cpf=pj?q('cpf').value.replace(/\D/g,''):'',falta=[];
+    const fDoc=q('doc').files[0],fCon=pj?q('contrato').files[0]:null,fSel=q('selfie').files[0];
+    if(!(whats.length===10||whats.length===11&&whats[2]==='9'))falta.push('WhatsApp (DDD + número)');
+    if(pj&&rep.length<5)falta.push('nome do representante legal');if(pj&&!cpfOk(cpf))falta.push('CPF do representante (válido)');
+    if(!x.temDoc&&!fDoc)falta.push('documento de identificação');if(pj&&!x.temContrato&&!fCon)falta.push('contrato social');
+    const grande=[fDoc,fCon,fSel].find(f=>f&&f.size>8*1024*1024);if(grande)falta.push(grande.name+' passa de 8 MB');
+    if(falta.length){msg.textContent='⚠️ Falta: '+falta.join(', ')+'.';return}
+    b.disabled=true;msg.className='ps-val';msg.textContent='Enviando…';
+    let arquivos={};try{if(fDoc)arquivos.doc=await lerArq(fDoc);if(fCon)arquivos.contrato=await lerArq(fCon);if(fSel)arquivos.selfie=await lerArq(fSel)}catch(er){b.disabled=false;msg.className='ps-val inv';msg.textContent='⚠️ '+er.message;return}
+    const r=await sheetApi('ped_corrigir',{pedido:{id,whats,email:q('email').value.trim(),repNome:rep,repCpf:cpf,obs:q('obs').value,arquivos}},{espera:120000});b.disabled=false;
+    if(!r||!r.ok){let er=(r&&r.erro)||'não foi possível reenviar';if(/ação desconhecida/.test(er))er='a planilha do portal ainda não tem esta função: avise a administradora para atualizar o script';msg.className='ps-val inv';msg.textContent='⚠️ '+er;return}
+    pd.lista=r.pedidos||[];pdRender();try{sinoRender()}catch(er){}
+    alert('✅ Pedido reenviado. A administradora recebe o aviso e gera o termo de novo.')};
 }
 $('pdAtualizar').onclick=()=>pdAbrir(true);
 $('pdCorpo').addEventListener('click',async e=>{const b=e.target.closest('[data-prop]');if(!b)return;
@@ -6620,13 +6684,13 @@ const sinoDataBR=t=>{const m=String(t||'').match(/^(\d{2})\/(\d{2})\/(\d{4})/);r
 function sinoVistos(){let v=null;try{v=JSON.parse(localStorage.getItem(sinoChaveVistos())||'null')}catch(e){}
   if(!Array.isArray(v)){v=(pd.lista||[]).filter(x=>Date.now()-sinoDataBR(x.atual||x.em)>7*864e5).map(sinoK);try{localStorage.setItem(sinoChaveVistos(),JSON.stringify(v))}catch(e){}}
   return v}
-function sinoMarcarVistos(){if(sinoAtende()||!pd.lista)return;const v=new Set(sinoVistos());pd.lista.filter(x=>x.sit==='Recusado'||x.sit==='Termo feito'||x.sit==='Aguardando assinatura').forEach(x=>v.add(sinoK(x)));
+function sinoMarcarVistos(){if(sinoAtende()||!pd.lista)return;const v=new Set(sinoVistos());pd.lista.filter(x=>x.sit==='Recusado'||x.sit==='Alteração pedida'||x.sit==='Termo feito'||x.sit==='Aguardando assinatura').forEach(x=>v.add(sinoK(x)));
   try{localStorage.setItem(sinoChaveVistos(),JSON.stringify([...v].slice(-300)))}catch(e){}sinoRender()}
 function sinoRender(){
   if(!sinoPode()||!pd.lista)return;const E=anaEsc,atende=sinoAtende();
   // quem atende: pedidos "Aberto"; vendedor: respostas (recusado / termo feito) que ele ainda não viu
   const vistos=atende?null:new Set(sinoVistos());
-  const itens=atende?pd.lista.filter(x=>x.sit==='Aberto'):pd.lista.filter(x=>(x.sit==='Recusado'||x.sit==='Termo feito'||x.sit==='Aguardando assinatura')&&!vistos.has(sinoK(x)));
+  const itens=atende?pd.lista.filter(x=>x.sit==='Aberto'):pd.lista.filter(x=>(x.sit==='Recusado'||x.sit==='Alteração pedida'||x.sit==='Termo feito'||x.sit==='Aguardando assinatura')&&!vistos.has(sinoK(x)));
   const n=itens.length,b=$('sinoBtn'),rot=atende?['pedido de termo esperando','pedidos de termo esperando']:['resposta de pedido de termo','respostas de pedidos de termo'];
   $('sinoN').textContent=n>9?'9+':String(n);$('sinoN').classList.toggle('hidden',!n);
   b.setAttribute('aria-label',n?n+' '+rot[n===1?0:1]:'Pedidos de termo: nada novo');b.title=n?n+' '+rot[n===1?0:1]:'Nada novo nos pedidos de termo';
@@ -6634,13 +6698,14 @@ function sinoRender(){
   const ids=itens.map(sinoK),novos=sino.ultimos?ids.filter(i=>!sino.ultimos.includes(i)):[];
   if(novos.length){b.classList.remove('tem');void b.offsetWidth;b.classList.add('tem');
     try{if('Notification' in window&&Notification.permission==='granted'){const x=itens.find(o=>sinoK(o)===novos[0]);
-      const tit=atende?(novos.length===1?'Novo pedido de termo':novos.length+' novos pedidos de termo'):(x&&x.sit==='Recusado'?'Pedido de termo recusado':'Termo de Adesão pronto');
-      const corpo=!x?'':atende?x.vend+' pediu o termo de '+x.cliente+' (proposta nº '+x.numero+')':x.sit==='Recusado'?x.cliente+' — motivo: '+(x.resp||''):'O termo de '+x.cliente+' foi feito por '+(x.por||'a administradora');
+      const tit=atende?(novos.length===1?'Novo pedido de termo':novos.length+' novos pedidos de termo'):(x&&x.sit==='Recusado'?'Pedido de termo recusado':x&&x.sit==='Alteração pedida'?'Termo precisa de alteração':'Termo de Adesão pronto');
+      const corpo=!x?'':atende?x.vend+' pediu o termo de '+x.cliente+' (proposta nº '+x.numero+')':x.sit==='Recusado'||x.sit==='Alteração pedida'?x.cliente+' — '+(x.sit==='Recusado'?'motivo: ':'alterar: ')+(x.resp||''):'O termo de '+x.cliente+' foi feito por '+(x.por||'a administradora');
       new Notification(tit,{body:corpo,icon:'img/favicon.png',tag:'ozz-pedido-termo'})}}catch(e){}}
   sino.ultimos=ids;
   try{const base=document.title.replace(/^\(\d+\+?\)\s*/,'');document.title=(n?'('+(n>9?'9+':n)+') ':'')+base}catch(e){}
   const podeAvisar='Notification' in window&&Notification.permission==='default';
   const linha=x=>atende?`<b>${E(x.vend)} pediu o termo</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>${E(x.em)}${x.tipo?' · '+E(x.tipo):''}</small>`
+    :x.sit==='Alteração pedida'?`<b class="sino-rec">✏️ Alteração pedida${x.por?' por '+E(x.por):''}</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>Alterar: ${E(x.resp||'—')}</small>`
     :x.sit==='Recusado'?`<b class="sino-rec">❌ Pedido recusado${x.por?' por '+E(x.por):''}</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>Motivo: ${E(x.resp||'—')}</small>`
     :`<b class="sino-ok">✅ Termo pronto</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>${x.por?'feito por '+E(x.por)+' · ':''}${E(x.atual||'')}</small>`;
   $('sinoMenu').innerHTML=`<h4>${atende?'Pedidos de termo':'Minhas solicitações de termo'}<span>${n?n+(atende?' esperando':' nova'+(n===1?'':'s')):'nada novo'}</span></h4>
@@ -6648,7 +6713,7 @@ function sinoRender(){
       :`<div class="sino-vazio">${atende?'Nenhum pedido esperando 🎉':'Nenhuma resposta nova.'}</div>`}</div>
     <div class="sino-pe"><button type="button" id="sinoTodos">${atende?'Ver todos os pedidos →':'Ver minhas solicitações →'}</button>${!atende&&n?'<button type="button" id="sinoVisto">Marcar como visto</button>':''}${podeAvisar?'<button type="button" id="sinoAvisar">🔔 Avisar também no computador</button>':''}</div>`;
   const ir=f=>{sinoFechar();pd.f=f;abrir('ger','pedidos')};
-  $('sinoMenu').querySelectorAll('.sino-i').forEach(el=>el.onclick=()=>{const x=itens.find(o=>o.id===el.dataset.id);ir(atende?'abertos':x&&x.sit==='Recusado'?'recusados':x&&x.sit==='Aguardando assinatura'?'assinar':'feitos')});
+  $('sinoMenu').querySelectorAll('.sino-i').forEach(el=>el.onclick=()=>{const x=itens.find(o=>o.id===el.dataset.id);ir(atende?'abertos':x&&x.sit==='Alteração pedida'?'alterar':x&&x.sit==='Recusado'?'recusados':x&&x.sit==='Aguardando assinatura'?'assinar':'feitos')});
   $('sinoTodos').onclick=()=>ir(atende?'abertos':'todos');
   if($('sinoVisto'))$('sinoVisto').onclick=()=>sinoMarcarVistos();
   if($('sinoAvisar'))$('sinoAvisar').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}sinoRender()};
@@ -6866,17 +6931,17 @@ async function termoPdfPreparar(blob,V,temPedido){
   // o PDF NÃO vai mais sozinho ao vendedor: quem fez o termo confere e devolve (o gerado ou um corrigido)
   termoPdf={blob,nome:nomeDocOzz(V.num_proposta,'TERMO DE ADESAO',V.codigo_uc).replace(/\.docx$/,'.pdf'),numero:V.num_proposta,pdf:null};
   const bt=$('tmPdf'),st=$('tmPdfSt');bt.disabled=true;$('tmRetOk').disabled=true;
-  $('tmRet').classList.toggle('hidden',!temPedido);$('tmRetUp').classList.remove('disabled');
+  $('tmRet').classList.toggle('hidden',!temPedido);$('tmRetUp').classList.remove('disabled');$('tmRetAlt').disabled=false;$('tmAltBox').classList.add('hidden');$('tmAltTxt').value='';
   st.textContent='⏳ Gerando o PDF para assinatura…';
   try{
     await termoPdfGerar();bt.disabled=false;$('tmRetOk').disabled=false;
-    st.innerHTML=temPedido?'✅ PDF pronto. Baixe, confira e devolva ao vendedor com um dos botões acima.'
+    st.innerHTML=temPedido?'✅ PDF pronto. Baixe, confira e escolha uma das opções acima.'
       :'✅ PDF pronto. Baixe e mande ao cliente para assinar em <a href="https://assinador.iti.br" target="_blank" rel="noopener">assinador.iti.br</a> (gov.br).';
   }catch(e){bt.disabled=false;st.textContent='⚠️ Não consegui gerar o PDF: '+e.message+'. Clique em "Termo em PDF" para tentar de novo'+(temPedido?', ou envie o PDF corrigido.':'.')}
 }
 /* devolve o termo em PDF ao pedido do vendedor (fica "Aguardando assinatura"); serve para o PDF gerado e para um corrigido */
 async function termoDevolver(pdf,corrigido){
-  const st=$('tmPdfSt'),ok=$('tmRetOk'),up=$('tmRetUp');ok.disabled=true;up.classList.add('disabled');
+  const st=$('tmPdfSt'),ok=$('tmRetOk'),up=$('tmRetUp');ok.disabled=true;up.classList.add('disabled');$('tmRetAlt').disabled=true;
   st.textContent='⏳ Devolvendo o termo ao vendedor…';
   try{
     const nome=corrigido?termoPdf.nome.replace(/\.pdf$/i,' (corrigido).pdf'):termoPdf.nome;
@@ -6886,8 +6951,19 @@ async function termoDevolver(pdf,corrigido){
     if(r&&r.ok){st.textContent='Não há pedido do vendedor para esta proposta. Baixe o PDF e mande ao cliente.';$('tmRet').classList.add('hidden');return}
     st.textContent='⚠️ Não consegui devolver: '+((r&&r.erro)||'sem resposta da planilha')+'. Tente de novo.';
   }catch(e){st.textContent='⚠️ Não consegui devolver: '+e.message+'. Tente de novo.'}
-  ok.disabled=!termoPdf.pdf;up.classList.remove('disabled');
+  ok.disabled=!termoPdf.pdf;up.classList.remove('disabled');$('tmRetAlt').disabled=false;
 }
+/* pedir alteração ao vendedor: o pedido volta para ele (com tudo o que já mandou) e ele reenvia corrigido */
+$('tmRetAlt').onclick=()=>{$('tmAltBox').classList.remove('hidden');$('tmAltTxt').focus()};
+$('tmAltCanc').onclick=()=>{$('tmAltBox').classList.add('hidden')};
+$('tmAltOk').onclick=async()=>{if(!termoPdf)return;const m=$('tmAltTxt').value.trim(),st=$('tmPdfSt'),b=$('tmAltOk');
+  if(m.length<10){st.textContent='✏️ Escreva o que o vendedor precisa alterar (pelo menos 10 letras).';$('tmAltTxt').focus();return}
+  b.disabled=true;st.textContent='⏳ Enviando o pedido de alteração…';
+  const r=await sheetApi('ped_alteracao',{pedido:{numero:termoPdf.numero,resp:m}},{espera:40000});b.disabled=false;
+  if(!r||!r.ok){let e=(r&&r.erro)||'sem resposta da planilha';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal (Codigo.gs)';st.textContent='⚠️ Não consegui pedir a alteração: '+e;return}
+  pd.lista=r.pedidos||pd.lista;try{sinoRender()}catch(e){}
+  $('tmRet').classList.add('hidden');
+  st.innerHTML='✏️ Alteração pedida ao vendedor. O pedido fica <b>Alteração pedida</b>; quando ele corrigir e reenviar, o pedido volta para <b>Pedidos de termo</b> e é só gerar o termo de novo.'};
 $('tmRetOk').onclick=async()=>{if(!termoPdf)return;try{const pdf=await termoPdfGerar();if(pdf)await termoDevolver(pdf,false)}catch(e){$('tmPdfSt').textContent='⚠️ '+e.message}};
 $('tmRetFile').onchange=async()=>{const inp=$('tmRetFile'),f=inp.files[0];inp.value='';if(!f||!termoPdf)return;
   if(f.size>15*1024*1024){alert('O PDF passa de 15 MB.');return}
