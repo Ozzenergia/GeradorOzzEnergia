@@ -767,6 +767,7 @@ body.locked{overflow:hidden}
 .unsure,.rv .f input.unsure,.f input.unsure,.f select.unsure{background:var(--warn-soft)!important;border-color:var(--accent)!important;box-shadow:0 0 0 1px var(--accent) inset}
 .hist-img{margin:0 0 12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center}
 .hist-img img{width:100%;max-width:460px;border-radius:6px;display:block;margin:0 auto}
+#injImgBox img{max-width:680px}
 .hist-img figcaption{font-size:12px;color:var(--warn);margin-top:4px}
 .hidden{display:none!important}
 
@@ -894,6 +895,7 @@ body.locked{overflow:hidden}
             <div class="f"><label>Consumo - TE</label><div class="suf"><input id="fx_consumo_te" inputmode="numeric"><span>kWh</span></div></div>
             <div class="f"><label>Inj. TE (local)</label><div class="suf"><input id="fx_inj_te" inputmode="numeric"><span>kWh</span></div></div>
           </div>
+          <figure class="hist-img hidden" id="injImgBox"><img id="injImg" alt="Consumo e energia injetada recortados da foto da fatura"><figcaption>Recorte da foto — confira o consumo e a energia injetada (última coluna)</figcaption></figure>
           <div class="hist">
             <div class="method" id="method"></div>
             <div class="hist-l">Histórico dos últimos 12 meses (kWh):</div>
@@ -1904,7 +1906,22 @@ async function ocrFatura(src,prog){
   if(!d.codigo_uc)incertos.add('codigo_uc');
   // histórico: acha a coluna de números na faixa da direita, depois lê só a coluna, bem ampliada
   etapa(0.75,1,'Lendo o histórico de consumo…');
-  const strip=R(0.73,0.48,1.0,0.84);let histImg=null;
+  const strip=R(0.73,0.48,1.0,0.84);let histImg=null,injImg=null;
+  // recorte do consumo e da energia injetada para conferir na tela: a tabela do medidor ("Energia Ativa … 3.390",
+  // "Energia Injetada … 750"); sem ela, as linhas de consumo e de energia injetada da tabela de valores
+  try{const ls=r1.data.lines||[],k=src.width/cv.width,lt=l=>l.text||'';
+    let sel=ls.filter(l=>/[úu]nico/i.test(lt(l))&&/Energia/i.test(lt(l))&&/\d{3,}/.test(lt(l))),x1=null,y0x=null;
+    if(sel.length){const lim=pg.x0+(pg.x1-pg.x0)*0.6,ws=sel.flatMap(l=>(l.words||[]).filter(w=>/\d/.test(w.text)&&w.bbox.x1<=lim));   // à direita ficam as bandeiras ("10 Dias")
+      const h=ws.length?ws.map(w=>w.bbox.y1-w.bbox.y0).sort((p,q)=>p-q)[ws.length>>1]:sel[0].bbox.y1-sel[0].bbox.y0;
+      x1=(ws.length?Math.max(...ws.map(w=>w.bbox.x1)):lim)+h*2;
+      const i=ls.indexOf(sel[0]);if(i>0&&sel[0].bbox.y0-ls[i-1].bbox.y1<h*2.5)y0x=ls[i-1].bbox.y0}   // cabeçalho (Medidor, Leitura…): só a altura
+    else{sel=ls.filter(l=>/(Consumo|Energia\s+\S+\s+inj)/i.test(lt(l))&&/\d{3}[.,]?\d*,\d{4}|\d{3,}[.,]0{4}/.test(lt(l)));x1=pg.x0+(pg.x1-pg.x0)*0.34}
+    if(sel.length){const h=Math.min(...sel.map(l=>l.bbox.y1-l.bbox.y0)),y0=Math.min(y0x==null?1e9:y0x,...sel.map(l=>l.bbox.y0)),y1=Math.max(...sel.map(l=>l.bbox.y1));
+      const xa=Math.max(0,Math.min(...sel.map(l=>l.bbox.x0))-h),xb=Math.min(cv.width,x1);
+      const ya=Math.max(0,y0-h*0.6),yb=Math.min(cv.height,y1+h*0.6),sw=(xb-xa)*k,sh=(yb-ya)*k;
+      if(sw>40&&sh>20&&sh<src.height*0.25){const z=Math.min(2.5,Math.max(1,700/sw)),c=document.createElement('canvas');c.width=Math.round(sw*z);c.height=Math.round(sh*z);
+        const cx=c.getContext('2d');cx.imageSmoothingQuality='high';cx.drawImage(src,xa*k,ya*k,sw,sh,0,0,c.width,c.height);injImg=c.toDataURL('image/jpeg',0.9)}}
+  }catch(e){}
   try{ // recorte colorido, só do quadro do histórico, tirado da foto original para o consultor conferir
     const k=src.width/cv.width,q=R(0.735,0.555,1.0,0.79),c=document.createElement('canvas');
     const sw=q.width*k,sh=q.height*k,z=Math.min(2,Math.max(1,700/sw));c.width=Math.round(sw*z);c.height=Math.round(sh*z);
@@ -1954,7 +1971,7 @@ async function ocrFatura(src,prog){
   if(!d.consumo_te&&d._te_tab){d.consumo_te=d._te_tab;incertos.add('consumo_te')}
   if(d.inj_te)incertos.add('inj_te');delete d._te_tab;
   delete d._ref;const ileg=!!d._histIlegivel;delete d._histIlegivel;
-  return {d,incertos,histImg,histIlegivel:ileg,texto:T};
+  return {d,incertos,histImg,injImg,histIlegivel:ileg,texto:T};
 }
 /* ponto único de leitura da fatura: PDF com texto → leitura direta; foto ou PDF escaneado → OCR */
 /* Municípios com acento (lista oficial do IBGE: RS, SC, PR e SP). A RGE/CPFL escreve sem acento ("SAO GABRIEL"):
@@ -5825,6 +5842,7 @@ function openReview(d,warn,leitura){
   const inc=(leitura&&leitura.incertos)||new Set();
   inc.forEach(k=>{const el=/^h\d+$/.test(k)?$(k):$('fx_'+k);if(el)el.classList.add('unsure')});
   for(let i=0;i<12;i++){const el=$('h'+i);if(el.value==='NaN')el.value=''}
+  {const ib=$('injImgBox');ib.classList.toggle('hidden',!(leitura&&leitura.injImg));if(leitura&&leitura.injImg)$('injImg').src=leitura.injImg}
   const hb=$('histImgBox');hb.classList.toggle('hidden',!(leitura&&leitura.histImg));if(leitura&&leitura.histImg)$('histImg').src=leitura.histImg;
   planSel=-1;
   // Outros campos do template
