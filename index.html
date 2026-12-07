@@ -6354,7 +6354,7 @@ const fmtFone=v=>{let d=String(v||'').replace(/\D/g,'');if((d.length===12||d.len
   return d.length<=10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7)};
 const cpfOk=c=>{c=String(c||'').replace(/\D/g,'');if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;const dv=n=>{let s=0;for(let i=0;i<n;i++)s+=+c[i]*(n+1-i);const r=s*10%11;return r===10?0:r};return dv(9)===+c[9]&&dv(10)===+c[10]};
 function psTermoTag(p){
-  if(p.termoFeito)return '<span class="ps-st val">Termo feito ✓</span>';
+  if(p.termoFeito)return '<span class="ps-st val">Termo realizado ✓</span>';
   const x=p.pedido;if(!x)return '<span class="ps-st">—</span>';
   const cls={'Aberto':'ped','Em andamento':'hoje','Termo feito':'val','Recusado':'venc','Aguardando assinatura':'hoje','Assinado':'val'}[x.sit]||'';
   return `<span class="ps-st ${cls}">${x.sit==='Aberto'?'Pedido aberto':anaEsc(x.sit)}</span><small>${anaEsc(x.em.slice(0,10))}</small>`;
