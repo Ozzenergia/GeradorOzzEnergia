@@ -266,9 +266,13 @@ function doPost(e) {
       const r = registrarTermo(req.dados || {});
       // o cliente do termo entra sozinho no cadastro (nunca impede o registro do termo)
       try { r.cadastro = cadastroDoTermo_(req.dados || {}, usuario); } catch (e) { console.error('Cadastro pelo termo: ' + e.message); r.cadastro = 'erro'; }
-      // e entra na aba CLIENTES da planilha de controle, com o status EM ASSINATURA DE CONTRATO
-      try { r.controle = controleDoTermo_(req.dados || {}); } catch (e) { console.error('Planilha de controle pelo termo: ' + e.message); r.controle = 'erro'; r.controleErro = e.message; }
       return json(r);
+    }
+    // a administradora confere (prévia) e salva o cliente do termo na aba CLIENTES da planilha geral
+    if (req.acao === 'ctl_cli_termo') {
+      if (!usuario.email || !podeTermo_(usuario)) return json({ ok: false, erro: 'só quem faz o termo salva na planilha geral', perfil: true });
+      try { return json(controleDoTermo_(req.dados || {}, req.modo === 'salvar', req.campos || null)); }
+      catch (e) { return json({ ok: false, erro: e.message }); }
     }
     if (req.acao === 'buscar') return json(buscarPorUC(req.uc, req.numero));
     if (req.acao === 'programacao') {
@@ -991,15 +995,19 @@ function controleAchaUc_(t, uc) {
   }
   return -1;
 }
-function controleDoTermo_(d) {
+/** Campos que o termo preenche na aba CLIENTES (na ordem da tela). */
+const CTL_CAMPOS_TERMO = [['CLIENTE', 'Cliente'], ['RESPONSAVEL', 'Responsável'], ['CONTATO', 'Contato'], ['FANTASIA', 'Fantasia'], ['CIDADE', 'Cidade'],
+  ['ENDERECO', 'Endereço'], ['NOVA UC', 'Nova UC'], ['CPF/CNPJ', 'CPF/CNPJ'], ['MEDIA', 'Média (kWh)'], ['VENDEDOR', 'Vendedor'], ['STATUS', 'Status']];
+/** Prévia (salvar=false) ou gravação do cliente do termo numa linha nova da aba CLIENTES. campos = valores corrigidos na tela. */
+function controleDoTermo_(d, salvar, campos) {
   const txt = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim(), dig = x => String(x == null ? '' : x).replace(/\D/g, '');
   const nome = txt(d.titular).toUpperCase(), uc = dig(d.codigo_uc);
-  if (nome.length < 3 || uc.length < 7) return 'sem dados';
+  if (nome.length < 3 || uc.length < 7) return { ok: false, erro: 'o termo não tem o nome do titular e a UC' };
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) throw new Error('planilha ocupada');
+  if (salvar && !lock.tryLock(30000)) return { ok: false, erro: 'a planilha está ocupada; tente de novo em 1 minuto' };
   try {
-    const t = controleClientes_();
-    if (controleAchaUc_(t, uc) >= 0) return 'ja';
+    const t = controleClientes_(), jaI = controleAchaUc_(t, uc);
+    const ja = jaI >= 0 ? { linha: jaI + 1, cliente: txt(t.v[jaI][t.C['CLIENTE']]), status: txt(t.v[jaI][t.C['STATUS']]) } : null;
     // máscaras iguais às da planilha
     const ucFmt = uc.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + uc.slice(-2);
     let doc = dig(d.documento);
@@ -1016,12 +1024,23 @@ function controleDoTermo_(d) {
     try { const p = propLinha_(txt(d.num_proposta)); if (p) { vend = txt(p.row[p.cab.indexOf('Consultor')]); if (p.cab.indexOf('Fantasia') >= 0) fantasia = txt(p.row[p.cab.indexOf('Fantasia')]); } } catch (e) {}
     if (!fantasia && dig(d.documento).length === 14) fantasia = fantasiaDoCnpj_(dig(d.documento));
     if (!vend) vend = txt(d.consultor);
+    const vals = { 'CLIENTE': nome, 'RESPONSAVEL': txt(d.rep_nome).toUpperCase(), 'CONTATO': contato, 'FANTASIA': fantasia.toUpperCase(), 'CIDADE': cidade, 'ENDERECO': endereco,
+      'NOVA UC': ucFmt, 'CPF/CNPJ': doc, 'MEDIA': consumo > 0 ? Math.round(consumo) : '', 'VENDEDOR': vend.toUpperCase(), 'STATUS': STATUS_EM_ASSINATURA };
+    // o que a administradora corrigiu na tela
+    if (campos && typeof campos === 'object') CTL_CAMPOS_TERMO.forEach(([n]) => {
+      if (!(n in campos)) return;
+      let x = txt(campos[n]).slice(0, 200);
+      if (n === 'MEDIA') { const k = Number(x.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '')); vals[n] = k > 0 ? Math.round(k) : ''; return; }
+      vals[n] = n === 'CONTATO' ? x : x.toUpperCase();
+    });
     // linha nova: logo abaixo do último cliente (coluna CLIENTE preenchida)
     let ult = t.h;
     for (let i = t.v.length - 1; i > t.h; i--) if (String(t.v[i][t.C['CLIENTE']] || '').trim()) { ult = i; break; }
     const linha = ult + 2;
-    const vals = { 'CLIENTE': nome, 'RESPONSAVEL': txt(d.rep_nome).toUpperCase(), 'CONTATO': contato, 'FANTASIA': fantasia.toUpperCase(), 'CIDADE': cidade, 'ENDERECO': endereco,
-      'NOVA UC': ucFmt, 'CPF/CNPJ': doc, 'MEDIA': consumo > 0 ? Math.round(consumo) : '', 'VENDEDOR': vend.toUpperCase(), 'STATUS': STATUS_EM_ASSINATURA };
+    const lista = CTL_CAMPOS_TERMO.map(([n, rot]) => ({ n: n, rot: rot, v: vals[n], tem: t.C[n] >= 0 }));
+    if (!salvar) return { ok: true, linha: linha, ja: ja, campos: lista };
+    if (ja) return { ok: false, erro: 'a UC já está na aba CLIENTES (linha ' + ja.linha + ': ' + ja.cliente + '); não criei outra linha', ja: ja };
+    if (!String(vals['CLIENTE'] || '').trim()) return { ok: false, erro: 'preencha o nome do cliente' };
     Object.keys(vals).forEach(n => {
       const c = t.C[n]; if (c < 0 || vals[n] === '') return;
       const cel = t.sh.getRange(linha, c + 1);
@@ -1030,8 +1049,8 @@ function controleDoTermo_(d) {
     });
     SpreadsheetApp.flush();
     try { CacheService.getScriptCache().remove('cli_ext_' + idPlanilhaControle_()); } catch (e) {}
-    return 'criado';
-  } finally { lock.releaseLock(); }
+    return { ok: true, salvo: true, linha: linha };
+  } finally { if (salvar) lock.releaseLock(); }
 }
 /** Nome fantasia do CNPJ na Receita Federal (BrasilAPI, pública e sem chave); '' se não tiver ou não responder. Guarda 6 h. */
 function fantasiaDoCnpj_(cnpj) {
