@@ -1008,7 +1008,7 @@ body.locked{overflow:hidden}
 <section id="tab-tut" class="hidden">
   <div class="ana-top">
     <div><h2>Tutorial do vendedor</h2><p>Da fatura do cliente ao Termo de Adesão assinado, passo a passo. Use as setas (ou ← →) para passar os slides.</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="tutTela" type="button">⛶ Tela cheia</button><button class="btn sm" id="tutBaixar" type="button">⬇️ Baixar o PowerPoint</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="tutTela" type="button">⛶ Tela cheia</button></div>
   </div>
   <div class="tut-palco" id="tutPalco">
     <img id="tutImg" alt="" src="">
@@ -5481,7 +5481,6 @@ function tutAbrir(){
   }
   tutIr(tutI);
 }
-$('tutBaixar').onclick=()=>{const l=document.createElement('a');l.href='tutorial/Tutorial_Vendedor_Portal_OZZ.pptx';l.download='Tutorial_Vendedor_Portal_OZZ.pptx';document.body.appendChild(l);l.click();l.remove()};
 $('tutAnt').onclick=()=>tutIr(tutI-1);$('tutProx').onclick=()=>tutIr(tutI+1);
 $('tutImg').onclick=e=>{const r=e.target.getBoundingClientRect();tutIr(tutI+(e.clientX-r.left<r.width/3?-1:1))};
 $('tutTela').onclick=()=>{const p=$('tutPalco');if(document.fullscreenElement)document.exitFullscreen();else if(p.requestFullscreen)p.requestFullscreen()};
