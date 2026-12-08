@@ -95,6 +95,7 @@ function onOpen() {
     .addItem('Gerar novo código (bloqueia o antigo)', 'novoCodigo')
     .addItem('Juntar as faturas nas pastas dos pedidos de termo', 'pedidosJuntarFaturas')
     .addItem('Testar as faturas do GDASH (não grava nada)', 'gdashFaturasTestarMenu')
+    .addItem('Corrigir datas trocadas da aba Faturas Lidas', 'corrigirDatasFaturas')
     .addToUi();
 }
 
@@ -5446,6 +5447,44 @@ const COLS_FATURAS = ['Lido em', 'Lido por', 'Arquivo', 'UC', 'Titular', 'CPF/CN
   // a partir da versão 72: energia que veio de outra UC ("oUC") e, para quem tem geração própria externa, os kWh da OZZ informados à mão
   'Injetada de outra UC kWh', 'Injetada de outra UC R$', 'kWh da OZZ (informado)', 'kWh da OZZ informado por'];
 
+/** Colunas de data (dd/MM/aaaa, lidas do PDF) da aba Faturas Lidas. */
+const FAT_COLS_DATA_ = ['Vencimento', 'Leitura Anterior', 'Leitura Atual', 'Data Emissão', 'Próxima Leitura'];
+
+/** Nas linhas a gravar, põe um apóstrofo antes das datas "dd/MM/aaaa" (texto) para a planilha não convertê-las em data no padrão dos EUA. */
+function datasComoTexto_(linhas, idx) {
+  idx = idx.filter(i => i >= 0);
+  linhas.forEach(r => idx.forEach(i => { const v = r[i]; if (typeof v === 'string' && /^\d{1,2}\/\d{1,2}\/\d{4}/.test(v)) r[i] = "'" + v; }));
+}
+
+/** Menu: conserta as datas da aba Faturas Lidas que a planilha (no padrão dos EUA) converteu trocando dia e mês
+ *  ("03/07/2026" virou 7 de março). Só mexe em células que viraram data; as que ficaram como texto estão certas. */
+function corrigirDatasFaturas() {
+  const ss = SpreadsheetApp.getActive(), ui = SpreadsheetApp.getUi(), loc = String(ss.getSpreadsheetLocale() || '');
+  const sh = ss.getSheetByName('Faturas Lidas');
+  if (!sh || sh.getLastRow() < 2) { ui.alert('A aba Faturas Lidas está vazia.'); return; }
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+  const cols = FAT_COLS_DATA_.map(c => cab.indexOf(c)).filter(i => i >= 0), n = sh.getLastRow() - 1;
+  const eua = /^en/i.test(loc), tz = ss.getSpreadsheetTimeZone();
+  let total = 0;
+  const novos = cols.map(c => {
+    const v = sh.getRange(2, c + 1, n, 1).getValues();
+    return v.map(([x]) => {
+      if (!(x instanceof Date) || isNaN(x)) return [x];
+      total++;
+      const d = Number(Utilities.formatDate(x, tz, 'd')), m = Number(Utilities.formatDate(x, tz, 'M')), a = Utilities.formatDate(x, tz, 'yyyy');
+      const dia = eua ? m : d, mes = eua ? d : m;   // no padrão dos EUA a planilha leu "dd/MM" como "MM/dd"
+      return ["'" + ('0' + dia).slice(-2) + '/' + ('0' + mes).slice(-2) + '/' + a];
+    });
+  });
+  if (!total) { ui.alert('Nenhuma data para corrigir na aba Faturas Lidas.'); return; }
+  const r = ui.alert('Corrigir datas da aba Faturas Lidas',
+    total + ' célula(s) de data (vencimento e leituras) foram convertidas pela planilha (padrão "' + loc + '").' + (eua ? ' Nesse padrão o dia e o mês ficaram trocados.' : '')
+    + '\n\nVou ' + (eua ? 'destrocar dia e mês e ' : '') + 'guardar como texto dd/MM/aaaa. Continuar?', ui.ButtonSet.YES_NO);
+  if (r !== ui.Button.YES) return;
+  cols.forEach((c, i) => sh.getRange(2, c + 1, n, 1).setValues(novos[i]));
+  ui.alert('Pronto: ' + total + ' data(s) corrigida(s). Rode de novo o teste das faturas do GDASH para conferir.');
+}
+
 /* ===================== TABELA DE FATURAS (versão 75) =====================
  * Aba simples para a secretaria: cliente, UC, mês de referência, vencimento, total a pagar, CNPJ/CPF, o consumo dos 12 meses
  * (uma coluna por mês do ano, JAN a DEZ: o histórico da fatura cobre os últimos 12 meses) e a energia injetada.
@@ -5802,6 +5841,9 @@ function faturasSalvar(lista, usuario) {
       });
       if (f.fornecimento) forn[dig(uc)] = String(f.fornecimento);
     });
+    // datas dd/MM/aaaa vão como texto: com a planilha no padrão dos EUA, "03/07/2026" virava 7 de março
+    datasComoTexto_(vF, FAT_COLS_DATA_.map(c => COLS_FATURAS.indexOf(c))); datasComoTexto_(novasF, FAT_COLS_DATA_.map(c => COLS_FATURAS.indexOf(c)));
+    datasComoTexto_(vC, [6, 7, 8]); datasComoTexto_(novasC, [6, 7, 8]);
     if (vF.length) sh.getRange(2, 1, vF.length, larg).setValues(vF);
     if (novasF.length) sh.getRange(sh.getLastRow() + 1, 1, novasF.length, larg).setValues(novasF);
     if (vC.length) shC.getRange(2, 1, vC.length, lc).setValues(vC);
