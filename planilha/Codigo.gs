@@ -2695,7 +2695,7 @@ function astenPrevia(d) {
   const ja = astenLer_().filter(x => x.pedido === o.id && !/Cancelado|Expirado/.test(x.sit));
   return { ok: true, pedido: { id: o.id, cliente: o.cliente, uc: o.uc, sit: o.sit, temTermoPdf: o.temTermoPdf },
     cli: { nome: cnpj ? (o.repNome || o.cliente) : o.cliente, email: o.emailCli, cel: String(o.whats || '').replace(/\D/g, ''), cnpj: cnpj },
-    ozz: astenPadrao_(), jaEnviado: ja.length ? ja[ja.length - 1] : null };
+    vend: { nome: o.vend, email: o.email }, ozz: astenPadrao_(), jaEnviado: ja.length ? ja[ja.length - 1] : null };
 }
 
 /** Cria o envelope na Asten e já encaminha para assinar. d = { id, cli: {nome,email,cel}, ozz: {nome,email,cel}, autent, ident, whats, dias } */
@@ -2716,7 +2716,13 @@ function astenEnviar(d, usuario) {
   const m = String(o._termoPdf).match(/\/d\/([\w-]{20,})/);
   let pdf; try { pdf = DriveApp.getFileById(m[1]).getBlob(); } catch (e) { return { ok: false, erro: 'não consegui abrir o termo no Drive: ' + e.message }; }
   const exp = new Date(Date.now() + dias * 864e5);
-  const sig = (p, ordem, tipo, aut, ident, whats) => ({ ordem: ordem, tagAncoraCampos: null, urlCallback: null, ConfigAssinatura: {
+  // documentos que o cliente envia na hora de assinar (foto/PDF), só a OZZ vê
+  const DOCS = { foto: ['Documento com foto (RG ou CNH)', 'Envie uma foto legível da frente e do verso, ou o PDF da CNH digital.'],
+    social: ['Contrato social ou última alteração', 'Envie o PDF do contrato social (ou da última alteração consolidada) da empresa.'],
+    endereco: ['Comprovante de endereço', 'Envie uma conta recente (água, luz, telefone) em nome do titular.'] };
+  const docs = [].concat(d.docs || []).filter(k => DOCS[k]).map(k => DOCS[k]);
+  if (String(d.docOutro || '').trim()) docs.push([String(d.docOutro).trim().slice(0, 100), 'Documento pedido pela OZZ Energia.']);
+  const sig = (p, ordem, tipo, aut, ident, whats, ancora) => ({ ordem: ordem, tagAncoraCampos: ancora || null, urlCallback: null, ConfigAssinatura: {
     emailSignatario: String(p.email).trim(), nomeSignatario: String(p.nome).trim().slice(0, 120), celularSignatario: cel(p.cel) || null,
     opcaoAutenticacao: aut || null, tipoAssinatura: tipo, permitirDelegar: 'N', apenasCelular: 'N', exigirLogin: 'N', exigirCodigo: 'N',
     exigirDadosIdentif: ident ? 'S' : 'N', assinaturaPresencial: 'N', ignorarRecusa: 'N', incluirImagensAutentEnvelope: 'N', analisarFaceImagem: 'N',
@@ -2725,33 +2731,98 @@ function astenEnviar(d, usuario) {
     Envelope: {
       descricao: ('Termo de Adesão · ' + (o.cliente || '') + ' · pedido ' + o.id).slice(0, 200),
       Repositorio: { nome: 'OZZ · Termos de Adesão' },
-      mensagem: 'Olá! Segue o Termo de Adesão da OZZ Energia para a sua assinatura.',
+      mensagem: String(d.msg || '').trim().slice(0, 1000) || 'Olá! Segue o Termo de Adesão da OZZ Energia para a sua assinatura.',
       dataExpiracao: Utilities.formatDate(exp, 'America/Sao_Paulo', 'yyyy-MM-dd'), horaExpiracao: '23:59:00',
       usarOrdem: 'S', ConfigAuxiliar: { documentosComXMLs: 'N' },
       listaDocumentos: { Documento: [{ nomeArquivo: pdf.getName().replace(/[^\w .()-]+/g, ' ').slice(0, 100) || 'Termo.pdf', mimeType: 'application/pdf', conteudo: Utilities.base64Encode(pdf.getBytes()) }] },
       listaSignatariosEnvelope: { SignatarioEnvelope: [
-        sig(cli, 1, 15, autent, !!d.ident, !!d.whats),
+        sig(cli, 1, 15, autent, !!d.ident, !!d.whats, d.campos !== false ? 'cliente' : null),
         sig(ozz, 2, 16, null, false, false)] },
-      incluirHashTodasPaginas: 'S', permitirDespachos: 'N', exigirLeitura: 'N', ignorarNotificacoes: 'N', ignorarNotificacoesPendentes: 'N', confidencial: 'N',
+      incluirHashTodasPaginas: 'S', permitirDespachos: 'N', exigirLeitura: d.leitura ? 'S' : 'N', ignorarNotificacoes: 'N', ignorarNotificacoesPendentes: 'N', confidencial: 'N',
       bloquearDesenhoPaginas: 'S', idioma: 'pt'
     },
-    gerarTags: 'N', encaminharImediatamente: 'S', detectarCampos: 'N', verificarDuplicidadeConteudo: 'N', processarImagensEmSegundoPlano: 'S', detectarModeloSimilar: 'N'
+    // detectarCampos: a Asten procura no PDF os marcadores invisíveis {{cliente#1}} (postos pelo portal nas linhas de assinatura do cliente)
+    // com documentos exigidos o envelope nasce "em construção": a Asten só aceita documento exigido nessa fase; depois o script encaminha
+    // (com documentos exigidos, os campos são detectados no encaminhamento)
+    gerarTags: 'N', encaminharImediatamente: docs.length ? 'N' : 'S', detectarCampos: d.campos !== false && !docs.length ? 'S' : 'N', verificarDuplicidadeConteudo: 'N', processarImagensEmSegundoPlano: 'S', detectarModeloSimilar: 'N'
   };
   // o aviso da Asten (webhook) volta para este mesmo script; a Asten manda a chave (tokenAPI) no corpo e o script confere
   try { const u = ScriptApp.getService().getUrl(); if (u) params.Envelope.urlCallback = u; } catch (e) {}
-  let r;
-  try { r = astenApi_('inserirEnvelope', params); } catch (e) { return { ok: false, erro: e.message }; }
+  const AVISO_SEM_CAMPOS = 'Não achei as marcas de assinatura no termo (foi gerado antes desta versão): o cliente assina e a assinatura fica na página de certificado. Gere o termo de novo para a assinatura sair na linha.';
+  let r, semCampos = '', sigsEnv = null;
+  try { r = astenApi_('inserirEnvelope', params); }
+  catch (e) {
+    // termo gerado antes dos marcadores: tenta de novo sem posicionar a assinatura (ela fica na página de certificado)
+    if (params.detectarCampos !== 'S' || !/campo|ancora|âncora|tag/i.test(e.message)) return { ok: false, erro: e.message };
+    params.detectarCampos = 'N'; params.Envelope.listaSignatariosEnvelope.SignatarioEnvelope[0].tagAncoraCampos = null;
+    try { r = astenApi_('inserirEnvelope', params); semCampos = AVISO_SEM_CAMPOS; }
+    catch (e2) { return { ok: false, erro: e2.message }; }
+  }
   const dt = (r && r.data) || (r && r.response && r.response.data) || r || {};
   const idEnv = String(dt.idEnvelope || '');
   if (!idEnv) return { ok: false, erro: 'a Asten não devolveu o número do envelope: ' + JSON.stringify(r).slice(0, 300) };
+  const avisos = [];
+  if (docs.length) {  // em construção: pega o id do signatário cliente, pede os documentos e encaminha
+    let idSig = '', erroSig = '';
+    sigsEnv = astenSignatarios_(idEnv);
+    if (sigsEnv.erro) erroSig = sigsEnv.erro; else idSig = astenIdSignatario_(sigsEnv.r, cli.email);
+    if (erroSig) avisos.push('Não consegui ler os signatários do envelope para pedir os documentos: ' + erroSig);
+    if (idSig) docs.forEach(x => {
+      try { astenApi_('inserirDocExigido', { DocExigido: { descrDocumento: x[0], observacoes: x[1], mimeTypeExigido: null, visivelSignatarios: 'N', SignatarioEnvelope: { id: Number(idSig) } } }); }
+      catch (e) { avisos.push('Documento "' + x[0] + '" não foi pedido: ' + e.message); } });
+    else if (!avisos.length) avisos.push('Não achei o signatário cliente no envelope: os documentos não foram pedidos.');
+    // encaminha; aqui a Asten procura as marcas {{cliente#1}} no termo (detectarCampos)
+    const pe = { Envelope: { id: Number(idEnv), urlCallback: params.Envelope.urlCallback || null, urlCallbackHeaderProp: null, urlCallbackHeaderValue: null },
+      agendarEnvio: 'N', detectarCampos: d.campos !== false ? 'S' : 'N', dataEnvioAgendado: null, horaEnvioAgendado: null };
+    let erroEnc = '';
+    try { astenApi_('encaminharEnvelopeParaAssinaturas', pe); }
+    catch (e) {
+      erroEnc = e.message;
+      if (pe.detectarCampos === 'S' && /campo|ancora|âncora|tag/i.test(e.message)) {
+        pe.detectarCampos = 'N';
+        try { astenApi_('encaminharEnvelopeParaAssinaturas', pe); erroEnc = ''; semCampos = AVISO_SEM_CAMPOS; } catch (e2) { erroEnc = e2.message; }
+      }
+    }
+    if (erroEnc) avisos.push('O envelope ' + idEnv + ' foi criado mas NÃO foi encaminhado para assinatura (' + erroEnc + '). Encaminhe pela plataforma da Asten.');
+  }
+  // quem acompanha (recebe os avisos da Asten): o vendedor do pedido e os e-mails a mais
+  const obs = [].concat(d.obsVendedor !== false && em(o.email) ? [String(o.email).trim()] : [])
+    .concat(String(d.obsEmails || '').split(/[;,\s]+/).filter(em)).filter((e, i, a) => a.indexOf(e) === i);
+  if (obs.length) try { astenApi_('inserirObservador', { Observador: { Envelope: { id: String(idEnv) }, emailObservador: obs.join(';') } }); }
+    catch (e) { avisos.push('Não consegui pôr ' + obs.join(', ') + ' para acompanhar: ' + e.message); }
   let L = (dt.listaDadosSignatarios || {}).DadosSignatarioReenvio || []; if (!Array.isArray(L)) L = [L];
-  const linkDe = e => (L.find(x => String(x.email || '').toLowerCase() === String(e).trim().toLowerCase()) || {}).linkAcesso || '';
+  const linkDe = e => (L.find(x => String(x.email || '').toLowerCase() === String(e).trim().toLowerCase()) || {}).linkAcesso
+    || (sigsEnv && sigsEnv.r ? (astenSigDe_(sigsEnv.r, e) || {}).linkAcesso || '' : '');
+  // envelope criado sem encaminhar não traz os links: pede depois de encaminhado (obterLinksDeAssinatura)
+  if (docs.length && !linkDe(cli.email)) try { sigsEnv = { r: astenApi_('obterLinksDeAssinatura', { idEnvelope: Number(idEnv) }) }; } catch (e) {}
   const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
-  astenAba_().appendRow([o.id, idEnv, o.cliente, agora, usuario.nome || usuario.email || '', 'Aguardando assinaturas',
-    '1. ' + cli.nome + ' (pendente) · 2. ' + ozz.nome + ' (pendente)', linkDe(cli.email), linkDe(ozz.email), agora, '', 'Expira em ' + Utilities.formatDate(exp, 'America/Sao_Paulo', 'dd/MM/yyyy')].map(limpa));
-  try { PropertiesService.getScriptProperties().setProperty('ASTEN_PADRAO', JSON.stringify({ nome: ozz.nome, email: ozz.email, cel: cel(ozz.cel), autent: autent, ident: !!d.ident, whats: !!d.whats, dias: dias })); } catch (e) {}
-  return { ok: true, envelope: idEnv, linkCli: linkDe(cli.email), aviso: ((dt.listaAvisos || {}).aviso || {}).mensagem || '' };
+  const naoEnc = avisos.some(a => /NÃO foi encaminhado/.test(a));
+  astenAba_().appendRow([o.id, idEnv, o.cliente, agora, usuario.nome || usuario.email || '', naoEnc ? 'Em construção' : 'Aguardando assinaturas',
+    '1. ' + cli.nome + ' (pendente) · 2. ' + ozz.nome + ' (pendente)', linkDe(cli.email), linkDe(ozz.email), agora, '', ['Expira em ' + Utilities.formatDate(exp, 'America/Sao_Paulo', 'dd/MM/yyyy')].concat(docs.length ? ['Documentos: ' + docs.map(x => x[0]).join(', ')] : [], obs.length ? ['Acompanham: ' + obs.join(', ')] : []).join(' · ')].map(limpa));
+  try { PropertiesService.getScriptProperties().setProperty('ASTEN_PADRAO', JSON.stringify({ nome: ozz.nome, email: ozz.email, cel: cel(ozz.cel), autent: autent, ident: !!d.ident, whats: !!d.whats, dias: dias, campos: d.campos !== false, leitura: !!d.leitura, msg: String(d.msg || '').slice(0, 1000), docs: [].concat(d.docs || []), obsVendedor: d.obsVendedor !== false, obsEmails: String(d.obsEmails || '').slice(0, 300) })); } catch (e) {}
+  let av = (dt.listaAvisos || {}).aviso || []; if (!Array.isArray(av)) av = [av];
+  avisos.unshift.apply(avisos, av.filter(a => a && a.tipo && a.tipo !== 'S').map(a => a.mensagem).concat(semCampos ? [semCampos] : []));
+  return { ok: true, envelope: idEnv, linkCli: linkDe(cli.email), avisos: avisos };
 }
+
+/** Signatários de um envelope: getSignatariosPorEnvelope devolve uma lista [{ id, ordem, status, ConfigAssinatura:{ emailSignatario, nomeSignatario } }]. Devolve { r } ou { erro }. */
+function astenSignatarios_(idEnv) {
+  try { return { r: astenApi_('getSignatariosPorEnvelope', { idEnvelope: Number(idEnv) }) }; } catch (e) { return { erro: e.message }; }
+}
+
+/** Procura, na resposta da Asten, o signatário com este e-mail (o formato exato da resposta pode variar). */
+function astenSigDe_(r, email) {
+  const alvo = String(email || '').trim().toLowerCase(); let achou = null;
+  (function anda(x) {
+    if (achou || !x || typeof x !== 'object') return;
+    if (Array.isArray(x)) return x.forEach(anda);
+    const e = String(x.emailSignatario || x.email || (x.ConfigAssinatura || {}).emailSignatario || '').trim().toLowerCase();
+    if (e && e === alvo) { achou = x; return; }
+    Object.keys(x).forEach(k => anda(x[k]));
+  })(r);
+  return achou;
+}
+function astenIdSignatario_(r, email) { const x = astenSigDe_(r, email) || {}; return String(x.id || x.idSignatario || x.idSignatarioEnvelope || ''); }
 
 /** Lista para as telas (pedido → último envelope). */
 function astenListar() { return { ok: true, envelopes: astenLer_().map(x => { delete x._linha; return x; }) }; }
@@ -2760,8 +2831,16 @@ function astenListar() { return { ok: true, envelopes: astenLer_().map(x => { de
 function astenAtualizar(d) {
   const x = astenLer_().find(e => e.env === String(d && d.env || ''));
   if (!x) return { ok: false, erro: 'envelope não encontrado na aba ' + ABA_ASTEN };
-  let r; try { r = astenApi_('getDadosEnvelope', { idEnvelope: Number(x.env) }); } catch (e) { return { ok: false, erro: e.message }; }
-  const env = (r && r.Envelope) || (r && r.envelope) || r || {};
+  let r; try { r = astenApi_('getDadosEnvelope', { idEnvelope: Number(x.env), getLobs: 'N' }); } catch (e) { return { ok: false, erro: e.message }; }
+  const env = Object.assign({}, (r && r.Envelope) || (r && r.envelope) || r || {});
+  // getDadosEnvelope não traz os signatários: busca à parte (se falhar, só não atualiza a coluna Signatários)
+  if (!env.listaSignatarios && !env.listaSignatariosEnvelope) {
+    const sg = astenSignatarios_(x.env), lista = [];
+    (function anda(o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(anda);
+      if (o.status != null && (o.emailSignatario || o.nomeSignatario || o.ConfigAssinatura)) { lista.push(Object.assign({ nomeSignatario: (o.ConfigAssinatura || {}).nomeSignatario }, o)); return; }
+      Object.keys(o).forEach(k => anda(o[k])); })(sg.r);
+    if (lista.length) env.listaSignatarios = lista;
+  }
   return astenAplicar_(x, env);
 }
 
@@ -2790,11 +2869,14 @@ function astenAplicar_(x, env) {
 
 /** Envelope concluído: baixa o PDF assinado, guarda na pasta do pedido e marca o pedido como Assinado. */
 function astenGuardarAssinado_(x) {
-  let r; try { r = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env) }); } catch (e) { astenPut_(x._linha, { 'Observação': 'Não baixei o PDF: ' + e.message }); return { ok: false, erro: e.message }; }
-  // o PDF vem em base64 em algum campo da resposta: procura o texto que começa como PDF ("JVBER")
-  const acha = v => { if (typeof v === 'string') return /^JVBER/.test(v) ? v : null; if (v && typeof v === 'object') { for (const k in v) { const a = acha(v[k]); if (a) return a; } } return null; };
-  const b64 = acha(r);
-  if (!b64) { astenPut_(x._linha, { 'Observação': 'Não achei o PDF na resposta de downloadPDFEnvelopeDocs: ' + JSON.stringify(r).slice(0, 200) }); return { ok: false, erro: 'PDF não encontrado na resposta' }; }
+  // incluirDocs N = um PDF só (termo + página de certificado da Asten); com S viria um ZIP
+  let r; try { r = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env), incluirDocs: 'N', versaoSemCertificado: 'N' }); }
+  catch (e) { astenPut_(x._linha, { 'Observação': 'Não baixei o PDF: ' + e.message }); return { ok: false, erro: e.message }; }
+  const b64 = String((r && r.envelopeContent) || '').replace(/\s+/g, '');
+  if (!/^JVBER/.test(b64)) {
+    const msg = b64 ? 'a Asten devolveu ' + ((r && r.mimeType) || 'outro tipo de arquivo') + ', não um PDF' : 'resposta sem envelopeContent: ' + JSON.stringify(r).slice(0, 200);
+    astenPut_(x._linha, { 'Observação': 'Não guardei o PDF assinado: ' + msg }); return { ok: false, erro: msg };
+  }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'planilha ocupada; o botão Atualizar tenta de novo' };
   try {
