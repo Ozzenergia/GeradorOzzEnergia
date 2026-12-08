@@ -2719,8 +2719,10 @@ function astenEnviar(d, usuario) {
   const cel = x => { let n = String(x || '').replace(/\D/g, ''); if (n.length === 13 && n.slice(0, 2) === '55') n = n.slice(2); return n.length === 10 || n.length === 11 ? n : ''; };
   const cli = d.cli || {}, ozz = d.ozz || {};
   if (String(cli.nome || '').trim().length < 3 || !em(cli.email)) return { ok: false, erro: 'informe o nome e um e-mail válido de quem assina pelo cliente' };
-  if (String(ozz.nome || '').trim().length < 3 || !em(ozz.email)) return { ok: false, erro: 'informe o nome e um e-mail válido de quem assina pela OZZ' };
-  if (String(cli.email).trim().toLowerCase() === String(ozz.email).trim().toLowerCase()) return { ok: false, erro: 'o cliente e a OZZ não podem ter o mesmo e-mail' };
+  // termo do portal já sai com a assinatura da OZZ (imagem): a OZZ assinar na Asten é opcional; no termo avulso é obrigatório
+  const ozzAssina = avulso || d.ozzAssina !== false;
+  if (ozzAssina && (String(ozz.nome || '').trim().length < 3 || !em(ozz.email))) return { ok: false, erro: 'informe o nome e um e-mail válido de quem assina pela OZZ' };
+  if (ozzAssina && String(cli.email).trim().toLowerCase() === String(ozz.email).trim().toLowerCase()) return { ok: false, erro: 'o cliente e a OZZ não podem ter o mesmo e-mail' };
   const autent = String(d.autent || '').split(',').filter(a => /^[1-7]$/.test(a)).join(',');
   if (/(^|,)(4|7)(,|$)/.test(autent) && !cel(cli.cel)) return { ok: false, erro: 'para o código por SMS ou WhatsApp, informe o celular do cliente com DDD' };
   const dias = Math.min(30, Math.max(1, Number(d.dias) || 7));
@@ -2755,7 +2757,7 @@ function astenEnviar(d, usuario) {
       listaDocumentos: { Documento: [{ nomeArquivo: pdf.getName().replace(/[^\w .()-]+/g, ' ').slice(0, 100) || 'Termo.pdf', mimeType: 'application/pdf', conteudo: Utilities.base64Encode(pdf.getBytes()) }] },
       listaSignatariosEnvelope: { SignatarioEnvelope: [
         sig(cli, 1, 15, autent, !!d.ident, !!d.whats, d.campos !== false ? 'cliente' : null),
-        sig(ozz, 2, 16, null, false, false, avulso && d.ancoraOzz && d.campos !== false ? 'ozz' : null)] },
+        sig(ozz, 2, 16, null, false, false, avulso && d.ancoraOzz && d.campos !== false ? 'ozz' : null)].slice(0, ozzAssina ? 2 : 1) },
       incluirHashTodasPaginas: 'S', permitirDespachos: 'N', exigirLeitura: d.leitura ? 'S' : 'N', ignorarNotificacoes: 'N', ignorarNotificacoesPendentes: 'N', confidencial: 'N',
       bloquearDesenhoPaginas: 'S', idioma: 'pt'
     },
@@ -2817,8 +2819,14 @@ function astenEnviar(d, usuario) {
   const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
   const naoEnc = avisos.some(a => /NÃO foi encaminhado/.test(a));
   astenAba_().appendRow([o.id, idEnv, o.cliente, agora, usuario.nome || usuario.email || '', naoEnc ? 'Em construção' : 'Aguardando assinaturas',
-    '1. ' + cli.nome + ' (pendente) · 2. ' + ozz.nome + ' (pendente)', linkDe(cli.email), linkDe(ozz.email), agora, '', ['Expira em ' + Utilities.formatDate(exp, 'America/Sao_Paulo', 'dd/MM/yyyy')].concat(docs.length ? ['Documentos: ' + docs.map(x => x[0]).join(', ')] : [], obs.length ? ['Acompanham: ' + obs.join(', ')] : []).join(' · ')].map(limpa));
-  try { PropertiesService.getScriptProperties().setProperty('ASTEN_PADRAO', JSON.stringify({ nome: ozz.nome, email: ozz.email, cel: cel(ozz.cel), autent: autent, ident: !!d.ident, whats: !!d.whats, dias: dias, campos: d.campos !== false, leitura: !!d.leitura, msg: String(d.msg || '').slice(0, 1000), docs: [].concat(d.docs || []), obsVendedor: d.obsVendedor !== false, obsEmails: String(d.obsEmails || '').slice(0, 300) })); } catch (e) {}
+    '1. ' + cli.nome + ' (pendente)' + (ozzAssina ? ' · 2. ' + ozz.nome + ' (pendente)' : ''), linkDe(cli.email), ozzAssina ? linkDe(ozz.email) : '', agora, '', ['Expira em ' + Utilities.formatDate(exp, 'America/Sao_Paulo', 'dd/MM/yyyy')].concat(docs.length ? ['Documentos: ' + docs.map(x => x[0]).join(', ')] : [], obs.length ? ['Acompanham: ' + obs.join(', ')] : []).join(' · ')].map(limpa));
+  try {
+    const ant = astenPadrao_(), novo = { autent: autent, ident: !!d.ident, whats: !!d.whats, dias: dias, campos: d.campos !== false, leitura: !!d.leitura, msg: String(d.msg || '').slice(0, 1000),
+      docs: [].concat(d.docs || []), obsVendedor: d.obsVendedor !== false, obsEmails: String(d.obsEmails || '').slice(0, 300),
+      ozzAssina: avulso ? ant.ozzAssina : ozzAssina };   // o termo avulso não muda a escolha padrão
+    if (ozzAssina) Object.assign(novo, { nome: ozz.nome, email: ozz.email, cel: cel(ozz.cel) }); else Object.assign(novo, { nome: ant.nome, email: ant.email, cel: ant.cel });
+    PropertiesService.getScriptProperties().setProperty('ASTEN_PADRAO', JSON.stringify(novo));
+  } catch (e) {}
   let av = (dt.listaAvisos || {}).aviso || []; if (!Array.isArray(av)) av = [av];
   avisos.unshift.apply(avisos, av.filter(a => a && a.tipo && a.tipo !== 'S').map(a => a.mensagem).concat(semCampos ? [semCampos] : []));
   return { ok: true, envelope: idEnv, linkCli: linkDe(cli.email), avisos: avisos };
