@@ -2718,7 +2718,6 @@ function astenEnviar(d, usuario) {
   const exp = new Date(Date.now() + dias * 864e5);
   // documentos que o cliente envia na hora de assinar (foto/PDF), só a OZZ vê
   const DOCS = { foto: ['Documento com foto (RG ou CNH)', 'Envie uma foto legível da frente e do verso, ou o PDF da CNH digital.'],
-    cpf: ['CPF', 'Envie uma foto ou PDF de um documento com o número do CPF (cartão do CPF, RG novo, CNH ou comprovante de situação cadastral da Receita).'],
     social: ['Contrato social ou última alteração', 'Envie o PDF do contrato social (ou da última alteração consolidada) da empresa.'],
     endereco: ['Comprovante de endereço', 'Envie uma conta recente (água, luz, telefone) em nome do titular.'] };
   const docs = [].concat(d.docs || []).filter(k => DOCS[k]).map(k => DOCS[k]);
