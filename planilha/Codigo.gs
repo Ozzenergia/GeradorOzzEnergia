@@ -75,7 +75,9 @@ const COLS_PROPOSTAS = ['Data/hora', 'Nº proposta', 'Consultor', 'Cliente', 'CP
   // a partir da versão 85: proposta com desconto especial (feita pelo Admin) diz quem fez
   'Origem',
   // a partir da versão 86: os números que o vendedor usou no cálculo (JSON), para o Admin conferir sem refazer a conta
-  'Cálculo (valores usados)'];
+  'Cálculo (valores usados)',
+  // versão 87: nome da loja/empresa (o site busca pelo CNPJ na Receita; o vendedor pode digitar)
+  'Fantasia'];
 /* Desconto especial (versão 85): o vendedor negocia e avisa; com a liberação da diretoria, o Admin (ou o TI) faz a proposta
    no login dele com o plano "Especial" e um % maior (até DESC_ESPECIAL_MAX), podendo deixá-la no nome do vendedor. */
 const PLANO_ESPECIAL = 'Especial';
@@ -589,7 +591,7 @@ function registrarProposta(d, usuario) {
       d.endereco, d.cep, d.cidade, d.uf, d.tensao, kwhGravar_(d.consumo), d.plano, d.desconto,
       d.custo_mensal, d.custo_anual, d.economia_mensal, d.economia_anual, d.modelo,
       d.classe_uc, d.bairro, d.email, d.celular, d.tarifa, mesFat ? String(mesFat).slice(4) + '/' + String(mesFat).slice(0, 4) : '',
-      kwhGravar_(d.consumo_te), kwhGravar_(d.inj_te), histTxt, validadeDias, validaAte, String(d.dia_leitura || '').replace(/\D/g, '').slice(0, 2), String(d.dia_vencimento || '').replace(/\D/g, '').slice(0, 2), '', '', origem, calculoValido_(d.calculo)].map(limpa));
+      kwhGravar_(d.consumo_te), kwhGravar_(d.inj_te), histTxt, validadeDias, validaAte, String(d.dia_leitura || '').replace(/\D/g, '').slice(0, 2), String(d.dia_vencimento || '').replace(/\D/g, '').slice(0, 2), '', '', origem, calculoValido_(d.calculo), String(d.fantasia || '').replace(/\s+/g, ' ').trim().slice(0, 120)].map(limpa));
     SpreadsheetApp.flush();
     let consumo = null;
     try { consumo = consumoDaProposta_(d.codigo_uc, hist, numero); } catch (e) { console.error('Consumo da proposta: ' + e.message); }
@@ -1010,14 +1012,15 @@ function controleDoTermo_(d) {
     const endereco = [txt(d.endereco), txt(d.bairro)].filter(Boolean).join(', ').toUpperCase();
     const consumo = Number(String(d.consumo == null ? '' : d.consumo).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''));
     // vendedor: o da proposta (quem faz o termo é a administração)
-    let vend = '';
-    try { const p = propLinha_(txt(d.num_proposta)); if (p) vend = txt(p.row[p.cab.indexOf('Consultor')]); } catch (e) {}
+    let vend = '', fantasia = '';
+    try { const p = propLinha_(txt(d.num_proposta)); if (p) { vend = txt(p.row[p.cab.indexOf('Consultor')]); if (p.cab.indexOf('Fantasia') >= 0) fantasia = txt(p.row[p.cab.indexOf('Fantasia')]); } } catch (e) {}
+    if (!fantasia && dig(d.documento).length === 14) fantasia = fantasiaDoCnpj_(dig(d.documento));
     if (!vend) vend = txt(d.consultor);
     // linha nova: logo abaixo do último cliente (coluna CLIENTE preenchida)
     let ult = t.h;
     for (let i = t.v.length - 1; i > t.h; i--) if (String(t.v[i][t.C['CLIENTE']] || '').trim()) { ult = i; break; }
     const linha = ult + 2;
-    const vals = { 'CLIENTE': nome, 'RESPONSAVEL': txt(d.rep_nome).toUpperCase(), 'CONTATO': contato, 'CIDADE': cidade, 'ENDERECO': endereco,
+    const vals = { 'CLIENTE': nome, 'RESPONSAVEL': txt(d.rep_nome).toUpperCase(), 'CONTATO': contato, 'FANTASIA': fantasia.toUpperCase(), 'CIDADE': cidade, 'ENDERECO': endereco,
       'NOVA UC': ucFmt, 'CPF/CNPJ': doc, 'MEDIA': consumo > 0 ? Math.round(consumo) : '', 'VENDEDOR': vend.toUpperCase(), 'STATUS': STATUS_EM_ASSINATURA };
     Object.keys(vals).forEach(n => {
       const c = t.C[n]; if (c < 0 || vals[n] === '') return;
@@ -1029,6 +1032,19 @@ function controleDoTermo_(d) {
     try { CacheService.getScriptCache().remove('cli_ext_' + idPlanilhaControle_()); } catch (e) {}
     return 'criado';
   } finally { lock.releaseLock(); }
+}
+/** Nome fantasia do CNPJ na Receita Federal (BrasilAPI, pública e sem chave); '' se não tiver ou não responder. Guarda 6 h. */
+function fantasiaDoCnpj_(cnpj) {
+  const c = String(cnpj || '').replace(/\D/g, ''); if (c.length !== 14) return '';
+  const cache = CacheService.getScriptCache(), k = 'fant_' + c, g = cache.get(k); if (g !== null) return g;
+  let f = '';
+  try {
+    const r = UrlFetchApp.fetch('https://brasilapi.com.br/api/cnpj/v1/' + c, { muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) f = String(JSON.parse(r.getContentText()).nome_fantasia || '').replace(/\s+/g, ' ').trim();
+    else if (r.getResponseCode() !== 404) return '';
+  } catch (e) { return ''; }
+  cache.put(k, f, 21600);
+  return f;
 }
 /** Muda o STATUS do cliente dessa UC na aba CLIENTES; só sai de "EM ASSINATURA DE CONTRATO" (ou vazio), nunca de CONECTADO etc. */
 function controleStatus_(uc, status) {

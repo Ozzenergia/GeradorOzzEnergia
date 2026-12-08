@@ -896,6 +896,7 @@ body.locked{overflow:hidden}
           <div class="f wide"><label>Nome completo</label><input id="fx_titular"></div>
           <div class="f"><label>CPF</label><input id="fx_cpf" inputmode="numeric"></div>
           <div class="f"><label>CNPJ</label><input id="fx_cnpj" inputmode="numeric"></div>
+          <div class="f wide"><label>Nome fantasia <small id="fxFantSt" style="font-weight:400;color:var(--muted)">nome da loja, empresa ou instituição · com CNPJ vem da Receita Federal</small></label><input id="fx_fantasia" placeholder="ex.: Padaria Menino Deus"></div>
           <div class="f wide"><label>Endereço (rua, nº, bairro)</label><input id="fx_endereco"></div>
           <div class="f"><label>CEP</label><input id="fx_cep" inputmode="numeric"></div>
           <div class="f"><label>Cidade</label><input id="fx_cidade"></div>
@@ -5749,7 +5750,7 @@ KNOWN.cidade.label='Cidade';
 for(let i=1;i<=12;i++)KNOWN['mes'+i]={label:'Mês '+i,alias:['mes'+i,'historico'+i,'hist'+i]};
 for(const k in ALIAS)delete ALIAS[k];
 for(const[k,v]of Object.entries(KNOWN)){ALIAS[norm(k)]=k;v.alias.forEach(a=>ALIAS[norm(a)]=k)}
-const FX=['titular','cpf','cnpj','endereco','cep','cidade','uf','codigo_uc','distribuidora','tensao','fornecimento','consumo_te','inj_te'];
+const FX=['titular','fantasia','cpf','cnpj','endereco','cep','cidade','uf','codigo_uc','distribuidora','tensao','fornecimento','consumo_te','inj_te'];
 /* Custo de disponibilidade (REN ANEEL 1000): a distribuidora sempre cobra esse mínimo, mesmo com créditos; a energia compensável é consumo − ele */
 const DISP_KWH={'Monofásico':30,'Bifásico':50,'Trifásico':100};
 function fornecDe(t){const m=String(t||'').match(/Tipo\s+de\s+Fornecimento:?\s*(MONO|BI|TRI)F[ÁA]SICO/i)||String(t||'').match(/\b(MONO|BI|TRI)F[ÁA]SICO\b/i);
@@ -5896,6 +5897,7 @@ function openReview(d,warn,leitura){
   for(const[k,m]of Object.entries(KNOWN))if(m.def&&!propData[k])propData[k]=m.def;
   refreshNumBadge();
   FX.forEach(k=>{const el=$('fx_'+k);el.value=propData[k]||''});
+  fantasiaBuscar();
   // fatura com histórico curto: os meses que ela não traz ficam em branco e não entram na média
   if(d.titular_entrega){const nota=`A conta é entregue para ${d.titular_entrega}, mas o titular da UC (quem vai na proposta) é ${d.titular}.`;warn=warn?warn+' · '+nota:nota}
   if(d._histFaltam&&d._histFaltam<12){const n=12-d._histFaltam,nota=`A fatura só traz ${n} ${n===1?'mês':'meses'} de histórico: os outros ficaram em branco e não entram na média.`;warn=warn?warn+' · '+nota:nota}
@@ -5922,6 +5924,20 @@ function openReview(d,warn,leitura){
   recompute(true);propStep(2);verificarInjOzz();
 }
 FX.forEach(k=>bindMark($('fx_'+k),()=>recompute()));
+/* Nome fantasia: a fatura não traz; com CNPJ, busca na Receita Federal (BrasilAPI, pública) e preenche se estiver vazio */
+const fantCache={};
+async function fantasiaBuscar(){
+  const c=$('fx_cnpj').value.replace(/\D/g,''),el=$('fx_fantasia'),st=$('fxFantSt');
+  if(c.length!==14||el.value.trim())return;
+  st.textContent='buscando na Receita Federal…';
+  try{
+    if(!(c in fantCache)){const r=await fetch('https://brasilapi.com.br/api/cnpj/v1/'+c,{signal:AbortSignal.timeout(12000)});fantCache[c]=r.ok?String((await r.json()).nome_fantasia||'').trim():null}
+    const f=fantCache[c];
+    if(f&&!el.value.trim()&&$('fx_cnpj').value.replace(/\D/g,'')===c){el.value=f;el.classList.add('unsure');propData.fantasia=f;st.textContent='✓ da Receita Federal · confira'}
+    else st.textContent=f===''?'a Receita não tem nome fantasia para este CNPJ: digite, se houver':'não consegui buscar agora: digite, se souber';
+  }catch(e){st.textContent='não consegui buscar agora: digite, se souber'}
+}
+$('fx_cnpj').addEventListener('change',fantasiaBuscar);
 document.getElementById('pp2').addEventListener('input',e=>{if(e.target.classList)e.target.classList.remove('unsure')});
 for(let i=0;i<12;i++)bindMark($('h'+i),()=>recompute());
 
@@ -6119,7 +6135,7 @@ $('propGen').onclick=async()=>{
         endereco:V.endereco,cep:V.cep,cidade:propData.cidade,uf:V.uf,tensao:V.tensao,consumo:V.consumo,plano:V.plano,desconto:V.desconto,
         custo_mensal:V.custo_mensal,custo_anual:V.custo_anual,economia_mensal:V.economia_mensal,economia_anual:V.economia_anual,modelo:$('pmName').textContent,
         // o que mais a fatura trouxe: guardado na planilha (o histórico também alimenta o Rateio)
-        classe_uc:propData.classe_uc||'',bairro:propData.bairro||'',email:V.email||'',celular:V.celular||'',tarifa:V.tarifa||'',
+        classe_uc:propData.classe_uc||'',bairro:propData.bairro||'',email:V.email||'',celular:V.celular||'',tarifa:V.tarifa||'',fantasia:propData.fantasia||'',
         consumo_te:propData.consumo_te||'',inj_te:propData.inj_te||'',historico:historicoParaPlanilha(),validade_dias:parseInt(V.validade_dias)||15,dia_leitura:propData.dia_leitura||'',dia_vencimento:propData.dia_vencimento||'',calculo:calcRegistro()}});   // o mesmo prazo que vai no documento
       btn.disabled=false;btn.textContent='Gerar proposta ✨';
       if(reg.ok&&reg.numero){V.numero_proposta=propData.numero_proposta=String(reg.numero);if(reg.validaAte)V.validade=reg.validaAte;propFaturaEnviar(String(reg.numero))}
@@ -6387,7 +6403,7 @@ function tagSources(map){
 const PS_MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const ps={lista:null,f:'',busca:'',vend:'',carregando:false,mes:String(new Date().getMonth()+1),ano:String(new Date().getFullYear()),ord:'emit',dir:-1};
 const PS_ORDEM=['Nº proposta','Data/hora','Válida até','Validade (dias)','Consultor','Cliente','CPF','CNPJ','UC','Distribuidora','Classe','Endereço','Bairro','CEP','Cidade','UF',
-  'Tensão','E-mail','Celular','Consumo médio (kWh)','Mês da fatura','Consumo TE do mês (kWh)','Injeção TE (kWh)','Histórico 12 meses (kWh)','Plano','Desconto (%)','Tarifa (R$/kWh)',
+  'Fantasia','Tensão','E-mail','Celular','Consumo médio (kWh)','Mês da fatura','Consumo TE do mês (kWh)','Injeção TE (kWh)','Histórico 12 meses (kWh)','Plano','Desconto (%)','Tarifa (R$/kWh)',
   'Custo mensal','Custo anual','Economia mensal','Economia anual','Modelo'];
 async function psAbrir(forcar){
   if(ps.lista&&!forcar){psRender();return}
