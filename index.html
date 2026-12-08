@@ -438,6 +438,12 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .ps-pedform input.inv{border-color:var(--err)!important;box-shadow:0 0 0 2px var(--err-soft)}.ps-pedform input.ok{border-color:var(--ok)!important}
 .ps-pedform{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 16px}.ps-pedform label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.ps-pedform label small{font-weight:400;color:var(--muted)}
 .ps-pedform input:not([type=file]){font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}.ps-pedform input[type=file]{font-size:13px;font-weight:400}.ps-pedform .largo{grid-column:1/-1}
+.tm-ctl{margin:14px auto 4px;max-width:720px;text-align:left}.tm-ctl>.btn{display:flex;margin:0 auto}
+.tm-ctl-box{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card);margin-top:10px}
+.tm-ctl-box h4{margin:0 0 4px;font-size:15px}.tm-ctl-box>p{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+.tm-ctl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 14px}.tm-ctl-g label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.tm-ctl-g label.largo{grid-column:1/-1}.tm-ctl-g input{font:inherit;font-size:14px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink);padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
+.tm-ctl-bts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.tm-ctl-msg{margin:10px 0 0;font-size:14px}.tm-ctl-msg.ok{color:var(--ok,#13653a)}.tm-ctl-msg.err{color:var(--err,#b3261e)}
 .tut-palco{position:relative;background:#111;border-radius:14px;overflow:hidden;aspect-ratio:16/9}.tut-palco img{display:block;width:100%;height:100%;object-fit:contain}
 .tut-palco:fullscreen{border-radius:0;aspect-ratio:auto}
 .tut-seta{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:34px;line-height:1;cursor:pointer}
@@ -1201,6 +1207,10 @@ body.locked{overflow:hidden}
         <div class="big">🎉</div>
         <h3>Termo de Adesão gerado!</h3>
         <div class="sheet-st" id="termoSheetSt"></div>
+        <div class="tm-ctl hidden" id="tmCtl">
+          <button class="btn sec" type="button" id="tmCtlBtn">📋 Salvar na planilha geral (aba CLIENTES)</button>
+          <div id="tmCtlBox"></div>
+        </div>
         <div class="note">💛 Campos em <b>amarelo</b> no Word devem ser preenchidos manualmente antes de assinar e converter para PDF.</div>
         <div class="actions" style="justify-content:center">
           <a class="btn pri" id="dl" href="#">⬇️ Baixar Termo (.docx)</a>
@@ -6540,9 +6550,9 @@ function psConferencia(d){
   const mesesHtml=meses.length?`<small>Histórico usado (kWh)</small><div class="pc-meses">${meses.map(m=>`<span><small>${E(m[0])}</small>${f0(m[1])}</span>`).join('')}</div>`:'';
   const ent=[ok(te)?'Consumo TE do mês: <b>'+f0(te)+' kWh</b>':'',ok(inj)&&inj>0?'Energia injetada: <b>'+f0(inj)+' kWh</b>':'',d['Mês da fatura']?'Fatura de '+E(d['Mês da fatura']):''].filter(Boolean).join(' · ');
   return `<section class="ficha-bloco"><h3>Conferência do cálculo<span>${c?'com os números exatos que o vendedor usou':'proposta antiga: refeito com o que ficou salvo'}</span></h3>
-    <p class="pc-res${avisos?' warn':''}">${avisos?`⚠️ ${avisos} ponto${avisos>1?'s':''} para olhar`:'✓ A conta confere com os números usados. Só falta comparar o histórico com a fatura.'}</p>
+    <div style="padding:12px 16px"><p class="pc-res${avisos?' warn':''}">${avisos?`⚠️ ${avisos} ponto${avisos>1?'s':''} para olhar`:'✓ A conta confere com os números usados. Só falta comparar o histórico com a fatura.'}</p>
     ${ent?`<p style="margin:0 0 6px;font-size:14px">${ent}</p>`:''}${mesesHtml}${linhas.join('')}
-    ${fat?`<p style="margin:10px 0 0"><a class="btn sm" href="${E(fat)}" target="_blank" rel="noopener">📄 Abrir a fatura usada na proposta</a></p>`:''}</section>`;
+    ${fat?`<p style="margin:10px 0 0"><a class="btn sec sm" href="${E(fat)}" target="_blank" rel="noopener">📄 Abrir a fatura usada na proposta</a></p>`:''}</div></section>`;
 }
 function psDetalhe(linha){
   const p=ps.lista.find(x=>x.linha===linha);if(!p)return;const E=anaEsc,d=p.d;
@@ -7051,7 +7061,31 @@ function termoBotaoVerFatura(g){
 const tv=id=>$(tid(id)).value.trim();
 const dataBR=s=>{if(!s)return '';const[a,m,d]=s.split('-');return `${d}/${m}/${a}`};
 $('btnBack').onclick=()=>goStep(1);
-$('btnNew').onclick=()=>{$('fileOk').style.display='none';dual={p:null,f:null,pn:'',fn:''};dualUI();ALL.forEach(f=>{const el=$(tid(f.id));el.value='';el.classList.add('empty')});goStep(1)};
+/* Termo gerado → a administradora confere e salva o cliente na aba CLIENTES da planilha geral */
+const tmCtl={dados:null,campos:null};
+function tmCtlReset(){$('tmCtl').classList.toggle('hidden',!tmCtl.dados);$('tmCtlBtn').classList.remove('hidden');$('tmCtlBtn').disabled=false;$('tmCtlBox').innerHTML=''}
+$('tmCtlBtn').onclick=async()=>{
+  const b=$('tmCtlBtn');b.disabled=true;b.textContent='Montando a prévia…';
+  const r=await sheetApi('ctl_cli_termo',{modo:'previa',dados:tmCtl.dados},{espera:60000}).catch(e=>({ok:false,erro:e.message}));
+  b.disabled=false;b.textContent='📋 Salvar na planilha geral (aba CLIENTES)';
+  if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha geral';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';$('tmCtlBox').innerHTML=`<p class="tm-ctl-msg err">⚠️ ${anaEsc(e)}</p>`;return}
+  b.classList.add('hidden');const E=anaEsc;
+  const largos=['CLIENTE','ENDERECO','CONTATO','STATUS'];
+  $('tmCtlBox').innerHTML=`<div class="tm-ctl-box"><h4>Conferir antes de salvar na aba CLIENTES</h4>
+    <p>${r.ja?`⚠️ Esta UC já está na aba CLIENTES, na <b>linha ${r.ja.linha}</b> (${E(r.ja.cliente)}${r.ja.status?' · '+E(r.ja.status):''}). Não vou criar outra linha.`:`Vai entrar na <b>linha ${r.linha}</b>, logo abaixo do último cliente. Corrija o que precisar; o resto da linha (antiga UC, 12 meses, investidor, Anexo G, rateio) continua com você.`}</p>
+    <div class="tm-ctl-g">${r.campos.filter(c=>c.tem).map(c=>`<label class="${largos.includes(c.n)?'largo':''}">${E(c.rot)}<input data-n="${E(c.n)}" value="${E(c.v==null?'':String(c.v))}"${r.ja?' disabled':''}></label>`).join('')}</div>
+    <div class="tm-ctl-bts"><button class="btn sec sm" type="button" id="tmCtlCanc">Cancelar</button>${r.ja?'':'<button class="btn pri sm" type="button" id="tmCtlOk">✅ Confirmar e salvar</button>'}</div>
+    <p class="tm-ctl-msg" id="tmCtlMsg" aria-live="polite"></p></div>`;
+  $('tmCtlCanc').onclick=tmCtlReset;
+  if($('tmCtlOk'))$('tmCtlOk').onclick=async()=>{
+    const campos={};$('tmCtlBox').querySelectorAll('input[data-n]').forEach(i=>campos[i.dataset.n]=i.value);
+    const ok=$('tmCtlOk');ok.disabled=true;ok.textContent='Salvando…';
+    const s=await sheetApi('ctl_cli_termo',{modo:'salvar',dados:tmCtl.dados,campos},{espera:60000}).catch(e=>({ok:false,erro:e.message}));
+    if(!s||!s.ok){ok.disabled=false;ok.textContent='✅ Confirmar e salvar';$('tmCtlMsg').className='tm-ctl-msg err';$('tmCtlMsg').textContent='⚠️ '+((s&&s.erro)||'não consegui salvar');return}
+    $('tmCtlBox').innerHTML=`<p class="tm-ctl-msg ok">✅ Salvo na aba CLIENTES da planilha geral, linha ${s.linha}, como ${anaEsc(campos.STATUS||'EM ASSINATURA DE CONTRATO')}. Quando o termo assinado voltar pelo portal, o status vira CONTRATO ASSINADO sozinho.</p>`;
+  };
+};
+$('btnNew').onclick=()=>{tmCtl.dados=null;tmCtlReset();$('fileOk').style.display='none';dual={p:null,f:null,pn:'',fn:''};dualUI();ALL.forEach(f=>{const el=$(tid(f.id));el.value='';el.classList.add('empty')});goStep(1)};
 $('btnGen').onclick=async()=>{
   // a consulta no SERASA é obrigatória antes de gerar o termo (fica registrada na aba Termos)
   if(!$('tmSerasa').checked){$('tmSerasaSt').textContent='⚠️ Faça a consulta no SERASA e marque a caixa acima antes de gerar o termo.';$('tmSerasa').focus();return}
@@ -7063,11 +7097,13 @@ $('btnGen').onclick=async()=>{
     $('dl').download=nomeDocOzz(tv('num_proposta'),'TERMO DE ADESAO',tv('codigo_uc'));
     const V=termoValues();
     const pedAntes=!!(pd.lista&&pd.lista.some(x=>x.numero===String(V.num_proposta||'').trim()&&x.sit!=='Recusado'));
-    const reg=await sheetApi('termo',{dados:{num_proposta:V.num_proposta,consultor:consultorAtual(),titular:V.titular,documento:V.documento,codigo_uc:V.codigo_uc,
+    const termoDadosReg={num_proposta:V.num_proposta,consultor:consultorAtual(),titular:V.titular,documento:V.documento,codigo_uc:V.codigo_uc,
       distribuidora:V.distribuidora,classe_uc:V.classe_uc,endereco:V.endereco,cidade:V.cidade,consumo:V.consumo,modalidade:V.modalidade,
-      data_assinatura:dataBR(V.data_assinatura),rep_nome:V.rep_nome,celular:V.celular||'',email:V.email||'',cep:V.cep||'',bairro:V.bairro||'',serasa:true}});
+      data_assinatura:dataBR(V.data_assinatura),rep_nome:V.rep_nome,celular:V.celular||'',email:V.email||'',cep:V.cep||'',bairro:V.bairro||'',serasa:true};
+    const reg=await sheetApi('termo',{dados:termoDadosReg});
     try{pd.lista=null;ps.lista=null}catch(e){}   // pedidos e propostas mudaram (o pedido daquela proposta fecha sozinho)
-    sheetStatus('termoSheetSt',reg,'✅ Registrado na planilha.'+(reg&&reg.pedidos?' Pedido de termo do vendedor fechado.':'')+({criado:' Cliente adicionado ao cadastro, com o desconto da proposta.',completado:' Cadastro do cliente completado (desconto da proposta e consumo onde estavam vazios).',igual:' Cliente já estava no cadastro.'}[reg&&reg.cadastro]||'')+({criado:' Lançado na aba CLIENTES da planilha de controle como EM ASSINATURA DE CONTRATO.',ja:' A UC já estava na aba CLIENTES da planilha de controle (não mexi).',erro:' ⚠️ Não consegui lançar na aba CLIENTES da planilha de controle'+(reg&&reg.controleErro?' ('+reg.controleErro+')':'')+': preencha à mão.'}[reg&&reg.controle]||''));
+    sheetStatus('termoSheetSt',reg,'✅ Registrado na planilha.'+(reg&&reg.pedidos?' Pedido de termo do vendedor fechado.':'')+({criado:' Cliente adicionado ao cadastro, com o desconto da proposta.',completado:' Cadastro do cliente completado (desconto da proposta e consumo onde estavam vazios).',igual:' Cliente já estava no cadastro.'}[reg&&reg.cadastro]||''));
+    tmCtl.dados=reg&&reg.ok?termoDadosReg:null;tmCtlReset();
     if(reg&&(reg.cadastro==='criado'||reg.cadastro==='completado'))cli.lista=null;   // a Tabela de clientes relê na próxima vez
     $('load3').style.display='none';$('done').classList.remove('hidden');
     termoPdfPreparar(blob,V,pedAntes||!!(reg&&reg.pedidos));
