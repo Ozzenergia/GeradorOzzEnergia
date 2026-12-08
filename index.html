@@ -416,7 +416,7 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .cb-passo.sec{color:var(--muted);background:none;padding:6px 4px}
 .cb-and{display:block;font-size:12px;color:var(--ok);margin-top:3px}
 .cb-link{font:600 12.5px Outfit,sans-serif;color:var(--primary);white-space:nowrap}
-#cbAcModal{z-index:20}
+#cbAcModal{z-index:20}#astModal{z-index:21}#astModal .card{max-height:92vh;overflow:auto}
 .cb-ac-dica{font-size:13px!important;color:var(--muted);margin:-4px 0 10px!important;line-height:1.45}
 .cb-calc td{padding:7px 16px}.cb-calc tr.tot td{border-top:1px solid var(--line)}.cb-calc tr.cb-ok td{color:var(--primary);font-size:15px}
 .cb-calc small{display:inline!important}.cb-dif{color:var(--err)!important;font-weight:700}
@@ -1317,6 +1317,34 @@ body.locked{overflow:hidden}
     <div id="cbAcCampos"></div>
     <p class="cb-ac-msg" id="cbAcMsg"></p>
     <div class="cb-ac-bts"><button class="btn sec sm" type="button" id="cbAcCancelar">Cancelar</button><button class="btn sm" type="button" id="cbAcOk">Confirmar</button></div>
+  </div>
+</div>
+<!-- Asten Assinatura (só TI): enviar o termo do pedido para assinatura -->
+<div class="modal hidden" id="astModal">
+  <div class="card cb-ac" role="dialog" aria-modal="true" aria-labelledby="astTit" style="max-width:560px">
+    <h3 id="astTit">Enviar pela Asten</h3><p id="astSub"></p>
+    <div id="astCampos">
+      <b style="display:block;margin:4px 0 8px">1º assina: o cliente</b>
+      <label>Nome de quem assina<input id="astCliNome" autocomplete="off"></label>
+      <label>E-mail<input id="astCliEmail" type="email" autocomplete="off"></label>
+      <label>Celular com DDD<input id="astCliCel" inputmode="tel" autocomplete="off" placeholder="55 99999-9999"></label>
+      <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px">Como confirmar que é o cliente</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px;font-size:14px">
+        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="astIdent" checked style="padding:0">Exigir nome, CPF e nascimento</label>
+        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="4" checked style="padding:0">Código por SMS</label>
+        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="7" style="padding:0">Código por WhatsApp</label>
+        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="3" style="padding:0">Documento com foto + selfie</label>
+        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="6" style="padding:0">Pix de R$ 0,01</label>
+        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="astWhats" checked style="padding:0">Mandar o link também por WhatsApp</label>
+      </div>
+      <b style="display:block;margin:4px 0 8px">2º assina: a OZZ</b>
+      <label>Nome de quem assina pela OZZ<input id="astOzzNome" autocomplete="off"></label>
+      <label>E-mail<input id="astOzzEmail" type="email" autocomplete="off"></label>
+      <label>Prazo para assinar (dias)<input id="astDias" type="number" min="1" max="30" value="7"></label>
+    </div>
+    <div id="astFeito" hidden></div>
+    <p class="cb-ac-msg" id="astMsg"></p>
+    <div class="cb-ac-bts"><button class="btn sec sm" type="button" id="astCancelar">Cancelar</button><button class="btn sm" type="button" id="astOk">✍️ Enviar para assinar</button></div>
   </div>
 </div>
 <!-- Rateio: gerar o Anexo G (formulário G.2 da RGE e a lista de rateio G.3) de um rateio salvo -->
@@ -5427,6 +5455,46 @@ $('astExec').onclick=async()=>{const sv=$('astServ').value.trim(),o=$('astOut');
   $('astExec').disabled=true;o.textContent='⏳ Consultando '+sv+'…';
   const r=await sheetApi('asten_consultar',{servico:sv,params:p},{espera:60000});$('astExec').disabled=false;
   o.textContent=r&&r.ok?r.resposta:'⚠️ '+((r&&r.erro)||'sem resposta')};
+/* ===== Asten Assinatura (só TI): envio do termo do pedido e acompanhamento ===== */
+const astPed={env:{},alvo:null,depois:null};
+const astTI=()=>areasPermitidas().includes('tix');
+async function astCarregar(depois){if(!astTI())return;const r=await sheetApi('asten_listar',{},{espera:30000});if(!r||!r.ok)return;
+  astPed.env={};(r.envelopes||[]).forEach(e=>{astPed.env[e.pedido]=e});depois&&depois()}
+function astBotoes(x){if(!astTI())return '';const E=anaEsc,e=astPed.env[x.id];
+  if(e)return `<span class="pd-ok" title="${E(e.sig||'')}${e.obs?' · '+E(e.obs):''}">✍️ Asten nº ${E(e.env)}: ${E(e.sit)}</span>${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}" title="Copia o link de assinatura do cliente">🔗 Link do cliente</button>`:''}<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button>${/Cancelado|Expirado/.test(e.sit)&&x.sit==='Aguardando assinatura'&&x.temTermoPdf?`<button class="btn sec sm" type="button" data-asten="${E(x.id)}">✍️ Enviar de novo</button>`:''}`;
+  return x.sit==='Aguardando assinatura'&&x.temTermoPdf?`<button class="btn sec sm" type="button" data-asten="${E(x.id)}" title="Só TI (testes): cria o envelope na Asten com o termo e manda o link para o cliente">✍️ Enviar pela Asten</button>`:''}
+function astLiga(raiz,depois){
+  raiz.querySelectorAll('[data-asten]').forEach(b=>b.onclick=()=>astAbrir(b.dataset.asten,depois));
+  raiz.querySelectorAll('[data-astlink]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.astlink);b.textContent='Copiado ✓'}catch(e){prompt('Link de assinatura do cliente:',b.dataset.astlink)}});
+  raiz.querySelectorAll('[data-astatu]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='⏳';
+    const r=await sheetApi('asten_atualizar',{pedido:{env:b.dataset.astatu}},{espera:90000});
+    if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não consegui consultar a Asten'));b.disabled=false;b.textContent='↻ Asten';return}
+    if(r.assinado&&r.assinado.ok){alert('✅ Envelope concluído: o termo assinado foi guardado e o pedido ficou Assinado.');pdAbrir(true);return}
+    if(r.assinado&&!r.assinado.ok)alert('⚠️ Concluído na Asten, mas não guardei o PDF: '+r.assinado.erro);
+    await astCarregar(depois)})}
+async function astAbrir(id,depois){astPed.alvo=id;astPed.depois=depois;
+  $('astCampos').hidden=false;$('astFeito').hidden=true;$('astOk').hidden=false;$('astOk').disabled=true;$('astCancelar').textContent='Cancelar';
+  $('astMsg').textContent='⏳ Lendo o pedido…';$('astSub').textContent='';$('astModal').classList.remove('hidden');
+  const r=await sheetApi('asten_previa',{pedido:{id}},{espera:30000});
+  if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'erro');return}
+  const c=r.cli||{},o=r.ozz||{};$('astSub').textContent=r.pedido.cliente+' · UC '+r.pedido.uc+(c.cnpj?' · CNPJ: assina o representante legal':'');
+  $('astCliNome').value=c.nome||'';$('astCliEmail').value=c.email||'';$('astCliCel').value=c.cel||'';
+  $('astOzzNome').value=o.nome||'';$('astOzzEmail').value=o.email||'';$('astDias').value=o.dias||7;
+  if(o.autent!=null)$('astModal').querySelectorAll('[data-aut]').forEach(k=>k.checked=String(o.autent).split(',').includes(k.dataset.aut));
+  if(o.ident!=null)$('astIdent').checked=!!o.ident;if(o.whats!=null)$('astWhats').checked=!!o.whats;
+  $('astMsg').textContent=r.jaEnviado?'⚠️ Este pedido já tem o envelope nº '+r.jaEnviado.env+' ('+r.jaEnviado.sit+').':'';$('astOk').disabled=false;
+  setTimeout(()=>$('astCliNome').focus(),0)}
+$('astCancelar').onclick=()=>{$('astModal').classList.add('hidden');if(!$('astFeito').hidden)astCarregar(astPed.depois)};
+$('astOk').onclick=async()=>{const b=$('astOk');
+  const aut=[...$('astModal').querySelectorAll('[data-aut]:checked')].map(k=>k.dataset.aut).join(',');
+  const d={id:astPed.alvo,cli:{nome:$('astCliNome').value.trim(),email:$('astCliEmail').value.trim(),cel:$('astCliCel').value},
+    ozz:{nome:$('astOzzNome').value.trim(),email:$('astOzzEmail').value.trim()},autent:aut,ident:$('astIdent').checked,whats:$('astWhats').checked,dias:Number($('astDias').value)||7};
+  if(!confirm('Criar o envelope na Asten e mandar o termo para '+d.cli.nome+' ('+d.cli.email+') assinar? Isso usa 1 envelope do saldo.'))return;
+  b.disabled=true;$('astMsg').textContent='⏳ Criando o envelope na Asten…';
+  const r=await sheetApi('asten_enviar',{pedido:d},{espera:120000});b.disabled=false;
+  if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'não consegui enviar');return}
+  $('astMsg').textContent='';$('astCampos').hidden=true;$('astOk').hidden=true;$('astCancelar').textContent='Fechar';
+  $('astFeito').hidden=false;$('astFeito').innerHTML=`<p>✅ Envelope nº <b>${anaEsc(r.envelope)}</b> criado e enviado. A Asten mandou o link para o cliente${d.whats&&d.cli.cel?' por e-mail e WhatsApp':' por e-mail'}. Depois que ele assinar, a OZZ recebe o envelope.</p>${r.linkCli?`<label>Link de assinatura do cliente<input readonly value="${anaEsc(r.linkCli)}" onclick="this.select()"></label>`:''}`};
 function aucAbrir(){if(auc.linhas)aucRender()}
 function aucDoc(d){d=String(d||'');return d.length===14?d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'):d.length===11?d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4'):d}
 async function aucMontar(){
@@ -6696,14 +6764,15 @@ async function pdAbrir(forcar){
   const r=await sheetApi('ped_listar',{},{espera:40000});pd.carregando=false;
   if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 58';
     $('pdErro').className='alert err';$('pdErro').style.display='block';$('pdErro').textContent='⚠️ '+e;$('pdCorpo').innerHTML='<tr><td colspan="6" class="ana-vazio">Sem dados.</td></tr>';return}
-  pd.lista=r.pedidos||[];pdRender();
+  pd.lista=r.pedidos||[];pdRender();astCarregar(pdRender);
 }
 /* assinatura pelo gov.br: botões e envio do PDF assinado (telas Pedidos de termo e Assinaturas) */
 function pdAssinAcoes(x,atende){const E=anaEsc;
-  return x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}<a class="btn sec sm" href="https://assinador.iti.br" target="_blank" rel="noopener" title="O cliente entra com a conta gov.br (prata ou ouro), envia o PDF e assina">✍️ Assinar no gov.br</a><label class="btn pri sm pd-up">⬆️ Enviar termo assinado<input type="file" accept="application/pdf,.pdf" data-assin="${E(x.id)}" hidden></label>`
-    :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?`<button class="btn sec sm" type="button" data-arq="assinado" data-id="${E(x.id)}">📄 Termo assinado</button>`:''}${atende?'<a class="btn sec sm" href="https://validar.iti.gov.br" target="_blank" rel="noopener" title="Envie o PDF assinado para conferir a assinatura no site do ITI">🔎 Conferir</a>':''}`:'';
+  return astBotoes(x)+(x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}<a class="btn sec sm" href="https://assinador.iti.br" target="_blank" rel="noopener" title="O cliente entra com a conta gov.br (prata ou ouro), envia o PDF e assina">✍️ Assinar no gov.br</a><label class="btn pri sm pd-up">⬆️ Enviar termo assinado<input type="file" accept="application/pdf,.pdf" data-assin="${E(x.id)}" hidden></label>`
+    :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?`<button class="btn sec sm" type="button" data-arq="assinado" data-id="${E(x.id)}">📄 Termo assinado</button>`:''}${atende?'<a class="btn sec sm" href="https://validar.iti.gov.br" target="_blank" rel="noopener" title="Envie o PDF assinado para conferir a assinatura no site do ITI">🔎 Conferir</a>':''}`:'');
 }
 function pdLigaArquivos(raiz,depois){
+  astLiga(raiz,depois);
   raiz.querySelectorAll('[data-arq]').forEach(b=>b.onclick=async()=>{
     const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Abrindo o arquivo…</p>');
     b.disabled=true;const r=await sheetApi('ped_arquivo',{pedido:{id:b.dataset.id,qual:b.dataset.arq}},{espera:60000});b.disabled=false;
@@ -6724,7 +6793,7 @@ async function asAbrir(forcar){
     const r=await sheetApi('ped_listar',{},{espera:40000});
     if(!r||!r.ok){$('asErro').className='alert err';$('asErro').style.display='block';$('asErro').textContent='⚠️ '+((r&&r.erro)||'não consegui ler a planilha');return}
     $('asErro').className='alert';pd.lista=r.pedidos||[]}
-  asRender();
+  asRender();astCarregar(asRender);
 }
 function asRender(){
   if(!pd.lista)return;const E=anaEsc,atende=areasPermitidas().includes('ter');
