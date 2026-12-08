@@ -1354,9 +1354,13 @@ body.locked{overflow:hidden}
       <label>Outros e-mails para acompanhar (opcional, separados por vírgula)<input id="astObsEmails" placeholder="financeiro@ozzenergia.com.br"></label>
       <label>Mensagem que o cliente vê ao abrir<textarea id="astMsgCli" rows="2" style="font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px">Olá! Segue o Termo de Adesão da OZZ Energia para a sua assinatura.</textarea></label>
       <div id="astResumo" style="font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px"></div>
-      <b style="display:block;margin:4px 0 8px">2º assina: a OZZ</b>
+      <b style="display:block;margin:4px 0 8px">A OZZ</b>
+      <label style="display:flex;gap:6px;align-items:flex-start;margin:0 0 4px;font-weight:400;color:var(--ink);font-size:14px"><input type="checkbox" id="astOzzAssina" style="padding:0;margin-top:3px">A OZZ também assina na Asten (depois do cliente)</label>
+      <p class="muted" id="astOzzNota" style="font-size:12.5px;margin:0 0 10px">O termo do portal já sai com a assinatura da OZZ: desmarcado, só o cliente assina e o envelope termina na assinatura dele.</p>
+      <div id="astOzzBox">
       <label>Nome de quem assina pela OZZ<input id="astOzzNome" autocomplete="off"></label>
       <label>E-mail<input id="astOzzEmail" type="email" autocomplete="off"></label>
+      </div>
       <label>Prazo para assinar (dias)<input id="astDias" type="number" min="1" max="30" value="7"></label>
     </div>
     <div id="astFeito" hidden></div>
@@ -5523,6 +5527,9 @@ async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;as
   $('astDocOutro').value='';$('astObsEmails').value=o.obsEmails||'';const v=r.vend||{};
   $('astObsVend').checked=o.obsVendedor!==false&&!!v.email;$('astObsVend').disabled=!v.email;
   $('astObsVendTxt').textContent=v.email?'Avisar o vendedor ('+(v.nome||'')+' · '+v.email+') a cada assinatura':'Vendedor sem e-mail no pedido';
+  $('astOzzAssina').checked=!!avulso||o.ozzAssina===true;$('astOzzAssina').disabled=!!avulso;
+  $('astOzzNota').textContent=avulso?'Termo feito fora do portal não tem a assinatura da OZZ: a OZZ precisa assinar na Asten.':'O termo do portal já sai com a assinatura da OZZ: desmarcado, só o cliente assina e o envelope termina na assinatura dele.';
+  $('astOzzBox').hidden=!$('astOzzAssina').checked;
   if(avulso){$('astObsVend').checked=false;$('astObsVend').disabled=true;$('astObsVendTxt').textContent='Termo avulso: sem vendedor'}
   astResumo();
   $('astMsg').textContent=r.jaEnviado?'⚠️ Este pedido já tem o envelope nº '+r.jaEnviado.env+' ('+r.jaEnviado.sit+').':'';$('astOk').disabled=false;
@@ -5542,7 +5549,7 @@ function astResumo(){const q=[...$('astModal').querySelectorAll('[data-aut]:chec
   L.push($("astPosic").checked?'assina nas linhas dele (fim do termo e procuração)':'assina (a assinatura fica na página de certificado no fim do PDF)');
   $('astResumo').innerHTML='<b>O cliente vai:</b><ol style="margin:6px 0 0;padding-left:20px">'+L.map(x=>'<li>'+anaEsc(x)+'</li>').join('')+'</ol>'}
 $('astModal').addEventListener('change',e=>{if(e.target.matches('input[type=checkbox]'))astResumo()});
-$('astCliCel').addEventListener('input',()=>astResumo());$('astDocOutro').addEventListener('input',()=>astResumo());
+$('astCliCel').addEventListener('input',()=>astResumo());$('astOzzAssina').addEventListener('change',()=>{$('astOzzBox').hidden=!$('astOzzAssina').checked});$('astDocOutro').addEventListener('input',()=>astResumo());
 $('astCancelar').onclick=()=>{$('astModal').classList.add('hidden');if(!$('astFeito').hidden)astCarregar(astPed.avulso?astAvLista:astPed.depois)};
 /* termo avulso (feito fora do portal): escolhe o PDF e abre a mesma janela de envio */
 const astAv={b64:'',nomeArq:'',marcas:null};
@@ -5597,14 +5604,14 @@ $('astOk').onclick=async()=>{const b=$('astOk');
     ozz:{nome:$('astOzzNome').value.trim(),email:$('astOzzEmail').value.trim()},autent:aut,ident:$('astIdent').checked,whats:$('astWhats').checked,dias:Number($('astDias').value)||7,
     campos:$("astPosic").checked,leitura:$('astLeitura').checked,msg:$('astMsgCli').value.trim(),
     docs:[...$('astModal').querySelectorAll('[data-doc]:checked')].map(k=>k.dataset.doc),docOutro:$('astDocOutro').value.trim(),
-    obsVendedor:$('astObsVend').checked,obsEmails:$('astObsEmails').value.trim()};
+    obsVendedor:$('astObsVend').checked,obsEmails:$('astObsEmails').value.trim(),ozzAssina:$('astOzzAssina').checked};
   if(astPed.avulso)Object.assign(d,{avulso:true,titulo:astPed.avulso.titulo,nomeArq:astPed.avulso.nomeArq,pdf:astPed.avulso.b64,ancoraOzz:!!(astPed.avulso.marcas&&astPed.avulso.marcas.ozz)});
   if(!confirm('Criar o envelope na Asten e mandar o termo para '+d.cli.nome+' ('+d.cli.email+') assinar? Isso usa 1 envelope do saldo.'))return;
   b.disabled=true;$('astMsg').textContent='⏳ Criando o envelope na Asten…';
   const r=await sheetApi('asten_enviar',{pedido:d},{espera:120000});b.disabled=false;
   if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'não consegui enviar');return}
   $('astMsg').textContent='';$('astCampos').hidden=true;$('astOk').hidden=true;$('astCancelar').textContent='Fechar';
-  $('astFeito').hidden=false;$('astFeito').innerHTML=`<p>✅ Envelope nº <b>${anaEsc(r.envelope)}</b> criado e enviado. A Asten mandou o link para o cliente${d.whats&&d.cli.cel?' por e-mail e WhatsApp':' por e-mail'}. Depois que ele assinar, a OZZ recebe o envelope.</p>${(r.avisos||[]).map(a=>`<p class="alert" style="display:block">⚠️ ${anaEsc(a)}</p>`).join('')}${r.linkCli?`<label>Link de assinatura do cliente<input readonly value="${anaEsc(r.linkCli)}" onclick="this.select()"></label>`:''}`};
+  $('astFeito').hidden=false;$('astFeito').innerHTML=`<p>✅ Envelope nº <b>${anaEsc(r.envelope)}</b> criado e enviado. A Asten mandou o link para o cliente${d.whats&&d.cli.cel?' por e-mail e WhatsApp':' por e-mail'}. ${d.ozzAssina?'Depois que ele assinar, a OZZ recebe o envelope para assinar.':'Quando ele assinar, o envelope termina.'}</p>${(r.avisos||[]).map(a=>`<p class="alert" style="display:block">⚠️ ${anaEsc(a)}</p>`).join('')}${r.linkCli?`<label>Link de assinatura do cliente<input readonly value="${anaEsc(r.linkCli)}" onclick="this.select()"></label>`:''}`};
 function aucAbrir(){if(auc.linhas)aucRender()}
 function aucDoc(d){d=String(d||'');return d.length===14?d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'):d.length===11?d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4'):d}
 async function aucMontar(){
