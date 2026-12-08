@@ -2716,7 +2716,7 @@ function astenEnviar(d, usuario) {
   const m = String(o._termoPdf).match(/\/d\/([\w-]{20,})/);
   let pdf; try { pdf = DriveApp.getFileById(m[1]).getBlob(); } catch (e) { return { ok: false, erro: 'não consegui abrir o termo no Drive: ' + e.message }; }
   const exp = new Date(Date.now() + dias * 864e5);
-  const sig = (p, ordem, tipo, aut, ident, whats) => ({ ordem: ordem, tagAncoraCampos: null, urlCallback: null, ConfigAssinatura: {
+  const sig = (p, ordem, tipo, aut, ident, whats, ancora) => ({ ordem: ordem, tagAncoraCampos: ancora || null, urlCallback: null, ConfigAssinatura: {
     emailSignatario: String(p.email).trim(), nomeSignatario: String(p.nome).trim().slice(0, 120), celularSignatario: cel(p.cel) || null,
     opcaoAutenticacao: aut || null, tipoAssinatura: tipo, permitirDelegar: 'N', apenasCelular: 'N', exigirLogin: 'N', exigirCodigo: 'N',
     exigirDadosIdentif: ident ? 'S' : 'N', assinaturaPresencial: 'N', ignorarRecusa: 'N', incluirImagensAutentEnvelope: 'N', analisarFaceImagem: 'N',
@@ -2725,22 +2725,30 @@ function astenEnviar(d, usuario) {
     Envelope: {
       descricao: ('Termo de Adesão · ' + (o.cliente || '') + ' · pedido ' + o.id).slice(0, 200),
       Repositorio: { nome: 'OZZ · Termos de Adesão' },
-      mensagem: 'Olá! Segue o Termo de Adesão da OZZ Energia para a sua assinatura.',
+      mensagem: String(d.msg || '').trim().slice(0, 1000) || 'Olá! Segue o Termo de Adesão da OZZ Energia para a sua assinatura.',
       dataExpiracao: Utilities.formatDate(exp, 'America/Sao_Paulo', 'yyyy-MM-dd'), horaExpiracao: '23:59:00',
       usarOrdem: 'S', ConfigAuxiliar: { documentosComXMLs: 'N' },
       listaDocumentos: { Documento: [{ nomeArquivo: pdf.getName().replace(/[^\w .()-]+/g, ' ').slice(0, 100) || 'Termo.pdf', mimeType: 'application/pdf', conteudo: Utilities.base64Encode(pdf.getBytes()) }] },
       listaSignatariosEnvelope: { SignatarioEnvelope: [
-        sig(cli, 1, 15, autent, !!d.ident, !!d.whats),
+        sig(cli, 1, 15, autent, !!d.ident, !!d.whats, d.campos !== false ? 'cliente' : null),
         sig(ozz, 2, 16, null, false, false)] },
-      incluirHashTodasPaginas: 'S', permitirDespachos: 'N', exigirLeitura: 'N', ignorarNotificacoes: 'N', ignorarNotificacoesPendentes: 'N', confidencial: 'N',
+      incluirHashTodasPaginas: 'S', permitirDespachos: 'N', exigirLeitura: d.leitura ? 'S' : 'N', ignorarNotificacoes: 'N', ignorarNotificacoesPendentes: 'N', confidencial: 'N',
       bloquearDesenhoPaginas: 'S', idioma: 'pt'
     },
-    gerarTags: 'N', encaminharImediatamente: 'S', detectarCampos: 'N', verificarDuplicidadeConteudo: 'N', processarImagensEmSegundoPlano: 'S', detectarModeloSimilar: 'N'
+    // detectarCampos: a Asten procura no PDF os marcadores invisíveis {{cliente#1}} (postos pelo portal nas linhas de assinatura do cliente)
+    gerarTags: 'N', encaminharImediatamente: 'S', detectarCampos: d.campos !== false ? 'S' : 'N', verificarDuplicidadeConteudo: 'N', processarImagensEmSegundoPlano: 'S', detectarModeloSimilar: 'N'
   };
   // o aviso da Asten (webhook) volta para este mesmo script; a Asten manda a chave (tokenAPI) no corpo e o script confere
   try { const u = ScriptApp.getService().getUrl(); if (u) params.Envelope.urlCallback = u; } catch (e) {}
-  let r;
-  try { r = astenApi_('inserirEnvelope', params); } catch (e) { return { ok: false, erro: e.message }; }
+  let r, semCampos = '';
+  try { r = astenApi_('inserirEnvelope', params); }
+  catch (e) {
+    // termo gerado antes dos marcadores: tenta de novo sem posicionar a assinatura (ela fica na página de certificado)
+    if (params.detectarCampos !== 'S' || !/campo|ancora|âncora|tag/i.test(e.message)) return { ok: false, erro: e.message };
+    params.detectarCampos = 'N'; params.Envelope.listaSignatariosEnvelope.SignatarioEnvelope[0].tagAncoraCampos = null;
+    try { r = astenApi_('inserirEnvelope', params); semCampos = 'Não achei as marcas de assinatura no termo (foi gerado antes desta versão): o cliente assina e a assinatura fica na página de certificado. Gere o termo de novo para a assinatura sair na linha.'; }
+    catch (e2) { return { ok: false, erro: e2.message }; }
+  }
   const dt = (r && r.data) || (r && r.response && r.response.data) || r || {};
   const idEnv = String(dt.idEnvelope || '');
   if (!idEnv) return { ok: false, erro: 'a Asten não devolveu o número do envelope: ' + JSON.stringify(r).slice(0, 300) };
@@ -2749,8 +2757,10 @@ function astenEnviar(d, usuario) {
   const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
   astenAba_().appendRow([o.id, idEnv, o.cliente, agora, usuario.nome || usuario.email || '', 'Aguardando assinaturas',
     '1. ' + cli.nome + ' (pendente) · 2. ' + ozz.nome + ' (pendente)', linkDe(cli.email), linkDe(ozz.email), agora, '', 'Expira em ' + Utilities.formatDate(exp, 'America/Sao_Paulo', 'dd/MM/yyyy')].map(limpa));
-  try { PropertiesService.getScriptProperties().setProperty('ASTEN_PADRAO', JSON.stringify({ nome: ozz.nome, email: ozz.email, cel: cel(ozz.cel), autent: autent, ident: !!d.ident, whats: !!d.whats, dias: dias })); } catch (e) {}
-  return { ok: true, envelope: idEnv, linkCli: linkDe(cli.email), aviso: ((dt.listaAvisos || {}).aviso || {}).mensagem || '' };
+  try { PropertiesService.getScriptProperties().setProperty('ASTEN_PADRAO', JSON.stringify({ nome: ozz.nome, email: ozz.email, cel: cel(ozz.cel), autent: autent, ident: !!d.ident, whats: !!d.whats, dias: dias, campos: d.campos !== false, leitura: !!d.leitura, msg: String(d.msg || '').slice(0, 1000) })); } catch (e) {}
+  let av = (dt.listaAvisos || {}).aviso || []; if (!Array.isArray(av)) av = [av];
+  const avisos = av.filter(a => a && a.tipo && a.tipo !== 'S').map(a => a.mensagem).concat(semCampos ? [semCampos] : []);
+  return { ok: true, envelope: idEnv, linkCli: linkDe(cli.email), avisos: avisos };
 }
 
 /** Lista para as telas (pedido → último envelope). */
