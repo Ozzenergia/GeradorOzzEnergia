@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -398,6 +398,12 @@ function doPost(e) {
       if (req.acao === 'leit_wa_grupos') return json(leitWaGrupos());
       if (req.acao === 'leit_enviar') return json(leitEnviar(req, usuario));
       if (req.acao === 'leit_auto') return json(leitAuto(req));
+    }
+    if (/^asten_/.test(req.acao)) {   // só o TI: Asten Assinatura (fase de testes)
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      if (usuario.perfil !== 'ti') return json({ ok: false, erro: 'só o TI usa esta tela', perfil: true });
+      if (req.acao === 'asten_testar') return json(astenTestar());
+      if (req.acao === 'asten_consultar') return json(astenConsultar(req.servico, req.params));
     }
     if (/^asaas_uc_/.test(req.acao)) {   // só o TI: grava a UC na "Referência externa" do cliente no Asaas
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -2586,6 +2592,56 @@ function asaasTestar() {
  * A chave vai no cabeçalho x-api-key (documentação: https://public-api.gdash.io/llms.txt).
  * Rode a função gdashTestar no editor: lê as cobranças pagas do GDASH dos últimos 60 dias, descobre a UC de cada uma e
  * compara com os pagamentos do Asaas da aba "Asaas Pagamentos" (pelo ID do pagamento no Asaas). NADA é gravado. */
+/* ===================== ASTEN ASSINATURA (só TI, fase de testes) =====================
+ * Todas as chamadas são POST em https://plataforma.astenassinatura.com.br/api/<serviço> com { params: {...} };
+ * a resposta vem em { response } ou { error }. A chave fica só na propriedade do script ASTEN_API_KEY e vai no
+ * cabeçalho x-api-key (nunca na URL). */
+const ASTEN_URL = 'https://plataforma.astenassinatura.com.br/api/';
+
+function astenApi_(servico, params) {
+  if (!/^[A-Za-z][A-Za-z0-9]{2,60}$/.test(String(servico || ''))) throw new Error('nome de serviço inválido');
+  const key = String(PropertiesService.getScriptProperties().getProperty('ASTEN_API_KEY') || '').trim();
+  if (!key) throw new Error('falta a propriedade do script ASTEN_API_KEY (Apps Script → Configurações do projeto → Propriedades do script)');
+  const tira = x => String(x || '').split(key).join('***');
+  let r = null;
+  for (let i = 0; i < 3; i++) {   // só erro 5xx ou de rede tenta de novo
+    try {
+      r = UrlFetchApp.fetch(ASTEN_URL + servico, { method: 'post', muteHttpExceptions: true, contentType: 'application/json',
+        headers: { 'x-api-key': key, Accept: 'application/json' }, payload: JSON.stringify({ params: params || {} }) });
+    } catch (e) { if (i === 2) throw new Error('não consegui falar com a Asten: ' + tira(e.message)); Utilities.sleep(1000 * Math.pow(2, i)); continue; }
+    if (r.getResponseCode() >= 500 && i < 2) { Utilities.sleep(1000 * Math.pow(2, i)); continue; }
+    break;
+  }
+  const cod = r.getResponseCode(), txt = r.getContentText(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  if (j && j.error) throw new Error('Asten: ' + tira(typeof j.error === 'string' ? j.error : JSON.stringify(j.error)));
+  if (cod < 200 || cod >= 300 || !j) throw new Error('Asten respondeu HTTP ' + cod + ': ' + tira(txt).slice(0, 300));
+  return j.response;
+}
+
+/** Tela do TI: confere a chave e mostra a conta (quem é, saldo, configuração e repositórios). Só leitura. */
+function astenTestar() {
+  const out = { ok: true, itens: [] };
+  [['getIdentificador', 'Conta da chave'], ['getSaldoDisponivel', 'Saldo disponível'], ['getConfigAmbiente', 'Configuração do ambiente'], ['getRepositoriosDoUsuario', 'Repositórios']]
+    .forEach(([s, nome]) => {
+      try { out.itens.push({ servico: s, nome: nome, ok: true, resposta: astenApi_(s, {}) }); }
+      catch (e) { out.itens.push({ servico: s, nome: nome, ok: false, erro: e.message }); if (/ASTEN_API_KEY|não autorizado/i.test(e.message)) out.ok = false; }
+    });
+  if (!out.ok) out.erro = out.itens.map(x => x.erro).filter(Boolean)[0];
+  return out;
+}
+
+/** Tela do TI: chama um serviço de consulta da Asten (get…, obter…, pesquisar…) com os params informados.
+    Serviços que criam, mudam, apagam ou baixam arquivos não passam por aqui. */
+function astenConsultar(servico, params) {
+  servico = String(servico || '').trim();
+  if (!/^(get|pesquisar)[A-Z]/.test(servico) || /^getDocumentosEXMLs/.test(servico)) return { ok: false, erro: 'aqui só rodam serviços de consulta (começam com get ou pesquisar), sem download' };
+  if (params != null && (typeof params !== 'object' || Array.isArray(params))) return { ok: false, erro: 'params precisa ser um objeto JSON, ex.: { "idEnvelope": 123 }' };
+  try {
+    const r = astenApi_(servico, params || {}), t = JSON.stringify(r, null, 2);
+    return { ok: true, resposta: t.length > 60000 ? t.slice(0, 60000) + '\n… (cortado)' : t };
+  } catch (e) { return { ok: false, erro: e.message }; }
+}
+
 const GDASH_URL = 'https://public-api.gdash.io/api/v1';
 function gdashGet_(caminho, q) {
   const key = String(PropertiesService.getScriptProperties().getProperty('GDASH_API_KEY') || '').trim();
