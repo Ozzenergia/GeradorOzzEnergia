@@ -94,6 +94,7 @@ function onOpen() {
     .addItem('Mostrar código de sincronização', 'mostrarCodigo')
     .addItem('Gerar novo código (bloqueia o antigo)', 'novoCodigo')
     .addItem('Juntar as faturas nas pastas dos pedidos de termo', 'pedidosJuntarFaturas')
+    .addItem('Testar as faturas do GDASH (não grava nada)', 'gdashFaturasTestarMenu')
     .addToUi();
 }
 
@@ -2752,6 +2753,93 @@ function gdashTestar() {
   } catch (e) { log('GDASH: ' + e.message); }
   Logger.log(L.join('\n'));
   return L.join('\n');
+}
+
+/* ===================== GDASH: TESTE DAS FATURAS DE ENERGIA (só leitura) =====================
+ * Lê as faturas da distribuidora que o GDASH já capturou (GET /solar/energy-billing) e compara com a aba Faturas Lidas
+ * (UC + mês de referência): valor, vencimento, consumo e injetada. Mostra também as que só o GDASH tem (o que a importação
+ * traria) e as que só o portal tem. NADA é gravado. Rode pelo menu OZZ Gerador → "Testar as faturas do GDASH" ou gdashFaturasTestar no editor. */
+function gdashFaturasTestar() {
+  const L = [], log = x => L.push(x), dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
+  const num = x => { const n = typeof x === 'number' ? x : Number(String(x == null ? '' : x).replace(',', '.')); return isFinite(n) ? n : null; };
+  const brl = n => n == null ? '—' : 'R$ ' + n.toFixed(2).replace('.', ',');
+  // mês de referência em AAAAMM, venha como vier ("2026-11", "2026-11-01T…", "11/2026", "NOV/2026")
+  const MES = { JAN: 1, FEV: 2, MAR: 3, ABR: 4, MAI: 5, JUN: 6, JUL: 7, AGO: 8, SET: 9, OUT: 10, NOV: 11, DEZ: 12 };
+  const mesDe = x => { const t = String(x == null ? '' : x).trim().toUpperCase(); let m;
+    if ((m = t.match(/^(\d{4})-(\d{2})/))) return +m[1] * 100 + +m[2];
+    if ((m = t.match(/^(\d{1,2})\/(\d{4})/))) return +m[2] * 100 + +m[1];
+    if ((m = t.match(/^([A-Z]{3})\/?(\d{2,4})/)) && MES[m[1]]) return (m[2].length === 2 ? 2000 + +m[2] : +m[2]) * 100 + MES[m[1]];
+    return 0; };
+  const dia = x => { const t = String(x == null ? '' : x).trim(); let m; if ((m = t.match(/^(\d{4}-\d{2}-\d{2})/))) return m[1]; if ((m = t.match(/^(\d{2})\/(\d{2})\/(\d{4})/))) return m[3] + '-' + m[2] + '-' + m[1]; return ''; };
+  try {
+    // 1) amostra bruta (para conferir os nomes e formatos dos campos)
+    const am = gdashGet_('/solar/energy-billing', { limit: 3 }), d0 = am.data || [];
+    log('GDASH OK. 1ª página: ' + d0.length + ' fatura(s).');
+    if (!d0.length) { log('O GDASH não devolveu nenhuma fatura de energia: confira se a captura de faturas está ligada na organização.'); return fim(); }
+    log('Campos: ' + Object.keys(d0[0]).join(', '));
+    d0.slice(0, 2).forEach((f, i) => log('Exemplo ' + (i + 1) + ': instalação ' + f.installationNumber + ' · ref. ' + JSON.stringify(f.referenceMonth) + ' · venc. ' + f.dueDate
+      + ' · valor ' + f.accountValue + ' · situação ' + f.status + ' ' + f.statusDescription + ' · geradora ' + f.generatorUnit + ' · consumo hfp ' + JSON.stringify((f.hfp || {}).consumption)
+      + ' · injeção hfp ' + JSON.stringify((f.hfp || {}).injection) + ' · CIP ' + f.publicLighting + ' · fornecimento ' + f.installationTypeDescription));
+    // 2) todas as faturas
+    const MAX = 4000, fs = gdashTodas_('/solar/energy-billing', {}, MAX);
+    log('Faturas lidas do GDASH: ' + fs.length + (fs.length >= MAX ? ' (parei em ' + MAX + '; pode haver mais)' : ''));
+    const sit = {}; fs.forEach(f => { const k = f.statusDescription || ('código ' + f.status); sit[k] = (sit[k] || 0) + 1; });
+    log('Situação no GDASH: ' + Object.keys(sit).map(k => k + ' = ' + sit[k]).join(' · '));
+    const meses = fs.map(f => mesDe(f.referenceMonth)).filter(Boolean).sort();
+    log('Meses de referência: de ' + (meses[0] || '?') + ' a ' + (meses[meses.length - 1] || '?') + (fs.length - meses.length ? ' · ' + (fs.length - meses.length) + ' com mês que não entendi' : ''));
+    log('Usinas geradoras (generatorUnit): ' + fs.filter(f => f.generatorUnit).length);
+    // 3) UC antiga ↔ nova (pelas UCs do GDASH e pela aba Cobranças Clientes)
+    const par = {};
+    try { gdashTodas_('/solar/consumer-units', {}, 6000).forEach(u => { const a = dig(u.numeroInstalacao), b = dig(u.novoNumeroInstalacao); if (a && b && a !== b) { par[a] = b; par[b] = a; } }); } catch (e) { log('(não li as UCs do GDASH: ' + e.message + ')'); }
+    try { lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_COB_CLI)).forEach(o => { const a = dig(o['UC']), b = dig(o['UC antiga']); if (a && b && a !== b) { par[a] = par[a] || b; par[b] = par[b] || a; } }); } catch (e) {}
+    // 4) faturas do portal por UC+mês
+    const P = {}; let nP = 0;
+    lerAbaCob_(SpreadsheetApp.getActive().getSheetByName('Faturas Lidas')).forEach(o => {
+      const uc = dig(o['UC']), m = Number(dig(o['Mês Ref (AAAAMM)'])); if (uc.length < 7 || String(m).length !== 6) return;
+      const vc = o['Vencimento'];
+      P[uc + '|' + m] = { valor: num(o['Valor Total (R$)']), cons: num(o['Consumo kWh']), inj: num(o['Energia Injetada kWh']), titular: String(o['Titular'] || '').trim(),
+        venc: vc instanceof Date ? Utilities.formatDate(vc, 'America/Sao_Paulo', 'yyyy-MM-dd') : dia(vc), usado: false };
+      nP++;
+    });
+    log('Faturas na aba Faturas Lidas do portal: ' + nP);
+    // 5) comparação (só as "Processado" do GDASH)
+    const r = { iguais: 0, difValor: [], difVenc: [], difCons: [], soGdash: {}, soGdashN: 0, outras: 0, semMes: 0 };
+    let comuns = 0, minMes = 999999;
+    fs.forEach(f => {
+      if (Number(f.status) !== 1) { r.outras++; return; }
+      const m = mesDe(f.referenceMonth); if (!m) { r.semMes++; return; }
+      const uc = dig(f.installationNumber), k = [uc, par[uc]].filter(Boolean).map(u => u + '|' + m).find(x => P[x]);
+      const hfp = f.hfp || {}, cons = [hfp, f.hp || {}, f.hr || {}].reduce((t, e) => t + (num(e.consumption) || 0), 0), inj = [hfp, f.hp || {}, f.hr || {}].reduce((t, e) => t + (num(e.injection) || 0), 0);
+      const val = num(f.accountValue), venc = dia(f.dueDate), nome = (f.installationName || '') + ' · UC ' + uc + ' · ' + String(m).slice(4) + '/' + String(m).slice(0, 4);
+      if (!k) { r.soGdashN++; r.soGdash[m] = (r.soGdash[m] || 0) + 1; return; }
+      const p = P[k]; p.usado = true; comuns++; if (m < minMes) minMes = m;
+      let ok = true;
+      if (val != null && p.valor != null && Math.abs(val - p.valor) > 0.05) { ok = false; r.difValor.push(nome + ': GDASH ' + brl(val) + ' × portal ' + brl(p.valor)); }
+      if (venc && p.venc && venc !== p.venc) { ok = false; r.difVenc.push(nome + ': GDASH ' + venc + ' × portal ' + p.venc); }
+      if (cons && p.cons != null && Math.abs(cons - p.cons) > 1) { ok = false; r.difCons.push(nome + ': GDASH ' + Math.round(cons) + ' kWh (injetada ' + Math.round(inj) + ') × portal ' + Math.round(p.cons) + ' kWh (injetada ' + (p.inj == null ? '—' : Math.round(p.inj)) + ')'); }
+      if (ok) r.iguais++;
+    });
+    log('');
+    log('Faturas "Processado" do GDASH que o portal também leu: ' + comuns);
+    log('✅ Iguais (valor, vencimento e consumo): ' + r.iguais);
+    log('⚠️ Valor diferente: ' + r.difValor.length + (r.difValor.length ? '\n   ' + r.difValor.slice(0, 15).join('\n   ') : ''));
+    log('⚠️ Vencimento diferente: ' + r.difVenc.length + (r.difVenc.length ? '\n   ' + r.difVenc.slice(0, 10).join('\n   ') : ''));
+    log('⚠️ Consumo diferente: ' + r.difCons.length + (r.difCons.length ? '\n   ' + r.difCons.slice(0, 10).join('\n   ') : ''));
+    log('➕ Só no GDASH (o que a importação traria para o portal): ' + r.soGdashN + (r.soGdashN ? ' · por mês: ' + Object.keys(r.soGdash).sort().map(m => String(m).slice(4) + '/' + String(m).slice(0, 4) + ' = ' + r.soGdash[m]).join(' · ') : ''));
+    const soPortal = Object.keys(P).filter(k => !P[k].usado && Number(k.split('|')[1]) >= (minMes === 999999 ? 0 : minMes));
+    log('Só no portal (desde o 1º mês em comum; o GDASH não tem ou não processou): ' + soPortal.length + (soPortal.length ? '\n   ' + soPortal.slice(0, 10).map(k => P[k].titular + ' · UC ' + k.replace('|', ' · ')).join('\n   ') : ''));
+    log('Fora da comparação: ' + r.outras + ' fatura(s) do GDASH que não estão "Processado"' + (r.semMes ? ' · ' + r.semMes + ' sem mês de referência' : ''));
+    log('(Nada foi gravado.)');
+  } catch (e) { log('GDASH: ' + e.message); }
+  return fim();
+  function fim() { Logger.log(L.join('\n')); return L.join('\n'); }
+}
+/** Menu: roda o teste e mostra o resultado numa janela (dá para copiar e mandar). */
+function gdashFaturasTestarMenu() {
+  const t = gdashFaturasTestar();
+  const h = HtmlService.createHtmlOutput('<pre style="white-space:pre-wrap;font:12px/1.45 monospace;margin:0">' + t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</pre>').setWidth(900).setHeight(600);
+  try { SpreadsheetApp.getUi().showModalDialog(h, 'Faturas do GDASH × Faturas Lidas (só leitura)'); } catch (e) {}
+  return t;
 }
 
 /** O que a tela mostra: situação da ligação e os pagamentos dos últimos 120 dias. */
