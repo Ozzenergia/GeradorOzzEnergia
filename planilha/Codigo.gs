@@ -89,6 +89,7 @@ function onOpen() {
     .addItem('Testar planilha de clientes (pós-venda)', 'testarClientes')
     .addItem('Mostrar código de sincronização', 'mostrarCodigo')
     .addItem('Gerar novo código (bloqueia o antigo)', 'novoCodigo')
+    .addItem('Juntar as faturas nas pastas dos pedidos de termo', 'pedidosJuntarFaturas')
     .addToUi();
 }
 
@@ -729,6 +730,7 @@ function pedAbrir(d, usuario) {
     pasta = pastaPedidos_().createFolder(id + ' - ' + String((prop.dados || {}).titular || numero).slice(0, 60));
     prontos.forEach(x => { urls[x.k] = pasta.createFile(x.blob).getUrl(); });
   } catch (e) { return { ok: false, erro: 'não consegui guardar os arquivos no Drive: ' + e.message }; }
+  try { pedCopiaFatura_(pasta, numero); } catch (e) { console.error('Fatura no pedido: ' + e.message); }   // nunca impede o pedido
   // a trava só para gravar a linha (rápido); espera até 2 minutos se outra tarefa estiver gravando
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(120000)) { try { pasta.setTrashed(true); } catch (e) {} return { ok: false, erro: 'a planilha está ocupada com outra tarefa (ex.: atualização do Asaas); tente de novo em 1 minuto' }; }
@@ -860,6 +862,28 @@ function pastaDoPedido_(o) {
   const raiz = pastaPedidos_(), it = raiz.getFolders();
   while (it.hasNext()) { const f = it.next(); if (f.getName().indexOf(o.id + ' ') === 0 || f.getName() === o.id) return f; }
   return raiz.createFolder(o.id + ' - ' + String(o.cliente || o.numero).slice(0, 60));
+}
+/** Copia a fatura de energia guardada com a proposta para a pasta do pedido de termo (uma vez só). */
+function pedCopiaFatura_(pasta, numero) {
+  const p = propLinha_(numero); if (!p) return false;
+  const m = String(p.row[p.cab.indexOf('Fatura (Drive)')] || '').match(/\/d\/([\w-]{20,})/); if (!m) return false;
+  const it = pasta.getFiles(); while (it.hasNext()) if (/^Fatura de energia/i.test(it.next().getName())) return false;
+  const f = DriveApp.getFileById(m[1]), ext = (String(f.getName()).match(/\.(\w{3,4})$/) || ['', 'pdf'])[1];
+  f.makeCopy('Fatura de energia (proposta ' + numero + ').' + ext, pasta);
+  return true;
+}
+/** Menu: copia a fatura da proposta para a pasta de cada pedido de termo que ainda não tem. */
+function pedidosJuntarFaturas() {
+  const raiz = pastaPedidos_(), pastas = {}, it = raiz.getFolders();
+  while (it.hasNext()) { const f = it.next(), id = f.getName().split(' ')[0]; pastas[id] = f; }
+  let copiadas = 0, semFatura = 0, semPasta = 0;
+  pedLer_().forEach(o => {
+    const pasta = pastas[o.id]; if (!pasta) { semPasta++; return; }
+    try { if (pedCopiaFatura_(pasta, o.numero)) copiadas++; } catch (e) { semFatura++; }
+  });
+  const msg = 'Faturas copiadas para as pastas dos pedidos: ' + copiadas + (semPasta ? '\nPedidos sem pasta no Drive: ' + semPasta : '') + (semFatura ? '\nFaturas que não consegui abrir (já apagadas do Drive?): ' + semFatura : '');
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) { console.log(msg); }
+  return msg;
 }
 /** O que a assinatura do PDF diz: { assinado, icp, govbr }. Procura o campo de assinatura (/ByteRange) e lê o certificado
     (/Contents, em hexadecimal) atrás dos nomes da cadeia ICP-Brasil e do gov.br. */
