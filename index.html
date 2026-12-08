@@ -438,6 +438,14 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .ps-pedform input.inv{border-color:var(--err)!important;box-shadow:0 0 0 2px var(--err-soft)}.ps-pedform input.ok{border-color:var(--ok)!important}
 .ps-pedform{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 16px}.ps-pedform label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.ps-pedform label small{font-weight:400;color:var(--muted)}
 .ps-pedform input:not([type=file]){font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}.ps-pedform input[type=file]{font-size:13px;font-weight:400}.ps-pedform .largo{grid-column:1/-1}
+.tut-palco{position:relative;background:#111;border-radius:14px;overflow:hidden;aspect-ratio:16/9}.tut-palco img{display:block;width:100%;height:100%;object-fit:contain}
+.tut-palco:fullscreen{border-radius:0;aspect-ratio:auto}
+.tut-seta{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:34px;line-height:1;cursor:pointer}
+.tut-seta:hover{background:rgba(0,0,0,.7)}.tut-seta:disabled{opacity:.2;cursor:default}.tut-seta.ant{left:10px}.tut-seta.prox{right:10px}
+@media(max-width:600px){.tut-seta{width:30px;height:44px;font-size:24px}.tut-seta.ant{left:4px}.tut-seta.prox{right:4px}}
+.tut-cont{text-align:center;margin:10px 0;font-size:14px;color:var(--muted)}
+.tut-mini{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px}.tut-mini button{flex:0 0 120px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:none;cursor:pointer;opacity:.65}
+.tut-mini button.on{border-color:var(--accent,#6a2bd9);opacity:1}.tut-mini img{display:block;width:100%}
 .ps-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 18px}
 .ps-grade div{font-size:14px;word-break:break-word}.ps-grade small{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .tb-card h3{margin-bottom:4px}.tb-dica{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
@@ -997,6 +1005,19 @@ body.locked{overflow:hidden}
 
 <!-- =================== TERMO DE ADESÃO =================== -->
 <!-- =================== PROPOSTAS SALVAS =================== -->
+<section id="tab-tut" class="hidden">
+  <div class="ana-top">
+    <div><h2>Tutorial do vendedor</h2><p>Da fatura do cliente ao Termo de Adesão assinado, passo a passo. Use as setas (ou ← →) para passar os slides.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="tutTela" type="button">⛶ Tela cheia</button></div>
+  </div>
+  <div class="tut-palco" id="tutPalco">
+    <img id="tutImg" alt="" src="">
+    <button class="tut-seta ant" id="tutAnt" type="button" aria-label="Slide anterior">‹</button>
+    <button class="tut-seta prox" id="tutProx" type="button" aria-label="Próximo slide">›</button>
+  </div>
+  <p class="tut-cont" id="tutCont" aria-live="polite"></p>
+  <div class="tut-mini" id="tutMini" role="tablist" aria-label="Slides do tutorial"></div>
+</section>
 <section id="tab-psal" class="hidden">
   <div class="ana-top">
     <div><h2>Propostas salvas</h2><p id="psSub">As propostas geradas no site, com a data em que foram feitas e até quando valem</p></div>
@@ -5439,12 +5460,42 @@ $('aucHist').addEventListener('click',async e=>{const b=e.target.closest('button
   if(!r||!r.ok){alert('Não desfiz: '+((r&&r.erro)||'falhou'));b.disabled=false;return}
   aucHist()});
 
+/* Tutorial do vendedor: os slides do PowerPoint em imagens (tutorial/vendedor/01.jpg …) */
+const TUT=['Tutorial do vendedor','Visão geral: o caminho de uma venda no portal','Passo 1: envie a fatura do cliente','Passo 2: confira os dados lidos','Passo 3: escolha o plano de desconto',
+  'Passo 4: baixe e envie a proposta','Propostas salvas','Passo 5: peça o Termo de Adesão','Passo 6: acompanhe as solicitações','Alteração pedida: corrija no mesmo pedido','Assinatura pelo gov.br','Dicas rápidas'];
+let tutI=0;
+const tutSrc=i=>'tutorial/vendedor/'+String(i+1).padStart(2,'0')+'.jpg';
+function tutIr(i){
+  tutI=Math.max(0,Math.min(TUT.length-1,i));
+  $('tutImg').src=tutSrc(tutI);$('tutImg').alt='Slide '+(tutI+1)+': '+TUT[tutI];
+  $('tutCont').textContent=`Slide ${tutI+1} de ${TUT.length} · ${TUT[tutI]}`;
+  $('tutAnt').disabled=tutI===0;$('tutProx').disabled=tutI===TUT.length-1;
+  $('tutMini').querySelectorAll('button').forEach((b,k)=>{b.classList.toggle('on',k===tutI);b.setAttribute('aria-selected',k===tutI)});
+  const b=$('tutMini').children[tutI];if(b)b.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(tutI<TUT.length-1)new Image().src=tutSrc(tutI+1);   // já carrega o próximo
+}
+function tutAbrir(){
+  if(!$('tutMini').children.length){
+    $('tutMini').innerHTML=TUT.map((t,k)=>`<button type="button" role="tab" title="${anaEsc(t)}"><img src="${tutSrc(k)}" alt="Slide ${k+1}" loading="lazy"></button>`).join('');
+    $('tutMini').querySelectorAll('button').forEach((b,k)=>b.onclick=()=>tutIr(k));
+  }
+  tutIr(tutI);
+}
+$('tutAnt').onclick=()=>tutIr(tutI-1);$('tutProx').onclick=()=>tutIr(tutI+1);
+$('tutImg').onclick=e=>{const r=e.target.getBoundingClientRect();tutIr(tutI+(e.clientX-r.left<r.width/3?-1:1))};
+$('tutTela').onclick=()=>{const p=$('tutPalco');if(document.fullscreenElement)document.exitFullscreen();else if(p.requestFullscreen)p.requestFullscreen()};
+document.addEventListener('keydown',e=>{if($('tab-tut').classList.contains('hidden')||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;
+  if(e.key==='ArrowRight')tutIr(tutI+1);else if(e.key==='ArrowLeft')tutIr(tutI-1)});
+// deslizar o dedo no celular
+{let x0=null;$('tutPalco').addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+ $('tutPalco').addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)tutIr(tutI+(dx<0?1:-1))})}
 const MENU={
   // tela inicial: não aparece no menu, abre ao entrar no portal e ao clicar no logo
   ini:{nome:'Início',oculto:true,itens:[
     {id:'hoje',ic:'📋',nome:'O que fazer hoje',desc:'Faturas para ler, cobranças para emitir, vencimentos e clientes novos',sec:'tab-hoje',largo:true,area:'ana',aoAbrir:()=>hjAbrir()}]},
   ger:{nome:'📄 Geradores',itens:[
     {id:'prop',ic:'📊',nome:'Propostas',desc:'Fatura → proposta preenchida em segundos',sec:'tab-prop'},
+    {id:'tutorial',ic:'🎓',nome:'Tutorial do vendedor',desc:'Passo a passo do portal, da proposta ao termo assinado',sec:'tab-tut',largo:true,aoAbrir:()=>tutAbrir()},
     {id:'salvas',ic:'🗂️',nome:'Propostas salvas',desc:'Ver as propostas já feitas, com a data e a validade',sec:'tab-psal',largo:true,aoAbrir:()=>psAbrir()},
     {id:'pedidos',ic:'📨',nome:'Pedidos de termo',desc:'Acompanhar e atender os pedidos de Termo de Adesão',sec:'tab-ped',largo:true,area:'ped',aoAbrir:()=>pdAbrir()},
     {id:'assinaturas',ic:'✍️',nome:'Assinaturas',desc:'Termos esperando a assinatura do cliente pelo gov.br e os já assinados',sec:'tab-assin',largo:true,area:'ter',aoAbrir:()=>asAbrir()},   // só quem faz o Termo (o vendedor não vê)
