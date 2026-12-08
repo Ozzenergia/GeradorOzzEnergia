@@ -1342,6 +1342,16 @@ body.locked{overflow:hidden}
         <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="astPosic" checked style="padding:0;margin-top:3px">Assinatura nas linhas do cliente: no fim do termo e na procuração (Anexo I)</label>
         <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="astLeitura" style="padding:0;margin-top:3px">Exigir que o cliente passe por todas as páginas antes de assinar</label>
       </div>
+      <b style="display:block;margin:4px 0 8px">Documentos que o cliente envia ao assinar</b>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:8px;font-size:14px">
+        <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-doc="foto" style="padding:0;margin-top:3px">RG ou CNH</label>
+        <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-doc="social" style="padding:0;margin-top:3px">Contrato social</label>
+        <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-doc="endereco" style="padding:0;margin-top:3px">Comprovante de endereço</label>
+      </div>
+      <label>Outro documento (opcional)<input id="astDocOutro" maxlength="100" placeholder="ex.: Cartão CNPJ"></label>
+      <b style="display:block;margin:4px 0 8px">Quem acompanha</b>
+      <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="astObsVend" checked style="padding:0;margin-top:3px"><span id="astObsVendTxt">Avisar o vendedor a cada assinatura</span></label>
+      <label>Outros e-mails para acompanhar (opcional, separados por vírgula)<input id="astObsEmails" placeholder="financeiro@ozzenergia.com.br"></label>
       <label>Mensagem que o cliente vê ao abrir<textarea id="astMsgCli" rows="2" style="font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px">Olá! Segue o Termo de Adesão da OZZ Energia para a sua assinatura.</textarea></label>
       <div id="astResumo" style="font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px"></div>
       <b style="display:block;margin:4px 0 8px">2º assina: a OZZ</b>
@@ -5490,6 +5500,11 @@ async function astAbrir(id,depois){astPed.alvo=id;astPed.depois=depois;
   if(o.autent!=null)$('astModal').querySelectorAll('[data-aut]').forEach(k=>k.checked=String(o.autent).split(',').includes(k.dataset.aut));
   if(o.ident!=null)$('astIdent').checked=!!o.ident;if(o.whats!=null)$('astWhats').checked=!!o.whats;
   if(o.campos!=null)$("astPosic").checked=!!o.campos;if(o.leitura!=null)$('astLeitura').checked=!!o.leitura;if(o.msg)$('astMsgCli').value=o.msg;
+  /* documentos: o que ficou salvo da última vez; contrato social vem marcado só para empresa (CNPJ) */
+  const dk=(o.docs||['foto']).filter(k=>k!=='social').concat(c.cnpj?['social']:[]);$('astModal').querySelectorAll('[data-doc]').forEach(k=>k.checked=dk.includes(k.dataset.doc));
+  $('astDocOutro').value='';$('astObsEmails').value=o.obsEmails||'';const v=r.vend||{};
+  $('astObsVend').checked=o.obsVendedor!==false&&!!v.email;$('astObsVend').disabled=!v.email;
+  $('astObsVendTxt').textContent=v.email?'Avisar o vendedor ('+(v.nome||'')+' · '+v.email+') a cada assinatura':'Vendedor sem e-mail no pedido';
   astResumo();
   $('astMsg').textContent=r.jaEnviado?'⚠️ Este pedido já tem o envelope nº '+r.jaEnviado.env+' ('+r.jaEnviado.sit+').':'';$('astOk').disabled=false;
   setTimeout(()=>$('astCliNome').focus(),0)}
@@ -5502,16 +5517,21 @@ function astResumo(){const q=[...$('astModal').querySelectorAll('[data-aut]:chec
   if(q.includes('3'))L.push('fotografa um documento com foto e tira uma selfie');
   if(q.includes('6'))L.push('faz um Pix de R$ 0,01 pelo app do banco (confirma o CPF)');
   if($('astLeitura').checked)L.push('passa por todas as páginas do termo');
+  const dn=[...$('astModal').querySelectorAll('[data-doc]:checked')].map(k=>k.parentNode.textContent.trim().toLowerCase().replace(/^rg/,'RG').replace('cnh','CNH'));
+  if($('astDocOutro').value.trim())dn.push($('astDocOutro').value.trim());
+  if(dn.length)L.push('envia foto ou PDF de: '+dn.join(', '));
   L.push($("astPosic").checked?'assina nas linhas dele (fim do termo e procuração)':'assina (a assinatura fica na página de certificado no fim do PDF)');
   $('astResumo').innerHTML='<b>O cliente vai:</b><ol style="margin:6px 0 0;padding-left:20px">'+L.map(x=>'<li>'+anaEsc(x)+'</li>').join('')+'</ol>'}
 $('astModal').addEventListener('change',e=>{if(e.target.matches('input[type=checkbox]'))astResumo()});
-$('astCliCel').addEventListener('input',()=>astResumo());
+$('astCliCel').addEventListener('input',()=>astResumo());$('astDocOutro').addEventListener('input',()=>astResumo());
 $('astCancelar').onclick=()=>{$('astModal').classList.add('hidden');if(!$('astFeito').hidden)astCarregar(astPed.depois)};
 $('astOk').onclick=async()=>{const b=$('astOk');
   const aut=[...$('astModal').querySelectorAll('[data-aut]:checked')].map(k=>k.dataset.aut).join(',');
   const d={id:astPed.alvo,cli:{nome:$('astCliNome').value.trim(),email:$('astCliEmail').value.trim(),cel:$('astCliCel').value},
     ozz:{nome:$('astOzzNome').value.trim(),email:$('astOzzEmail').value.trim()},autent:aut,ident:$('astIdent').checked,whats:$('astWhats').checked,dias:Number($('astDias').value)||7,
-    campos:$("astPosic").checked,leitura:$('astLeitura').checked,msg:$('astMsgCli').value.trim()};
+    campos:$("astPosic").checked,leitura:$('astLeitura').checked,msg:$('astMsgCli').value.trim(),
+    docs:[...$('astModal').querySelectorAll('[data-doc]:checked')].map(k=>k.dataset.doc),docOutro:$('astDocOutro').value.trim(),
+    obsVendedor:$('astObsVend').checked,obsEmails:$('astObsEmails').value.trim()};
   if(!confirm('Criar o envelope na Asten e mandar o termo para '+d.cli.nome+' ('+d.cli.email+') assinar? Isso usa 1 envelope do saldo.'))return;
   b.disabled=true;$('astMsg').textContent='⏳ Criando o envelope na Asten…';
   const r=await sheetApi('asten_enviar',{pedido:d},{espera:120000});b.disabled=false;

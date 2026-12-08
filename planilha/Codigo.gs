@@ -2695,7 +2695,7 @@ function astenPrevia(d) {
   const ja = astenLer_().filter(x => x.pedido === o.id && !/Cancelado|Expirado/.test(x.sit));
   return { ok: true, pedido: { id: o.id, cliente: o.cliente, uc: o.uc, sit: o.sit, temTermoPdf: o.temTermoPdf },
     cli: { nome: cnpj ? (o.repNome || o.cliente) : o.cliente, email: o.emailCli, cel: String(o.whats || '').replace(/\D/g, ''), cnpj: cnpj },
-    ozz: astenPadrao_(), jaEnviado: ja.length ? ja[ja.length - 1] : null };
+    vend: { nome: o.vend, email: o.email }, ozz: astenPadrao_(), jaEnviado: ja.length ? ja[ja.length - 1] : null };
 }
 
 /** Cria o envelope na Asten e já encaminha para assinar. d = { id, cli: {nome,email,cel}, ozz: {nome,email,cel}, autent, ident, whats, dias } */
@@ -2716,6 +2716,12 @@ function astenEnviar(d, usuario) {
   const m = String(o._termoPdf).match(/\/d\/([\w-]{20,})/);
   let pdf; try { pdf = DriveApp.getFileById(m[1]).getBlob(); } catch (e) { return { ok: false, erro: 'não consegui abrir o termo no Drive: ' + e.message }; }
   const exp = new Date(Date.now() + dias * 864e5);
+  // documentos que o cliente envia na hora de assinar (foto/PDF), só a OZZ vê
+  const DOCS = { foto: ['Documento com foto (RG ou CNH)', 'Envie uma foto legível da frente e do verso, ou o PDF da CNH digital.'],
+    social: ['Contrato social ou última alteração', 'Envie o PDF do contrato social (ou da última alteração consolidada) da empresa.'],
+    endereco: ['Comprovante de endereço', 'Envie uma conta recente (água, luz, telefone) em nome do titular.'] };
+  const docs = [].concat(d.docs || []).filter(k => DOCS[k]).map(k => DOCS[k]);
+  if (String(d.docOutro || '').trim()) docs.push([String(d.docOutro).trim().slice(0, 100), 'Documento pedido pela OZZ Energia.']);
   const sig = (p, ordem, tipo, aut, ident, whats, ancora) => ({ ordem: ordem, tagAncoraCampos: ancora || null, urlCallback: null, ConfigAssinatura: {
     emailSignatario: String(p.email).trim(), nomeSignatario: String(p.nome).trim().slice(0, 120), celularSignatario: cel(p.cel) || null,
     opcaoAutenticacao: aut || null, tipoAssinatura: tipo, permitirDelegar: 'N', apenasCelular: 'N', exigirLogin: 'N', exigirCodigo: 'N',
@@ -2736,7 +2742,8 @@ function astenEnviar(d, usuario) {
       bloquearDesenhoPaginas: 'S', idioma: 'pt'
     },
     // detectarCampos: a Asten procura no PDF os marcadores invisíveis {{cliente#1}} (postos pelo portal nas linhas de assinatura do cliente)
-    gerarTags: 'N', encaminharImediatamente: 'S', detectarCampos: d.campos !== false ? 'S' : 'N', verificarDuplicidadeConteudo: 'N', processarImagensEmSegundoPlano: 'S', detectarModeloSimilar: 'N'
+    // com documentos exigidos o envelope nasce "em construção": a Asten só aceita documento exigido nessa fase; depois o script encaminha
+    gerarTags: 'N', encaminharImediatamente: docs.length ? 'N' : 'S', detectarCampos: d.campos !== false ? 'S' : 'N', verificarDuplicidadeConteudo: 'N', processarImagensEmSegundoPlano: 'S', detectarModeloSimilar: 'N'
   };
   // o aviso da Asten (webhook) volta para este mesmo script; a Asten manda a chave (tokenAPI) no corpo e o script confere
   try { const u = ScriptApp.getService().getUrl(); if (u) params.Envelope.urlCallback = u; } catch (e) {}
@@ -2752,15 +2759,50 @@ function astenEnviar(d, usuario) {
   const dt = (r && r.data) || (r && r.response && r.response.data) || r || {};
   const idEnv = String(dt.idEnvelope || '');
   if (!idEnv) return { ok: false, erro: 'a Asten não devolveu o número do envelope: ' + JSON.stringify(r).slice(0, 300) };
+  const avisos = [];
+  if (docs.length) {  // em construção: pega o id do signatário cliente, pede os documentos e encaminha
+    let idSig = '';
+    try { idSig = astenIdSignatario_(astenApi_('getDadosEnvelope', { idEnvelope: Number(idEnv) }), cli.email); } catch (e) { avisos.push('Não consegui ler o envelope para pedir os documentos: ' + e.message); }
+    if (idSig) docs.forEach(x => {
+      try { astenApi_('inserirDocExigido', { DocExigido: { descrDocumento: x[0], observacoes: x[1], mimeTypeExigido: null, visivelSignatarios: 'N', SignatarioEnvelope: { id: Number(idSig) } } }); }
+      catch (e) { avisos.push('Documento "' + x[0] + '" não foi pedido: ' + e.message); } });
+    else if (!avisos.length) avisos.push('Não achei o signatário cliente no envelope: os documentos não foram pedidos.');
+    let enc = null, erroEnc = '';
+    for (const pr of [{ idEnvelope: Number(idEnv) }, { Envelope: { id: Number(idEnv) } }]) {
+      try { enc = astenApi_('encaminharEnvelopeParaAssinaturas', pr); erroEnc = ''; break; } catch (e) { erroEnc = e.message; }
+    }
+    if (erroEnc) avisos.push('O envelope ' + idEnv + ' foi criado mas NÃO foi encaminhado para assinatura (' + erroEnc + '). Encaminhe pela plataforma da Asten.');
+    const de = enc && (enc.data || enc);
+    if (de && de.listaDadosSignatarios) dt.listaDadosSignatarios = de.listaDadosSignatarios;
+  }
+  // quem acompanha (recebe os avisos da Asten): o vendedor do pedido e os e-mails a mais
+  const obs = [].concat(d.obsVendedor !== false && em(o.email) ? [String(o.email).trim()] : [])
+    .concat(String(d.obsEmails || '').split(/[;,\s]+/).filter(em)).filter((e, i, a) => a.indexOf(e) === i);
+  if (obs.length) try { astenApi_('inserirObservador', { Observador: { Envelope: { id: String(idEnv) }, emailObservador: obs.join(';') } }); }
+    catch (e) { avisos.push('Não consegui pôr ' + obs.join(', ') + ' para acompanhar: ' + e.message); }
   let L = (dt.listaDadosSignatarios || {}).DadosSignatarioReenvio || []; if (!Array.isArray(L)) L = [L];
   const linkDe = e => (L.find(x => String(x.email || '').toLowerCase() === String(e).trim().toLowerCase()) || {}).linkAcesso || '';
   const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
-  astenAba_().appendRow([o.id, idEnv, o.cliente, agora, usuario.nome || usuario.email || '', 'Aguardando assinaturas',
-    '1. ' + cli.nome + ' (pendente) · 2. ' + ozz.nome + ' (pendente)', linkDe(cli.email), linkDe(ozz.email), agora, '', 'Expira em ' + Utilities.formatDate(exp, 'America/Sao_Paulo', 'dd/MM/yyyy')].map(limpa));
-  try { PropertiesService.getScriptProperties().setProperty('ASTEN_PADRAO', JSON.stringify({ nome: ozz.nome, email: ozz.email, cel: cel(ozz.cel), autent: autent, ident: !!d.ident, whats: !!d.whats, dias: dias, campos: d.campos !== false, leitura: !!d.leitura, msg: String(d.msg || '').slice(0, 1000) })); } catch (e) {}
+  const naoEnc = avisos.some(a => /NÃO foi encaminhado/.test(a));
+  astenAba_().appendRow([o.id, idEnv, o.cliente, agora, usuario.nome || usuario.email || '', naoEnc ? 'Em construção' : 'Aguardando assinaturas',
+    '1. ' + cli.nome + ' (pendente) · 2. ' + ozz.nome + ' (pendente)', linkDe(cli.email), linkDe(ozz.email), agora, '', ['Expira em ' + Utilities.formatDate(exp, 'America/Sao_Paulo', 'dd/MM/yyyy')].concat(docs.length ? ['Documentos: ' + docs.map(x => x[0]).join(', ')] : [], obs.length ? ['Acompanham: ' + obs.join(', ')] : []).join(' · ')].map(limpa));
+  try { PropertiesService.getScriptProperties().setProperty('ASTEN_PADRAO', JSON.stringify({ nome: ozz.nome, email: ozz.email, cel: cel(ozz.cel), autent: autent, ident: !!d.ident, whats: !!d.whats, dias: dias, campos: d.campos !== false, leitura: !!d.leitura, msg: String(d.msg || '').slice(0, 1000), docs: [].concat(d.docs || []), obsVendedor: d.obsVendedor !== false, obsEmails: String(d.obsEmails || '').slice(0, 300) })); } catch (e) {}
   let av = (dt.listaAvisos || {}).aviso || []; if (!Array.isArray(av)) av = [av];
-  const avisos = av.filter(a => a && a.tipo && a.tipo !== 'S').map(a => a.mensagem).concat(semCampos ? [semCampos] : []);
+  avisos.unshift.apply(avisos, av.filter(a => a && a.tipo && a.tipo !== 'S').map(a => a.mensagem).concat(semCampos ? [semCampos] : []));
   return { ok: true, envelope: idEnv, linkCli: linkDe(cli.email), avisos: avisos };
+}
+
+/** Procura, na resposta da Asten, o id do signatário com este e-mail (o formato exato da resposta pode variar). */
+function astenIdSignatario_(r, email) {
+  const alvo = String(email || '').trim().toLowerCase(); let achou = '';
+  (function anda(x) {
+    if (achou || !x || typeof x !== 'object') return;
+    if (Array.isArray(x)) return x.forEach(anda);
+    const e = String(x.emailSignatario || x.email || (x.ConfigAssinatura || {}).emailSignatario || '').trim().toLowerCase();
+    if (e === alvo && (x.id || x.idSignatario || x.idSignatarioEnvelope)) { achou = String(x.id || x.idSignatario || x.idSignatarioEnvelope); return; }
+    Object.keys(x).forEach(k => anda(x[k]));
+  })(r);
+  return achou;
 }
 
 /** Lista para as telas (pedido → último envelope). */
