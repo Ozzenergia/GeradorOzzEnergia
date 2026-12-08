@@ -7070,7 +7070,7 @@ $('tmCtlBtn').onclick=async()=>{
   b.disabled=false;b.textContent='📋 Salvar na planilha geral (aba CLIENTES)';
   if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha geral';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';$('tmCtlBox').innerHTML=`<p class="tm-ctl-msg err">⚠️ ${anaEsc(e)}</p>`;return}
   b.classList.add('hidden');const E=anaEsc;
-  const largos=['CLIENTE','ENDERECO','CONTATO'];
+  const largos=['CLIENTE','ENDERECO','CONTATO','STATUS'];
   $('tmCtlBox').innerHTML=`<div class="tm-ctl-box"><h4>Conferir antes de salvar na aba CLIENTES</h4>
     <p>${r.ja?`⚠️ Esta UC já está na aba CLIENTES, na <b>linha ${r.ja.linha}</b> (${E(r.ja.cliente)}${r.ja.status?' · '+E(r.ja.status):''}). Não vou criar outra linha.`:`Vai entrar na <b>linha ${r.linha}</b>, logo abaixo do último cliente. Corrija o que precisar; o resto da linha (antiga UC, 12 meses, investidor, Anexo G, rateio) continua com você.`}</p>
     <div class="tm-ctl-g">${r.campos.filter(c=>c.tem).map(c=>`<label class="${largos.includes(c.n)?'largo':''}">${E(c.rot)}<input data-n="${E(c.n)}" value="${E(c.v==null?'':String(c.v))}"${r.ja?' disabled':''}></label>`).join('')}</div>
