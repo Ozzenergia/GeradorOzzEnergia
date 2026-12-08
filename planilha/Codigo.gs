@@ -2689,6 +2689,7 @@ function astenPadrao_() { try { return JSON.parse(PropertiesService.getScriptPro
 
 /** Dados para a janela de envio: o pedido, o cliente e o assinante da OZZ da última vez. */
 function astenPrevia(d) {
+  if (d && d.avulso) return { ok: true, pedido: { id: '', cliente: '', uc: '' }, cli: {}, ozz: astenPadrao_(), jaEnviado: null };
   const o = pedLer_().find(x => x.id === String(d && d.id || ''));
   if (!o) return { ok: false, erro: 'pedido não encontrado' };
   const cnpj = /cnpj/i.test(o.tipo);
@@ -2700,10 +2701,20 @@ function astenPrevia(d) {
 
 /** Cria o envelope na Asten e já encaminha para assinar. d = { id, cli: {nome,email,cel}, ozz: {nome,email,cel}, autent, ident, whats, dias } */
 function astenEnviar(d, usuario) {
-  const o = pedLer_().find(x => x.id === String(d && d.id || ''));
-  if (!o) return { ok: false, erro: 'pedido não encontrado' };
-  if (!o.temTermoPdf) return { ok: false, erro: 'o pedido ainda não tem o "Termo para assinar" em PDF (devolva o termo em PDF primeiro)' };
-  if (astenLer_().some(x => x.pedido === o.id && /Aguardando|construção/.test(x.sit))) return { ok: false, erro: 'este pedido já tem um envelope aguardando assinaturas na Asten' };
+  d = d || {};
+  // termo avulso (feito fora do portal, só TI): o PDF vem do navegador e não há pedido
+  const avulso = !!d.avulso;
+  let o;
+  if (avulso) {
+    if (String(d.titulo || '').trim().length < 3) return { ok: false, erro: 'informe o nome do cliente (ou uma descrição) do termo' };
+    if (!/^JVBER/.test(String(d.pdf || ''))) return { ok: false, erro: 'escolha o termo em PDF' };
+    o = { id: 'AVULSO-' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMMdd-HHmmss'), cliente: String(d.titulo).trim().slice(0, 120), email: '', temTermoPdf: true };
+  } else {
+    o = pedLer_().find(x => x.id === String(d.id || ''));
+    if (!o) return { ok: false, erro: 'pedido não encontrado' };
+    if (!o.temTermoPdf) return { ok: false, erro: 'o pedido ainda não tem o "Termo para assinar" em PDF (devolva o termo em PDF primeiro)' };
+    if (astenLer_().some(x => x.pedido === o.id && /Aguardando|construção/.test(x.sit))) return { ok: false, erro: 'este pedido já tem um envelope aguardando assinaturas na Asten' };
+  }
   const em = x => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(x || '').trim());
   const cel = x => { let n = String(x || '').replace(/\D/g, ''); if (n.length === 13 && n.slice(0, 2) === '55') n = n.slice(2); return n.length === 10 || n.length === 11 ? n : ''; };
   const cli = d.cli || {}, ozz = d.ozz || {};
@@ -2713,8 +2724,15 @@ function astenEnviar(d, usuario) {
   const autent = String(d.autent || '').split(',').filter(a => /^[1-7]$/.test(a)).join(',');
   if (/(^|,)(4|7)(,|$)/.test(autent) && !cel(cli.cel)) return { ok: false, erro: 'para o código por SMS ou WhatsApp, informe o celular do cliente com DDD' };
   const dias = Math.min(30, Math.max(1, Number(d.dias) || 7));
-  const m = String(o._termoPdf).match(/\/d\/([\w-]{20,})/);
-  let pdf; try { pdf = DriveApp.getFileById(m[1]).getBlob(); } catch (e) { return { ok: false, erro: 'não consegui abrir o termo no Drive: ' + e.message }; }
+  let pdf;
+  if (avulso) {
+    try { pdf = Utilities.newBlob(Utilities.base64Decode(String(d.pdf)), 'application/pdf', String(d.nomeArq || 'Termo.pdf').slice(0, 100)); }
+    catch (e) { return { ok: false, erro: 'o PDF não abriu: ' + e.message }; }
+    if (pdf.getBytes().length > 15 * 1024 * 1024) return { ok: false, erro: 'o PDF passa de 15 MB' };
+  } else {
+    const m = String(o._termoPdf).match(/\/d\/([\w-]{20,})/);
+    try { pdf = DriveApp.getFileById(m[1]).getBlob(); } catch (e) { return { ok: false, erro: 'não consegui abrir o termo no Drive: ' + e.message }; }
+  }
   const exp = new Date(Date.now() + dias * 864e5);
   // documentos que o cliente envia na hora de assinar (foto/PDF), só a OZZ vê
   const DOCS = { foto: ['Documento com foto (RG ou CNH)', 'Envie uma foto legível da frente e do verso, ou o PDF da CNH digital.'],
@@ -2729,7 +2747,7 @@ function astenEnviar(d, usuario) {
     enviarWhatsapp: whats && cel(p.cel) ? 'S' : 'N' } });
   const params = {
     Envelope: {
-      descricao: ('Termo de Adesão · ' + (o.cliente || '') + ' · pedido ' + o.id).slice(0, 200),
+      descricao: ('Termo de Adesão · ' + (o.cliente || '') + (avulso ? ' · avulso' : ' · pedido ' + o.id)).slice(0, 200),
       Repositorio: { nome: 'OZZ · Termos de Adesão' },
       mensagem: String(d.msg || '').trim().slice(0, 1000) || 'Olá! Segue o Termo de Adesão da OZZ Energia para a sua assinatura.',
       dataExpiracao: Utilities.formatDate(exp, 'America/Sao_Paulo', 'yyyy-MM-dd'), horaExpiracao: '23:59:00',
@@ -2748,7 +2766,8 @@ function astenEnviar(d, usuario) {
   };
   // o aviso da Asten (webhook) volta para este mesmo script; a Asten manda a chave (tokenAPI) no corpo e o script confere
   try { const u = ScriptApp.getService().getUrl(); if (u) params.Envelope.urlCallback = u; } catch (e) {}
-  const AVISO_SEM_CAMPOS = 'Não achei as marcas de assinatura no termo (foi gerado antes desta versão): o cliente assina e a assinatura fica na página de certificado. Gere o termo de novo para a assinatura sair na linha.';
+  const AVISO_SEM_CAMPOS = avulso ? 'O PDF não tem as marcas de assinatura do portal: o cliente assina e a assinatura fica na página de certificado no fim do PDF.'
+    : 'Não achei as marcas de assinatura no termo (foi gerado antes desta versão): o cliente assina e a assinatura fica na página de certificado. Gere o termo de novo para a assinatura sair na linha.';
   let r, semCampos = '', sigsEnv = null;
   try { r = astenApi_('inserirEnvelope', params); }
   catch (e) {
@@ -2868,6 +2887,7 @@ function astenAplicar_(x, env) {
 }
 
 /** Envelope concluído: baixa o PDF assinado, guarda na pasta do pedido e marca o pedido como Assinado. */
+const ASTEN_PASTA_AVULSOS = 'OZZ · Asten · Termos avulsos assinados';
 function astenGuardarAssinado_(x) {
   // incluirDocs N = um PDF só (termo + página de certificado da Asten); com S viria um ZIP
   let r; try { r = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env), incluirDocs: 'N', versaoSemCertificado: 'N' }); }
@@ -2880,6 +2900,12 @@ function astenGuardarAssinado_(x) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'planilha ocupada; o botão Atualizar tenta de novo' };
   try {
+    if (/^AVULSO/.test(x.pedido)) {   // termo avulso: guarda numa pasta própria no Drive, sem mexer em pedido nem na planilha de controle
+      const it = DriveApp.getFoldersByName(ASTEN_PASTA_AVULSOS), pasta = it.hasNext() ? it.next() : DriveApp.createFolder(ASTEN_PASTA_AVULSOS);
+      const fa = pasta.createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'application/pdf', 'Termo ASSINADO (Asten) - ' + String(x.cliente || x.env).slice(0, 60) + '.pdf'));
+      astenPut_(x._linha, { 'PDF assinado (Drive)': fa.getUrl() });
+      return { ok: true, url: fa.getUrl(), avulso: true };
+    }
     const o = pedLer_().find(p => p.id === x.pedido);
     if (!o) return { ok: false, erro: 'pedido ' + x.pedido + ' não encontrado' };
     const f = pastaDoPedido_(o).createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'application/pdf', 'Termo de adesão ASSINADO (Asten) - ' + String(o.cliente || o.numero).slice(0, 60) + '.pdf'));
