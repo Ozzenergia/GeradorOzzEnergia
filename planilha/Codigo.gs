@@ -73,7 +73,9 @@ const COLS_PROPOSTAS = ['Data/hora', 'Nº proposta', 'Consultor', 'Cliente', 'CP
   // a partir da versão 65: o que o termo precisa da fatura e a própria fatura (guardada no Drive até a proposta vencer)
   'Dia da leitura', 'Dia do vencimento', 'Fatura (Drive)', 'Fatura guardada até',
   // a partir da versão 85: proposta com desconto especial (feita pelo Admin) diz quem fez
-  'Origem'];
+  'Origem',
+  // a partir da versão 86: os números que o vendedor usou no cálculo (JSON), para o Admin conferir sem refazer a conta
+  'Cálculo (valores usados)'];
 /* Desconto especial (versão 85): o vendedor negocia e avisa; com a liberação da diretoria, o Admin (ou o TI) faz a proposta
    no login dele com o plano "Especial" e um % maior (até DESC_ESPECIAL_MAX), podendo deixá-la no nome do vendedor. */
 const PLANO_ESPECIAL = 'Especial';
@@ -585,7 +587,7 @@ function registrarProposta(d, usuario) {
       d.endereco, d.cep, d.cidade, d.uf, d.tensao, kwhGravar_(d.consumo), d.plano, d.desconto,
       d.custo_mensal, d.custo_anual, d.economia_mensal, d.economia_anual, d.modelo,
       d.classe_uc, d.bairro, d.email, d.celular, d.tarifa, mesFat ? String(mesFat).slice(4) + '/' + String(mesFat).slice(0, 4) : '',
-      kwhGravar_(d.consumo_te), kwhGravar_(d.inj_te), histTxt, validadeDias, validaAte, String(d.dia_leitura || '').replace(/\D/g, '').slice(0, 2), String(d.dia_vencimento || '').replace(/\D/g, '').slice(0, 2), '', '', origem].map(limpa));
+      kwhGravar_(d.consumo_te), kwhGravar_(d.inj_te), histTxt, validadeDias, validaAte, String(d.dia_leitura || '').replace(/\D/g, '').slice(0, 2), String(d.dia_vencimento || '').replace(/\D/g, '').slice(0, 2), '', '', origem, calculoValido_(d.calculo)].map(limpa));
     SpreadsheetApp.flush();
     let consumo = null;
     try { consumo = consumoDaProposta_(d.codigo_uc, hist, numero); } catch (e) { console.error('Consumo da proposta: ' + e.message); }
@@ -595,6 +597,12 @@ function registrarProposta(d, usuario) {
   }
 }
 
+/** O cálculo que o site mandou (JSON pequeno com os números usados); qualquer outra coisa vira vazio. */
+function calculoValido_(c) {
+  const t = String(c == null ? '' : c).trim();
+  if (!t || t.length > 4000 || t.charAt(0) !== '{') return '';
+  try { JSON.parse(t); return t; } catch (e) { return ''; }
+}
 /** Histórico mandado pelo site: [{mes: AAAAMM, kwh}] — só meses e valores que fazem sentido, em ordem. */
 function historicoValido_(h) {
   if (!Array.isArray(h)) return [];
