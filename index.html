@@ -1332,10 +1332,8 @@ body.locked{overflow:hidden}
       <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px;font-size:14px">
         <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="astIdent" checked style="padding:0">Pedir o número do CPF (digitado, com nome e nascimento)</label>
         <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="4" checked style="padding:0">Código por SMS</label>
-        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="7" style="padding:0">Código por WhatsApp</label>
         <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="3" style="padding:0">Documento com foto + selfie</label>
         <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="6" style="padding:0">Pix de R$ 0,01</label>
-        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="astWhats" checked style="padding:0">Mandar o link também por WhatsApp</label>
       </div>
       <b style="display:block;margin:4px 0 8px">Onde e como assina</b>
       <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;font-size:14px">
@@ -5498,8 +5496,12 @@ const astPed={env:{},alvo:null,depois:null};
 const astTI=()=>areasPermitidas().includes('tix');
 async function astCarregar(depois){if(!astTI())return;const r=await sheetApi('asten_listar',{},{espera:30000});if(!r||!r.ok)return;
   astPed.env={};(r.envelopes||[]).forEach(e=>{astPed.env[e.pedido]=e});depois&&depois()}
+/* o plano da Asten não manda pelo WhatsApp: o portal abre o WhatsApp de quem está usando, com a mensagem e o link prontos */
+function astWa(tel,nome,link){let t=String(tel||'').replace(/\D/g,'');if(t.length===10||t.length===11)t='55'+t;
+  const m='Olá'+(nome?', '+String(nome).trim().split(/\s+/)[0]:'')+'! Aqui é da OZZ Energia. Segue o link para assinar o seu Termo de Adesão:\n'+link+'\n\nO mesmo link também foi para o seu e-mail. Qualquer dúvida, é só chamar.';
+  return 'https://wa.me/'+(t.length>=12?t:'')+'?text='+encodeURIComponent(m)}
 function astBotoes(x){if(!astTI())return '';const E=anaEsc,e=astPed.env[x.id];
-  if(e)return `<span class="pd-ok" title="${E(e.sig||'')}${e.obs?' · '+E(e.obs):''}">✍️ Asten nº ${E(e.env)}: ${E(e.sit)}</span>${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}" title="Copia o link de assinatura do cliente">🔗 Link do cliente</button>`:''}<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button>${/Cancelado|Expirado/.test(e.sit)&&x.sit==='Aguardando assinatura'&&x.temTermoPdf?`<button class="btn sec sm" type="button" data-asten="${E(x.id)}">✍️ Enviar de novo</button>`:''}`;
+  if(e)return `<span class="pd-ok" title="${E(e.sig||'')}${e.obs?' · '+E(e.obs):''}">✍️ Asten nº ${E(e.env)}: ${E(e.sit)}</span>${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}" title="Copia o link de assinatura do cliente">🔗 Link do cliente</button><a class="btn sec sm" href="${E(astWa(x.whats,x.repNome||x.cliente,e.linkCli))}" target="_blank" rel="noopener" title="Abre o WhatsApp com a mensagem e o link prontos">📲 WhatsApp</a>`:''}<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button>${/Cancelado|Expirado/.test(e.sit)&&x.sit==='Aguardando assinatura'&&x.temTermoPdf?`<button class="btn sec sm" type="button" data-asten="${E(x.id)}">✍️ Enviar de novo</button>`:''}`;
   return x.sit==='Aguardando assinatura'&&x.temTermoPdf?`<button class="btn sec sm" type="button" data-asten="${E(x.id)}" title="Só TI (testes): cria o envelope na Asten com o termo e manda o link para o cliente">✍️ Enviar pela Asten</button>`:''}
 function astLiga(raiz,depois){
   raiz.querySelectorAll('[data-asten]').forEach(b=>b.onclick=()=>astAbrir(b.dataset.asten,depois));
@@ -5520,7 +5522,7 @@ async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;as
   $('astCliNome').value=c.nome||'';$('astCliEmail').value=c.email||'';$('astCliCel').value=c.cel||'';
   $('astOzzNome').value=o.nome||'';$('astOzzEmail').value=o.email||'';$('astDias').value=o.dias||7;
   if(o.autent!=null)$('astModal').querySelectorAll('[data-aut]').forEach(k=>k.checked=String(o.autent).split(',').includes(k.dataset.aut));
-  if(o.ident!=null)$('astIdent').checked=!!o.ident;if(o.whats!=null)$('astWhats').checked=!!o.whats;
+  if(o.ident!=null)$('astIdent').checked=!!o.ident;
   if(o.campos!=null)$("astPosic").checked=!!o.campos;if(o.leitura!=null)$('astLeitura').checked=!!o.leitura;if(o.msg)$('astMsgCli').value=o.msg;
   /* documentos: o que ficou salvo da última vez; contrato social vem marcado só para empresa (CNPJ) */
   const dk=(o.docs||['foto']).filter(k=>k!=='social').concat(c.cnpj?['social']:[]);$('astModal').querySelectorAll('[data-doc]').forEach(k=>k.checked=dk.includes(k.dataset.doc));
@@ -5536,11 +5538,10 @@ async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;as
   setTimeout(()=>$('astCliNome').focus(),0)}
 /* resumo do que o cliente vai passar, conforme as opções marcadas */
 function astResumo(){const q=[...$('astModal').querySelectorAll('[data-aut]:checked')].map(k=>k.dataset.aut),L=[];
-  L.push('recebe o link por e-mail'+($('astWhats').checked&&$('astCliCel').value.replace(/\D/g,'')?' e WhatsApp':''));
+  L.push('recebe o link por e-mail');   // WhatsApp: o plano da Asten não permite (só ambientes exclusivos)
   if($('astIdent').checked)L.push('informa nome completo, CPF e data de nascimento');
   if(q.includes('4'))L.push('digita o código que chega por SMS');
-  if(q.includes('7'))L.push('digita o código que chega por WhatsApp');
-  if(q.includes('3'))L.push('fotografa um documento com foto e tira uma selfie');
+    if(q.includes('3'))L.push('fotografa um documento com foto e tira uma selfie');
   if(q.includes('6'))L.push('faz um Pix de R$ 0,01 pelo app do banco (confirma o CPF)');
   if($('astLeitura').checked)L.push('passa por todas as páginas do termo');
   const dn=[...$('astModal').querySelectorAll('[data-doc]:checked')].map(k=>k.dataset.nome);
@@ -5596,12 +5597,12 @@ function astAvLista(){const E=anaEsc,L=Object.values(astPed.env).filter(e=>/^AVU
   box.innerHTML=L.map(e=>`<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;margin-bottom:8px">
     <div style="min-width:220px;flex:1"><b>${E(e.cliente)}</b> <small class="muted">· envelope nº ${E(e.env)} · enviado ${E(e.em)}${e.por?' por '+E(e.por):''}</small>
       <div style="font-size:14px;margin-top:2px"><b>${E(e.sit)}</b>${e.sig?' · '+E(e.sig):''}</div>${e.obs?`<small class="muted">${E(e.obs)}</small>`:''}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}">🔗 Link do cliente</button>`:''}<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button></div></div>`).join('');
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}">🔗 Link do cliente</button><a class="btn sec sm" href="${E(astWa('',(e.sig||'').replace(/^1\.\s*/,'').split(' (')[0],e.linkCli))}" target="_blank" rel="noopener">📲 WhatsApp</a>`:''}<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button></div></div>`).join('');
   astLiga(box,astAvLista)}
 $('astOk').onclick=async()=>{const b=$('astOk');
   const aut=[...$('astModal').querySelectorAll('[data-aut]:checked')].map(k=>k.dataset.aut).join(',');
   const d={id:astPed.alvo,cli:{nome:$('astCliNome').value.trim(),email:$('astCliEmail').value.trim(),cel:$('astCliCel').value},
-    ozz:{nome:$('astOzzNome').value.trim(),email:$('astOzzEmail').value.trim()},autent:aut,ident:$('astIdent').checked,whats:$('astWhats').checked,dias:Number($('astDias').value)||7,
+    ozz:{nome:$('astOzzNome').value.trim(),email:$('astOzzEmail').value.trim()},autent:aut,ident:$('astIdent').checked,whats:false,dias:Number($('astDias').value)||7,
     campos:$("astPosic").checked,leitura:$('astLeitura').checked,msg:$('astMsgCli').value.trim(),
     docs:[...$('astModal').querySelectorAll('[data-doc]:checked')].map(k=>k.dataset.doc),docOutro:$('astDocOutro').value.trim(),
     obsVendedor:$('astObsVend').checked,obsEmails:$('astObsEmails').value.trim(),ozzAssina:$('astOzzAssina').checked};
@@ -5611,7 +5612,7 @@ $('astOk').onclick=async()=>{const b=$('astOk');
   const r=await sheetApi('asten_enviar',{pedido:d},{espera:120000});b.disabled=false;
   if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'não consegui enviar');return}
   $('astMsg').textContent='';$('astCampos').hidden=true;$('astOk').hidden=true;$('astCancelar').textContent='Fechar';
-  $('astFeito').hidden=false;$('astFeito').innerHTML=`<p>✅ Envelope nº <b>${anaEsc(r.envelope)}</b> criado e enviado. A Asten mandou o link para o cliente${d.whats&&d.cli.cel?' por e-mail e WhatsApp':' por e-mail'}. ${d.ozzAssina?'Depois que ele assinar, a OZZ recebe o envelope para assinar.':'Quando ele assinar, o envelope termina.'}</p>${(r.avisos||[]).map(a=>`<p class="alert" style="display:block">⚠️ ${anaEsc(a)}</p>`).join('')}${r.linkCli?`<label>Link de assinatura do cliente<input readonly value="${anaEsc(r.linkCli)}" onclick="this.select()"></label>`:''}`};
+  $('astFeito').hidden=false;$('astFeito').innerHTML=`<p>✅ Envelope nº <b>${anaEsc(r.envelope)}</b> criado e enviado. A Asten mandou o link para o cliente por e-mail${r.linkCli?'; mande também pelo WhatsApp no botão abaixo':''}. ${d.ozzAssina?'Depois que ele assinar, a OZZ recebe o envelope para assinar.':'Quando ele assinar, o envelope termina.'}</p>${(r.avisos||[]).map(a=>`<p class="alert" style="display:block">⚠️ ${anaEsc(a)}</p>`).join('')}${r.linkCli?`<a class="btn sm" style="margin:4px 0 10px;display:inline-flex" href="${anaEsc(astWa(d.cli.cel,d.cli.nome,r.linkCli))}" target="_blank" rel="noopener">📲 Mandar o link pelo WhatsApp</a><label>Link de assinatura do cliente<input readonly value="${anaEsc(r.linkCli)}" onclick="this.select()"></label>`:''}`};
 function aucAbrir(){if(auc.linhas)aucRender()}
 function aucDoc(d){d=String(d||'');return d.length===14?d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'):d.length===11?d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4'):d}
 async function aucMontar(){
