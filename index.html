@@ -446,6 +446,10 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .tut-cont{text-align:center;margin:10px 0;font-size:14px;color:var(--muted)}
 .tut-mini{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px}.tut-mini button{flex:0 0 120px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:none;cursor:pointer;opacity:.65}
 .tut-mini button.on{border-color:var(--accent,#6a2bd9);opacity:1}.tut-mini img{display:block;width:100%}
+.pc-res{margin:0 0 10px;padding:8px 12px;border-radius:10px;font-size:14px;background:#e9f8ef;color:#13653a}.pc-res.warn{background:#fff4e0;color:#8a4b00}
+.pc-meses{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.pc-meses span{font-size:12.5px;padding:3px 8px;border-radius:8px;background:var(--bg2,#f3f0fa)}.pc-meses small{color:var(--muted);margin-right:4px}
+.pc-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:7px 0;border-top:1px solid var(--line,#e6e2ef);font-size:14px}.pc-l b{text-align:right;white-space:nowrap}
+.pc-l small{grid-column:1/-1;color:var(--muted);font-size:12.5px}.pc-l em{grid-column:1/-1;font-style:normal;font-size:12.5px}.pc-l em.ok{color:#13653a}.pc-l em.warn{color:#a0450b;font-weight:600}
 .ps-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 18px}
 .ps-grade div{font-size:14px;word-break:break-word}.ps-grade small{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .tb-card h3{margin-bottom:4px}.tb-dica{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
@@ -892,6 +896,7 @@ body.locked{overflow:hidden}
           <div class="f wide"><label>Nome completo</label><input id="fx_titular"></div>
           <div class="f"><label>CPF</label><input id="fx_cpf" inputmode="numeric"></div>
           <div class="f"><label>CNPJ</label><input id="fx_cnpj" inputmode="numeric"></div>
+          <div class="f wide"><label>Nome fantasia <small id="fxFantSt" style="font-weight:400;color:var(--muted)">nome da loja, empresa ou instituição · com CNPJ vem da Receita Federal</small></label><input id="fx_fantasia" placeholder="ex.: Padaria Menino Deus"></div>
           <div class="f wide"><label>Endereço (rua, nº, bairro)</label><input id="fx_endereco"></div>
           <div class="f"><label>CEP</label><input id="fx_cep" inputmode="numeric"></div>
           <div class="f"><label>Cidade</label><input id="fx_cidade"></div>
@@ -5745,7 +5750,7 @@ KNOWN.cidade.label='Cidade';
 for(let i=1;i<=12;i++)KNOWN['mes'+i]={label:'Mês '+i,alias:['mes'+i,'historico'+i,'hist'+i]};
 for(const k in ALIAS)delete ALIAS[k];
 for(const[k,v]of Object.entries(KNOWN)){ALIAS[norm(k)]=k;v.alias.forEach(a=>ALIAS[norm(a)]=k)}
-const FX=['titular','cpf','cnpj','endereco','cep','cidade','uf','codigo_uc','distribuidora','tensao','fornecimento','consumo_te','inj_te'];
+const FX=['titular','fantasia','cpf','cnpj','endereco','cep','cidade','uf','codigo_uc','distribuidora','tensao','fornecimento','consumo_te','inj_te'];
 /* Custo de disponibilidade (REN ANEEL 1000): a distribuidora sempre cobra esse mínimo, mesmo com créditos; a energia compensável é consumo − ele */
 const DISP_KWH={'Monofásico':30,'Bifásico':50,'Trifásico':100};
 function fornecDe(t){const m=String(t||'').match(/Tipo\s+de\s+Fornecimento:?\s*(MONO|BI|TRI)F[ÁA]SICO/i)||String(t||'').match(/\b(MONO|BI|TRI)F[ÁA]SICO\b/i);
@@ -5892,6 +5897,7 @@ function openReview(d,warn,leitura){
   for(const[k,m]of Object.entries(KNOWN))if(m.def&&!propData[k])propData[k]=m.def;
   refreshNumBadge();
   FX.forEach(k=>{const el=$('fx_'+k);el.value=propData[k]||''});
+  fantasiaBuscar();
   // fatura com histórico curto: os meses que ela não traz ficam em branco e não entram na média
   if(d.titular_entrega){const nota=`A conta é entregue para ${d.titular_entrega}, mas o titular da UC (quem vai na proposta) é ${d.titular}.`;warn=warn?warn+' · '+nota:nota}
   if(d._histFaltam&&d._histFaltam<12){const n=12-d._histFaltam,nota=`A fatura só traz ${n} ${n===1?'mês':'meses'} de histórico: os outros ficaram em branco e não entram na média.`;warn=warn?warn+' · '+nota:nota}
@@ -5918,6 +5924,20 @@ function openReview(d,warn,leitura){
   recompute(true);propStep(2);verificarInjOzz();
 }
 FX.forEach(k=>bindMark($('fx_'+k),()=>recompute()));
+/* Nome fantasia: a fatura não traz; com CNPJ, busca na Receita Federal (BrasilAPI, pública) e preenche se estiver vazio */
+const fantCache={};
+async function fantasiaBuscar(){
+  const c=$('fx_cnpj').value.replace(/\D/g,''),el=$('fx_fantasia'),st=$('fxFantSt');
+  if(c.length!==14||el.value.trim())return;
+  st.textContent='buscando na Receita Federal…';
+  try{
+    if(!(c in fantCache)){const r=await fetch('https://brasilapi.com.br/api/cnpj/v1/'+c,{signal:AbortSignal.timeout(12000)});fantCache[c]=r.ok?String((await r.json()).nome_fantasia||'').trim():null}
+    const f=fantCache[c];
+    if(f&&!el.value.trim()&&$('fx_cnpj').value.replace(/\D/g,'')===c){el.value=f;el.classList.add('unsure');propData.fantasia=f;st.textContent='✓ da Receita Federal · confira'}
+    else st.textContent=f===''?'a Receita não tem nome fantasia para este CNPJ: digite, se houver':'não consegui buscar agora: digite, se souber';
+  }catch(e){st.textContent='não consegui buscar agora: digite, se souber'}
+}
+$('fx_cnpj').addEventListener('change',fantasiaBuscar);
 document.getElementById('pp2').addEventListener('input',e=>{if(e.target.classList)e.target.classList.remove('unsure')});
 for(let i=0;i<12;i++)bindMark($('h'+i),()=>recompute());
 
@@ -6078,6 +6098,16 @@ async function verificarInjOzz(){
 $('sumBox').addEventListener('change',e=>{const i=e.target.closest('input[name=injOrig]');if(!i)return;propData._injOrigem=i.value;recompute()});
 
 // "NOV/26" + kWh de cada mês → [{mes:202611,kwh}] (só os meses preenchidos; sem os meses da fatura não dá para saber a data)
+/* os números exatos que entraram no cálculo: vão para a planilha para o Admin conferir a proposta sem refazer a conta */
+function calcRegistro(){
+  try{
+    const v=values(),h=readHist(),hm=propData.histMes||[],te=num(propData.consumo_te),inj=num(propData.inj_te),r=x=>isFinite(x)?Math.round(x*100)/100:null;
+    const temInj=isFinite(te)&&isFinite(inj)&&inj>0,ozz=temInj&&propData._injOrigem==='ozz',okH=h.filter(x=>isFinite(x)&&x>0);
+    const met=temInj&&!ozz?'solar':okH.length?'media':isFinite(te)?'mes':'';
+    return JSON.stringify({v:1,met,ozz:ozz||undefined,meses:h.map((x,i)=>[hm[i]||'Mês '+(i+1),isFinite(x)?x:null]),te:r(te),inj:r(inj),forn:propData.fornecimento||'',
+      disp:propData._disp||0,media:r(propData._media),comp:r(v.comp),tar:Number(cfg.tarifa)||0,plano:v.p.nome,desc:v.p.desc,cm:r(v.cm),em:r(v.em)});
+  }catch(e){return ''}
+}
 function historicoParaPlanilha(){
   const hm=propData.histMes,h=readHist(),M='JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ'.split('|');
   if(!hm||hm.length!==12)return [];
@@ -6105,8 +6135,8 @@ $('propGen').onclick=async()=>{
         endereco:V.endereco,cep:V.cep,cidade:propData.cidade,uf:V.uf,tensao:V.tensao,consumo:V.consumo,plano:V.plano,desconto:V.desconto,
         custo_mensal:V.custo_mensal,custo_anual:V.custo_anual,economia_mensal:V.economia_mensal,economia_anual:V.economia_anual,modelo:$('pmName').textContent,
         // o que mais a fatura trouxe: guardado na planilha (o histórico também alimenta o Rateio)
-        classe_uc:propData.classe_uc||'',bairro:propData.bairro||'',email:V.email||'',celular:V.celular||'',tarifa:V.tarifa||'',
-        consumo_te:propData.consumo_te||'',inj_te:propData.inj_te||'',historico:historicoParaPlanilha(),validade_dias:parseInt(V.validade_dias)||15,dia_leitura:propData.dia_leitura||'',dia_vencimento:propData.dia_vencimento||''}});   // o mesmo prazo que vai no documento
+        classe_uc:propData.classe_uc||'',bairro:propData.bairro||'',email:V.email||'',celular:V.celular||'',tarifa:V.tarifa||'',fantasia:propData.fantasia||'',
+        consumo_te:propData.consumo_te||'',inj_te:propData.inj_te||'',historico:historicoParaPlanilha(),validade_dias:parseInt(V.validade_dias)||15,dia_leitura:propData.dia_leitura||'',dia_vencimento:propData.dia_vencimento||'',calculo:calcRegistro()}});   // o mesmo prazo que vai no documento
       btn.disabled=false;btn.textContent='Gerar proposta ✨';
       if(reg.ok&&reg.numero){V.numero_proposta=propData.numero_proposta=String(reg.numero);if(reg.validaAte)V.validade=reg.validaAte;propFaturaEnviar(String(reg.numero))}
       else if(!confirm('Não foi possível registrar na planilha ('+reg.erro+').\n\nGerar mesmo assim com o número '+V.numero_proposta+' do contador deste computador? Confira o número depois.'))return;
@@ -6373,7 +6403,7 @@ function tagSources(map){
 const PS_MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const ps={lista:null,f:'',busca:'',vend:'',carregando:false,mes:String(new Date().getMonth()+1),ano:String(new Date().getFullYear()),ord:'emit',dir:-1};
 const PS_ORDEM=['Nº proposta','Data/hora','Válida até','Validade (dias)','Consultor','Cliente','CPF','CNPJ','UC','Distribuidora','Classe','Endereço','Bairro','CEP','Cidade','UF',
-  'Tensão','E-mail','Celular','Consumo médio (kWh)','Mês da fatura','Consumo TE do mês (kWh)','Injeção TE (kWh)','Histórico 12 meses (kWh)','Plano','Desconto (%)','Tarifa (R$/kWh)',
+  'Fantasia','Tensão','E-mail','Celular','Consumo médio (kWh)','Mês da fatura','Consumo TE do mês (kWh)','Injeção TE (kWh)','Histórico 12 meses (kWh)','Plano','Desconto (%)','Tarifa (R$/kWh)',
   'Custo mensal','Custo anual','Economia mensal','Economia anual','Modelo'];
 async function psAbrir(forcar){
   if(ps.lista&&!forcar){psRender();return}
@@ -6459,6 +6489,61 @@ async function pedConfereEnvio(numero,id){
   pd.lista=r.pedidos||[];try{sinoRender()}catch(e){}
   return (r.pedidos||[]).find(o=>id?o.id===id&&o.sit==='Aberto':o.numero===numero&&o.sit!=='Recusado')||null;
 }
+/* Conferência do cálculo: refaz a conta com os números que o vendedor usou e diz se bate com o que foi salvo */
+function psConferencia(d){
+  const E=anaEsc,f0=x=>fmtBR(Math.round(x)),f2=x=>fmtBR(x,2),ok=x=>isFinite(x);
+  let c=null;try{const t=String(d['Cálculo (valores usados)']||'').replace(/^'/,'');if(t)c=JSON.parse(t)}catch(e){}
+  const kwh=v=>num(consumoProp(v));
+  const salvo={cons:kwh(d['Consumo médio (kWh)']),cm:num(d['Custo mensal']),em:num(d['Economia mensal'])};
+  let meses,te,inj,tar,desc,disp=null,forn='',met='',ozz=false;
+  if(c){meses=(c.meses||[]).filter(x=>x[1]!=null&&x[1]>0);te=c.te==null?NaN:+c.te;inj=c.inj==null?NaN:+c.inj;tar=+c.tar;desc=+c.desc;disp=+c.disp||0;forn=c.forn||'';met=c.met||'';ozz=!!c.ozz}
+  else{
+    meses=String(d['Histórico 12 meses (kWh)']||'').split('·').map(x=>{const i=x.indexOf(':');return [x.slice(0,i).trim(),num(x.slice(i+1))]}).filter(x=>ok(x[1])&&x[1]>0);
+    te=kwh(d['Consumo TE do mês (kWh)']);inj=kwh(d['Injeção TE (kWh)']);tar=num(d['Tarifa (R$/kWh)']);desc=num(d['Desconto (%)']);
+  }
+  if(!ok(tar)||!(tar>0))tar=Number(cfg.tarifa)||NaN;
+  const avg=meses.length?meses.reduce((a,b)=>a+b[1],0)/meses.length:NaN,sol=ok(te)&&ok(inj)&&inj>0?Math.max(0,te-inj):NaN;
+  const calcDe={solar:sol,media:avg,mes:te};
+  if(!met){met=['solar','media','mes'].find(k=>ok(calcDe[k])&&ok(salvo.cons)&&Math.abs(Math.round(calcDe[k])-salvo.cons)<=1)||''}
+  const media=met?calcDe[met]:NaN;
+  const linhas=[];let avisos=0;
+  const cmp=(calc,sv,tol,fmt)=>{if(!ok(calc))return '';if(!ok(sv))return '<em>(não ficou salvo para comparar)</em>';
+    if(Math.abs(calc-sv)<=tol)return '<em class="ok">✓ confere com a proposta</em>';avisos++;return `<em class="warn">⚠️ a proposta diz ${fmt(sv)}</em>`};
+  const lin=(rot,val,obs,cm)=>linhas.push(`<div class="pc-l"><span>${rot}</span><b>${val}</b>${obs?'<small>'+obs+'</small>':''}${cm||''}</div>`);
+  // 1) consumo considerado
+  const metTxt={solar:'Cliente com energia solar: consumo TE do mês − energia injetada',media:`Média do histórico (${meses.length} ${meses.length===1?'mês':'meses'})`,mes:'Consumo TE do mês (sem histórico)'}[met];
+  if(met){
+    const conta=met==='solar'?`${f0(te)} − ${f0(inj)} kWh`:met==='media'?`${f0(meses.reduce((a,b)=>a+b[1],0))} ÷ ${meses.length}`:`${f0(te)} kWh`;
+    lin('Consumo considerado',f0(media)+' kWh',E(metTxt)+' · '+conta+(ozz?' · a injeção foi marcada como créditos da OZZ, por isso não foi descontada':''),cmp(Math.round(media),salvo.cons,1,x=>f0(x)+' kWh'));
+  }else{avisos++;lin('Consumo considerado',ok(salvo.cons)?f0(salvo.cons)+' kWh':'—','','<em class="warn">⚠️ não consegui chegar nesse consumo com os números guardados (o histórico pode ter sido digitado sem a fatura). Compare com a fatura.</em>')}
+  const base=ok(media)?media:salvo.cons;
+  // 2) custo atual
+  if(ok(base)&&ok(tar))lin('Custo mensal hoje',brl(base*tar),`${f0(base)} kWh × R$ ${f2(tar)}/kWh`,cmp(base*tar,salvo.cm,0.1,brl));
+  // 3) energia compensável e economia
+  if(ok(base)&&ok(tar)&&ok(desc)&&desc>0){
+    let dispTxt='';
+    if(disp==null){   // proposta antiga: descobre pelo valor salvo qual custo de disponibilidade foi usado
+      const comp0=ok(salvo.em)?salvo.em/(tar*desc/100):NaN,di=ok(comp0)?base-comp0:NaN,k=[0,30,50,100].find(x=>ok(di)&&Math.abs(di-x)<1.5);
+      if(k!=null){disp=k;dispTxt=k?`não ficou salvo; pelo valor da proposta foi ${k} kWh (${{30:'monofásico',50:'bifásico',100:'trifásico'}[k]})`:'a proposta não descontou custo de disponibilidade'}
+      else disp=0;
+    }else dispTxt=forn?forn.toLowerCase():'tipo de fornecimento não escolhido';
+    const comp=Math.max(0,base-disp);
+    lin('− Custo de disponibilidade',f0(disp)+' kWh',E(dispTxt));
+    if(disp===0&&c&&!forn){avisos++;linhas.push('<div class="pc-l"><em class="warn">⚠️ O vendedor não escolheu o tipo de fornecimento: a economia saiu sem descontar o mínimo da distribuidora (mono 30, bi 50, tri 100 kWh).</em></div>')}
+    lin('= Energia compensável',f0(comp)+' kWh');
+    lin(`Economia mensal (${fmtBR(desc,desc%1?1:0)}%)`,brl(comp*tar*desc/100),`${f0(comp)} kWh × R$ ${f2(tar)} × ${fmtBR(desc,desc%1?1:0)}%`,cmp(comp*tar*desc/100,salvo.em,0.1,brl));
+  }
+  // 4) plano × consumo mínimo
+  const pl=(cfg.planos||[]).find(p=>p.nome===d['Plano']);
+  if(pl&&ok(base)&&base<pl.min){avisos++;linhas.push(`<div class="pc-l"><em class="warn">⚠️ ${f0(base)} kWh está abaixo do mínimo do plano ${E(pl.nome)} (${f0(pl.min)} kWh)</em></div>`)}
+  const fat=String(d['Fatura (Drive)']||'').match(/^https:\/\/\S+$/)?d['Fatura (Drive)']:'';
+  const mesesHtml=meses.length?`<small>Histórico usado (kWh)</small><div class="pc-meses">${meses.map(m=>`<span><small>${E(m[0])}</small>${f0(m[1])}</span>`).join('')}</div>`:'';
+  const ent=[ok(te)?'Consumo TE do mês: <b>'+f0(te)+' kWh</b>':'',ok(inj)&&inj>0?'Energia injetada: <b>'+f0(inj)+' kWh</b>':'',d['Mês da fatura']?'Fatura de '+E(d['Mês da fatura']):''].filter(Boolean).join(' · ');
+  return `<section class="ficha-bloco"><h3>Conferência do cálculo<span>${c?'com os números exatos que o vendedor usou':'proposta antiga: refeito com o que ficou salvo'}</span></h3>
+    <p class="pc-res${avisos?' warn':''}">${avisos?`⚠️ ${avisos} ponto${avisos>1?'s':''} para olhar`:'✓ A conta confere com os números usados. Só falta comparar o histórico com a fatura.'}</p>
+    ${ent?`<p style="margin:0 0 6px;font-size:14px">${ent}</p>`:''}${mesesHtml}${linhas.join('')}
+    ${fat?`<p style="margin:10px 0 0"><a class="btn sm" href="${E(fat)}" target="_blank" rel="noopener">📄 Abrir a fatura usada na proposta</a></p>`:''}</section>`;
+}
 function psDetalhe(linha){
   const p=ps.lista.find(x=>x.linha===linha);if(!p)return;const E=anaEsc,d=p.d;
   $('psMNome').textContent='Proposta nº '+(d['Nº proposta']||'');
@@ -6466,7 +6551,8 @@ function psDetalhe(linha){
   const chaves=PS_ORDEM.filter(k=>k in d).concat(Object.keys(d).filter(k=>!PS_ORDEM.includes(k)));
   const val=k=>k==='Válida até'&&!d[k]&&p.ate?anaDataBR(p.ate):d[k];
   $('psMCorpo').innerHTML=`<section class="ficha-bloco"><h3>Tudo o que ficou na planilha<span>aba Propostas · linha ${p.linha}</span></h3><div class="ps-grade">${
-    chaves.filter(k=>String(val(k)||'').trim()).map(k=>`<div><small>${E(k)}</small>${E(val(k))}</div>`).join('')}</div></section>`;
+    chaves.filter(k=>k!=='Cálculo (valores usados)'&&String(val(k)||'').trim()).map(k=>`<div><small>${E(k)}</small>${E(val(k))}</div>`).join('')}</div></section>`;
+  try{$('psMCorpo').insertAdjacentHTML('afterbegin',psConferencia(d))}catch(e){console.error(e)}
   const podeTermo=areasPermitidas().includes('ter');
   $('psMTermo').classList.toggle('hidden',!podeTermo);
   // pedido de termo: quem não faz o termo (vendedor) pede para a administradora
@@ -6981,7 +7067,7 @@ $('btnGen').onclick=async()=>{
       distribuidora:V.distribuidora,classe_uc:V.classe_uc,endereco:V.endereco,cidade:V.cidade,consumo:V.consumo,modalidade:V.modalidade,
       data_assinatura:dataBR(V.data_assinatura),rep_nome:V.rep_nome,celular:V.celular||'',email:V.email||'',cep:V.cep||'',bairro:V.bairro||'',serasa:true}});
     try{pd.lista=null;ps.lista=null}catch(e){}   // pedidos e propostas mudaram (o pedido daquela proposta fecha sozinho)
-    sheetStatus('termoSheetSt',reg,'✅ Registrado na planilha.'+(reg&&reg.pedidos?' Pedido de termo do vendedor fechado.':'')+({criado:' Cliente adicionado ao cadastro, com o desconto da proposta.',completado:' Cadastro do cliente completado (desconto da proposta e consumo onde estavam vazios).',igual:' Cliente já estava no cadastro.'}[reg&&reg.cadastro]||''));
+    sheetStatus('termoSheetSt',reg,'✅ Registrado na planilha.'+(reg&&reg.pedidos?' Pedido de termo do vendedor fechado.':'')+({criado:' Cliente adicionado ao cadastro, com o desconto da proposta.',completado:' Cadastro do cliente completado (desconto da proposta e consumo onde estavam vazios).',igual:' Cliente já estava no cadastro.'}[reg&&reg.cadastro]||'')+({criado:' Lançado na aba CLIENTES da planilha de controle como EM ASSINATURA DE CONTRATO.',ja:' A UC já estava na aba CLIENTES da planilha de controle (não mexi).',erro:' ⚠️ Não consegui lançar na aba CLIENTES da planilha de controle'+(reg&&reg.controleErro?' ('+reg.controleErro+')':'')+': preencha à mão.'}[reg&&reg.controle]||''));
     if(reg&&(reg.cadastro==='criado'||reg.cadastro==='completado'))cli.lista=null;   // a Tabela de clientes relê na próxima vez
     $('load3').style.display='none';$('done').classList.remove('hidden');
     termoPdfPreparar(blob,V,pedAntes||!!(reg&&reg.pedidos));
