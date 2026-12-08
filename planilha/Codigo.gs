@@ -264,6 +264,8 @@ function doPost(e) {
       const r = registrarTermo(req.dados || {});
       // o cliente do termo entra sozinho no cadastro (nunca impede o registro do termo)
       try { r.cadastro = cadastroDoTermo_(req.dados || {}, usuario); } catch (e) { console.error('Cadastro pelo termo: ' + e.message); r.cadastro = 'erro'; }
+      // e entra na aba CLIENTES da planilha de controle, com o status EM ASSINATURA DE CONTRATO
+      try { r.controle = controleDoTermo_(req.dados || {}); } catch (e) { console.error('Planilha de controle pelo termo: ' + e.message); r.controle = 'erro'; r.controleErro = e.message; }
       return json(r);
     }
     if (req.acao === 'buscar') return json(buscarPorUC(req.uc, req.numero));
@@ -949,8 +951,93 @@ function pedAssinado(d, usuario) {
     const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
     put('Termo assinado (Drive)', f.getUrl()); put('Assinatura conferida', conf); put('Assinado em', agora + ' · enviado por ' + (usuario.nome || usuario.email || ''));
     put('Situação', 'Assinado'); put('Atualizado em', agora);
-    return Object.assign(pedListar(usuario), { conf: conf });
+    let controle = ''; try { controle = controleStatus_(o.uc, 'CONTRATO ASSINADO'); } catch (e) { console.error('Planilha de controle (assinado): ' + e.message); }
+    return Object.assign(pedListar(usuario), { conf: conf, controle: controle });
   } finally { lock.releaseLock(); }
+}
+
+/* ===================== TERMO → ABA CLIENTES DA PLANILHA DE CONTROLE (versão 87) =====================
+ * Ao gerar o termo, o cliente entra numa linha nova da aba CLIENTES (embaixo do último cliente), com o status
+ * EM ASSINATURA DE CONTRATO. Quando o termo assinado volta pelo portal, o status vira CONTRATO ASSINADO.
+ * As colunas são achadas pelo nome do cabeçalho; só as colunas abaixo são escritas (as fórmulas da linha ficam como estão). */
+const STATUS_EM_ASSINATURA = 'EM ASSINATURA DE CONTRATO';
+function controleClientes_() {
+  const sh = SpreadsheetApp.openById(idPlanilhaControle_()).getSheetByName(ABA_CLIENTES_EXT);
+  if (!sh) throw new Error('aba ' + ABA_CLIENTES_EXT + ' não encontrada na planilha de controle');
+  const ult = sh.getLastRow(), cols = sh.getLastColumn();
+  const v = sh.getRange(1, 1, Math.max(ult, 1), cols).getValues();
+  const up = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9/ ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const NOMES = ['CLIENTE', 'RESPONSAVEL', 'CONTATO', 'FANTASIA', 'CIDADE', 'ENDERECO', 'NOVA UC', 'ANTIGA UC', 'CPF/CNPJ', 'MEDIA', 'VENDEDOR', 'STATUS'];
+  let h = -1, melhor = 0;
+  for (let i = 0; i < Math.min(30, v.length); i++) {
+    const r = v[i].map(up); if (r.indexOf('CLIENTE') < 0 || r.indexOf('NOVA UC') < 0) continue;
+    const pts = NOMES.filter(n => r.indexOf(n) >= 0).length; if (pts > melhor) { melhor = pts; h = i; }
+  }
+  if (h < 0) throw new Error('não achei o cabeçalho (CLIENTE, NOVA UC…) na aba ' + ABA_CLIENTES_EXT);
+  const cab = v[h].map(up), C = {};
+  NOMES.forEach(n => { C[n] = cab.indexOf(n); });
+  ['CLIENTE', 'NOVA UC', 'STATUS'].forEach(n => { if (C[n] < 0) throw new Error('a aba ' + ABA_CLIENTES_EXT + ' não tem a coluna ' + n); });
+  return { sh: sh, v: v, h: h, C: C };
+}
+/** Linha (índice em v) do cliente com essa UC na aba CLIENTES (NOVA UC ou ANTIGA UC), ou -1. */
+function controleAchaUc_(t, uc) {
+  const d = String(uc || '').replace(/\D/g, ''); if (d.length < 7) return -1;
+  const dg = x => typeof x === 'number' ? String(Math.round(x)) : String(x || '').replace(/\D/g, '');
+  for (let i = t.v.length - 1; i > t.h; i--) {
+    const r = t.v[i];
+    if (dg(r[t.C['NOVA UC']]) === d || (t.C['ANTIGA UC'] >= 0 && dg(r[t.C['ANTIGA UC']]) === d)) return i;
+  }
+  return -1;
+}
+function controleDoTermo_(d) {
+  const txt = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim(), dig = x => String(x == null ? '' : x).replace(/\D/g, '');
+  const nome = txt(d.titular).toUpperCase(), uc = dig(d.codigo_uc);
+  if (nome.length < 3 || uc.length < 7) return 'sem dados';
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('planilha ocupada');
+  try {
+    const t = controleClientes_();
+    if (controleAchaUc_(t, uc) >= 0) return 'ja';
+    // máscaras iguais às da planilha
+    const ucFmt = uc.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + uc.slice(-2);
+    let doc = dig(d.documento);
+    doc = /\*/.test(String(d.documento || '')) ? '' : doc.length === 11 ? doc.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
+      : doc.length === 14 ? doc.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : '';
+    let fone = dig(d.celular); if ((fone.length === 12 || fone.length === 13) && fone.indexOf('55') === 0) fone = fone.slice(2);
+    fone = fone.length >= 10 ? fone.slice(0, 2) + ' ' + fone.slice(2, -4) + '-' + fone.slice(-4) : '';
+    const contato = [fone, txt(d.email).toLowerCase()].filter(Boolean).join('/');
+    const cu = txt(d.cidade).split('/'), cidade = [txt(cu[0]), txt(cu[1])].filter(Boolean).join('-').toUpperCase();
+    const endereco = [txt(d.endereco), txt(d.bairro)].filter(Boolean).join(', ').toUpperCase();
+    const consumo = Number(String(d.consumo == null ? '' : d.consumo).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''));
+    // vendedor: o da proposta (quem faz o termo é a administração)
+    let vend = '';
+    try { const p = propLinha_(txt(d.num_proposta)); if (p) vend = txt(p.row[p.cab.indexOf('Consultor')]); } catch (e) {}
+    if (!vend) vend = txt(d.consultor);
+    // linha nova: logo abaixo do último cliente (coluna CLIENTE preenchida)
+    let ult = t.h;
+    for (let i = t.v.length - 1; i > t.h; i--) if (String(t.v[i][t.C['CLIENTE']] || '').trim()) { ult = i; break; }
+    const linha = ult + 2;
+    const vals = { 'CLIENTE': nome, 'RESPONSAVEL': txt(d.rep_nome).toUpperCase(), 'CONTATO': contato, 'CIDADE': cidade, 'ENDERECO': endereco,
+      'NOVA UC': ucFmt, 'CPF/CNPJ': doc, 'MEDIA': consumo > 0 ? Math.round(consumo) : '', 'VENDEDOR': vend.toUpperCase(), 'STATUS': STATUS_EM_ASSINATURA };
+    Object.keys(vals).forEach(n => {
+      const c = t.C[n]; if (c < 0 || vals[n] === '') return;
+      const cel = t.sh.getRange(linha, c + 1);
+      if (typeof vals[n] !== 'number') cel.setNumberFormat('@');
+      cel.setValue(vals[n]);
+    });
+    SpreadsheetApp.flush();
+    try { CacheService.getScriptCache().remove('cli_ext_' + idPlanilhaControle_()); } catch (e) {}
+    return 'criado';
+  } finally { lock.releaseLock(); }
+}
+/** Muda o STATUS do cliente dessa UC na aba CLIENTES; só sai de "EM ASSINATURA DE CONTRATO" (ou vazio), nunca de CONECTADO etc. */
+function controleStatus_(uc, status) {
+  const t = controleClientes_(), i = controleAchaUc_(t, uc);
+  if (i < 0) return 'nao achei';
+  const atual = String(t.v[i][t.C['STATUS']] || '').trim().toUpperCase();
+  if (atual && atual !== STATUS_EM_ASSINATURA) return 'mantido (' + atual + ')';
+  t.sh.getRange(i + 1, t.C['STATUS'] + 1).setValue(status);
+  return 'ok';
 }
 
 /** Termo registrado: fecha os pedidos abertos daquela proposta (Termo feito). */
