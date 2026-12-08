@@ -2816,13 +2816,16 @@ function gdashFaturasTestar() {
       const p = P[k]; p.usado = true; comuns++; if (m < minMes) minMes = m;
       let ok = true;
       if (val != null && p.valor != null && Math.abs(val - p.valor) > 0.05) { ok = false; r.difValor.push(nome + ': GDASH ' + brl(val) + ' × portal ' + brl(p.valor)); }
-      if (venc && p.venc && venc !== p.venc) { ok = false; r.difVenc.push(nome + ': GDASH ' + venc + ' × portal ' + p.venc); }
+      const troca = x => x.slice(0, 5) + x.slice(8, 10) + '-' + x.slice(5, 7);
+      if (venc && p.venc && venc !== p.venc && troca(venc) === p.venc) { ok = false; r.vencTrocado = (r.vencTrocado || 0) + 1; }
+      else if (venc && p.venc && venc !== p.venc) { ok = false; r.difVenc.push(nome + ': GDASH ' + venc + ' × portal ' + p.venc); }
       if (cons && p.cons != null && Math.abs(cons - p.cons) > 1) { ok = false; r.difCons.push(nome + ': GDASH ' + Math.round(cons) + ' kWh (injetada ' + Math.round(inj) + ') × portal ' + Math.round(p.cons) + ' kWh (injetada ' + (p.inj == null ? '—' : Math.round(p.inj)) + ')'); }
       if (ok) r.iguais++;
     });
     log('');
     log('Faturas "Processado" do GDASH que o portal também leu: ' + comuns);
     log('✅ Iguais (valor, vencimento e consumo): ' + r.iguais);
+    if (r.vencTrocado) log('📅 Vencimento com dia e mês trocados no portal: ' + r.vencTrocado + ' (use o menu "Corrigir datas trocadas da aba Faturas Lidas")');
     log('⚠️ Valor diferente: ' + r.difValor.length + (r.difValor.length ? '\n   ' + r.difValor.slice(0, 15).join('\n   ') : ''));
     log('⚠️ Vencimento diferente: ' + r.difVenc.length + (r.difVenc.length ? '\n   ' + r.difVenc.slice(0, 10).join('\n   ') : ''));
     log('⚠️ Consumo diferente: ' + r.difCons.length + (r.difCons.length ? '\n   ' + r.difCons.slice(0, 10).join('\n   ') : ''));
@@ -5456,33 +5459,73 @@ function datasComoTexto_(linhas, idx) {
   linhas.forEach(r => idx.forEach(i => { const v = r[i]; if (typeof v === 'string' && /^\d{1,2}\/\d{1,2}\/\d{4}/.test(v)) r[i] = "'" + v; }));
 }
 
-/** Menu: conserta as datas da aba Faturas Lidas que a planilha (no padrão dos EUA) converteu trocando dia e mês
- *  ("03/07/2026" virou 7 de março). Só mexe em células que viraram data; as que ficaram como texto estão certas. */
+/** Menu: conserta as datas da aba Faturas Lidas com dia e mês trocados ("03/07/2026" lido como 7 de março).
+ *  Não depende do padrão da planilha: quando dia e mês podem ser trocados (os dois até 12), fica a leitura mais perto do
+ *  esperado para o mês de referência da fatura (vencimento e emissão no mês seguinte, leituras perto do fim do mês).
+ *  Tudo é gravado como texto dd/MM/aaaa. Só mexe na planilha do portal. */
 function corrigirDatasFaturas() {
-  const ss = SpreadsheetApp.getActive(), ui = SpreadsheetApp.getUi(), loc = String(ss.getSpreadsheetLocale() || '');
-  const sh = ss.getSheetByName('Faturas Lidas');
-  if (!sh || sh.getLastRow() < 2) { ui.alert('A aba Faturas Lidas está vazia.'); return; }
-  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
-  const cols = FAT_COLS_DATA_.map(c => cab.indexOf(c)).filter(i => i >= 0), n = sh.getLastRow() - 1;
-  const eua = /^en/i.test(loc), tz = ss.getSpreadsheetTimeZone();
-  let total = 0;
-  const novos = cols.map(c => {
-    const v = sh.getRange(2, c + 1, n, 1).getValues();
-    return v.map(([x]) => {
-      if (!(x instanceof Date) || isNaN(x)) return [x];
-      total++;
-      const d = Number(Utilities.formatDate(x, tz, 'd')), m = Number(Utilities.formatDate(x, tz, 'M')), a = Utilities.formatDate(x, tz, 'yyyy');
-      const dia = eua ? m : d, mes = eua ? d : m;   // no padrão dos EUA a planilha leu "dd/MM" como "MM/dd"
-      return ["'" + ('0' + dia).slice(-2) + '/' + ('0' + mes).slice(-2) + '/' + a];
+  const ss = SpreadsheetApp.getActive(), ui = SpreadsheetApp.getUi(), r = datasFaturasCorrigir_(false);
+  if (r.erro) { ui.alert(r.erro); return; }
+  if (!r.trocar) { ui.alert('Nenhuma data trocada na aba Faturas Lidas (' + r.vistas + ' conferidas).' + (r.texto ? '\n\n' + r.texto + ' data(s) foram só guardadas como texto, para não trocarem depois.' : '')); if (r.texto) datasFaturasCorrigir_(true); return; }
+  const ok = ui.alert('Corrigir datas da aba Faturas Lidas', r.trocar + ' data(s) estão com dia e mês trocados (de ' + r.vistas + ' conferidas). Exemplos:\n\n'
+    + r.ex.join('\n') + '\n\nCorrigir? (só a aba Faturas Lidas da planilha do portal)', ui.ButtonSet.YES_NO);
+  if (ok !== ui.Button.YES) return;
+  datasFaturasCorrigir_(true);
+  ui.alert('Pronto: ' + r.trocar + ' data(s) corrigida(s). Rode de novo o teste das faturas do GDASH para conferir.');
+}
+
+function datasFaturasCorrigir_(gravar) {
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), sh = ss.getSheetByName('Faturas Lidas');
+  if (!sh || sh.getLastRow() < 2) return { erro: 'A aba Faturas Lidas está vazia.' };
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), n = sh.getLastRow() - 1;
+  const col = nome => cab.indexOf(nome), iMes = col('Mês Ref (AAAAMM)');
+  if (iMes < 0) return { erro: 'Não achei a coluna "Mês Ref (AAAAMM)".' };
+  const ler = i => i < 0 ? null : sh.getRange(2, i + 1, n, 1).getValues();
+  const meses = ler(iMes).map(([x]) => x instanceof Date ? Utilities.formatDate(x, tz, 'yyyyMM') : String(x).replace(/\D/g, ''));
+  const ucs = (ler(col('UC')) || []).map(([x]) => String(x)), dias = (ler(col('Dias')) || []).map(([x]) => Number(x) || 0);
+  const C = {}; FAT_COLS_DATA_.forEach(nome => { const i = col(nome); if (i >= 0) C[nome] = { i: i, v: ler(i), mudou: false }; });
+  const DIA = 864e5, dd = x => ('0' + x).slice(-2), r = { vistas: 0, trocar: 0, texto: 0, ex: [] };
+  // as duas leituras possíveis de uma célula (a segunda só quando dia e mês podem ser trocados)
+  const opcoes = x => {
+    let d, m, a;
+    if (x instanceof Date && !isNaN(x)) { d = +Utilities.formatDate(x, tz, 'd'); m = +Utilities.formatDate(x, tz, 'M'); a = +Utilities.formatDate(x, tz, 'yyyy'); }
+    else { const t = String(x == null ? '' : x).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (!t) return null; d = +t[1]; m = +t[2]; a = +t[3]; }
+    const o = [{ d: d, m: m, a: a, t: new Date(a, m - 1, d).getTime() }];
+    if (d <= 12 && m <= 12 && d !== m) o.push({ d: m, m: d, a: a, t: new Date(a, d - 1, m).getTime() });
+    return o;
+  };
+  const perto = (os, alvo) => os.reduce((b, o) => Math.abs(o.t - alvo) + 5 * DIA < Math.abs(b.t - alvo) ? o : b, os[0]);
+  for (let i = 0; i < n; i++) {
+    const ref = meses[i]; if (!/^\d{6}$/.test(ref)) continue;
+    const fimRef = new Date(+ref.slice(0, 4), +ref.slice(4), 0).getTime(), O = {}, E = {};
+    Object.keys(C).forEach(k => { const o = opcoes(C[k].v[i][0]); if (o) { O[k] = o; r.vistas++; } });
+    // vencimento: no mês seguinte ao de referência
+    if (O['Vencimento']) E['Vencimento'] = perto(O['Vencimento'], fimRef + 15 * DIA);
+    // leituras: a diferença entre as duas tem de dar a coluna Dias; senão, a atual perto do fim do mês de referência
+    const oa = O['Leitura Anterior'], ob = O['Leitura Atual'];
+    if (ob) {
+      let melhor = null, nota = Infinity;
+      ob.forEach(b => (oa || [null]).forEach(a => {
+        let s = Math.abs(b.t - fimRef) / DIA / 100;
+        if (a) s += dias[i] ? Math.abs((b.t - a.t) / DIA - dias[i]) : Math.abs((b.t - a.t) / DIA - 30) / 10;
+        if (b === ob[0]) s -= 0.01; if (a && a === oa[0]) s -= 0.01;   // empate: fica como está
+        if (s < nota) { nota = s; melhor = [a, b]; }
+      }));
+      if (melhor[0]) E['Leitura Anterior'] = melhor[0]; E['Leitura Atual'] = melhor[1];
+    } else if (oa) E['Leitura Anterior'] = perto(oa, fimRef - 30 * DIA);
+    const base = E['Leitura Atual'] ? E['Leitura Atual'].t : fimRef;
+    if (O['Data Emissão']) E['Data Emissão'] = perto(O['Data Emissão'], base + 3 * DIA);
+    if (O['Próxima Leitura']) E['Próxima Leitura'] = perto(O['Próxima Leitura'], base + 30 * DIA);
+    Object.keys(E).forEach(k => {
+      const x = C[k].v[i][0], o = E[k], txt = dd(o.d) + '/' + dd(o.m) + '/' + o.a, trocou = o !== O[k][0];
+      if (trocou) { r.trocar++; if (r.ex.length < 6) r.ex.push('UC ' + (ucs[i] || '?') + ' · ' + k + ' · ref. ' + ref.slice(4) + '/' + ref.slice(0, 4) + ': ' + dd(O[k][0].d) + '/' + dd(O[k][0].m) + '/' + o.a + ' → ' + txt); }
+      else if (x instanceof Date) r.texto++;
+      else if (String(x).trim() === txt) return;
+      C[k].v[i][0] = "'" + txt; C[k].mudou = true;
     });
-  });
-  if (!total) { ui.alert('Nenhuma data para corrigir na aba Faturas Lidas.'); return; }
-  const r = ui.alert('Corrigir datas da aba Faturas Lidas',
-    total + ' célula(s) de data (vencimento e leituras) foram convertidas pela planilha (padrão "' + loc + '").' + (eua ? ' Nesse padrão o dia e o mês ficaram trocados.' : '')
-    + '\n\nVou ' + (eua ? 'destrocar dia e mês e ' : '') + 'guardar como texto dd/MM/aaaa. Continuar?', ui.ButtonSet.YES_NO);
-  if (r !== ui.Button.YES) return;
-  cols.forEach((c, i) => sh.getRange(2, c + 1, n, 1).setValues(novos[i]));
-  ui.alert('Pronto: ' + total + ' data(s) corrigida(s). Rode de novo o teste das faturas do GDASH para conferir.');
+  }
+  if (gravar) Object.keys(C).forEach(k => { if (C[k].mudou) sh.getRange(2, C[k].i + 1, n, 1).setValues(C[k].v); });
+  return r;
 }
 
 /* ===================== TABELA DE FATURAS (versão 75) =====================
