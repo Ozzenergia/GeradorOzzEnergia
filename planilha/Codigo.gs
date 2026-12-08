@@ -2793,7 +2793,8 @@ function astenEnviar(d, usuario) {
   let L = (dt.listaDadosSignatarios || {}).DadosSignatarioReenvio || []; if (!Array.isArray(L)) L = [L];
   const linkDe = e => (L.find(x => String(x.email || '').toLowerCase() === String(e).trim().toLowerCase()) || {}).linkAcesso
     || (sigsEnv && sigsEnv.r ? (astenSigDe_(sigsEnv.r, e) || {}).linkAcesso || '' : '');
-  if (docs.length && !linkDe(cli.email)) { const s2 = astenSignatarios_(idEnv); if (s2.r) sigsEnv = s2; }  // links só existem depois de encaminhado
+  // envelope criado sem encaminhar não traz os links: pede depois de encaminhado (obterLinksDeAssinatura)
+  if (docs.length && !linkDe(cli.email)) try { sigsEnv = { r: astenApi_('obterLinksDeAssinatura', { idEnvelope: Number(idEnv) }) }; } catch (e) {}
   const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
   const naoEnc = avisos.some(a => /NÃO foi encaminhado/.test(a));
   astenAba_().appendRow([o.id, idEnv, o.cliente, agora, usuario.nome || usuario.email || '', naoEnc ? 'Em construção' : 'Aguardando assinaturas',
@@ -2804,13 +2805,9 @@ function astenEnviar(d, usuario) {
   return { ok: true, envelope: idEnv, linkCli: linkDe(cli.email), avisos: avisos };
 }
 
-/** Signatários de um envelope (getSignatariosPorEnvelope). Devolve { r } ou { erro }. */
+/** Signatários de um envelope: getSignatariosPorEnvelope devolve uma lista [{ id, ordem, status, ConfigAssinatura:{ emailSignatario, nomeSignatario } }]. Devolve { r } ou { erro }. */
 function astenSignatarios_(idEnv) {
-  let erro = '';
-  for (const pr of [{ idEnvelope: Number(idEnv) }, { Envelope: { id: Number(idEnv) } }]) {
-    try { return { r: astenApi_('getSignatariosPorEnvelope', pr) }; } catch (e) { erro = e.message; }
-  }
-  return { erro: erro };
+  try { return { r: astenApi_('getSignatariosPorEnvelope', { idEnvelope: Number(idEnv) }) }; } catch (e) { return { erro: e.message }; }
 }
 
 /** Procura, na resposta da Asten, o signatário com este e-mail (o formato exato da resposta pode variar). */
