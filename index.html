@@ -5419,7 +5419,8 @@ $('astTestar').onclick=async()=>{const b=$('astTestar');b.disabled=true;$('astSt
   const r=await sheetApi('asten_testar',{},{espera:60000});b.disabled=false;
   if(!r||(!r.ok&&!r.itens)){$('astSt').textContent='⚠️ '+((r&&r.erro)||'sem resposta');return}
   $('astSt').textContent=r.ok?'✅ Conectado à Asten.':'⚠️ '+(r.erro||'erro');
-  $('astRes').innerHTML=(r.itens||[]).map(x=>`<details ${x.ok?'':'open'} style="margin:6px 0"><summary><b>${anaEsc(x.nome)}</b> <small class="muted">${anaEsc(x.servico)}</small> ${x.ok?'✅':'⚠️ '+anaEsc(x.erro||'')}</summary>${x.ok?`<pre style="white-space:pre-wrap;word-break:break-word;max-height:40vh;overflow:auto">${anaEsc(JSON.stringify(x.resposta,null,2))}</pre>`:''}</details>`).join('')};
+  $('astRes').innerHTML=(r.itens||[]).map(x=>`<details ${x.ok?'':'open'} style="margin:6px 0"><summary><b>${anaEsc(x.nome)}</b> <small class="muted">${anaEsc(x.servico)}</small> ${x.ok?'✅':'⚠️ '+anaEsc(x.erro||'')}</summary>${x.ok?`<pre style="white-space:pre-wrap;word-break:break-word;max-height:40vh;overflow:auto">${anaEsc(astCru(x.resposta))}</pre>`:''}</details>`).join('')};
+function astCru(r){if(!r||r.corpo==null)return JSON.stringify(r,null,2)||'(vazio)';let c=r.corpo;try{c=JSON.stringify(JSON.parse(c),null,2)}catch(e){}return 'HTTP '+r.http+'\n'+(c||'(corpo vazio)')}
 $('astExec').onclick=async()=>{const sv=$('astServ').value.trim(),o=$('astOut');o.hidden=false;let p={};
   try{p=$('astParams').value.trim()?JSON.parse($('astParams').value):{}}catch(e){o.textContent='⚠️ params não é um JSON válido: '+e.message;return}
   if(!sv){o.textContent='⚠️ informe o serviço';return}

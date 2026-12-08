@@ -2598,7 +2598,7 @@ function asaasTestar() {
  * cabeçalho x-api-key (nunca na URL). */
 const ASTEN_URL = 'https://plataforma.astenassinatura.com.br/api/';
 
-function astenApi_(servico, params) {
+function astenApi_(servico, params, cru) {
   if (!/^[A-Za-z][A-Za-z0-9]{2,60}$/.test(String(servico || ''))) throw new Error('nome de serviço inválido');
   const key = String(PropertiesService.getScriptProperties().getProperty('ASTEN_API_KEY') || '').trim();
   if (!key) throw new Error('falta a propriedade do script ASTEN_API_KEY (Apps Script → Configurações do projeto → Propriedades do script)');
@@ -2615,7 +2615,8 @@ function astenApi_(servico, params) {
   const cod = r.getResponseCode(), txt = r.getContentText(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
   if (j && j.error) throw new Error('Asten: ' + tira(typeof j.error === 'string' ? j.error : JSON.stringify(j.error)));
   if (cod < 200 || cod >= 300 || !j) throw new Error('Asten respondeu HTTP ' + cod + ': ' + tira(txt).slice(0, 300));
-  return j.response;
+  if (cru) return { http: cod, corpo: tira(txt).slice(0, 20000) };
+  return j.response !== undefined ? j.response : j;
 }
 
 /** Tela do TI: confere a chave e mostra a conta (quem é, saldo, configuração e repositórios). Só leitura. */
@@ -2623,8 +2624,8 @@ function astenTestar() {
   const out = { ok: true, itens: [] };
   [['getIdentificador', 'Conta da chave'], ['getSaldoDisponivel', 'Saldo disponível'], ['getConfigAmbiente', 'Configuração do ambiente'], ['getRepositoriosDoUsuario', 'Repositórios']]
     .forEach(([s, nome]) => {
-      try { out.itens.push({ servico: s, nome: nome, ok: true, resposta: astenApi_(s, {}) }); }
-      catch (e) { out.itens.push({ servico: s, nome: nome, ok: false, erro: e.message }); if (/ASTEN_API_KEY|não autorizado/i.test(e.message)) out.ok = false; }
+      try { out.itens.push({ servico: s, nome: nome, ok: true, resposta: astenApi_(s, {}, true) }); }
+      catch (e) { out.itens.push({ servico: s, nome: nome, ok: false, erro: e.message }); if (/ASTEN_API_KEY/.test(e.message)) out.ok = false; }
     });
   if (!out.ok) out.erro = out.itens.map(x => x.erro).filter(Boolean)[0];
   return out;
@@ -2637,7 +2638,8 @@ function astenConsultar(servico, params) {
   if (!/^(get|pesquisar)[A-Z]/.test(servico) || /^getDocumentosEXMLs/.test(servico)) return { ok: false, erro: 'aqui só rodam serviços de consulta (começam com get ou pesquisar), sem download' };
   if (params != null && (typeof params !== 'object' || Array.isArray(params))) return { ok: false, erro: 'params precisa ser um objeto JSON, ex.: { "idEnvelope": 123 }' };
   try {
-    const r = astenApi_(servico, params || {}), t = JSON.stringify(r, null, 2);
+    const c = astenApi_(servico, params || {}, true); let r = c.corpo; try { r = JSON.parse(c.corpo); } catch (e) {}
+    const t = 'HTTP ' + c.http + '\n' + (typeof r === 'string' ? r : JSON.stringify(r, null, 2));
     return { ok: true, resposta: t.length > 60000 ? t.slice(0, 60000) + '\n… (cortado)' : t };
   } catch (e) { return { ok: false, erro: e.message }; }
 }
