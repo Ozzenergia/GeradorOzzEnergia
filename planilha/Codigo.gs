@@ -2869,11 +2869,14 @@ function astenAplicar_(x, env) {
 
 /** Envelope concluído: baixa o PDF assinado, guarda na pasta do pedido e marca o pedido como Assinado. */
 function astenGuardarAssinado_(x) {
-  let r; try { r = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env) }); } catch (e) { astenPut_(x._linha, { 'Observação': 'Não baixei o PDF: ' + e.message }); return { ok: false, erro: e.message }; }
-  // o PDF vem em base64 em algum campo da resposta: procura o texto que começa como PDF ("JVBER")
-  const acha = v => { if (typeof v === 'string') return /^JVBER/.test(v) ? v : null; if (v && typeof v === 'object') { for (const k in v) { const a = acha(v[k]); if (a) return a; } } return null; };
-  const b64 = acha(r);
-  if (!b64) { astenPut_(x._linha, { 'Observação': 'Não achei o PDF na resposta de downloadPDFEnvelopeDocs: ' + JSON.stringify(r).slice(0, 200) }); return { ok: false, erro: 'PDF não encontrado na resposta' }; }
+  // incluirDocs N = um PDF só (termo + página de certificado da Asten); com S viria um ZIP
+  let r; try { r = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env), incluirDocs: 'N', versaoSemCertificado: 'N' }); }
+  catch (e) { astenPut_(x._linha, { 'Observação': 'Não baixei o PDF: ' + e.message }); return { ok: false, erro: e.message }; }
+  const b64 = String((r && r.envelopeContent) || '').replace(/\s+/g, '');
+  if (!/^JVBER/.test(b64)) {
+    const msg = b64 ? 'a Asten devolveu ' + ((r && r.mimeType) || 'outro tipo de arquivo') + ', não um PDF' : 'resposta sem envelopeContent: ' + JSON.stringify(r).slice(0, 200);
+    astenPut_(x._linha, { 'Observação': 'Não guardei o PDF assinado: ' + msg }); return { ok: false, erro: msg };
+  }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'planilha ocupada; o botão Atualizar tenta de novo' };
   try {
