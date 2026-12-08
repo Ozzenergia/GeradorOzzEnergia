@@ -2723,8 +2723,9 @@ function astenEnviar(d, usuario) {
   const ozzAssina = avulso || d.ozzAssina !== false;
   if (ozzAssina && (String(ozz.nome || '').trim().length < 3 || !em(ozz.email))) return { ok: false, erro: 'informe o nome e um e-mail válido de quem assina pela OZZ' };
   if (ozzAssina && String(cli.email).trim().toLowerCase() === String(ozz.email).trim().toLowerCase()) return { ok: false, erro: 'o cliente e a OZZ não podem ter o mesmo e-mail' };
-  const autent = String(d.autent || '').split(',').filter(a => /^[1-7]$/.test(a)).join(',');
-  if (/(^|,)(4|7)(,|$)/.test(autent) && !cel(cli.cel)) return { ok: false, erro: 'para o código por SMS ou WhatsApp, informe o celular do cliente com DDD' };
+  // 7 (código por WhatsApp) e o envio do link por WhatsApp só existem nos "ambientes exclusivos" da Asten: o plano da OZZ não tem
+  const autent = String(d.autent || '').split(',').filter(a => /^[1-6]$/.test(a)).join(',');
+  if (/(^|,)(4|7)(,|$)/.test(autent) && !cel(cli.cel)) return { ok: false, erro: 'para o código por SMS, informe o celular do cliente com DDD' };
   const dias = Math.min(30, Math.max(1, Number(d.dias) || 7));
   let pdf;
   if (avulso) {
@@ -2746,7 +2747,7 @@ function astenEnviar(d, usuario) {
     emailSignatario: String(p.email).trim(), nomeSignatario: String(p.nome).trim().slice(0, 120), celularSignatario: cel(p.cel) || null,
     opcaoAutenticacao: aut || null, tipoAssinatura: tipo, permitirDelegar: 'N', apenasCelular: 'N', exigirLogin: 'N', exigirCodigo: 'N',
     exigirDadosIdentif: ident ? 'S' : 'N', assinaturaPresencial: 'N', ignorarRecusa: 'N', incluirImagensAutentEnvelope: 'N', analisarFaceImagem: 'N',
-    enviarWhatsapp: whats && cel(p.cel) ? 'S' : 'N' } });
+    enviarWhatsapp: 'N' } });
   const params = {
     Envelope: {
       descricao: ('Termo de Adesão · ' + (o.cliente || '') + (avulso ? ' · avulso' : ' · pedido ' + o.id)).slice(0, 200),
