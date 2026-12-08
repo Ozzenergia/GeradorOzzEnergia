@@ -7232,6 +7232,30 @@ async function buildTermo(){
   z.file('word/document.xml',xml);
   return z.generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
+
+/* Datas no formato brasileiro em todo o site: qualquer texto exibido como 2026-07-03 (ou 2026-07-03T12:00) vira 03/07/2026
+   (e 03/07/2026 12:00), e 2026-07 vira 07/2026. Só muda o que aparece na tela; campos de digitação, valores e planilhas ficam iguais. */
+(()=>{
+  const RD=/\b(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?(?![\d-])/g;
+  const RM=/(^|[^\d\/-])(20\d{2})-(0[1-9]|1[0-2])(?![\d-])/g;
+  const dd=n=>String(n).padStart(2,'0');
+  const conv=t=>t.replace(RD,(x,a,m,d,h,mi,z)=>{
+    if(h!=null&&z&&!(h==='12'&&mi==='00')){const o=new Date(x.replace(' ','T'));   // hora com fuso: mostra no horário daqui (12:00 em UTC = só a data)
+      if(!isNaN(o))return dd(o.getDate())+'/'+dd(o.getMonth()+1)+'/'+o.getFullYear()+' '+dd(o.getHours())+':'+dd(o.getMinutes())}
+    if(z)return d+'/'+m+'/'+a;
+    return d+'/'+m+'/'+a+(h!=null&&!(h==='00'&&mi==='00')?' '+h+':'+mi:'')}).replace(RM,(x,p,a,m)=>p+m+'/'+a);
+  const PULA=new Set(['SCRIPT','STYLE','TEXTAREA','INPUT','SELECT','OPTION','OPTGROUP','CODE','PRE']);   // opção sem value usa o texto como valor: não mexe
+  const tem=/20\d{2}-(0[1-9]|1[0-2])/;
+  const tratar=raiz=>{
+    if(raiz.nodeType===3){const p=raiz.parentNode;if(p&&!PULA.has(p.nodeName)&&!p.closest('[data-sem-br]')&&tem.test(raiz.nodeValue)){const n=conv(raiz.nodeValue);if(n!==raiz.nodeValue)raiz.nodeValue=n}return}
+    if(raiz.nodeType!==1||PULA.has(raiz.nodeName)||!tem.test(raiz.textContent||''))return;
+    const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT);let n;const L=[];while((n=w.nextNode()))L.push(n);L.forEach(tratar);
+  };
+  const ini=()=>{tratar(document.body);new MutationObserver(ms=>ms.forEach(m=>{if(m.type==='characterData')tratar(m.target);else m.addedNodes.forEach(tratar)}))
+    .observe(document.body,{childList:true,subtree:true,characterData:true})};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ini);else ini();
+  window.dataTxtBR=conv;
+})();
 </script>
 </body>
 </html>
