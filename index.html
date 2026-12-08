@@ -3426,7 +3426,7 @@ function propPdfCarregarLibs(){
 async function propostaPdfLocal(V){
   await propPdfCarregarLibs();
   const {PDFDocument,StandardFonts,rgb}=window.PDFLib;
-  const pega=async u=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error('não achei '+u);return r.arrayBuffer()};
+  const pega=u=>baixarArq(u,{cache:'no-cache'});
   const [base,fr,fb,fbi]=await Promise.all([pega(PROP_PDF_BASE),pega(PROP_PDF_FONTES.r),pega(PROP_PDF_FONTES.b),pega(PROP_PDF_FONTES.bi)]);
   const pdf=await PDFDocument.load(base);pdf.registerFontkit(window.fontkit);
   const F={h:await pdf.embedFont(StandardFonts.Helvetica),hb:await pdf.embedFont(StandardFonts.HelveticaBold),
@@ -3594,7 +3594,15 @@ async function propPdfGerar(baixar){
 function nomeDocOzz(num,doc,uc){const n=String(num||'').trim().replace(/[\\/:*?"<>|]+/g,''),u=String(uc||'').replace(/\D/g,'');
   return (n?n+'-':'')+doc+(u?'. UC '+u:'')+'.docx'}
 function rgBaixar(blob,nome){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
-async function rgModelo(arq){const r=await fetch('modelos/'+arq,{cache:'no-cache'});if(!r.ok)throw new Error('não achei o modelo '+arq);return r.arrayBuffer()}
+/* Baixa um arquivo do site tentando de novo: no iPad/celular a rede às vezes falha num instante ("Load failed") */
+async function baixarArq(url,op){let ult;
+  for(let t=0;t<4;t++){
+    if(t)await new Promise(ok=>setTimeout(ok,[0,1000,3000,6000][t]));
+    try{const r=await fetch(url,op);if(r.status===404)throw Object.assign(new Error('arquivo não encontrado: '+url),{fim:1});if(!r.ok)throw new Error('o site respondeu '+r.status);return await r.arrayBuffer()}
+    catch(e){ult=e;if(e.fim)break}
+  }
+  throw new Error(/load failed|failed to fetch|networkerror|network/i.test(ult&&ult.message||'')?'sem conexão com a internet no momento':(ult&&ult.message||'erro'))}
+async function rgModelo(arq){return baixarArq('modelos/'+arq,{cache:'no-cache'})}
 $('ratGG2').onclick=async()=>{
   const g=ratGDados();if(!g)return;const msg=$('ratGMsg');msg.style.color='var(--muted)';msg.textContent='Gerando…';
   try{
@@ -5823,11 +5831,18 @@ function refreshTpl(){
   $('pmReset').classList.toggle('hidden',!c);
   if(!c&&propDefaultErr){const e=$('pmErr');e.className='alert warn';e.textContent='⚠️ Não foi possível carregar o modelo padrão ('+propDefaultErr+'). Importe um modelo pelo ícone ao lado de "Modelo".';e.style.display='block'}
 }
-async function fetchDefault(){
-  try{const r=await fetch(PROP_DEFAULT_URL);if(!r.ok)throw new Error('arquivo não encontrado');propDefault=await r.arrayBuffer();propDefaultErr=''}
-  catch(err){propDefaultErr=location.protocol==='file:'?'abra o portal pelo site, não pelo arquivo local':err.message}
-  refreshTpl();
+let propDefaultP=null;
+function fetchDefault(){
+  if(propDefault)return Promise.resolve();if(propDefaultP)return propDefaultP;
+  return propDefaultP=(async()=>{
+    try{propDefault=await baixarArq(PROP_DEFAULT_URL);propDefaultErr='';if(!propCustom())$('pmErr').style.display='none'}
+    catch(err){propDefaultErr=location.protocol==='file:'?'abra o portal pelo site, não pelo arquivo local':err.message}
+    propDefaultP=null;refreshTpl();
+  })();
 }
+/* se falhou, tenta de novo quando a internet volta ou quando o vendedor volta para a aba */
+window.addEventListener('online',()=>{if(!propDefault)fetchDefault()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!propDefault&&propDefaultErr)fetchDefault()});
 $('pmImport').onclick=()=>$('pmFile').click();
 $('pmFile').addEventListener('change',async()=>{
   const file=$('pmFile').files[0];if(!file)return;
@@ -6273,7 +6288,8 @@ $('propGen').onclick=async()=>{
   const e=$('propErr');e.style.display='none';
   const btn=$('propGen');if(btn.disabled)return;
   try{
-    const buf=loadTemplateBuf();
+    let buf=loadTemplateBuf();
+    if(!buf&&!propCustom()){btn.disabled=true;try{await fetchDefault()}finally{btn.disabled=false}buf=loadTemplateBuf()}   // tenta baixar o modelo de novo na hora
     if(!buf)throw new Error(propDefaultErr?'o modelo padrão não carregou ('+propDefaultErr+'). Importe um modelo pelo ícone ao lado de "Modelo".':'o modelo ainda está carregando, tente de novo em alguns segundos.');
     if(!tplTags.length)throw new Error('o modelo não tem campos {…} para preencher.');
     if(planSel===PLANO_ESP&&!espPct()){$('espPct').focus();throw new Error('digite o desconto especial (de 0 a '+ESP_MAX+'%).')}
