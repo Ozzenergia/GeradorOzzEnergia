@@ -1501,11 +1501,20 @@ body.locked{overflow:hidden}
 
 <section id="tab-asten" class="hidden">
   <div class="ana-top">
-    <div><h2>Asten Assinatura <span class="rat-beta">só TI</span></h2><p>Fase de testes da integração. A chave fica só no Apps Script (propriedade <b>ASTEN_API_KEY</b>) e vai no cabeçalho <b>x-api-key</b>. Nada aqui cria, muda ou apaga envelopes.</p></div>
+    <div><h2>Asten Assinatura <span class="rat-beta">só TI</span></h2><p>Fase de testes da integração. A chave fica só no Apps Script (propriedade <b>ASTEN_API_KEY</b>) e vai no cabeçalho <b>x-api-key</b>. Só o envio de termo avulso (abaixo) cria envelope.</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="astTestar" type="button">🔌 Testar conexão</button></div>
   </div>
   <div id="astSt" aria-live="polite">Clique em <b>Testar conexão</b>: o portal confere a chave e mostra a conta, o saldo e os repositórios.</div>
   <div id="astRes"></div>
+  <h3 style="margin:18px 0 6px">Enviar um termo feito fora do portal</h3>
+  <p class="muted" style="margin:0 0 8px">Para testes: escolha o termo em PDF e diga de quem é. Não cria pedido nem mexe na planilha de controle. Quando os dois assinarem, o PDF assinado vai para a pasta <b>OZZ · Asten · Termos avulsos assinados</b> no Drive. Usa 1 envelope do saldo.</p>
+  <div class="ana-filtros" style="align-items:center">
+    <input id="astAvTit" placeholder="Nome do cliente (ou descrição)" aria-label="Nome do cliente ou descrição" maxlength="120" style="flex:1 1 240px">
+    <label class="btn sec sm" style="margin:0;cursor:pointer">📄 Escolher PDF<input type="file" id="astAvArq" accept="application/pdf,.pdf" hidden></label>
+    <span id="astAvNome" class="muted" style="font-size:13px">nenhum arquivo</span>
+    <button class="btn sm" id="astAvIr" type="button">✍️ Continuar</button>
+  </div>
+  <div id="astAvLista" style="margin-top:10px"></div>
   <h3 style="margin:18px 0 6px">Consultar um serviço</h3>
   <p class="muted" style="margin:0 0 8px">Só serviços de consulta (começam com <b>get</b> ou <b>pesquisar</b>). Ex.: <code>getDadosEnvelope</code> com <code>{ "idEnvelope": 1483 }</code>.</p>
   <div class="ana-filtros" style="align-items:flex-start">
@@ -5494,15 +5503,16 @@ function astLiga(raiz,depois){
   raiz.querySelectorAll('[data-astatu]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='⏳';
     const r=await sheetApi('asten_atualizar',{pedido:{env:b.dataset.astatu}},{espera:90000});
     if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não consegui consultar a Asten'));b.disabled=false;b.textContent='↻ Asten';return}
+    if(r.assinado&&r.assinado.ok&&r.assinado.avulso){alert('✅ Envelope concluído: o termo assinado foi guardado no Drive (pasta OZZ · Asten · Termos avulsos assinados).');await astCarregar(depois);return}
     if(r.assinado&&r.assinado.ok){alert('✅ Envelope concluído: o termo assinado foi guardado e o pedido ficou Assinado.');pdAbrir(true);return}
     if(r.assinado&&!r.assinado.ok)alert('⚠️ Concluído na Asten, mas não guardei o PDF: '+r.assinado.erro);
     await astCarregar(depois)})}
-async function astAbrir(id,depois){astPed.alvo=id;astPed.depois=depois;
+async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;astPed.avulso=avulso||null;
   $('astCampos').hidden=false;$('astFeito').hidden=true;$('astOk').hidden=false;$('astOk').disabled=true;$('astCancelar').textContent='Cancelar';
   $('astMsg').textContent='⏳ Lendo o pedido…';$('astSub').textContent='';$('astModal').classList.remove('hidden');
-  const r=await sheetApi('asten_previa',{pedido:{id}},{espera:30000});
+  const r=await sheetApi('asten_previa',{pedido:avulso?{avulso:true}:{id}},{espera:30000});
   if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'erro');return}
-  const c=r.cli||{},o=r.ozz||{};$('astSub').textContent=r.pedido.cliente+' · UC '+r.pedido.uc+(c.cnpj?' · CNPJ: assina o representante legal':'');
+  const c=r.cli||{},o=r.ozz||{};$('astSub').textContent=avulso?'Termo avulso: '+avulso.titulo+' · '+avulso.nomeArq:r.pedido.cliente+' · UC '+r.pedido.uc+(c.cnpj?' · CNPJ: assina o representante legal':'');
   $('astCliNome').value=c.nome||'';$('astCliEmail').value=c.email||'';$('astCliCel').value=c.cel||'';
   $('astOzzNome').value=o.nome||'';$('astOzzEmail').value=o.email||'';$('astDias').value=o.dias||7;
   if(o.autent!=null)$('astModal').querySelectorAll('[data-aut]').forEach(k=>k.checked=String(o.autent).split(',').includes(k.dataset.aut));
@@ -5513,6 +5523,7 @@ async function astAbrir(id,depois){astPed.alvo=id;astPed.depois=depois;
   $('astDocOutro').value='';$('astObsEmails').value=o.obsEmails||'';const v=r.vend||{};
   $('astObsVend').checked=o.obsVendedor!==false&&!!v.email;$('astObsVend').disabled=!v.email;
   $('astObsVendTxt').textContent=v.email?'Avisar o vendedor ('+(v.nome||'')+' · '+v.email+') a cada assinatura':'Vendedor sem e-mail no pedido';
+  if(avulso){$('astObsVend').checked=false;$('astObsVend').disabled=true;$('astObsVendTxt').textContent='Termo avulso: sem vendedor'}
   astResumo();
   $('astMsg').textContent=r.jaEnviado?'⚠️ Este pedido já tem o envelope nº '+r.jaEnviado.env+' ('+r.jaEnviado.sit+').':'';$('astOk').disabled=false;
   setTimeout(()=>$('astCliNome').focus(),0)}
@@ -5532,7 +5543,25 @@ function astResumo(){const q=[...$('astModal').querySelectorAll('[data-aut]:chec
   $('astResumo').innerHTML='<b>O cliente vai:</b><ol style="margin:6px 0 0;padding-left:20px">'+L.map(x=>'<li>'+anaEsc(x)+'</li>').join('')+'</ol>'}
 $('astModal').addEventListener('change',e=>{if(e.target.matches('input[type=checkbox]'))astResumo()});
 $('astCliCel').addEventListener('input',()=>astResumo());$('astDocOutro').addEventListener('input',()=>astResumo());
-$('astCancelar').onclick=()=>{$('astModal').classList.add('hidden');if(!$('astFeito').hidden)astCarregar(astPed.depois)};
+$('astCancelar').onclick=()=>{$('astModal').classList.add('hidden');if(!$('astFeito').hidden)astCarregar(astPed.avulso?astAvLista:astPed.depois)};
+/* termo avulso (feito fora do portal): escolhe o PDF e abre a mesma janela de envio */
+const astAv={b64:'',nomeArq:''};
+$('astAvArq').onchange=e=>{const f=e.target.files[0];astAv.b64='';astAv.nomeArq='';if(!f){$('astAvNome').textContent='nenhum arquivo';return}
+  if(!/pdf$/i.test(f.type||f.name)){$('astAvNome').textContent='⚠️ escolha um PDF';return}
+  if(f.size>15*1024*1024){$('astAvNome').textContent='⚠️ o PDF passa de 15 MB';return}
+  $('astAvNome').textContent='⏳ lendo…';const fr=new FileReader();
+  fr.onload=()=>{astAv.b64=String(fr.result).split(',')[1]||'';astAv.nomeArq=f.name;$('astAvNome').textContent='📄 '+f.name+' ('+Math.max(1,Math.round(f.size/1024))+' KB)';
+    if(!$('astAvTit').value.trim())$('astAvTit').value=f.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' ').trim().slice(0,120)};
+  fr.readAsDataURL(f)};
+$('astAvIr').onclick=()=>{const t=$('astAvTit').value.trim();
+  if(!astAv.b64){alert('Escolha o termo em PDF.');return}if(t.length<3){alert('Informe o nome do cliente (ou uma descrição).');$('astAvTit').focus();return}
+  astAbrir('',astAvLista,{titulo:t,nomeArq:astAv.nomeArq,b64:astAv.b64})};
+function astAvLista(){const E=anaEsc,L=Object.values(astPed.env).filter(e=>/^AVULSO/.test(e.pedido)).reverse(),box=$('astAvLista');
+  box.innerHTML=L.map(e=>`<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;margin-bottom:8px">
+    <div style="min-width:220px;flex:1"><b>${E(e.cliente)}</b> <small class="muted">· envelope nº ${E(e.env)} · enviado ${E(e.em)}${e.por?' por '+E(e.por):''}</small>
+      <div style="font-size:14px;margin-top:2px"><b>${E(e.sit)}</b>${e.sig?' · '+E(e.sig):''}</div>${e.obs?`<small class="muted">${E(e.obs)}</small>`:''}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}">🔗 Link do cliente</button>`:''}<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button></div></div>`).join('');
+  astLiga(box,astAvLista)}
 $('astOk').onclick=async()=>{const b=$('astOk');
   const aut=[...$('astModal').querySelectorAll('[data-aut]:checked')].map(k=>k.dataset.aut).join(',');
   const d={id:astPed.alvo,cli:{nome:$('astCliNome').value.trim(),email:$('astCliEmail').value.trim(),cel:$('astCliCel').value},
@@ -5540,6 +5569,7 @@ $('astOk').onclick=async()=>{const b=$('astOk');
     campos:$("astPosic").checked,leitura:$('astLeitura').checked,msg:$('astMsgCli').value.trim(),
     docs:[...$('astModal').querySelectorAll('[data-doc]:checked')].map(k=>k.dataset.doc),docOutro:$('astDocOutro').value.trim(),
     obsVendedor:$('astObsVend').checked,obsEmails:$('astObsEmails').value.trim()};
+  if(astPed.avulso)Object.assign(d,{avulso:true,titulo:astPed.avulso.titulo,nomeArq:astPed.avulso.nomeArq,pdf:astPed.avulso.b64});
   if(!confirm('Criar o envelope na Asten e mandar o termo para '+d.cli.nome+' ('+d.cli.email+') assinar? Isso usa 1 envelope do saldo.'))return;
   b.disabled=true;$('astMsg').textContent='⏳ Criando o envelope na Asten…';
   const r=await sheetApi('asten_enviar',{pedido:d},{espera:120000});b.disabled=false;
@@ -5674,7 +5704,7 @@ const MENU={
     {id:'mes',ic:'📆',nome:'Controle do mês',desc:'A aba do mês no site: cobrança, conta da RGE, PGTO e conferência de cada cliente',sec:'tab-ctl',largo:true,xl:true,area:'ana',aoAbrir:()=>ctlAbrir()},
     {id:'cobrancas',ic:'🧾',nome:'Cobranças',desc:'O que falta emitir, enviar e receber, de todos os meses',sec:'tab-cob',largo:true,area:'cob',aoAbrir:()=>cbAbrir()},
     {id:'avleit',ic:'📟',nome:'Avisos de leitura',desc:'Só TI: avisos aos investidores 2 dias antes e no dia da leitura das usinas rurais (aba LEITURA)',sec:'tab-leit',largo:true,area:'tix',aoAbrir:()=>ltAbrir()},
-    {id:'asten',ic:'✍️',nome:'Asten Assinatura',desc:'Só TI: testes da integração com a Asten (conexão e consultas)',sec:'tab-asten',largo:true,area:'tix'},
+    {id:'asten',ic:'✍️',nome:'Asten Assinatura',desc:'Só TI: testes da integração com a Asten (conexão, termo avulso e consultas)',sec:'tab-asten',largo:true,area:'tix',aoAbrir:()=>astCarregar(astAvLista)},
     {id:'asaasuc',ic:'🔗',nome:'Asaas · UC dos clientes',desc:'Só TI: grava a UC na Referência externa dos clientes no Asaas',sec:'tab-asuc',largo:true,xl:true,area:'tix',aoAbrir:()=>aucAbrir()},
     {id:'fechamento',ic:'📊',nome:'Fechamento financeiro',desc:'O cálculo de cada cliente no mês (como a aba ASSINATURA), com os totais',sec:'tab-fech',largo:true,xl:true,area:'cob',aoAbrir:()=>fcAbrir()}]},
   pos:{nome:'🤝 Pós-venda',itens:[
