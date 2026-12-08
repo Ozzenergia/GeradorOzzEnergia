@@ -2834,11 +2834,25 @@ function gdashFaturasTestar() {
   return fim();
   function fim() { Logger.log(L.join('\n')); return L.join('\n'); }
 }
-/** Menu: roda o teste e mostra o resultado numa janela (dá para copiar e mandar). */
+/** Menu: roda o teste, grava o resultado na aba "Teste GDASH Faturas" (sempre dá para ver) e tenta abrir numa janela. */
 function gdashFaturasTestarMenu() {
-  const t = gdashFaturasTestar();
-  const h = HtmlService.createHtmlOutput('<pre style="white-space:pre-wrap;font:12px/1.45 monospace;margin:0">' + t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</pre>').setWidth(900).setHeight(600);
-  try { SpreadsheetApp.getUi().showModalDialog(h, 'Faturas do GDASH × Faturas Lidas (só leitura)'); } catch (e) {}
+  const ss = SpreadsheetApp.getActive();
+  try { ss.toast('Lendo as faturas do GDASH… pode levar 1 ou 2 minutos.', 'Teste GDASH', 120); } catch (e) {}
+  let t;
+  try { t = gdashFaturasTestar(); } catch (e) { t = 'Erro no teste: ' + e.message; }
+  // o resultado vai para uma aba (uma linha por linha do texto): não some se a janela não abrir
+  try {
+    let sh = ss.getSheetByName('Teste GDASH Faturas'); if (!sh) sh = ss.insertSheet('Teste GDASH Faturas'); else sh.clear();
+    const linhas = ('Teste feito em ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + ' (só leitura: nada foi gravado no portal)\n\n' + t).split('\n');
+    sh.getRange(1, 1, linhas.length, 1).setNumberFormat('@').setValues(linhas.map(x => [x]));
+    sh.setColumnWidth(1, 1100); ss.setActiveSheet(sh);
+  } catch (e) { console.error('Aba do teste: ' + e.message); }
+  try {
+    const h = HtmlService.createHtmlOutput('<pre style="white-space:pre-wrap;font:12px/1.45 monospace;margin:0">' + t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</pre>').setWidth(900).setHeight(600);
+    SpreadsheetApp.getUi().showModalDialog(h, 'Faturas do GDASH × Faturas Lidas (só leitura)');
+  } catch (e) {
+    try { SpreadsheetApp.getUi().alert('Teste das faturas do GDASH', 'O resultado está na aba "Teste GDASH Faturas".\n\n' + t.slice(0, 1500), SpreadsheetApp.getUi().ButtonSet.OK); } catch (e2) {}
+  }
   return t;
 }
 
