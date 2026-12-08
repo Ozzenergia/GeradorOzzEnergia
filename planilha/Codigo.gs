@@ -2622,11 +2622,20 @@ function astenApi_(servico, params, cru) {
 /** Tela do TI: confere a chave e mostra a conta (quem é, saldo, configuração e repositórios). Só leitura. */
 function astenTestar() {
   const out = { ok: true, itens: [] };
-  [['getIdentificador', 'Conta da chave'], ['getSaldoDisponivel', 'Saldo disponível'], ['getConfigAmbiente', 'Configuração do ambiente'], ['getRepositoriosDoUsuario', 'Repositórios']]
-    .forEach(([s, nome]) => {
-      try { out.itens.push({ servico: s, nome: nome, ok: true, resposta: astenApi_(s, {}, true) }); }
-      catch (e) { out.itens.push({ servico: s, nome: nome, ok: false, erro: e.message }); if (/ASTEN_API_KEY/.test(e.message)) out.ok = false; }
+  // o id do usuário da chave (getIdentificador) é o "idProprietario" que vários serviços pedem
+  const idDe = c => { let j = null; try { j = JSON.parse(c.corpo); } catch (e) { return ''; }
+    const r = j && j.response !== undefined ? j.response : j;
+    if (r == null) return ''; if (typeof r !== 'object') return String(r);
+    return String(r.idUsuario || r.id || r.identificador || (r.Usuario && r.Usuario.id) || ''); };
+  let idUsu = '';
+  [['getIdentificador', 'Conta da chave', () => ({})], ['getSaldoDisponivel', 'Saldo disponível', () => ({})], ['getConfigAmbiente', 'Configuração do ambiente', () => ({})],
+   ['getRepositoriosDoUsuario', 'Repositórios', () => (idUsu ? { idProprietario: idUsu } : {})]]
+    .forEach(([s, nome, p]) => {
+      const params = p();
+      try { const c = astenApi_(s, params, true); if (s === 'getIdentificador') idUsu = idDe(c); out.itens.push({ servico: s, nome: nome, ok: true, params: params, resposta: c }); }
+      catch (e) { out.itens.push({ servico: s, nome: nome, ok: false, params: params, erro: e.message }); if (/ASTEN_API_KEY/.test(e.message)) out.ok = false; }
     });
+  out.idUsuario = idUsu;
   if (!out.ok) out.erro = out.itens.map(x => x.erro).filter(Boolean)[0];
   return out;
 }
