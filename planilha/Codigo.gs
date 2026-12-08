@@ -96,6 +96,7 @@ function onOpen() {
     .addItem('Juntar as faturas nas pastas dos pedidos de termo', 'pedidosJuntarFaturas')
     .addItem('Testar as faturas do GDASH (não grava nada)', 'gdashFaturasTestarMenu')
     .addItem('Corrigir datas trocadas da aba Faturas Lidas', 'corrigirDatasFaturas')
+    .addItem('Importar faturas do GDASH (mostra a prévia antes)', 'gdashImportarMenu')
     .addToUi();
 }
 
@@ -2860,6 +2861,132 @@ function gdashFaturasTestarMenu() {
   return t;
 }
 
+/* ===================== IMPORTAR FATURAS DO GDASH =====================
+ * Traz para a aba Faturas Lidas as faturas "Processado" do GDASH que o portal ainda não tem (UC + mês de referência,
+ * contando UC antiga ↔ nova). Nunca mexe numa fatura que o portal já tem: a lida do PDF vale mais (e, se o PDF for
+ * lido depois no Leitor, ele substitui a linha do GDASH). Só conserta o vencimento do portal quando é a mesma data
+ * com dia e mês trocados. Campos além de vencimento, valor e consumo só entram se baterem com o PDF em pelo menos
+ * 90% das faturas que os dois têm (a conferência aparece na prévia). O GDASH não manda o PDF nem as linhas da conta
+ * (TUSD R$, TE R$, bandeira): a cobrança dessas faturas fica "Conferir" até o PDF ser lido. Menu: OZZ Gerador. */
+const GDASH_LIDO_POR = 'GDASH (importado)';
+
+function gdashImportarMenu() {
+  const ss = SpreadsheetApp.getActive(), ui = SpreadsheetApp.getUi();
+  try { ss.toast('Lendo as faturas do GDASH… pode levar 1 ou 2 minutos.', 'Importar do GDASH', 120); } catch (e) {}
+  let p;
+  try { p = gdashImportar_(false); } catch (e) { ui.alert('Importar do GDASH', 'Erro: ' + e.message, ui.ButtonSet.OK); return; }
+  if (!p.novas && !p.fixVenc) { ui.alert('Importar do GDASH', p.texto + '\n\nNada para importar.', ui.ButtonSet.OK); return; }
+  const r = ui.alert('Importar do GDASH (prévia)', p.texto.slice(0, 4500) + '\n\nGravar agora na aba Faturas Lidas?', ui.ButtonSet.YES_NO);
+  if (r !== ui.Button.YES) return;
+  try { ss.toast('Gravando as faturas do GDASH…', 'Importar do GDASH', 120); } catch (e) {}
+  let g;
+  try { g = gdashImportar_(true); } catch (e) { ui.alert('Importar do GDASH', 'Erro ao gravar: ' + e.message, ui.ButtonSet.OK); return; }
+  let cob = '';
+  try { cobPortalComLock_(); cob = '\nAs Cobranças Portal foram recalculadas.'; } catch (e) { cob = '\n(As Cobranças Portal serão recalculadas no próximo Atualizar: ' + e.message + ')'; }
+  ui.alert('Importar do GDASH', 'Pronto: ' + g.gravadas + ' fatura(s) importada(s)' + (g.fixVenc ? ' e ' + g.fixVenc + ' vencimento(s) corrigido(s)' : '') + '.' + cob, ui.ButtonSet.OK);
+}
+
+function gdashImportar_(gravar) {
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
+  const dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
+  const num = x => { if (x === '' || x == null) return null; const n = typeof x === 'number' ? x : Number(String(x).replace(',', '.')); return isFinite(n) ? n : null; };
+  const mesDe = x => { const m = String(x == null ? '' : x).trim().match(/^(\d{4})-(\d{2})/); return m ? +m[1] * 100 + +m[2] : 0; };
+  const iso = x => { if (x instanceof Date && !isNaN(x)) return Utilities.formatDate(x, tz, 'yyyy-MM-dd'); const t = String(x == null ? '' : x).trim(); let m;
+    if ((m = t.match(/^(\d{4}-\d{2}-\d{2})/))) return m[1]; if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); return ''; };
+  const br = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
+  const soma = (f, k) => { let t = null; [f.hfp, f.hp, f.hr].forEach(e => { const v = num((e || {})[k]); if (v != null) t = (t || 0) + v; }); return t; };
+  const L = [], log = x => L.push(x);
+
+  // 1) GDASH (se a mesma UC e mês vier repetida, vale a atualizada por último)
+  const fs = gdashTodas_('/solar/energy-billing', {}, 6000), G = {}, fora = {};
+  fs.forEach(f => {
+    if (Number(f.status) !== 1) { const k = f.statusDescription || ('código ' + f.status); fora[k] = (fora[k] || 0) + 1; return; }
+    const m = mesDe(f.referenceMonth), uc = dig(f.installationNumber); if (!m || uc.length < 7) return;
+    const k = uc + '|' + m; if (!G[k] || String(f.updatedAt || '') > String(G[k].updatedAt || '')) G[k] = f;
+  });
+  const par = {};
+  try { gdashTodas_('/solar/consumer-units', {}, 6000).forEach(u => { const a = dig(u.numeroInstalacao), b = dig(u.novoNumeroInstalacao); if (a && b && a !== b) { par[a] = b; par[b] = a; } }); } catch (e) {}
+  const nomes = {};
+  try { lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).forEach(o => { const a = dig(o['UC']), b = dig(o['UC antiga']), n = String(o['Cliente'] || '').trim();
+    if (a && b && a !== b) { par[a] = par[a] || b; par[b] = par[b] || a; } if (n) { if (a) nomes[a] = n; if (b) nomes[b] = nomes[b] || n; } }); } catch (e) {}
+
+  // 2) portal
+  let sh = ss.getSheetByName('Faturas Lidas');
+  if (!sh) { sh = ss.insertSheet('Faturas Lidas'); sh.getRange(1, 1, 1, COLS_FATURAS.length).setValues([COLS_FATURAS]).setFontWeight('bold').setBackground('#ede7f6'); sh.setFrozenRows(1); }
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+  const P = {};
+  lerAbaCob_(sh).forEach(o => { const uc = dig(o['UC']), m = Number(dig(o['Mês Ref (AAAAMM)'])); if (uc.length < 7 || String(m).length !== 6) return;
+    P[uc + '|' + m] = o; const t = String(o['Titular'] || '').trim(); if (t) nomes[uc] = t; });
+
+  // 3) conferência campo a campo nas faturas que os dois têm (o PDF é a referência)
+  const CAMPOS = [
+    { col: 'Energia Injetada kWh', g: f => f.generatorUnit ? null : soma(f, 'compensatedConsumption'), tol: 1 },
+    { col: 'Injetada (TE) kWh', g: f => f.generatorUnit ? null : soma(f, 'compensatedConsumption'), tol: 1 },
+    { col: 'Geração injetada kWh (medidor)', g: f => f.generatorUnit ? soma(f, 'injection') : null, tol: 1 },
+    { col: 'Saldo kWh', g: f => soma(f, 'creditBalance'), tol: 1 },
+    { col: 'Custo Mínimo kWh', g: f => num(f.availabilityCost), tol: 0.5 },
+    { col: 'Iluminação pública R$', g: f => num(f.publicLighting), tol: 0.05 },
+    { col: 'TUSD R$/kWh', g: f => num((f.hfp || {}).tusdRate), rel: 0.01 },
+    { col: 'TE R$/kWh', g: f => num((f.hfp || {}).teRate), rel: 0.01 },
+    { col: 'Leitura Atual', g: f => iso(f.currentReadingDate), data: 1 },
+    { col: 'Leitura Anterior', g: f => iso(f.previousReadingDate), data: 1 },
+    { col: 'Próxima Leitura', g: f => iso(f.nextReadingDate), data: 1 },
+    { col: 'Data Emissão', g: f => iso(f.billingDate), data: 1 }
+  ].filter(c => cab.indexOf(c.col) >= 0);
+  CAMPOS.forEach(c => { c.n = 0; c.ok = 0; });
+  const novas = [], fixVenc = [];
+  Object.keys(G).forEach(k => {
+    const f = G[k], uc = k.split('|')[0], m = k.split('|')[1];
+    const kp = [uc, par[uc]].filter(Boolean).map(u => u + '|' + m).find(x => P[x]);
+    if (!kp) { novas.push(f); return; }
+    const o = P[kp];
+    CAMPOS.forEach(c => {
+      const a = c.g(f), b = c.data ? iso(o[c.col]) : num(o[c.col]); if (a == null || a === '' || b == null || b === '') return;
+      c.n++; if (c.data ? a === b : c.rel ? Math.abs(a - b) <= c.rel * Math.max(Math.abs(b), 1e-9) : Math.abs(a - b) <= c.tol) c.ok++;
+    });
+    const vg = iso(f.dueDate), vp = iso(o['Vencimento']);
+    if (vg && vp && vg !== vp && vg.slice(0, 5) + vg.slice(8, 10) + '-' + vg.slice(5, 7) === vp) fixVenc.push({ linha: o._linha, txt: br(vg), uc: uc, m: m });
+  });
+  const usar = CAMPOS.filter(c => c.n >= 20 && c.ok / c.n >= 0.9);
+
+  // 4) prévia
+  const porMes = {}; novas.forEach(f => { const m = mesDe(f.referenceMonth); porMes[m] = (porMes[m] || 0) + 1; });
+  const usinas = novas.filter(f => f.generatorUnit).length;
+  log('Faturas "Processado" do GDASH: ' + Object.keys(G).length + ' · o portal já tem ' + (Object.keys(G).length - novas.length) + ' (não mexo nelas).');
+  log('➕ Vou importar: ' + novas.length + (usinas ? ' (' + usinas + ' de usina geradora)' : '') + (novas.length ? ' · por mês: ' + Object.keys(porMes).sort().map(m => String(m).slice(4) + '/' + String(m).slice(0, 4) + ' = ' + porMes[m]).join(' · ') : ''));
+  if (fixVenc.length) log('📅 Vencimento com dia e mês trocados que vou corrigir pela data do GDASH: ' + fixVenc.length + ' (' + fixVenc.slice(0, 5).map(x => 'UC ' + x.uc + ' ' + x.m.slice(4) + '/' + x.m.slice(0, 4) + ' → ' + x.txt).join(' · ') + ')');
+  log('Sempre entram: UC, titular, CPF/CNPJ, distribuidora, fornecimento, mês, vencimento, valor e consumo.');
+  log('Conferência com as faturas lidas do PDF (só entra o que bate em 90% ou mais):');
+  CAMPOS.forEach(c => log('   ' + (usar.indexOf(c) >= 0 ? '✅ ' : '— ') + c.col + ': ' + (c.n ? Math.round(100 * c.ok / c.n) + '% de ' + c.n : 'sem dados para comparar')));
+  log('As faturas importadas ficam marcadas "' + GDASH_LIDO_POR + '", sem PDF. A cobrança delas fica "Conferir" até o PDF ser lido no Leitor (o GDASH não manda TUSD, TE e bandeira em R$).');
+  const fk = Object.keys(fora); if (fk.length) log('Fora (não estão "Processado" no GDASH): ' + fk.map(k => k + ' = ' + fora[k]).join(' · '));
+  const res = { texto: L.join('\n'), novas: novas.length, fixVenc: fixVenc.length };
+  if (!gravar) return res;
+
+  // 5) gravar (com o lock: o Leitor e as cobranças gravam na mesma aba)
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(60000)) throw new Error('a planilha está ocupada agora; tente de novo em 1 minuto');
+  try {
+    const agora = new Date(), iD = FAT_COLS_DATA_.map(c => cab.indexOf(c));
+    const linhas = novas.map(f => {
+      const uc = dig(f.installationNumber), r = cab.map(() => ''), put = (c, v) => { const i = cab.indexOf(c); if (i >= 0 && v != null && v !== '') r[i] = v; };
+      put('Lido em', agora); put('Lido por', GDASH_LIDO_POR); put('Arquivo', 'GDASH (sem PDF) ' + String(f.id || '').slice(0, 60));
+      put('UC', uc); put('Titular', limpa(nomes[uc] || nomes[par[uc]] || String(f.installationName || '')));
+      put('CPF/CNPJ', limpa(String(f.cpfOrCnpj || ''))); put('Distribuidora', limpa(String(f.utilityCompany || ''))); put('Tipo Fornecimento', String(f.installationTypeDescription || ''));
+      put('Mês Ref (AAAAMM)', mesDe(f.referenceMonth)); put('Vencimento', br(iso(f.dueDate))); put('Valor Total (R$)', num(f.accountValue)); put('Consumo kWh', soma(f, 'consumption'));
+      const tp = tipoUc_(uc); put('Tipo da UC', f.generatorUnit || (tp && tp[0] === 'usina') ? 'Usina geradora' : 'Unidade consumidora');
+      usar.forEach(c => { const v = c.g(f); put(c.col, c.data ? br(v) : v); });
+      return r;
+    });
+    datasComoTexto_(linhas, iD);
+    if (linhas.length) sh.getRange(sh.getLastRow() + 1, 1, linhas.length, cab.length).setValues(linhas);
+    const cV = cab.indexOf('Vencimento') + 1;
+    fixVenc.forEach(x => sh.getRange(x.linha, cV).setValue("'" + x.txt));
+  } finally { lock.releaseLock(); }
+  res.gravadas = novas.length;
+  return res;
+}
+
 /** O que a tela mostra: situação da ligação e os pagamentos dos últimos 120 dias. */
 function asaasDados_() {
   const props = PropertiesService.getScriptProperties(), ligado = !!asaasChave_();
@@ -3282,7 +3409,8 @@ function cobPortalGerar_() {
     const avisos = [];
     let sit = 'Calculada', calc = null;
     if (!c.plano || c.plano.pct == null) { sit = 'Falta o plano'; res.faltaPlano++; }
-    else if (!f.itens) { sit = 'Conferir'; avisos.push('a fatura foi lida antes da versão 34, sem as linhas da conta: leia o PDF de novo no Leitor'); }
+    else if (!f.itens) { sit = 'Conferir'; avisos.push(f.por === GDASH_LIDO_POR ? 'a fatura veio do GDASH, sem o PDF e sem as linhas da conta (TUSD, TE, bandeira): leia o PDF no Leitor para calcular'
+      : 'a fatura foi lida antes da versão 34, sem as linhas da conta: leia o PDF de novo no Leitor'); }
     else { const ex = cobItensExt_(f.itens, c.plano); if (ex.falta) { sit = 'Conferir'; avisos.push(ex.falta); } else calc = cobCalc_(ex.it, c.plano, f.valor); }
     if (f.itens && !(f.itens.injKwh > 0)) { if (sit === 'Calculada') sit = 'Conferir'; avisos.push('a fatura não tem energia injetada (o cliente já recebe os créditos?)'); }
     let venc = '';
