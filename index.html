@@ -5545,17 +5545,46 @@ $('astModal').addEventListener('change',e=>{if(e.target.matches('input[type=chec
 $('astCliCel').addEventListener('input',()=>astResumo());$('astDocOutro').addEventListener('input',()=>astResumo());
 $('astCancelar').onclick=()=>{$('astModal').classList.add('hidden');if(!$('astFeito').hidden)astCarregar(astPed.avulso?astAvLista:astPed.depois)};
 /* termo avulso (feito fora do portal): escolhe o PDF e abre a mesma janela de envio */
-const astAv={b64:'',nomeArq:''};
+const astAv={b64:'',nomeArq:'',marcas:null};
+/* PDF sem as marcas do portal: acha as linhas de assinatura pelo texto do termo e escreve as marcas
+   invisíveis da Asten ({{cliente#1}} / {{ozz#1}}, texto branco de 1 pt) em cima de cada linha */
+async function astMarcarPdf(buf){
+  const pdf=await pdfjsLib.getDocument({data:buf.slice(0),verbosity:0}).promise,pos=[];let ja=false;
+  for(let n=1;n<=pdf.numPages;n++){const pg=await pdf.getPage(n),tc=await pg.getTextContent();
+    // junta os pedaços de texto da mesma linha (o Word quebra "Outorgante – Consorciado" em vários)
+    const L=[];tc.items.filter(i=>i.str&&i.str.trim()).forEach(i=>{const y=i.transform[5],x=i.transform[4],h=Math.abs(i.transform[3])||10;
+      let l=L.find(l=>Math.abs(l.y-y)<h*0.4&&x>=l.x1-2&&x-l.x1<h*3);   // mesma altura e logo à direita: mesma frase
+      if(!l)L.push(l={y,x0:x,x1:x,h,t:''});l.t+=(l.t?' ':'')+i.str.trim();l.x1=x+(i.width||0)});
+    L.forEach(l=>l.t=l.t.replace(/\s+/g,' ').trim());
+    if(L.some(l=>/\{\{[^}]+#\d+\}\}/.test(l.t)))ja=true;
+    L.forEach(l=>{const meio=(l.x0+l.x1)/2;
+      // fim do termo: "(Consorciado)" / "(Gestora ...)" ficam 2 linhas abaixo da linha de assinatura → marca logo acima da linha
+      if(/^\(Consorciado\)$/i.test(l.t))pos.push({n,tag:'cliente',x:meio-60,y:l.y+l.h*7.2});
+      else if(/^\(Gestora[^)]*\)$/i.test(l.t))pos.push({n,tag:'ozz',x:meio-60,y:l.y+l.h*7.2});
+      // procuração (Anexo I): a assinatura vai no espaço logo abaixo do título
+      else if(/^Outorgante\s*[–-]\s*Consorciado/i.test(l.t))pos.push({n,tag:'cliente',x:l.x0,y:l.y-l.h*3});
+      else if(/^Outorgada\s*[–-]\s*Gestora/i.test(l.t))pos.push({n,tag:'ozz',x:l.x0,y:l.y-l.h*3})})}
+  if(ja)return {buf,marcas:{ja:true}};
+  if(!pos.some(p=>p.tag==='cliente'))return {buf,marcas:null};
+  if(!window.PDFLib)await loadScript(PROP_PDF_LIBS[0]);
+  const doc=await PDFLib.PDFDocument.load(buf),f=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  pos.forEach(p=>doc.getPage(p.n-1).drawText('{{'+p.tag+'#1}}',{x:Math.max(2,p.x),y:Math.max(2,p.y),size:1,font:f,color:PDFLib.rgb(1,1,1)}));
+  const c={cliente:0,ozz:0};pos.forEach(p=>c[p.tag]++);
+  return {buf:(await doc.save()).buffer,marcas:c}}
 $('astAvArq').onchange=e=>{const f=e.target.files[0];astAv.b64='';astAv.nomeArq='';if(!f){$('astAvNome').textContent='nenhum arquivo';return}
   if(!/pdf$/i.test(f.type||f.name)){$('astAvNome').textContent='⚠️ escolha um PDF';return}
   if(f.size>15*1024*1024){$('astAvNome').textContent='⚠️ o PDF passa de 15 MB';return}
-  $('astAvNome').textContent='⏳ lendo…';const fr=new FileReader();
-  fr.onload=()=>{astAv.b64=String(fr.result).split(',')[1]||'';astAv.nomeArq=f.name;$('astAvNome').textContent='📄 '+f.name+' ('+Math.max(1,Math.round(f.size/1024))+' KB)';
-    if(!$('astAvTit').value.trim())$('astAvTit').value=f.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' ').trim().slice(0,120)};
-  fr.readAsDataURL(f)};
+  $('astAvNome').textContent='⏳ lendo…';
+  (async()=>{let buf=await f.arrayBuffer(),m=null;
+    try{const r=await astMarcarPdf(buf);buf=r.buf;m=r.marcas}catch(err){console.warn('marcas Asten',err)}
+    let bin='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
+    astAv.b64=btoa(bin);astAv.nomeArq=f.name;astAv.marcas=m;
+    $('astAvNome').innerHTML='📄 '+anaEsc(f.name)+' ('+Math.max(1,Math.round(f.size/1024))+' KB) · '+(!m?'⚠️ não achei as linhas de assinatura: a assinatura vai para a página de certificado'
+      :m.ja?'✅ já tem as marcas de assinatura':'✅ marquei '+m.cliente+' linha(s) do cliente'+(m.ozz?' e '+m.ozz+' da OZZ':''));
+    if(!$('astAvTit').value.trim())$('astAvTit').value=f.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' ').trim().slice(0,120)})()};
 $('astAvIr').onclick=()=>{const t=$('astAvTit').value.trim();
   if(!astAv.b64){alert('Escolha o termo em PDF.');return}if(t.length<3){alert('Informe o nome do cliente (ou uma descrição).');$('astAvTit').focus();return}
-  astAbrir('',astAvLista,{titulo:t,nomeArq:astAv.nomeArq,b64:astAv.b64})};
+  astAbrir('',astAvLista,{titulo:t,nomeArq:astAv.nomeArq,b64:astAv.b64,marcas:astAv.marcas})};
 function astAvLista(){const E=anaEsc,L=Object.values(astPed.env).filter(e=>/^AVULSO/.test(e.pedido)).reverse(),box=$('astAvLista');
   box.innerHTML=L.map(e=>`<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;margin-bottom:8px">
     <div style="min-width:220px;flex:1"><b>${E(e.cliente)}</b> <small class="muted">· envelope nº ${E(e.env)} · enviado ${E(e.em)}${e.por?' por '+E(e.por):''}</small>
@@ -5569,7 +5598,7 @@ $('astOk').onclick=async()=>{const b=$('astOk');
     campos:$("astPosic").checked,leitura:$('astLeitura').checked,msg:$('astMsgCli').value.trim(),
     docs:[...$('astModal').querySelectorAll('[data-doc]:checked')].map(k=>k.dataset.doc),docOutro:$('astDocOutro').value.trim(),
     obsVendedor:$('astObsVend').checked,obsEmails:$('astObsEmails').value.trim()};
-  if(astPed.avulso)Object.assign(d,{avulso:true,titulo:astPed.avulso.titulo,nomeArq:astPed.avulso.nomeArq,pdf:astPed.avulso.b64});
+  if(astPed.avulso)Object.assign(d,{avulso:true,titulo:astPed.avulso.titulo,nomeArq:astPed.avulso.nomeArq,pdf:astPed.avulso.b64,ancoraOzz:!!(astPed.avulso.marcas&&astPed.avulso.marcas.ozz)});
   if(!confirm('Criar o envelope na Asten e mandar o termo para '+d.cli.nome+' ('+d.cli.email+') assinar? Isso usa 1 envelope do saldo.'))return;
   b.disabled=true;$('astMsg').textContent='⏳ Criando o envelope na Asten…';
   const r=await sheetApi('asten_enviar',{pedido:d},{espera:120000});b.disabled=false;

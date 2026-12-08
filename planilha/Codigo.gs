@@ -2755,7 +2755,7 @@ function astenEnviar(d, usuario) {
       listaDocumentos: { Documento: [{ nomeArquivo: pdf.getName().replace(/[^\w .()-]+/g, ' ').slice(0, 100) || 'Termo.pdf', mimeType: 'application/pdf', conteudo: Utilities.base64Encode(pdf.getBytes()) }] },
       listaSignatariosEnvelope: { SignatarioEnvelope: [
         sig(cli, 1, 15, autent, !!d.ident, !!d.whats, d.campos !== false ? 'cliente' : null),
-        sig(ozz, 2, 16, null, false, false)] },
+        sig(ozz, 2, 16, null, false, false, avulso && d.ancoraOzz && d.campos !== false ? 'ozz' : null)] },
       incluirHashTodasPaginas: 'S', permitirDespachos: 'N', exigirLeitura: d.leitura ? 'S' : 'N', ignorarNotificacoes: 'N', ignorarNotificacoesPendentes: 'N', confidencial: 'N',
       bloquearDesenhoPaginas: 'S', idioma: 'pt'
     },
@@ -2773,7 +2773,7 @@ function astenEnviar(d, usuario) {
   catch (e) {
     // termo gerado antes dos marcadores: tenta de novo sem posicionar a assinatura (ela fica na página de certificado)
     if (params.detectarCampos !== 'S' || !/campo|ancora|âncora|tag/i.test(e.message)) return { ok: false, erro: e.message };
-    params.detectarCampos = 'N'; params.Envelope.listaSignatariosEnvelope.SignatarioEnvelope[0].tagAncoraCampos = null;
+    params.detectarCampos = 'N'; params.Envelope.listaSignatariosEnvelope.SignatarioEnvelope.forEach(x => { x.tagAncoraCampos = null; });
     try { r = astenApi_('inserirEnvelope', params); semCampos = AVISO_SEM_CAMPOS; }
     catch (e2) { return { ok: false, erro: e2.message }; }
   }
