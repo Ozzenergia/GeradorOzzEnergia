@@ -1257,7 +1257,7 @@ body.locked{overflow:hidden}
   <div class="alert" id="asErro"></div>
   <div class="as-kpis" id="asKpis"></div>
   <details class="as-como"><summary>Como o cliente assina pela Asten</summary><ol>
-    <li>Com o termo pronto (pedido <b>Aguardando assinatura</b>), clique em <b>✍️ Enviar pela Asten</b>, confira os dados do cliente e envie.</li>
+    <li>Com o termo pronto (pedido <b>Aguardando assinatura</b>), o vendedor clica em <b>✍️ Enviar pela Asten</b>, confere os dados do cliente e envia. O PDF do termo só fica disponível para ele depois de enviar a selfie do cliente (<b>📷 Enviar selfie</b>).</li>
     <li>O cliente recebe o link de assinatura por e-mail. Para mandar também pelo WhatsApp, use <b>📲 WhatsApp</b> (abre a conversa com a mensagem e o link prontos) ou <b>🔗 Link do cliente</b>.</li>
     <li>O cliente abre o link, envia os documentos pedidos e assina. Cliente CNPJ: quem assina é o representante legal.</li>
     <li>O portal confere a Asten de hora em hora (ou na hora, em <b>↻ Asten</b>): quando o envelope é concluído, o termo assinado é guardado e o pedido fica <b>Assinado</b> sozinho.</li></ol></details>
@@ -5699,7 +5699,7 @@ $('astExec').onclick=async()=>{const sv=$('astServ').value.trim(),o=$('astOut');
 /* ===== Asten Assinatura (só TI): envio do termo do pedido e acompanhamento ===== */
 const astPed={env:{},alvo:null,depois:null};
 const astTI=()=>areasPermitidas().includes('tix');
-const astEnvia=()=>areasPermitidas().some(a=>a==='ter'||a==='tix');   // quem faz o termo manda pela Asten; o vendedor acompanha
+const astEnvia=()=>areasPermitidas().some(a=>a==='ger'||a==='ter'||a==='tix');   // o vendedor manda os pedidos dele pela Asten (quem faz o termo também pode)
 async function astCarregar(depois){const r=await sheetApi('asten_listar',{},{espera:30000});if(!r||!r.ok)return;
   astPed.env={};(r.envelopes||[]).forEach(e=>{astPed.env[e.pedido]=e});depois&&depois()}
 /* o plano da Asten não manda pelo WhatsApp: o portal abre o WhatsApp de quem está usando, com a mensagem e o link prontos */
@@ -5710,7 +5710,7 @@ function astBotoes(x){const E=anaEsc,e=astPed.env[x.id],envia=astEnvia();
   if(e)return `<span class="pd-ok" title="${E(e.sig||'')}${e.obs?' · '+E(e.obs):''}">✍️ Asten nº ${E(e.env)}: ${E(e.sit)}</span>${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}" title="Copia o link de assinatura do cliente">🔗 Link do cliente</button><a class="btn sec sm" href="${E(astWa(x.whats,x.repNome||x.cliente,e.linkCli))}" target="_blank" rel="noopener" title="Abre o WhatsApp com a mensagem e o link prontos">📲 WhatsApp</a>`:''}${envia?`<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button>`:''}${envia&&/Cancelado|Expirado/.test(e.sit)&&x.sit==='Aguardando assinatura'&&x.temTermoPdf?`<button class="btn sec sm" type="button" data-asten="${E(x.id)}">✍️ Enviar de novo</button>`:''}`;
   if(x.sit!=='Aguardando assinatura')return '';
   return envia&&x.temTermoPdf?`<button class="btn pri sm" type="button" data-asten="${E(x.id)}" title="Cria o envelope na Asten com o termo e manda o link de assinatura para o cliente">✍️ Enviar pela Asten</button>`
-    :'<span class="pd-esp">A OZZ vai enviar o termo pela Asten para o cliente assinar</span>'}
+    :''}
 function astLiga(raiz,depois){
   raiz.querySelectorAll('[data-asten]').forEach(b=>b.onclick=()=>astAbrir(b.dataset.asten,depois));
   raiz.querySelectorAll('[data-astlink]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.astlink);b.textContent='Copiado ✓'}catch(e){prompt('Link de assinatura do cliente:',b.dataset.astlink)}});
@@ -7311,7 +7311,7 @@ function psDetalhe(linha){
       ${pj?`<label>Contrato social * <small>PDF, JPG ou PNG, até 8 MB</small><input id="psPedContrato" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>
       <label>Nome do representante legal *<input id="psPedRep" maxlength="100"></label>
       <label>CPF do representante *<input id="psPedRepCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="psPedRepCpfSt"><em class="ps-val" id="psPedRepCpfSt" aria-live="polite"></em></label>`:''}
-      <label>Selfie do cliente <small>opcional agora, mas o termo só é liberado depois dela · foto do cliente (de preferência segurando o documento) · JPG ou PNG, até 8 MB</small><input id="psPedSelfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <label>Selfie do cliente <small>opcional agora, mas o PDF do termo só é liberado depois dela · foto do cliente (de preferência segurando o documento) · JPG ou PNG, até 8 MB</small><input id="psPedSelfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
       <label>Troca de titularidade? * <small>a conta de luz vai passar para outro nome</small><select id="psPedTroca"><option value="">Escolha…</option><option>Sim</option><option>Não</option></select></label>
       <label>A UC tem energia injetada? * <small>ex.: já tem geração própria (placa solar) ou recebe créditos</small><select id="psPedInj"><option value="">Escolha…</option><option>Sim</option><option>Não</option></select></label>
       <label class="largo">Observação para a administradora <small>opcional: forma de assinatura, dia combinado…</small><textarea id="psPedObs" maxlength="500"></textarea></label>
@@ -7400,11 +7400,11 @@ async function pdAbrir(forcar){
 }
 /* assinatura pela Asten: botões das telas Pedidos de termo e Assinaturas (o termo assinado volta sozinho) */
 function pdAssinAcoes(x,atende){const E=anaEsc;
-  // sem a selfie do cliente o termo fica travado: o vendedor não baixa e ninguém envia pela Asten
-  const selfieBt=`<label class="btn pri sm pd-up" title="Foto do cliente, de preferência segurando o documento">📷 Enviar selfie<input type="file" accept="image/jpeg,image/png,image/webp" data-selfie="${E(x.id)}" hidden></label>`;
-  if(x.sit==='Aguardando assinatura'&&!x.temSelfie&&!astPed.env[x.id])return atende
-    ?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}<span class="pd-esp">Esperando o vendedor enviar a selfie do cliente para liberar o termo</span>${selfieBt}`
-    :`${selfieBt}<span class="pd-esp">🔒 Termo pronto: envie a selfie do cliente para liberar</span>`;
+  // o vendedor envia pela Asten mesmo sem a selfie; só o PDF do termo fica travado para ele até a selfie
+  const selfieBt=`<label class="btn sec sm pd-up" title="Foto do cliente, de preferência segurando o documento">📷 Enviar selfie<input type="file" accept="image/jpeg,image/png,image/webp" data-selfie="${E(x.id)}" hidden></label>`;
+  if(x.sit==='Aguardando assinatura'&&!x.temSelfie)return atende
+    ?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}${astBotoes(x)}<span class="pd-esp">Falta a selfie do cliente (o vendedor envia)</span>${selfieBt}`
+    :`${astBotoes(x)}${selfieBt}<span class="pd-esp">🔒 PDF do termo: liberado depois da selfie</span>`;
   return (x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}${astBotoes(x)}`
     :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?`<button class="btn sec sm" type="button" data-arq="assinado" data-id="${E(x.id)}">📄 Termo assinado</button>`:''}${astBotoes(x)}`:'');
 }
@@ -7415,7 +7415,7 @@ function pdLigaArquivos(raiz,depois){
     b.disabled=true;const r=await sheetApi('ped_arquivo',{pedido:{id:b.dataset.id,qual:b.dataset.arq}},{espera:60000});b.disabled=false;
     if(!r||!r.ok){if(w)w.close();alert('Não deu para abrir: '+((r&&r.erro)||'erro'));return}
     const url=URL.createObjectURL(b64Blob(r.b64,r.tipo));if(w)w.location.href=url;else window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),120000)});
-  // selfie: opcional ao pedir o termo, mas o termo só é liberado (e enviado pela Asten) com ela
+  // selfie: opcional ao pedir o termo, mas o PDF do termo só é liberado ao vendedor com ela
   raiz.querySelectorAll('input[data-selfie]').forEach(inp=>inp.onchange=async()=>{
     const f=inp.files[0];if(!f)return;const lab=inp.closest('label');
     if(!/^image\//.test(f.type)){alert('A selfie precisa ser uma foto (JPG ou PNG).');return}
@@ -7423,7 +7423,7 @@ function pdLigaArquivos(raiz,depois){
     lab.classList.add('disabled');lab.firstChild.textContent='⏳ Enviando a selfie…';
     const r=await sheetApi('ped_selfie',{pedido:{id:inp.dataset.selfie,arquivo:await pedLerArq(f)}},{espera:90000});
     if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível enviar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';alert('⚠️ '+e);depois();return}
-    pd.lista=r.pedidos||pd.lista;alert('✅ Selfie recebida: o termo foi liberado.');depois()});
+    pd.lista=r.pedidos||pd.lista;alert('✅ Selfie recebida: o PDF do termo foi liberado.');depois()});
 }
 /* ===== Aba Assinaturas: os termos esperando a assinatura do cliente (Asten) e os já assinados (mesmos dados dos pedidos) ===== */
 const as={f:'agu'};
@@ -7533,7 +7533,7 @@ function pdCorrigirForm(id){
     <label>CPF do representante *<input data-c="cpf" inputmode="numeric" maxlength="14" value="${E(x.repCpf||'')}"></label>`:''}
     <label>Documento de identificação ${arqTxt(x.temDoc,'o documento')}<input data-c="doc" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>
     ${pj?`<label>Contrato social ${arqTxt(x.temContrato,'o contrato')}<input data-c="contrato" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>`:''}
-    <label>Selfie do cliente <small>${x.temSelfie?'já enviada':'opcional agora, mas o termo só é liberado depois dela'}</small><input data-c="selfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <label>Selfie do cliente <small>${x.temSelfie?'já enviada':'opcional agora, mas o PDF do termo só é liberado depois dela'}</small><input data-c="selfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
     <label>O que você corrigiu <small>opcional, para a administradora</small><textarea data-c="obs" maxlength="300"></textarea></label>
     <div class="cb-as-acao"><button class="btn pri sm" type="button" data-conf>Reenviar pedido</button><button class="btn sec sm" type="button" data-canc>Cancelar</button></div><em class="ps-val inv" aria-live="polite"></em></div>`;
   const q=k=>box.querySelector(`[data-c="${k}"]`),msg=box.querySelector('em');
@@ -7882,7 +7882,7 @@ async function termoDevolver(pdf,corrigido){
   try{
     const nome=corrigido?termoPdf.nome.replace(/\.pdf$/i,' (corrigido).pdf'):termoPdf.nome;
     const r=await sheetApi('ped_termo_pdf',{pedido:{numero:termoPdf.numero,b64:await lerB64(pdf),nome}},{espera:90000});
-    if(r&&r.ok&&!r.semPedido){st.innerHTML='✅ Termo '+(corrigido?'corrigido ':'')+'devolvido ao vendedor: o pedido está <b>Aguardando assinatura</b>. Agora envie para o cliente assinar em <b>Assinaturas</b> → <b>✍️ Enviar pela Asten</b>.';
+    if(r&&r.ok&&!r.semPedido){st.innerHTML='✅ Termo '+(corrigido?'corrigido ':'')+'devolvido ao vendedor: o pedido está <b>Aguardando assinatura</b>. O vendedor foi avisado e envia para o cliente assinar pela <b>✍️ Asten</b>.';
       $('tmRet').classList.add('hidden');try{pd.lista=null;sinoRender()}catch(e){}return}
     if(r&&r.ok){st.textContent='Não há pedido do vendedor para esta proposta. Baixe o PDF e mande ao cliente.';$('tmRet').classList.add('hidden');return}
     st.textContent='⚠️ Não consegui devolver: '+((r&&r.erro)||'sem resposta da planilha')+'. Tente de novo.';
