@@ -6810,6 +6810,8 @@ function psDetalhe(linha){
       <label>Nome do representante legal *<input id="psPedRep" maxlength="100"></label>
       <label>CPF do representante *<input id="psPedRepCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="psPedRepCpfSt"><em class="ps-val" id="psPedRepCpfSt" aria-live="polite"></em></label>`:''}
       <label>Selfie do cliente <small>opcional agora, mas obrigatória para devolver o termo assinado · foto do cliente (de preferência segurando o documento) · JPG ou PNG, até 8 MB</small><input id="psPedSelfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <label>Troca de titularidade? * <small>a conta de luz vai passar para outro nome</small><select id="psPedTroca"><option value="">Escolha…</option><option>Sim</option><option>Não</option></select></label>
+      <label>A UC tem energia injetada? * <small>ex.: já tem geração própria (placa solar) ou recebe créditos</small><select id="psPedInj"><option value="">Escolha…</option><option>Sim</option><option>Não</option></select></label>
       <label class="largo">Observação para a administradora <small>opcional: forma de assinatura, dia combinado…</small><textarea id="psPedObs" maxlength="500"></textarea></label>
       <div class="largo" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri sm" type="button" id="psPedEnviar">Enviar pedido</button><span id="psPedSt" style="font-size:13px"></span></div></div></section>`);
     // máscara e limite: não dá para digitar mais dígitos que o necessário, e o campo já diz se está certo
@@ -6831,6 +6833,8 @@ function psDetalhe(linha){
       const rep=pj?$('psPedRep').value.trim():'',cpf=pj?$('psPedRepCpf').value.replace(/\D/g,''):'',falta=[];
       if(!(whats.length===10||whats.length===11&&whats[2]==='9'))falta.push('WhatsApp (DDD + número)');
       if(!fDoc)falta.push('documento de identificação');
+      const troca=$('psPedTroca').value,injetada=$('psPedInj').value;
+      if(!troca)falta.push('troca de titularidade (sim ou não)');if(!injetada)falta.push('energia injetada (sim ou não)');
       if(pj){if(!fCon)falta.push('contrato social');if(rep.length<5)falta.push('nome do representante legal');if(!cpfOk(cpf))falta.push('CPF do representante (válido)')}
       const grande=[fDoc,fCon,fSel].find(f=>f&&f.size>8*1024*1024);if(grande)falta.push(grande.name+' passa de 8 MB');
       if(fSel&&!/^image\//.test(fSel.type))falta.push('a selfie precisa ser uma foto (JPG ou PNG)');
@@ -6838,7 +6842,7 @@ function psDetalhe(linha){
       b.disabled=true;st.style.color='';st.textContent='Enviando os documentos…';
       let arquivos;try{arquivos={doc:await lerArq(fDoc)};if(fCon)arquivos.contrato=await lerArq(fCon);if(fSel)arquivos.selfie=await lerArq(fSel)}catch(e){b.disabled=false;st.textContent='⚠️ '+e.message;return}
       st.textContent='Enviando o pedido para a planilha… (com fotos grandes pode levar alguns minutos)';
-      let r=await sheetApi('ped_abrir',{pedido:{numero:d['Nº proposta'],obs:$('psPedObs').value,whats,repNome:rep,repCpf:cpf,arquivos}},{espera:240000});
+      let r=await sheetApi('ped_abrir',{pedido:{numero:d['Nº proposta'],obs:$('psPedObs').value,whats,repNome:rep,repCpf:cpf,troca,injetada,arquivos}},{espera:240000});
       if(r&&!r.ok&&/demorou|sem conexão/.test(r.erro||'')){st.textContent='A planilha demorou: conferindo se o pedido chegou…';
         const x=await pedConfereEnvio(d['Nº proposta']);if(x)r={ok:true,pedidos:pd.lista}}
       b.disabled=false;
@@ -6941,7 +6945,7 @@ function asRender(){
   $('asSub').textContent=atende?'Termos de Adesão esperando a assinatura do cliente pelo gov.br e os já assinados':'Os seus termos esperando a assinatura do cliente pelo gov.br e os já assinados';
   $('asThVend').classList.toggle('hidden',!atende);
   const l=as.f==='agu'?agu:as.f==='ass'?ass:agu.concat(ass);
-  $('asCorpo').innerHTML=l.length?l.map(x=>`<tr><td><b>${E(x.cliente)}</b><small>${x.uc?'UC '+E(x.uc):''}${x.tipo?' · '+E(x.tipo):''}</small>${x.whats?`<small>WhatsApp: <a href="https://wa.me/55${E(x.whats.replace(/^55(?=\d{10,11}$)/,''))}" target="_blank" rel="noopener">${E(x.whats)}</a></small>`:''}</td>
+  $('asCorpo').innerHTML=l.length?l.map(x=>`<tr><td><b>${E(x.cliente)}</b><small>${x.uc?'UC '+E(x.uc):''}${x.tipo?' · '+E(x.tipo):''}${x.troca==='Sim'?' · 🔁 troca de titularidade':''}${x.injetada==='Sim'?' · ☀️ tem energia injetada':''}</small>${x.whats?`<small>WhatsApp: <a href="https://wa.me/55${E(x.whats.replace(/^55(?=\d{10,11}$)/,''))}" target="_blank" rel="noopener">${E(x.whats)}</a></small>`:''}</td>
     <td data-l="Proposta">nº ${E(x.numero)}</td>${atende?`<td data-l="Vendedor">${E(x.vend)}</td>`:''}
     <td data-l="Situação"><span class="ps-st ${x.sit==='Assinado'?'val':'hoje'}">${E(x.sit)}</span>${x.sit==='Assinado'?(x.assinConf?'<small>'+E(x.assinConf)+'</small>':'')+(x.assinEm?'<small>'+E(x.assinEm)+'</small>':''):x.atual?'<small>termo pronto em '+E(x.atual)+'</small>':''}</td>
     <td data-l="O que fazer"><div class="cb-as-acao">${pdAssinAcoes(x,atende)}</div></td></tr>`).join('')
@@ -6973,7 +6977,7 @@ function pdRender(){
     if(!atende)return x.sit==='Recusado'?`<button class="btn pri sm" type="button" data-prop="${E(x.numero)}">Abrir a proposta e pedir de novo →</button>`:x.sit==='Termo feito'?'<span class="pd-esp">Termo feito, em conferência</span>':'<span class="pd-esp">Aguardando a administradora</span>';
     return x.sit==='Aberto'||x.sit==='Em andamento'?`<button class="btn pri sm" type="button" data-fazer="${E(x.id)}">Fazer o termo →</button>${altBt(x)}<button class="btn sec sm" type="button" data-rec="${E(x.id)}">Recusar</button>`:`${x.sit==='Termo feito'?altBt(x):''}${x.sit==='Termo feito'?`<label class="btn pri sm pd-up" title="Envie o PDF do termo (conferido ou corrigido): o pedido fica Aguardando assinatura">📤 Devolver termo em PDF<input type="file" accept="application/pdf,.pdf" data-devolver="${E(x.numero)}" hidden></label>`:''}<button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`};
   $('pdCorpo').innerHTML=l.length?l.map(x=>`<tr data-id="${E(x.id)}"><td><b>${E(atende?x.vend:'Pedido '+x.id.replace(/^PT-/,''))}</b><small>${E(x.em)}</small></td><td data-l="Proposta">nº ${E(x.numero)}</td>
-    <td><b>${E(x.cliente)}</b><small>${x.uc?'UC '+E(x.uc):''}${x.tipo?' · '+E(x.tipo):''}</small>${x.whats?`<small>WhatsApp: <a href="https://wa.me/55${E(x.whats.replace(/^55(?=\d{10,11}$)/,''))}" target="_blank" rel="noopener">${E(x.whats)}</a></small>`:''}${x.repNome?'<small>Representante: '+E(x.repNome)+(x.repCpf?' · CPF '+E(x.repCpf):'')+'</small>':''}
+    <td><b>${E(x.cliente)}</b><small>${x.uc?'UC '+E(x.uc):''}${x.tipo?' · '+E(x.tipo):''}${x.troca==='Sim'?' · 🔁 troca de titularidade':''}${x.injetada==='Sim'?' · ☀️ tem energia injetada':''}</small>${x.whats?`<small>WhatsApp: <a href="https://wa.me/55${E(x.whats.replace(/^55(?=\d{10,11}$)/,''))}" target="_blank" rel="noopener">${E(x.whats)}</a></small>`:''}${x.repNome?'<small>Representante: '+E(x.repNome)+(x.repCpf?' · CPF '+E(x.repCpf):'')+'</small>':''}
       ${atende?`<div class="cb-as-acao" style="margin-top:4px">${x.temDoc?`<button class="btn sec sm" type="button" data-arq="doc" data-id="${E(x.id)}">📄 Documento</button>`:''}${x.temContrato?`<button class="btn sec sm" type="button" data-arq="contrato" data-id="${E(x.id)}">📄 Contrato social</button>`:''}${x.temSelfie?`<button class="btn sec sm" type="button" data-arq="selfie" data-id="${E(x.id)}">📷 Selfie</button>`:''}</div>`:''}</td>
     <td class="cb-motivo" data-l="Observação">${E(x.obs)||'—'}${x.resp?(x.sit==='Recusado'?'<div class="pd-recusa"><b>Motivo da recusa:</b> '+E(x.resp)+'</div>':x.sit==='Alteração pedida'?'<div class="pd-recusa"><b>O que alterar:</b> '+E(x.resp)+'</div>':'<small>Resposta: '+E(x.resp)+'</small>'):''}</td>
     <td data-l="Situação"><span class="ps-st ${cls[x.sit]||''}">${E(x.sit)}</span>${x.sit==='Assinado'&&x.assinConf?'<small>'+E(x.assinConf)+'</small><small>'+E(x.assinEm)+'</small>':x.por?'<small>'+E(x.por)+' · '+E(x.atual)+'</small>':''}</td>
@@ -7105,7 +7109,7 @@ function sinoRender(){
   sino.ultimos=ids;
   try{const base=document.title.replace(/^\(\d+\+?\)\s*/,'');document.title=(n?'('+(n>9?'9+':n)+') ':'')+base}catch(e){}
   const podeAvisar='Notification' in window&&Notification.permission==='default';
-  const linha=x=>atende?`<b>${E(x.vend)} pediu o termo</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>${E(x.em)}${x.tipo?' · '+E(x.tipo):''}</small>`
+  const linha=x=>atende?`<b>${E(x.vend)} pediu o termo</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>${E(x.em)}${x.tipo?' · '+E(x.tipo):''}${x.troca==='Sim'?' · 🔁 troca de titularidade':''}${x.injetada==='Sim'?' · ☀️ tem energia injetada':''}</small>`
     :x.sit==='Alteração pedida'?`<b class="sino-rec">✏️ Alteração pedida${x.por?' por '+E(x.por):''}</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>Alterar: ${E(x.resp||'—')}</small>`
     :x.sit==='Recusado'?`<b class="sino-rec">❌ Pedido recusado${x.por?' por '+E(x.por):''}</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>Motivo: ${E(x.resp||'—')}</small>`
     :`<b class="sino-ok">✅ Termo pronto</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>${x.por?'feito por '+E(x.por)+' · ':''}${E(x.atual||'')}</small>`;
@@ -7319,7 +7323,7 @@ $('tmCtlBtn').onclick=async()=>{
     const ok=$('tmCtlOk');ok.disabled=true;ok.textContent='Salvando…';
     const s=await sheetApi('ctl_cli_termo',{modo:'salvar',dados:tmCtl.dados,campos},{espera:60000}).catch(e=>({ok:false,erro:e.message}));
     if(!s||!s.ok){ok.disabled=false;ok.textContent='✅ Confirmar e salvar';$('tmCtlMsg').className='tm-ctl-msg err';$('tmCtlMsg').textContent='⚠️ '+((s&&s.erro)||'não consegui salvar');return}
-    $('tmCtlBox').innerHTML=`<p class="tm-ctl-msg ok">✅ Salvo na aba CLIENTES da planilha geral, linha ${s.linha}, como ${anaEsc(campos.STATUS||'EM ASSINATURA DE CONTRATO')}. Quando o termo assinado voltar pelo portal, o status vira CONTRATO ASSINADO sozinho.</p>`;
+    $('tmCtlBox').innerHTML=`<p class="tm-ctl-msg ok">✅ Salvo na aba CLIENTES da planilha geral, linha ${s.linha}, como ${anaEsc(campos.STATUS||'EM ASSINATURA DE CONTRATO')}. Quando o termo assinado voltar pelo portal, o status vira CONTRATO ASSINADO sozinho.${s.nota?' ☀️ Pus uma nota na célula do consumo: '+anaEsc(s.nota):''}</p>`;
   };
 };
 $('btnNew').onclick=()=>{tmCtl.dados=null;tmCtlReset();$('fileOk').style.display='none';dual={p:null,f:null,pn:'',fn:''};dualUI();ALL.forEach(f=>{const el=$(tid(f.id));el.value='';el.classList.add('empty')});goStep(1)};
