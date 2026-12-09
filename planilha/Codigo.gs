@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -259,9 +259,10 @@ function doPost(e) {
       if (req.acao === 'ped_atualizar') return json(pedAtualizar(req.pedido || {}, usuario));
       return json(pedListar(usuario));
     }
-    if (req.acao === 'tarefas_painel' || req.acao === 'tarefas_mover') {   // Quadro da equipe: tarefas geradas pelo portal
+    if (/^tarefas_(painel|mover|salvar|excluir)$/.test(req.acao)) {   // Quadro da equipe: tarefas geradas pelo portal e as criadas à mão
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
-      return json(req.acao === 'tarefas_painel' ? tarefasPainel(req.tarefa || {}, usuario) : tarefasMover(req.tarefa || {}, usuario));
+      const f = { tarefas_painel: tarefasPainel, tarefas_mover: tarefasMover, tarefas_salvar: tarefasSalvar, tarefas_excluir: tarefasExcluir }[req.acao];
+      return json(f(req.tarefa || {}, usuario));
     }
     if (req.acao === 'usuarios_nomes') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -6466,10 +6467,12 @@ function faturasSalvar(lista, usuario) {
    Asten, cobranças, Asaas, faturas, rateio) e ela fecha sozinha quando o trabalho é feito no portal.
    Cada categoria tem um código (T1, A2…), quem faz, o prazo em dias úteis e a tela do portal onde se resolve.
    A aba Tarefas guarda o histórico (aberta em, fechada em, por quem) e o que a equipe mexe no quadro (dono, coluna, dia).
-   Categoria nova: acrescente em TAREFA_CATS_ e escreva a regra em tarefasGerar_(). */
+   Categoria nova: acrescente em TAREFA_CATS_ e escreva a regra em tarefasGerar_().
+   Tarefas criadas à mão no quadro têm "Criada por" preenchido: o portal não fecha nem reabre essas, quem é dono marca como feita.
+   Tarefa do portal excluída pelo gestor fica com "Excluída em" e some do quadro até a pendência acabar (se voltar depois, reaparece). */
 const ABA_TAREFAS = 'Tarefas';
 const COLS_TAREFAS = ['ID', 'Categoria', 'Título', 'Detalhe', 'Responsável', 'Coluna', 'Planejada para', 'Prazo', 'Aberta em', 'Assumida em',
-  'Fechada em', 'Fechada por', 'Movida em', 'Movida por', 'Dono automático'];
+  'Fechada em', 'Fechada por', 'Movida em', 'Movida por', 'Dono automático', 'Criada por', 'Nota', 'Excluída em', 'Excluída por'];
 const TAREFA_CATS_ = [
   { id: 'T1', linha: 'T', nome: 'Fazer o termo', papel: 'termo', prazo: 1, tela: 'ger/pedidos', faz: 'Abrir o pedido em Pedidos de termo, fazer o Termo de Adesão e devolver o PDF ao vendedor.' },
   { id: 'T2', linha: 'T', nome: 'Corrigir o pedido', papel: 'vendas', prazo: 1, tela: 'ger/pedidos', faz: 'Quem faz o termo pediu alteração: corrigir no mesmo pedido e reenviar.' },
@@ -6483,9 +6486,10 @@ const TAREFA_CATS_ = [
   { id: 'C4', linha: 'C', nome: 'Conferir pagamento do Asaas', papel: 'financeiro', prazo: 2, tela: 'cli/cobrancas', faz: 'O portal não conseguiu ligar este pagamento a uma cobrança sozinho.' },
   { id: 'F1', linha: 'F', nome: 'Ler a fatura da RGE', papel: 'leitor', prazo: 2, tela: 'ana/leitor', faz: 'A conta chegou no e-mail e ainda não passou pelo Leitor de faturas.' },
   { id: 'F2', linha: 'F', nome: 'Resolver fatura não lida', papel: 'leitor', prazo: 3, tela: 'ana/leitor', faz: 'O Leitor não conseguiu ler este PDF: tentar de novo ou tirar da lista.' },
-  { id: 'R1', linha: 'R', nome: 'Enviar o Anexo G', papel: 'rateio', prazo: 3, tela: 'ana/rateio', faz: 'Rateio salvo e ainda não marcado como enviado à RGE.' }
+  { id: 'R1', linha: 'R', nome: 'Enviar o Anexo G', papel: 'rateio', prazo: 3, tela: 'ana/rateio', faz: 'Rateio salvo e ainda não marcado como enviado à RGE.' },
+  { id: 'X1', linha: 'X', nome: 'Tarefa avulsa', papel: '', prazo: 2, tela: '', soManual: true, faz: 'Tarefa criada à mão no quadro: quem é dono marca como feita.' }
 ];
-const TAREFA_LINHAS_ = { T: 'Termo', A: 'Assinatura', C: 'Cobrança', F: 'Faturas', R: 'Rateio' };
+const TAREFA_LINHAS_ = { T: 'Termo', A: 'Assinatura', C: 'Cobrança', F: 'Faturas', R: 'Rateio', X: 'Avulsas' };
 const TAREFA_PAPEIS_ = { termo: ['ter', 'Termo'], vendas: ['ger', 'Vendas'], financeiro: ['cob', 'Financeiro'], leitor: ['lei', 'Leitor de faturas'], rateio: ['rat', 'Rateio'] };
 const TAREFA_COLS_MOVER_ = ['fazer', 'fazendo', 'esperando'];   // "feito" só o portal coloca
 const TQ_TZ_ = 'America/Sao_Paulo';
@@ -6659,7 +6663,7 @@ function tarefasSincronizar_() {
       }
       if (i < 0) return;
       if (t(v[i][C('Fechada em')])) {   // voltou a ficar pendente: começa de novo (com o dono automático)
-        ['Fechada em', 'Fechada por', 'Responsável', 'Coluna', 'Planejada para', 'Assumida em'].forEach(n => put(i, n, ''));
+        ['Fechada em', 'Fechada por', 'Responsável', 'Coluna', 'Planejada para', 'Assumida em', 'Nota', 'Excluída em', 'Excluída por'].forEach(n => put(i, n, ''));
         put(i, 'Aberta em', desde); put(i, 'Prazo', prazo);
       }
       put(i, 'Título', limpa(x.tit)); put(i, 'Detalhe', limpa(x.det)); put(i, 'Dono automático', x.resp || '');
@@ -6667,7 +6671,7 @@ function tarefasSincronizar_() {
     // aberta na aba e não veio mais: foi resolvida no portal (só fecha categorias cuja fonte foi lida agora)
     v.forEach((r, i) => {
       const id = t(r[C('ID')]), cat = t(r[C('Categoria')]);
-      if (!id || vistos[id] || t(r[C('Fechada em')]) || !g.ok[cat]) return;
+      if (!id || vistos[id] || t(r[C('Fechada em')]) || !g.ok[cat] || (C('Criada por') >= 0 && t(r[C('Criada por')]))) return;
       put(i, 'Fechada em', agora); put(i, 'Fechada por', limpa(g.dica[id] || t(r[C('Responsável')]) || t(r[C('Dono automático')]) || ''));
     });
     Object.keys(mudou).forEach(i => { sh.getRange(Number(i) + 2, 1, 1, larg).setValues([v[i]]); });
@@ -6690,7 +6694,8 @@ function tqLinhas_() {
     const col = fechada ? 'feito' : (TAREFA_COLS_MOVER_.indexOf(t(o['Coluna'])) >= 0 ? t(o['Coluna']) : (c && c.espera ? 'esperando' : (/^T1:/.test(t(o['ID'])) && t(o['Dono automático']) ? 'fazendo' : 'fazer')));
     return { _linha: o._linha, id: t(o['ID']), cat: cat, tit: t(o['Título']), det: t(o['Detalhe']), dono: dono, manual: !!t(o['Responsável']), col: col,
       dia: dia(o['Planejada para']), prazo: dia(o['Prazo']) || t(o['Prazo']), aberta: dt(o['Aberta em']), assumida: dt(o['Assumida em']), fechada: fechada,
-      fechadaPor: t(o['Fechada por']), movida: dt(o['Movida em']), movidaPor: t(o['Movida por']) };
+      fechadaPor: t(o['Fechada por']), movida: dt(o['Movida em']), movidaPor: t(o['Movida por']),
+      avulsa: !!t(o['Criada por']), criadaPor: t(o['Criada por']), nota: t(o['Nota']), excluida: !!t(o['Excluída em']) };
   });
 }
 
@@ -6701,9 +6706,9 @@ function tarefasPainel(d, usuario) {
   const ult = Number(CacheService.getScriptCache().get('TQ_SYNC') || 0);
   if (d.forcar || Date.now() - ult > 90000) { try { sync = tarefasSincronizar_(); } catch (e) { sync = { ok: false, erro: e.message }; } }
   const gestor = tqGestor_(usuario), eu = normNome_(usuario.nome), meus = tqPapeisDe_(usuario.perfil);
-  const corte = tqIso_(new Date(Date.now() - 45 * 864e5)), todas = tqLinhas_();
+  const corte = tqIso_(new Date(Date.now() - 45 * 864e5)), todas = tqLinhas_().filter(x => !x.excluida);
   let L = todas.filter(x => !x.fechada || x.fechada.slice(0, 10) >= corte);
-  if (!gestor) L = L.filter(x => normNome_(x.dono) === eu || (!x.dono && meus.indexOf((tqCat_(x.cat) || {}).papel) >= 0) || normNome_(x.fechadaPor) === eu);
+  if (!gestor) L = L.filter(x => normNome_(x.dono) === eu || (!x.dono && meus.indexOf((tqCat_(x.cat) || {}).papel) >= 0) || normNome_(x.fechadaPor) === eu || normNome_(x.criadaPor) === eu);
   L = L.map(x => { const y = Object.assign({}, x); delete y._linha; return y; });
   const pessoas = pessoasUsuarios_().filter(p => p.ativo).map(p => ({ nome: p.nome, perfil: p.perfil, papeis: tqPapeisDe_(p.perfil) }));
   let prod = []; try { prod = tqProducao_(); } catch (e) { console.error('Produção: ' + e.message); }
@@ -6718,51 +6723,157 @@ function tarefasPainel(d, usuario) {
   });
   return { ok: true, agora: tqIsoHora_(new Date()), hoje: tqIso_(new Date()), eu: { nome: usuario.nome, perfil: usuario.perfil, gestor: gestor, papeis: meus },
     cats: TAREFA_CATS_, linhas: TAREFA_LINHAS_, papeis: Object.keys(TAREFA_PAPEIS_).map(k => ({ id: k, nome: TAREFA_PAPEIS_[k][1] })),
-    pessoas: gestor ? pessoas : pessoas.filter(p => normNome_(p.nome) === eu), tarefas: L, producao: prod,
+    pessoas: gestor ? pessoas : pessoas.filter(p => normNome_(p.nome) === eu), tarefas: L, producao: prod, criar: true,
     fechadas: Object.keys(hist).map(k => ({ s: k.split('|')[0], cat: k.split('|')[1], n: hist[k] })),
     tempos: Object.keys(tempos).map(c => ({ cat: c, dias: tempos[c].map(x => Math.round(x * 10) / 10) })), sync: sync };
 }
 
-/** A equipe mexe no quadro: coluna (a fazer / fazendo / esperando), dono e dia planejado. Ninguém cria nem fecha tarefa por aqui.
+/** Quem pode mexer numa tarefa: o gestor, o dono, quem a criou à mão e (se está na fila) quem faz esse tipo de tarefa. */
+function tqPodeMexer_(x, usuario) {
+  if (tqGestor_(usuario)) return true;
+  const eu = normNome_(usuario.nome), cat = tqCat_(x.cat) || {};
+  return normNome_(x.dono) === eu || (x.avulsa && normNome_(x.criadaPor) === eu) || (!x.dono && !!cat.papel && tqPapeisDe_(usuario.perfil).indexOf(cat.papel) >= 0);
+}
+function tqAba_() {
+  const sh = abaCob_(ABA_TAREFAS, COLS_TAREFAS);
+  return { sh: sh, cab: sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(z => String(z).trim()) };
+}
+function tqDiaData_(s) { return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), 12); }
+
+/** Aplica coluna, dono e dia numa tarefa (usado ao arrastar no quadro e ao salvar o formulário). Devolve '' ou o erro. */
+function tqAplicar_(x, d, usuario, A) {
+  const gestor = tqGestor_(usuario), eu = String(usuario.nome || usuario.email || '').trim(), agora = new Date();
+  const set = (n, val) => { const c = A.cab.indexOf(n); if (c >= 0) A.sh.getRange(x._linha, c + 1).setValue(val); };
+  if (d.dono != null) {
+    const novo = String(d.dono).trim();
+    if (!gestor && novo && normNome_(novo) !== normNome_(eu)) return 'só o gestor passa a tarefa para outra pessoa';
+    if (!gestor && !novo && normNome_(x.dono) !== normNome_(eu)) return 'esta tarefa não é sua';
+    if (novo && !pessoasUsuarios_().some(p => normNome_(p.nome) === normNome_(novo))) return 'pessoa não encontrada na aba Usuários';
+    if (!novo && !(tqCat_(x.cat) || {}).papel) return 'tarefa avulsa precisa de um dono (não tem fila)';
+    set('Responsável', novo ? limpa(novo) : '');
+  }
+  if (d.col != null) {
+    if (d.col === 'feito') {
+      if (!x.avulsa) return 'a tarefa do portal fecha sozinha quando o trabalho é feito no portal';
+      if (!x.fechada) { set('Fechada em', agora); set('Fechada por', limpa(eu)); }
+    } else {
+      if (TAREFA_COLS_MOVER_.indexOf(d.col) < 0) return 'coluna inválida';
+      if (x.fechada) { if (!x.avulsa) return 'esta tarefa já foi resolvida no portal'; set('Fechada em', ''); set('Fechada por', ''); }
+      set('Coluna', d.col);
+      if (d.col === 'fazendo' && !x.assumida) set('Assumida em', agora);
+      if (!x.dono && d.dono == null) set('Responsável', limpa(eu));   // quem começa uma tarefa da fila vira o dono
+    }
+  }
+  if (d.dia != null) {
+    const s = String(d.dia).trim();
+    if (s && !/^\d{4}-\d{2}-\d{2}$/.test(s)) return 'dia inválido';
+    const c = A.cab.indexOf('Planejada para');
+    if (c >= 0) { const r = A.sh.getRange(x._linha, c + 1); if (s) r.setValue(tqDiaData_(s)).setNumberFormat('dd/MM/yyyy'); else r.setValue(''); }
+  }
+  set('Movida em', agora); set('Movida por', limpa(eu));
+  return '';
+}
+
+/** A equipe mexe no quadro: coluna (a fazer / fazendo / esperando / feito), dono e dia planejado.
+    "Feito" só vale para as tarefas criadas à mão; as do portal fecham sozinhas.
     d = { id, col?, dono?, dia? } — dia = aaaa-MM-dd ou '' (sem dia); dono = nome ou '' (volta para a fila). */
 function tarefasMover(d, usuario) {
   d = d || {};
   const id = String(d.id || '').trim(); if (!id) return { ok: false, erro: 'tarefa não informada' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, erro: 'a planilha está gravando outra coisa agora; tente de novo' };
+  try {
+    const x = tqLinhas_().filter(o => o.id === id && !o.excluida)[0];
+    if (!x) return { ok: false, erro: 'tarefa não encontrada (atualize o quadro)' };
+    if (x.fechada && !(x.avulsa && d.col != null && d.col !== 'feito')) return { ok: false, erro: x.avulsa ? 'esta tarefa já está feita: arraste para outra coluna para reabrir' : 'esta tarefa já foi resolvida no portal' };
+    if (!tqPodeMexer_(x, usuario)) return { ok: false, erro: 'só quem é dono da tarefa (ou o gestor) mexe nela' };
+    const erro = tqAplicar_(x, d, usuario, tqAba_());
+    if (erro) return { ok: false, erro: erro };
+    const y = tqLinhas_().filter(o => o.id === id)[0]; delete y._linha;
+    return { ok: true, tarefa: y };
+  } finally { lock.releaseLock(); }
+}
+
+/** Cria (sem id) ou edita (com id) uma tarefa pelo formulário do quadro.
+    d = { id?, cat, tit, det, nota, prazo (aaaa-MM-dd), dono, dia, col }
+    Tarefa do portal: só muda prazo, nota, dono, dia e coluna (título e detalhe vêm do portal). Quem não é gestor cria só para si. */
+function tarefasSalvar(d, usuario) {
+  d = d || {};
+  const gestor = tqGestor_(usuario), eu = String(usuario.nome || usuario.email || '').trim(), agora = new Date(), t = x => String(x == null ? '' : x).trim();
+  const tit = t(d.tit), det = t(d.det).slice(0, 500), nota = t(d.nota).slice(0, 500), prazo = t(d.prazo);
+  if (prazo && !/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return { ok: false, erro: 'prazo inválido' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, erro: 'a planilha está gravando outra coisa agora; tente de novo' };
+  try {
+    const A = tqAba_(), C = n => A.cab.indexOf(n);
+    let id = t(d.id);
+    if (!id) {   // nova tarefa
+      const cat = tqCat_(t(d.cat) || 'X1');
+      if (!cat) return { ok: false, erro: 'categoria inválida' };
+      if (tit.length < 3) return { ok: false, erro: 'escreva o título da tarefa' };
+      let dono = t(d.dono);
+      if (!gestor) { if (dono && normNome_(dono) !== normNome_(eu)) return { ok: false, erro: 'você só cria tarefas para você (o gestor distribui para os outros)' }; dono = eu; }
+      if (!dono && !cat.papel) return { ok: false, erro: 'escolha o dono da tarefa' };
+      if (dono && !pessoasUsuarios_().some(p => normNome_(p.nome) === normNome_(dono))) return { ok: false, erro: 'pessoa não encontrada na aba Usuários' };
+      const col = TAREFA_COLS_MOVER_.indexOf(t(d.col)) >= 0 ? t(d.col) : 'fazer';
+      const dia = /^\d{4}-\d{2}-\d{2}$/.test(t(d.dia)) ? tqDiaData_(t(d.dia)) : '';
+      id = 'M:' + Utilities.formatDate(agora, TQ_TZ_, 'yyyyMMddHHmmss') + Math.random().toString(36).slice(2, 5);
+      const r = Array(A.cab.length).fill(''), set = (n, val) => { if (C(n) >= 0) r[C(n)] = val; };
+      set('ID', id); set('Categoria', cat.id); set('Título', limpa(tit)); set('Detalhe', limpa(det)); set('Responsável', dono ? limpa(dono) : '');
+      set('Coluna', col); set('Planejada para', dia); set('Prazo', prazo ? tqDiaData_(prazo) : tqDiasUteis_(agora, cat.prazo)); set('Aberta em', agora);
+      if (col === 'fazendo') set('Assumida em', agora);
+      set('Criada por', limpa(eu)); set('Nota', limpa(nota)); set('Movida em', agora); set('Movida por', limpa(eu));
+      const lin = A.sh.getLastRow() + 1;
+      A.sh.getRange(lin, 1, 1, r.length).setValues([r]);
+      if (C('Prazo') >= 0) A.sh.getRange(lin, C('Prazo') + 1).setNumberFormat('dd/MM/yyyy');
+      if (C('Planejada para') >= 0 && dia) A.sh.getRange(lin, C('Planejada para') + 1).setNumberFormat('dd/MM/yyyy');
+    } else {   // edição
+      const x = tqLinhas_().filter(o => o.id === id && !o.excluida)[0];
+      if (!x) return { ok: false, erro: 'tarefa não encontrada (atualize o quadro)' };
+      if (!tqPodeMexer_(x, usuario)) return { ok: false, erro: 'só quem é dono da tarefa, quem a criou ou o gestor edita' };
+      if (x.fechada && !x.avulsa) return { ok: false, erro: 'esta tarefa já foi resolvida no portal' };
+      const set = (n, val) => { if (C(n) >= 0) A.sh.getRange(x._linha, C(n) + 1).setValue(val); };
+      if (x.avulsa) {
+        if (tit.length < 3) return { ok: false, erro: 'escreva o título da tarefa' };
+        const cat = tqCat_(t(d.cat) || x.cat); if (!cat) return { ok: false, erro: 'categoria inválida' };
+        set('Categoria', cat.id); set('Título', limpa(tit)); set('Detalhe', limpa(det));
+        x.cat = cat.id;
+      }
+      if (d.prazo != null) { if (prazo) { set('Prazo', tqDiaData_(prazo)); A.sh.getRange(x._linha, C('Prazo') + 1).setNumberFormat('dd/MM/yyyy'); } }
+      if (d.nota != null) set('Nota', limpa(nota));
+      const mud = {};
+      if (d.dono != null && normNome_(d.dono) !== normNome_(x.dono)) mud.dono = t(d.dono);
+      if (d.dia != null && t(d.dia) !== x.dia) mud.dia = t(d.dia);
+      if (d.col != null && t(d.col) !== x.col) mud.col = t(d.col);
+      const erro = tqAplicar_(x, mud, usuario, A);
+      if (erro) return { ok: false, erro: erro };
+    }
+    const y = tqLinhas_().filter(o => o.id === id)[0]; delete y._linha;
+    return { ok: true, tarefa: y, nova: !t(d.id) };
+  } finally { lock.releaseLock(); }
+}
+
+/** Exclui uma tarefa. Criada à mão: quem criou ou o gestor (a linha sai da aba).
+    Do portal: só o gestor; fica marcada como excluída e some do quadro (se a pendência acabar e voltar depois, ela reaparece). d = { id } */
+function tarefasExcluir(d, usuario) {
+  const id = String(d && d.id || '').trim(); if (!id) return { ok: false, erro: 'tarefa não informada' };
   const gestor = tqGestor_(usuario), eu = String(usuario.nome || usuario.email || '').trim();
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return { ok: false, erro: 'a planilha está gravando outra coisa agora; tente de novo' };
   try {
-    const x = tqLinhas_().filter(o => o.id === id)[0];
+    const x = tqLinhas_().filter(o => o.id === id && !o.excluida)[0];
     if (!x) return { ok: false, erro: 'tarefa não encontrada (atualize o quadro)' };
-    if (x.fechada) return { ok: false, erro: 'esta tarefa já foi resolvida no portal' };
-    const cat = tqCat_(x.cat) || {}, minha = normNome_(x.dono) === normNome_(eu), fila = !x.dono && tqPapeisDe_(usuario.perfil).indexOf(cat.papel) >= 0;
-    if (!gestor && !minha && !fila) return { ok: false, erro: 'só quem é dono da tarefa (ou o gestor) mexe nela' };
-    const sh = SpreadsheetApp.getActive().getSheetByName(ABA_TAREFAS), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(z => String(z).trim());
-    const set = (n, val) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(x._linha, c + 1).setValue(val); };
-    const agora = new Date();
-    if (d.col != null) {
-      if (d.col === 'feito') return { ok: false, erro: 'a tarefa fecha sozinha quando o trabalho é feito no portal' };
-      if (TAREFA_COLS_MOVER_.indexOf(d.col) < 0) return { ok: false, erro: 'coluna inválida' };
-      set('Coluna', d.col);
-      if (d.col === 'fazendo' && !x.assumida) set('Assumida em', agora);
-      if (!x.dono) set('Responsável', eu);   // quem começa uma tarefa da fila vira o dono
+    const A = tqAba_();
+    if (x.avulsa) {
+      if (!gestor && normNome_(x.criadaPor) !== normNome_(eu)) return { ok: false, erro: 'só quem criou a tarefa (ou o gestor) exclui' };
+      A.sh.deleteRow(x._linha);
+    } else {
+      if (!gestor) return { ok: false, erro: 'só o gestor exclui tarefas que o portal criou' };
+      if (x.fechada) return { ok: false, erro: 'esta tarefa já foi resolvida no portal' };
+      const set = (n, val) => { const c = A.cab.indexOf(n); if (c >= 0) A.sh.getRange(x._linha, c + 1).setValue(val); };
+      set('Excluída em', new Date()); set('Excluída por', limpa(eu));
     }
-    if (d.dono != null) {
-      const novo = String(d.dono).trim();
-      if (!gestor && novo && normNome_(novo) !== normNome_(eu)) return { ok: false, erro: 'só o gestor passa a tarefa para outra pessoa' };
-      if (!gestor && !novo && !minha) return { ok: false, erro: 'esta tarefa não é sua' };
-      if (novo && !pessoasUsuarios_().some(p => normNome_(p.nome) === normNome_(novo))) return { ok: false, erro: 'pessoa não encontrada na aba Usuários' };
-      set('Responsável', novo ? limpa(novo) : '');
-    }
-    if (d.dia != null) {
-      const s = String(d.dia).trim();
-      if (s && !/^\d{4}-\d{2}-\d{2}$/.test(s)) return { ok: false, erro: 'dia inválido' };
-      const c = cab.indexOf('Planejada para');
-      if (c >= 0) { const r = sh.getRange(x._linha, c + 1); if (s) r.setValue(new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), 12)).setNumberFormat('dd/MM/yyyy'); else r.setValue(''); }
-    }
-    set('Movida em', agora); set('Movida por', limpa(eu));
-    const y = tqLinhas_().filter(o => o.id === id)[0]; delete y._linha;
-    return { ok: true, tarefa: y };
+    return { ok: true, id: id };
   } finally { lock.releaseLock(); }
 }
 

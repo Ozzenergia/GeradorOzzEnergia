@@ -805,17 +805,17 @@ body.locked{overflow:hidden}
 /* ===== Quadro da equipe (planejador · kanban · gráficos): visual próprio de quadro de T-cards, tinta sobre papel quadriculado ===== */
 .tq{--tq-papel:#E7E9E4;--tq-folha:#F8F8F5;--tq-tinta:#151716;--tq-tinta2:#4F5550;--tq-tinta3:#7E847D;--tq-regua:#BCC1BA;--tq-fino:rgba(21,23,22,.055);
   --tq-sinal:#D99A00;--tq-sinal-f:#FBEFC9;--tq-alarme:#C8291B;--tq-alarme-f:#F7DFDA;--tq-ok:#2B744A;--tq-sombra:rgba(21,23,22,.16);
-  --tq-T:#2350A0;--tq-A:#0D7565;--tq-C:#9E4A1C;--tq-F:#56670F;--tq-R:#555A64;--tq-V:#151716;--tq-txt-cor:#fff;
+  --tq-T:#2350A0;--tq-A:#0D7565;--tq-C:#9E4A1C;--tq-F:#56670F;--tq-R:#555A64;--tq-X:#8A2F55;--tq-V:#151716;--tq-txt-cor:#fff;
   --tq-disp:'Archivo','Arial Narrow',system-ui,sans-serif;--tq-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
   position:relative;font-family:var(--tq-disp);color:var(--tq-tinta);background-color:var(--tq-papel);
   background-image:linear-gradient(var(--tq-fino) 1px,transparent 1px),linear-gradient(90deg,var(--tq-fino) 1px,transparent 1px);background-size:24px 24px;
   border:1.5px solid var(--tq-tinta);padding:22px 26px 30px;line-height:1.4}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tq{--tq-papel:#121412;--tq-folha:#1B1E1B;--tq-tinta:#E4E7E1;--tq-tinta2:#A4ABA4;--tq-tinta3:#7C837C;--tq-regua:#363B36;--tq-fino:rgba(228,231,225,.035);
   --tq-sinal:#F2B416;--tq-sinal-f:#3A2E0B;--tq-alarme:#FF5B48;--tq-alarme-f:#3B1612;--tq-ok:#53C483;--tq-sombra:rgba(0,0,0,.55);
-  --tq-T:#6F9BEA;--tq-A:#33B9A2;--tq-C:#DD8A56;--tq-F:#A3B947;--tq-R:#9AA0AB;--tq-V:#E4E7E1;--tq-txt-cor:#0E100E}}
+  --tq-T:#6F9BEA;--tq-A:#33B9A2;--tq-C:#DD8A56;--tq-F:#A3B947;--tq-R:#9AA0AB;--tq-X:#E08AAE;--tq-V:#E4E7E1;--tq-txt-cor:#0E100E}}
 :root[data-theme="dark"] .tq{--tq-papel:#121412;--tq-folha:#1B1E1B;--tq-tinta:#E4E7E1;--tq-tinta2:#A4ABA4;--tq-tinta3:#7C837C;--tq-regua:#363B36;--tq-fino:rgba(228,231,225,.035);
   --tq-sinal:#F2B416;--tq-sinal-f:#3A2E0B;--tq-alarme:#FF5B48;--tq-alarme-f:#3B1612;--tq-ok:#53C483;--tq-sombra:rgba(0,0,0,.55);
-  --tq-T:#6F9BEA;--tq-A:#33B9A2;--tq-C:#DD8A56;--tq-F:#A3B947;--tq-R:#9AA0AB;--tq-V:#E4E7E1;--tq-txt-cor:#0E100E}
+  --tq-T:#6F9BEA;--tq-A:#33B9A2;--tq-C:#DD8A56;--tq-F:#A3B947;--tq-R:#9AA0AB;--tq-X:#E08AAE;--tq-V:#E4E7E1;--tq-txt-cor:#0E100E}
 .tq button,.tq select,.tq input{font-family:inherit;color:inherit}
 .tq-mono{font-family:var(--tq-mono)}
 /* cabeçalho */
@@ -942,6 +942,19 @@ body.locked{overflow:hidden}
 .tq-gav .linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tq-gav select,.tq-gav input[type=date]{font:600 14px var(--tq-disp);background:var(--tq-folha);border:1.5px solid var(--tq-tinta);padding:7px 8px;color:var(--tq-tinta);border-radius:0;flex:1;min-width:150px}
 .tq-gav .so{font:500 12px var(--tq-mono);color:var(--tq-tinta3);margin-top:6px}
+.tq-gav .nota{margin:14px 0 0;padding:10px 12px;border-left:4px solid var(--tq-sinal);background:var(--tq-papel);font-size:14px;white-space:pre-wrap}
+.tq-gav .barra{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;padding-top:14px;border-top:1.5px solid var(--tq-tinta)}
+.tq-gav .barra .perigo{margin-left:auto;border-color:var(--tq-alarme);color:var(--tq-alarme)}
+.tq-gav .barra .perigo:hover{background:var(--tq-alarme);color:var(--tq-folha)}
+.tq-form label{display:block;margin-top:14px;font:600 11px var(--tq-mono);text-transform:uppercase;letter-spacing:.1em}
+.tq-form label small{font-weight:500;text-transform:none;letter-spacing:0;color:var(--tq-tinta3)}
+.tq-form input[type=text],.tq-form textarea,.tq-form select,.tq-form input[type=date]{display:block;width:100%;margin-top:6px;font:500 15px var(--tq-disp);background:var(--tq-folha);border:1.5px solid var(--tq-tinta);padding:8px 9px;color:var(--tq-tinta);border-radius:0;box-sizing:border-box;text-transform:none;letter-spacing:0}
+.tq-form textarea{min-height:70px;resize:vertical}
+.tq-form input:focus,.tq-form textarea:focus,.tq-form select:focus{outline:2px solid var(--tq-sinal);outline-offset:1px}
+.tq-form .dois{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.tq-form .fixo{margin-top:6px;font:600 15px var(--tq-disp);text-transform:none;letter-spacing:0;padding:8px 0}
+.tq-form .erro{color:var(--tq-alarme);font:500 12.5px var(--tq-mono);margin-top:12px;min-height:1em}
+.tq-mao{font:600 9.5px var(--tq-mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid currentColor;padding:0 4px;margin-left:auto;opacity:.85}
 /* gráficos */
 .tq-graf{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:36px 38px;padding-top:4px}
 .tq-fig{grid-column:span 6;border-top:1.5px solid var(--tq-tinta);padding-top:10px;min-width:0}
@@ -1274,7 +1287,7 @@ body.locked{overflow:hidden}
     <div>
       <p class="tq-sobre">OZZ Energia · operação · <b id="tqQuando">—</b></p>
       <h2>Quadro da equipe</h2>
-      <p class="tq-nota">As tarefas nascem sozinhas do que está pendente no portal e fecham quando o trabalho é feito lá. Ninguém cria tarefa à mão: a equipe pega, planeja o dia e move entre as colunas.</p>
+      <p class="tq-nota">As tarefas nascem sozinhas do que está pendente no portal e fecham quando o trabalho é feito lá. A equipe pega, planeja o dia e move entre as colunas. Tarefa criada à mão (+ Nova tarefa) quem é dono marca como feita.</p>
     </div>
     <div class="tq-vistas" role="tablist" aria-label="Vistas do quadro">
       <button type="button" role="tab" data-v="plan" aria-selected="true"><i>01</i>Planejador</button>
@@ -1287,7 +1300,7 @@ body.locked{overflow:hidden}
     <div class="tq-lin" id="tqLin" role="group" aria-label="Linhas de tarefa: clique para mostrar ou esconder"></div>
     <label class="tq-campo" id="tqPessoaBox" hidden>Pessoa <select id="tqPessoa"></select></label>
     <label class="tq-campo"><input type="checkbox" id="tqAtras"> Só atrasadas</label>
-    <div class="tq-dir"><button class="tq-bt" type="button" id="tqAtualizar">↻ Atualizar</button></div>
+    <div class="tq-dir"><button class="tq-bt cheio" type="button" id="tqNova">+ Nova tarefa</button> <button class="tq-bt" type="button" id="tqAtualizar">↻ Atualizar</button></div>
   </div>
   <div class="tq-erro" id="tqErro" hidden></div>
   <div id="tqCorpo"></div>
@@ -5966,8 +5979,9 @@ function tqPreparar(){
   if(!d.eu.gestor)tq.pessoa='';
 }
 function tqQuando(){const d=tq.dados;if(!d)return;$('tqQuando').textContent='lido '+tqDM(d.agora)+' às '+d.agora.slice(11,16)+(d.eu.gestor?' · visão do gestor':' · suas tarefas')}
-function tqPode(t){const d=tq.dados;if(!d||t.fechada)return false;if(d.eu.gestor)return true;
-  return tqNorm(t.dono)===tqNorm(d.eu.nome)||(!t.dono&&d.eu.papeis.includes(t.c.papel))}
+function tqPode(t){const d=tq.dados;if(!d||(t.fechada&&!t.avulsa))return false;if(d.eu.gestor)return true;
+  return tqNorm(t.dono)===tqNorm(d.eu.nome)||(t.avulsa&&tqNorm(t.criadaPor)===tqNorm(d.eu.nome))||(!t.dono&&!!t.c.papel&&d.eu.papeis.includes(t.c.papel))}
+function tqPodeExcluir(t){const d=tq.dados;return !!d&&(t.avulsa?d.eu.gestor||tqNorm(t.criadaPor)===tqNorm(d.eu.nome):d.eu.gestor&&!t.fechada)}
 function tqFiltradas(comFeitas){const d=tq.dados;return d.tarefas.filter(t=>{
   if(tq.off[t.linha])return false;
   if(!comFeitas&&t.fechada)return false;
@@ -5996,14 +6010,14 @@ function tqRender(){
   if(d.eu.gestor){$('tqPessoa').innerHTML='<option value="">Toda a equipe</option>'+d.pessoas.map(p=>`<option ${tqNorm(p.nome)===tqNorm(tq.pessoa)?'selected':''}>${E(p.nome)}</option>`).join('')}
   $('tqAtras').checked=tq.atras;
   if(tq.vista==='kan')tqKanban();else if(tq.vista==='graf')tqGraficos();else tqPlanejador();
-  if(tq.aberta)tqGaveta(tq.aberta,true);
+  if(tq.aberta&&!tq.form)tqGaveta(tq.aberta,true);
 }
 /* ---------- cartões ---------- */
 function tqCartao(t){const E=anaEsc,pode=tqPode(t);
   const prz=t.fechada?`feito ${tqDM(t.fechada)}${t.fechadaPor?' · '+E(t.fechadaPor.split(' ')[0]):''}`
     :t.atraso?`<span class="tq-carimbo">atrasada ${t.atraso}d</span>`:t.hoje?'vence hoje':t.prazo?'prazo '+tqDM(t.prazo):'';
   return `<article class="tq-t ${t.fechada?'feito':t.atraso?'atrasada':t.hoje?'hoje':''}" style="--cor:var(--tq-${t.linha})" data-id="${E(t.id)}" tabindex="0" ${pode?'draggable="true"':''} aria-label="${E(t.c.nome+': '+t.tit)}">
-    <header><b>${E(t.cat)}</b><span>${E(t.c.nome)}</span></header>
+    <header><b>${E(t.cat)}</b><span>${E(t.c.nome)}</span>${t.avulsa&&t.cat!=='X1'?'<i class="tq-mao" title="criada à mão por '+E(t.criadaPor)+'">à mão</i>':''}</header>
     <div class="tt">${E(t.tit)}</div>${t.det?`<div class="td">${E(t.det)}</div>`:''}
     <footer><span class="tq-ini ${t.dono?'':'fila'}" title="${t.dono?E(t.dono):'Na fila: sem dono'}">${t.dono?E(tqIni(t.dono)):'?'}</span><span>${t.fechada?'':t.idade?'aberta há '+t.idade+'d':'aberta hoje'}${!t.fechada&&t.dia?' · plan. '+tqDM(t.dia):''}</span><span class="prz">${prz}</span></footer></article>`}
 function tqChip(t){const E=anaEsc,pode=tqPode(t);
@@ -6032,7 +6046,8 @@ function tqKanban(){
   const raiz=$('tqCorpo');tqLigaCartoes(raiz);
   raiz.querySelectorAll('.tq-mais').forEach(b=>b.onclick=()=>{tq.abertas=tq.abertas||{};tq.abertas[b.dataset.k]=1;tqKanban()});
   raiz.querySelectorAll('.tq-col').forEach(col=>{const k=col.dataset.col;
-    if(k==='feito'){col.addEventListener('dragover',e=>{if(tq.arr)e.preventDefault()});col.addEventListener('drop',e=>{e.preventDefault();tqAviso('A tarefa fecha sozinha quando o trabalho é feito no portal.')});return}
+    if(k==='feito'){col.addEventListener('dragover',e=>{if(tq.arr)e.preventDefault()});col.addEventListener('drop',e=>{e.preventDefault();const t=tqTarefa(tq.arr);
+      if(t&&t.avulsa){if(!t.fechada)tqMover(t,{col:'feito'})}else tqAviso('A tarefa do portal fecha sozinha quando o trabalho é feito no portal.')});return}
     tqAlvo(col,t=>t.col!==k,t=>tqMover(t,{col:k}))});
 }
 /* ---------- planejador: pessoas × próximos dias úteis ---------- */
@@ -6076,40 +6091,49 @@ function tqPlanejador(){
 }
 /* ---------- mexer numa tarefa ---------- */
 async function tqMover(t,mud){
-  const antes={col:t.col,dono:t.dono,dia:t.dia,manual:t.manual};
-  if(mud.col)t.col=mud.col;if(mud.dono!=null){t.dono=mud.dono;t.manual=!!mud.dono}if(mud.dia!=null)t.dia=mud.dia;
-  if(mud.col&&!antes.dono&&!t.dono)t.dono=tq.dados.eu.nome;
-  t.quando=t.dia||t.prazo||'';tqRender();
+  const antes={col:t.col,dono:t.dono,dia:t.dia,manual:t.manual,fechada:t.fechada,fechadaPor:t.fechadaPor};
+  if(mud.col){t.col=mud.col;if(mud.col==='feito'){t.fechada=tq.dados.agora;t.fechadaPor=tq.dados.eu.nome}else t.fechada=''}
+  if(mud.dono!=null){t.dono=mud.dono;t.manual=!!mud.dono}if(mud.dia!=null)t.dia=mud.dia;
+  if(mud.col&&mud.col!=='feito'&&!antes.dono&&!t.dono)t.dono=tq.dados.eu.nome;
+  tqPreparar();tqRender();
   const r=await sheetApi('tarefas_mover',{tarefa:{id:t.id,...mud}},{espera:40000});
-  if(!r||!r.ok){Object.assign(t,antes);t.quando=t.dia||t.prazo||'';tqRender();alert('Não deu para mexer na tarefa: '+((r&&r.erro)||'sem resposta da planilha'));return}
-  const y=r.tarefa;if(y){Object.assign(t,{col:y.col,dono:y.dono,manual:y.manual,dia:y.dia,assumida:y.assumida,movida:y.movida,movidaPor:y.movidaPor});t.quando=t.dia||t.prazo||'';tqRender()}
+  if(!r||!r.ok){Object.assign(t,antes);tqPreparar();tqRender();alert('Não deu para mexer na tarefa: '+((r&&r.erro)||'sem resposta da planilha'));return}
+  if(r.tarefa){Object.assign(t,r.tarefa);tqPreparar();tqRender()}
+  if(mud.col==='feito')tqAviso('Tarefa marcada como feita. Para reabrir, arraste para outra coluna.');
 }
 /* ---------- gaveta com a tarefa ---------- */
 function tqTela(t){const [c,i]=String(t.c.tela||'').split('/');const m=MENU[c];const it=m&&m.itens.find(x=>x.id===i);return it&&podeItem(c,it)?{c,i,nome:it.nome}:null}
 function tqGaveta(id,redesenho){
   const t=tqTarefa(id),g=$('tqGav'),E=anaEsc,d=tq.dados;if(!t){tqFechar();return}
-  tq.aberta=id;const pode=tqPode(t),tela=tqTela(t),dh=s=>s?tqDM(s)+'/'+s.slice(0,4)+(s.length>10?' às '+s.slice(11,16):''):'—';
+  tq.aberta=id;tq.form=false;const pode=tqPode(t),tela=tqTela(t),dh=s=>s?tqDM(s)+'/'+s.slice(0,4)+(s.length>10?' às '+s.slice(11,16):''):'—';
   const donoTxt=t.dono?E(t.dono)+(t.manual?'':' <small class="tq-mono" style="color:var(--tq-tinta3)">(pelo portal)</small>'):'<i>na fila, sem dono</i>';
   let acoes='';
   if(pode){
     acoes+=`<h4>Coluna</h4><div class="tq-seg" role="group" aria-label="Coluna do kanban">${TQ_COLS.slice(0,3).map(([k,n])=>`<button type="button" data-col="${k}" aria-pressed="${t.col===k}">${n}</button>`).join('')}</div>`;
-    if(d.eu.gestor)acoes+=`<h4>Dono</h4><div class="linha"><select id="tqGavDono" aria-label="Dono da tarefa"><option value="">Fila (sem dono)</option>${d.pessoas.filter(p=>p.papeis.includes(t.c.papel)||tqNorm(p.nome)===tqNorm(t.dono)).map(p=>`<option ${tqNorm(p.nome)===tqNorm(t.dono)?'selected':''}>${E(p.nome)}</option>`).join('')}</select></div><p class="so">Aparecem só as pessoas que fazem esse tipo de tarefa.</p>`;
+    if(d.eu.gestor)acoes+=`<h4>Dono</h4><div class="linha"><select id="tqGavDono" aria-label="Dono da tarefa">${t.c.papel?'<option value="">Fila (sem dono)</option>':''}${d.pessoas.filter(p=>!t.c.papel||p.papeis.includes(t.c.papel)||tqNorm(p.nome)===tqNorm(t.dono)).map(p=>`<option ${tqNorm(p.nome)===tqNorm(t.dono)?'selected':''}>${E(p.nome)}</option>`).join('')}</select></div>${t.c.papel?'<p class="so">Aparecem só as pessoas que fazem esse tipo de tarefa.</p>':''}`;
     else if(!t.dono)acoes+=`<h4>Dono</h4><button type="button" class="tq-bt cheio" id="tqGavPegar">Pegar para mim</button>`;
-    else if(t.manual&&tqNorm(t.dono)===tqNorm(d.eu.nome)&&t.c.papel!=='vendas')acoes+=`<h4>Dono</h4><button type="button" class="tq-bt" id="tqGavSoltar">Devolver para a fila</button>`;
+    else if(t.manual&&tqNorm(t.dono)===tqNorm(d.eu.nome)&&t.c.papel&&t.c.papel!=='vendas')acoes+=`<h4>Dono</h4><button type="button" class="tq-bt" id="tqGavSoltar">Devolver para a fila</button>`;
     acoes+=`<h4>Planejar para</h4><div class="linha"><input type="date" id="tqGavDia" value="${E(t.dia||'')}" aria-label="Dia planejado"><button type="button" class="tq-bt" id="tqGavDiaOk">Salvar dia</button>${t.dia?'<button type="button" class="tq-bt" id="tqGavDiaTira">Tirar</button>':''}</div><p class="so">O dia planejado não muda o prazo: só organiza o quadro.</p>`;
   }else if(!t.fechada)acoes=`<p class="so" style="margin-top:18px">Só ${t.dono?E(t.dono):'quem faz este tipo de tarefa'} ou o gestor mexe nesta tarefa.</p>`;
+  let barra='';
+  if(pode&&!t.fechada)barra+=`<button type="button" class="tq-bt" id="tqGavEd">Editar</button>`;
+  if(pode&&t.avulsa)barra+=t.fechada?`<button type="button" class="tq-bt" id="tqGavReabre">Reabrir</button>`:`<button type="button" class="tq-bt cheio" id="tqGavFeita">Marcar como feita</button>`;
+  if(tqPodeExcluir(t))barra+=`<button type="button" class="tq-bt perigo" id="tqGavDel">Excluir</button>`;
   g.style.setProperty('--cor','var(--tq-'+t.linha+')');
   g.innerHTML=`<header><span>${E(t.cat)} · ${E(t.c.nome)}</span><button type="button" id="tqGavX" aria-label="Fechar">✕</button></header>
     <div class="corpo"><h3 id="tqGavTit">${E(t.tit)}</h3><div class="det">${E(t.det)}</div>
-    <div class="faz"><p>${E(t.c.faz||'')}</p>${tela&&!t.fechada?`<button type="button" class="tq-bt cheio" id="tqGavIr">Abrir ${E(tela.nome)} →</button>`:''}</div>
+    ${t.c.faz&&!(t.avulsa&&t.cat==='X1')?`<div class="faz"><p>${E(t.c.faz)}</p>${tela&&!t.fechada?`<button type="button" class="tq-bt cheio" id="tqGavIr">Abrir ${E(tela.nome)} →</button>`:''}</div>`:tela&&!t.fechada?`<div class="faz"><button type="button" class="tq-bt cheio" id="tqGavIr">Abrir ${E(tela.nome)} →</button></div>`:''}
     <dl><dt>Situação</dt><dd>${t.fechada?'<b style="color:var(--tq-ok)">Feita</b> em '+dh(t.fechada)+(t.fechadaPor?' · '+E(t.fechadaPor):''):E((TQ_COLS.find(c=>c[0]===t.col)||['','—'])[1])}</dd>
       <dt>Dono</dt><dd>${donoTxt}</dd>
       <dt>Prazo</dt><dd>${t.prazo?dh(t.prazo).slice(0,10):'—'}${t.atraso?` <span class="tq-carimbo" style="color:var(--tq-alarme)">atrasada ${t.atraso}d</span>`:t.hoje?' · vence hoje':''}</dd>
       <dt>Planejada</dt><dd>${t.dia?dh(t.dia).slice(0,10):'—'}</dd>
-      <dt>Aberta</dt><dd>${dh(t.aberta)}${t.fechada?'':' · há '+t.idade+' dia'+(t.idade===1?'':'s')}</dd>
+      <dt>Aberta</dt><dd>${dh(t.aberta)}${t.fechada||!t.idade?'':' · há '+t.idade+' dia'+(t.idade===1?'':'s')}</dd>
       ${t.assumida?`<dt>Começou</dt><dd>${dh(t.assumida)}</dd>`:''}
-      ${t.movida?`<dt>Mexida</dt><dd>${dh(t.movida)}${t.movidaPor?' · '+E(t.movidaPor):''}</dd>`:''}</dl>
-    ${t.fechada?'':acoes}</div>`;
+      ${t.movida?`<dt>Mexida</dt><dd>${dh(t.movida)}${t.movidaPor?' · '+E(t.movidaPor):''}</dd>`:''}
+      ${t.avulsa?`<dt>Criada</dt><dd>à mão${t.criadaPor?' por '+E(t.criadaPor):''}</dd>`:''}</dl>
+    ${t.nota?`<p class="nota">${E(t.nota)}</p>`:''}
+    ${t.fechada?'':acoes}
+    ${barra?`<div class="barra">${barra}</div>`:''}</div>`;
   g.classList.add('on');g.setAttribute('aria-hidden','false');if(!redesenho)setTimeout(()=>{const x=$('tqGavX');x&&x.focus()},40);
   $('tqGavX').onclick=tqFechar;
   if($('tqGavIr'))$('tqGavIr').onclick=()=>{tqFechar();abrir(tela.c,tela.i)};
@@ -6119,8 +6143,64 @@ function tqGaveta(id,redesenho){
   if($('tqGavSoltar'))$('tqGavSoltar').onclick=()=>tqMover(t,{dono:''});
   if($('tqGavDiaOk'))$('tqGavDiaOk').onclick=()=>{const v=$('tqGavDia').value;if(v!==(t.dia||''))tqMover(t,{dia:v})};
   if($('tqGavDiaTira'))$('tqGavDiaTira').onclick=()=>tqMover(t,{dia:''});
+  if($('tqGavEd'))$('tqGavEd').onclick=()=>tqForm(t);
+  if($('tqGavFeita'))$('tqGavFeita').onclick=()=>tqMover(t,{col:'feito'});
+  if($('tqGavReabre'))$('tqGavReabre').onclick=()=>tqMover(t,{col:'fazer'});
+  if($('tqGavDel'))$('tqGavDel').onclick=()=>tqExcluir(t);
 }
-function tqFechar(){tq.aberta=null;const g=$('tqGav');g.classList.remove('on');g.setAttribute('aria-hidden','true')}
+/* ---------- criar, editar e excluir ---------- */
+function tqForm(t){
+  const d=tq.dados,g=$('tqGav'),E=anaEsc,nova=!t,av=nova||t.avulsa,eu=d.eu.nome;
+  tq.aberta=t?t.id:null;tq.form=true;
+  const catAtual=t?t.cat:'X1',cAt=d.cat[catAtual]||{};
+  // categoria: só nas tarefas criadas à mão (as do portal são da regra que as criou)
+  const optCats=['X1',...d.cats.filter(c=>c.id!=='X1').map(c=>c.id)].map(id=>{const c=d.cat[id];return `<option value="${E(id)}" ${id===catAtual?'selected':''}>${id==='X1'?'Avulsa (sem categoria)':E(id+' · '+c.nome)}</option>`}).join('');
+  const donoAtual=t?t.dono:(d.eu.gestor?'':eu);
+  const optDono=c=>{const papel=(d.cat[c]||{}).papel;return (papel?`<option value="">Fila ${E((d.papeis.find(p=>p.id===papel)||{}).nome||papel)} (sem dono)</option>`:`<option value="" disabled ${donoAtual?'':'selected'}>Escolha quem faz…</option>`)
+    +d.pessoas.map(p=>`<option ${tqNorm(p.nome)===tqNorm(donoAtual)?'selected':''}>${E(p.nome)}</option>`).join('')};
+  const colAtual=t&&!t.fechada?t.col:'fazer';
+  g.style.setProperty('--cor','var(--tq-'+(cAt.linha||'X')+')');
+  g.innerHTML=`<header><span>${nova?'Nova tarefa':'Editar · '+E(t.cat)}</span><button type="button" id="tqGavX" aria-label="Fechar">✕</button></header>
+    <form class="corpo tq-form" id="tqFrm" novalidate>
+      ${av?`<label>O que fazer<input type="text" id="tqFTit" maxlength="140" value="${E(t?t.tit:'')}" placeholder="Ex.: Ligar para a RGE sobre a UC 3000000101" required></label>
+      <label>Categoria <small>avulsa ou a mesma de uma tarefa do portal</small><select id="tqFCat">${optCats}</select></label>
+      <label>Detalhes <small>opcional</small><textarea id="tqFDet" maxlength="500">${E(t?t.det:'')}</textarea></label>`
+      :`<h3 id="tqGavTit">${E(t.tit)}</h3><div class="det">${E(t.det)}</div><p class="so">Título e detalhe vêm do portal. Aqui você muda prazo, dono, dia, coluna e a nota.</p>`}
+      <label>Dono${d.eu.gestor?'':' <small>quem não é gestor cria só para si</small>'}${d.eu.gestor?`<select id="tqFDono">${optDono(catAtual)}</select>`:`<div class="fixo">${E(donoAtual||'Fila (sem dono)')}</div>`}</label>
+      <div class="dois"><label>Prazo<input type="date" id="tqFPrazo" value="${E(t&&t.prazo||'')}"></label>
+      <label>Planejar para <small>opcional</small><input type="date" id="tqFDia" value="${E(t&&t.dia||'')}"></label></div>
+      <label>Coluna<select id="tqFCol">${TQ_COLS.slice(0,3).map(([k,n])=>`<option value="${k}" ${k===colAtual?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label>Nota <small>opcional · aparece na ficha</small><textarea id="tqFNota" maxlength="500">${E(t&&t.nota||'')}</textarea></label>
+      ${nova?'<p class="so">Sem prazo, vale o da categoria em dias úteis.</p>':''}
+      <p class="erro" id="tqFErro" role="alert"></p>
+      <div class="barra"><button type="submit" class="tq-bt cheio" id="tqFOk">${nova?'Criar tarefa':'Salvar'}</button><button type="button" class="tq-bt" id="tqFCancela">Cancelar</button></div>
+    </form>`;
+  g.classList.add('on');g.setAttribute('aria-hidden','false');
+  setTimeout(()=>{const x=$('tqFTit')||$('tqFPrazo');x&&x.focus()},40);
+  $('tqGavX').onclick=tqFechar;
+  $('tqFCancela').onclick=()=>{tq.form=false;t?tqGaveta(t.id):tqFechar()};
+  if($('tqFCat'))$('tqFCat').onchange=e=>{const dn=$('tqFDono');if(dn){const v=dn.value;dn.innerHTML=optDono(e.target.value);if(v)dn.value=v}g.style.setProperty('--cor','var(--tq-'+((d.cat[e.target.value]||{}).linha||'X')+')')};
+  $('tqFrm').oninput=()=>{$('tqFErro').textContent=''};
+  $('tqFrm').onsubmit=async e=>{e.preventDefault();
+    const val=id=>$(id)?$(id).value.trim():undefined,err=$('tqFErro');err.textContent='';
+    const x={id:t?t.id:'',tit:val('tqFTit'),cat:val('tqFCat'),det:val('tqFDet'),prazo:val('tqFPrazo'),dia:val('tqFDia'),col:val('tqFCol'),nota:val('tqFNota')};
+    if($('tqFDono'))x.dono=val('tqFDono');else if(nova)x.dono=eu;
+    if(av&&(!x.tit||x.tit.length<3)){err.textContent='Escreva o que precisa ser feito.';$('tqFTit').focus();return}
+    if(d.eu.gestor&&$('tqFDono')&&!x.dono&&!(d.cat[x.cat||catAtual]||{}).papel){err.textContent='Escolha quem faz esta tarefa.';$('tqFDono').focus();return}
+    const b=$('tqFOk');b.disabled=true;b.textContent='Salvando…';
+    const r=await sheetApi('tarefas_salvar',{tarefa:x},{espera:40000});
+    if(!r||!r.ok){b.disabled=false;b.textContent=nova?'Criar tarefa':'Salvar';err.textContent=(r&&r.erro)||'sem resposta da planilha';return}
+    const y=r.tarefa,i=d.tarefas.findIndex(z=>z.id===y.id);if(i>=0)Object.assign(d.tarefas[i],y);else d.tarefas.push(y);
+    tq.form=false;tqPreparar();tq.aberta=y.id;tqRender();tqAviso(nova?'Tarefa criada.':'Tarefa salva.')};
+}
+async function tqExcluir(t){
+  const msg=t.avulsa?'Excluir a tarefa "'+t.tit+'"? Ela sai do quadro e da planilha.'
+    :'Excluir esta tarefa do portal? Ela some do quadro enquanto a pendência existir. Se a pendência acabar e voltar depois, a tarefa aparece de novo.';
+  if(!confirm(msg))return;
+  const r=await sheetApi('tarefas_excluir',{tarefa:{id:t.id}},{espera:40000});
+  if(!r||!r.ok){alert('Não deu para excluir: '+((r&&r.erro)||'sem resposta da planilha'));return}
+  tq.dados.tarefas=tq.dados.tarefas.filter(z=>z.id!==t.id);tqFechar();tqRender();tqAviso('Tarefa excluída.')}
+function tqFechar(){tq.aberta=null;tq.form=false;const g=$('tqGav');g.classList.remove('on');g.setAttribute('aria-hidden','true')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tq.aberta)tqFechar()});
 /* ---------- gráficos (SVG feito à mão: barras retas, legenda escrita, só o vermelho para atraso) ---------- */
 function tqSemanas(n){const d=tq.dados,h=new Date(d.hoje+'T12:00:00');h.setDate(h.getDate()-((h.getDay()+6)%7));const out=[];for(let i=n-1;i>=0;i--){const x=new Date(h);x.setDate(x.getDate()-7*i);out.push(x.toISOString().slice(0,10))}return out}
@@ -6218,6 +6298,7 @@ $('tq').querySelector('.tq-vistas').addEventListener('keydown',e=>{if(!/Arrow(Le
 $('tqPessoa').onchange=e=>{tq.pessoa=e.target.value;tq.abertas=null;tqRender()};
 $('tqAtras').onchange=e=>{tq.atras=e.target.checked;tqRender()};
 $('tqAtualizar').onclick=()=>tqAbrir(true);
+$('tqNova').onclick=()=>{if(tq.dados)tqForm(null)};
 
 const MENU={
   // tela inicial: não aparece no menu, abre ao entrar no portal e ao clicar no logo
