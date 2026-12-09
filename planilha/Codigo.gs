@@ -1027,8 +1027,8 @@ function pedAssinado(d, usuario) {
     // no papel a selfie pode vir depois: o pedido fica Assinado e a selfie continua pendente (tarefa do vendedor)
     const faltaDoc = [!o.temDoc && 'o documento de identificação', o.tipo === 'CNPJ' && !o.temContrato && 'o contrato social', !fisico && !o.temSelfie && 'a selfie do cliente'].filter(Boolean);
     if (faltaDoc.length) return { ok: false, faltaSelfie: !o.temSelfie, erro: 'antes de devolver o termo assinado, envie ' + faltaDoc.join(', ') + ' (botão 📷 Enviar selfie no pedido)' };
-    const f = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, 'application/pdf', 'Termo de adesão ASSINADO' + (fisico ? ' EM PAPEL' : '') + ' - ' + String(o.cliente || o.numero).slice(0, 60) + '.pdf'));
-    const conf = fisico ? 'em papel, à mão (confira a assinatura no PDF)' : a.govbr ? 'gov.br (ICP-Brasil)' : a.icp ? 'certificado ICP-Brasil' : 'assinatura digital (não é ICP-Brasil: confira)';
+    const f = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, 'application/pdf', 'Termo de adesão ASSINADO' + (fisico ? ' MANUALMENTE' : '') + ' - ' + String(o.cliente || o.numero).slice(0, 60) + '.pdf'));
+    const conf = fisico ? 'assinado manualmente (confira a assinatura no PDF)' : a.govbr ? 'gov.br (ICP-Brasil)' : a.icp ? 'certificado ICP-Brasil' : 'assinatura digital (não é ICP-Brasil: confira)';
     const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => sh.getRange(o._linha, cab.indexOf(n) + 1).setValue(v);
     const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
     put('Termo assinado (Drive)', f.getUrl()); put('Assinatura conferida', conf); put('Assinado em', agora + ' · enviado por ' + (usuario.nome || usuario.email || ''));
@@ -6503,7 +6503,7 @@ const TAREFA_CATS_ = [
   { id: 'T1', linha: 'T', nome: 'Fazer o termo', papel: 'termo', prazo: 1, tela: 'ger/pedidos', faz: 'Abrir o pedido em Pedidos de termo, fazer o Termo de Adesão e devolver o PDF ao vendedor.' },
   { id: 'T2', linha: 'T', nome: 'Corrigir o pedido', papel: 'vendas', prazo: 1, tela: 'ger/pedidos', faz: 'Quem faz o termo pediu alteração: corrigir no mesmo pedido e reenviar.' },
   { id: 'T3', linha: 'T', nome: 'Devolver o termo em PDF', papel: 'termo', prazo: 1, tela: 'ger/pedidos', faz: 'O termo foi feito: conferir e devolver o PDF ao pedido para ir à assinatura.' },
-  { id: 'A1', linha: 'A', nome: 'Enviar a selfie do cliente', papel: 'vendas', prazo: 2, tela: 'ger/pedidos', faz: 'O vendedor só baixa o PDF do termo depois de enviar a selfie do cliente no pedido. No termo assinado em papel, a selfie pode vir depois da assinatura, mas continua pendente até ser enviada.' },
+  { id: 'A1', linha: 'A', nome: 'Enviar a selfie do cliente', papel: 'vendas', prazo: 2, tela: 'ger/pedidos', faz: 'O vendedor só baixa o PDF do termo depois de enviar a selfie do cliente no pedido. No termo assinado manualmente, a selfie pode vir depois da assinatura, mas continua pendente até ser enviada.' },
   { id: 'A2', linha: 'A', nome: 'Enviar pela Asten', papel: 'vendas', prazo: 1, tela: 'ger/pedidos', faz: 'O termo está pronto: o vendedor envia pela Asten para o cliente assinar.' },
   { id: 'A3', linha: 'A', nome: 'Acompanhar a assinatura', papel: 'vendas', prazo: 3, tela: 'ger/pedidos', espera: true, faz: 'O link de assinatura foi para o cliente. Se não assinar no prazo, cobrar pelo WhatsApp.' },
   { id: 'C1', linha: 'C', nome: 'Emitir e enviar a cobrança', papel: 'financeiro', prazo: 2, tela: 'cli/cobrancas', faz: 'A fatura da RGE chegou (ou o portal já calculou): emitir no Asaas e mandar ao cliente.' },
@@ -6564,7 +6564,7 @@ function tarefasGerar_() {
         if (ativo) add('A3', p.id, p.cliente, det + ' · envelope nº ' + e.env + (e.sig ? ' · ' + e.sig : ''), { resp: p.vend, desde: tqData_(e.em), col: 'esperando' });
         else add('A2', p.id, p.cliente, det + (e ? ' · último envelope: ' + e.sit.toLowerCase() : ''), { resp: p.vend, desde: tqData_(p.atual) });
         if (!p.temSelfie) add('A1', p.id, p.cliente, det, { resp: p.vend, desde: tqData_(p.atual) });
-      } else if (p.sit === 'Assinado' && !p.temSelfie) add('A1', p.id, p.cliente, det + ' · assinado em papel, falta a selfie', { resp: p.vend, desde: tqData_(p.atual) });
+      } else if (p.sit === 'Assinado' && !p.temSelfie) add('A1', p.id, p.cliente, det + ' · assinado manualmente, falta a selfie', { resp: p.vend, desde: tqData_(p.atual) });
     });
     marca(['T1', 'T2', 'T3', 'A1', 'A2', 'A3']);
   } catch (e) { console.error('Tarefas (pedidos): ' + e.message); }
