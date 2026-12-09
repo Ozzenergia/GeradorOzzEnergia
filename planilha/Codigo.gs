@@ -3078,7 +3078,8 @@ function gdashAtualizar_(forcar) {
 function gdashLer_() {
   const t = x => String(x == null ? '' : x).trim();
   return lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_GDASH_COB)).map(o => ({ pay: t(o['ID Asaas']), ucs: t(o['UCs']).split(/\s+/).filter(u => u.length >= 7),
-    v: Number(o['Valor (R$)']) || 0, venc: t(o['Vencimento']), ref: mesTxt_(o['Mês ref.']) || t(o['Mês ref.']), st: t(o['Situação']), pago: t(o['Pago em']) })).filter(g => g.ucs.length);
+    v: Number(o['Valor (R$)']) || 0, venc: t(o['Vencimento']), ref: mesTxt_(o['Mês ref.']) || t(o['Mês ref.']), st: t(o['Situação']),
+    pago: o['Pago em'] instanceof Date && !isNaN(o['Pago em']) ? Utilities.formatDate(o['Pago em'], 'America/Sao_Paulo', 'yyyy-MM-dd') : t(o['Pago em']).slice(0, 10) })).filter(g => g.ucs.length);
 }
 /** Pagamento do Asaas → UCs, pelas cobranças do GDASH. Sem GDASH_API_KEY: null (o casamento segue pelos outros caminhos). */
 function gdashMapa_() {
@@ -3863,6 +3864,7 @@ function cobPortalGerar_() {
   // Quando a planilha ou a fatura daquele mês chegar, vale ela (a do GDASH só fica se já foi paga, emitida ou ajustada).
   const hojeN = nMesG_(Utilities.formatDate(new Date(), tz, 'yyyy-MM')), gd = {};
   let gdl = []; try { gdl = gdashLer_(); } catch (e) {}
+  const pagosGd = {};
   gdl.forEach(g => {
     if (!(g.v > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(g.venc) || /cancel|refund|estorn|delet|expir|fail/i.test(g.st)) return;
     const c = g.ucs.map(u => cli[u]).filter(Boolean)[0]; if (!c) return;
@@ -3874,9 +3876,19 @@ function cobPortalGerar_() {
     let nc = nMes(g.venc.slice(0, 7)) + (offV[c.k] || 0);
     if (/^\d{4}-\d{2}$/.test(g.ref)) nc = dl != null ? nMes(g.ref) + dl : Math.min(Math.max(nc, nMes(g.ref)), nMes(g.ref) + 1);
     const comp = deN(nc), ch = c.k + '|' + comp;
+    // paga à mão no GDASH (só demonstrativo, sem boleto do Asaas): o Asaas nunca vai avisar, então o pagamento vem do GDASH
+    if (nMes(comp) >= hojeN - 12) (pagosGd[ch] = pagosGd[ch] || { k: c.k, c: comp, nome: c.n, l: [] }).l.push(g);
     if (nMes(comp) < hojeN - 1 || temCob[ch] || (ultC[c.k] && comp <= ultC[c.k]) || linhas[ch]) return;
     (gd[ch] = gd[ch] || { c: c, comp: comp, l: [] }).l.push(g);
   });
+  // grava "Paga" (Paga por = GDASH) nas que ainda não estão pagas; a cobrança já paga não muda
+  // (todas as cobranças do GDASH daquele mês pagas e nenhuma com boleto do Asaas)
+  const pagarGd = Object.keys(pagosGd).map(ch => pagosGd[ch]).filter(x => !(and[x.k + '|' + x.c] || {}).paga &&
+    x.l.every(g => !g.pay && /^\d{4}-\d{2}-\d{2}$/.test(g.pago))).map(x => Object.assign(x, { pago: x.l.map(g => g.pago).sort().pop() }));
+  if (pagarGd.length) {
+    try { asaasMarcarPagas_(pagarGd, 'GDASH (paga à mão, sem boleto)'); pagarGd.forEach(x => { and[x.k + '|' + x.c] = Object.assign({}, and[x.k + '|' + x.c], { paga: x.pago }); }); res.pagasGdash = pagarGd.length; }
+    catch (e) { console.error('Cobranças pagas no GDASH: ' + e.message); }
+  }
   Object.keys(gd).forEach(ch => {
     const x = gd[ch], c = x.c, a = antes[ch] || {}, an = and[ch];
     x.l.sort((p, q) => p.venc < q.venc ? -1 : 1);
