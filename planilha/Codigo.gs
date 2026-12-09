@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'tix', asten_enviar: 'tix', asten_listar: 'tix', asten_atualizar: 'tix' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: ['ter', 'tix'], asten_enviar: ['ter', 'tix'], asten_listar: 'ger', asten_atualizar: ['ter', 'tix'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -405,14 +405,15 @@ function doPost(e) {
       if (req.acao === 'leit_enviar') return json(leitEnviar(req, usuario));
       if (req.acao === 'leit_auto') return json(leitAuto(req));
     }
-    if (/^asten_/.test(req.acao)) {   // só o TI: Asten Assinatura (fase de testes)
+    if (/^asten_/.test(req.acao)) {   // Asten Assinatura: quem faz o termo envia; o vendedor acompanha; teste, consulta e termo avulso só o TI
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
-      if (usuario.perfil !== 'ti') return json({ ok: false, erro: 'só o TI usa esta tela', perfil: true });
+      const soTI = /^asten_(testar|consultar)$/.test(req.acao) || !!(req.pedido && req.pedido.avulso);
+      if (soTI && usuario.perfil !== 'ti') return json({ ok: false, erro: 'só o TI usa esta tela', perfil: true });
       if (req.acao === 'asten_testar') return json(astenTestar());
       if (req.acao === 'asten_consultar') return json(astenConsultar(req.servico, req.params));
       if (req.acao === 'asten_previa') return json(astenPrevia(req.pedido || {}));
       if (req.acao === 'asten_enviar') return json(astenEnviar(req.pedido || {}, usuario));
-      if (req.acao === 'asten_listar') return json(astenListar());
+      if (req.acao === 'asten_listar') return json(astenListar(usuario));
       if (req.acao === 'asten_atualizar') return json(astenAtualizar(req.pedido || {}));
     }
     if (/^asaas_uc_/.test(req.acao)) {   // só o TI: grava a UC na "Referência externa" do cliente no Asaas
@@ -2912,7 +2913,12 @@ function astenConferirPendentes_() {
 }
 
 /** Lista para as telas (pedido → último envelope). */
-function astenListar() { return { ok: true, envelopes: astenLer_().map(x => { delete x._linha; return x; }) }; }
+/** Envelopes da Asten: quem faz o termo vê todos; o vendedor só os dos pedidos dele (sem os termos avulsos). */
+function astenListar(usuario) {
+  let l = astenLer_();
+  if (usuario && !podeTermo_(usuario)) { const meus = {}; pedListar(usuario).pedidos.forEach(x => { meus[x.id] = 1; }); l = l.filter(x => meus[x.pedido]); }
+  return { ok: true, envelopes: l.map(x => { delete x._linha; return x; }) };
+}
 
 /** Atualiza um envelope pela API (getDadosEnvelope) e, se concluído, guarda o PDF assinado. */
 function astenAtualizar(d) {
@@ -5032,7 +5038,7 @@ function waTermoTexto_(tipo, u, x, motivo) {
   if (tipo === 'alteracao') return { p: [prim, x.cliente || '—', x.numero, motivo || '—'],
     t: '✏️ Olá, ' + prim + '! O termo de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') precisa de uma alteração.\nO que alterar: ' + (motivo || '—') + '\n\nNo portal, em *Pedidos de termo*, clique em *Corrigir e reenviar*: os dados e os documentos do pedido continuam lá.' };
   if (tipo === 'devolvido') return { p: [prim, x.cliente || '—', x.numero],
-    t: '✅ Olá, ' + prim + '! O Termo de Adesão de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') está pronto para assinar.\n\nBaixe o PDF no portal em *Pedidos de termo* e mande ao cliente assinar em assinador.iti.br (gov.br). Depois envie o PDF assinado pelo portal.' };
+    t: '✅ Olá, ' + prim + '! O Termo de Adesão de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') está pronto para assinar.\n\nA OZZ envia o termo pela Asten: o cliente recebe o link de assinatura por e-mail e, no portal, em *Pedidos de termo*, você também pode mandar o link pelo WhatsApp. Quando ele assinar, o pedido fica *Assinado* sozinho.' };
   return { p: [prim, x.cliente || '—', x.numero, motivo || '—'],
     t: '⚠️ Olá, ' + prim + '! O pedido de termo de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') foi recusado.\nMotivo: ' + (motivo || '—') + '\n\nVeja no portal em *Pedidos de termo*.' };
 }
