@@ -7486,7 +7486,9 @@ function pdAssinAcoes(x,atende){const E=anaEsc;
   if(x.sit==='Aguardando assinatura'&&!x.temSelfie)return atende
     ?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}${astBotoes(x)}<span class="pd-esp">Falta a selfie do cliente (o vendedor envia)</span>${selfieBt}`
     :`${astBotoes(x)}${selfieBt}<span class="pd-esp">🔒 PDF do termo: liberado depois da selfie</span>`;
-  return (x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}${astBotoes(x)}`
+  // o cliente assinou o termo impresso: o escaneado ou as fotos das páginas viram um PDF e o pedido fica Assinado
+  const papelBt=`<label class="btn sec sm pd-up" title="O cliente assinou o termo impresso: envie o escaneado (PDF) ou fotos de todas as páginas">🖊️ Assinado em papel<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple data-papel="${E(x.id)}" hidden></label>`;
+  return (x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}${astBotoes(x)}${papelBt}`
     :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?`<button class="btn sec sm" type="button" data-arq="assinado" data-id="${E(x.id)}">📄 Termo assinado</button>`:''}${astBotoes(x)}`:'');
 }
 function pdLigaArquivos(raiz,depois){
@@ -7505,6 +7507,38 @@ function pdLigaArquivos(raiz,depois){
     const r=await sheetApi('ped_selfie',{pedido:{id:inp.dataset.selfie,arquivo:await pedLerArq(f)}},{espera:90000});
     if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível enviar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';alert('⚠️ '+e);depois();return}
     pd.lista=r.pedidos||pd.lista;alert('✅ Selfie recebida: o PDF do termo foi liberado.');depois()});
+  raiz.querySelectorAll('input[data-papel]').forEach(inp=>inp.onchange=async()=>{
+    const fs=[...inp.files];inp.value='';if(!fs.length)return;const lab=inp.closest('label'),txt=lab.firstChild.textContent;
+    if(fs.some(f=>!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)&&!/\.pdf$/i.test(f.name))){alert('Envie o termo escaneado em PDF ou fotos (JPG ou PNG) das páginas.');return}
+    const x=(pd.lista||[]).find(p=>p.id===inp.dataset.papel)||{};
+    if(!confirm('Confirma que '+(x.cliente||'o cliente')+' assinou o termo impresso, à mão?\n\n'+fs.length+' arquivo'+(fs.length>1?'s':'')+' (na ordem: '+fs.map(f=>f.name).join(', ')+').\nConfira se todas as páginas estão aí: o pedido vira Assinado.'))return;
+    lab.classList.add('disabled');lab.firstChild.textContent='⏳ Montando o PDF…';
+    let b64;try{b64=await pdPapelPdf(fs)}catch(e){lab.classList.remove('disabled');lab.firstChild.textContent=txt;alert('⚠️ '+e.message);return}
+    lab.firstChild.textContent='⏳ Enviando…';
+    const r=await sheetApi('ped_assinado',{pedido:{id:inp.dataset.papel,b64,fisico:true}},{espera:90000});
+    if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível enviar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';alert('⚠️ '+e);depois();return}
+    pd.lista=r.pedidos||pd.lista;
+    alert('✅ Termo assinado em papel guardado na pasta do pedido: o pedido está Assinado.'+(r.controle?'\n'+r.controle:'')+(r.astenAberto?'\n\n⚠️ O envelope da Asten nº '+r.astenAberto+' ainda está aberto: cancele lá para o cliente não receber mais lembretes.':''));depois()});
+}
+/* fotos e PDFs do termo assinado em papel → um PDF só (fotos reduzidas, uma por página A4) */
+async function pdPapelPdf(fs){
+  if(!window.PDFLib)await loadScript(PROP_PDF_LIBS[0]);
+  const {PDFDocument}=window.PDFLib,doc=await PDFDocument.create();
+  for(const f of fs){
+    if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+      let src;try{src=await PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true})}catch(e){throw new Error('não consegui abrir '+f.name)}
+      (await doc.copyPages(src,src.getPageIndices())).forEach(pg=>doc.addPage(pg));continue}
+    const img=await new Promise((ok,erro)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>erro(new Error('não consegui abrir a foto '+f.name));i.src=u});
+    const k=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(img,0,0,c.width,c.height);
+    const jpg=await doc.embedJpg(Uint8Array.from(atob(c.toDataURL('image/jpeg',0.82).split(',')[1]),ch=>ch.charCodeAt(0)));
+    const W=595.28,H=841.89,m=18,e=Math.min((W-2*m)/jpg.width,(H-2*m)/jpg.height),pg=doc.addPage([W,H]);
+    pg.drawImage(jpg,{x:(W-jpg.width*e)/2,y:(H-jpg.height*e)/2,width:jpg.width*e,height:jpg.height*e});
+  }
+  const by=await doc.save();if(by.length>14*1024*1024)throw new Error('o PDF ficou grande demais ('+Math.round(by.length/1048576)+' MB): envie menos fotos ou escaneie em resolução menor');
+  let bin='';for(let i=0;i<by.length;i+=0x8000)bin+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));
+  return btoa(bin);
 }
 /* ===== Aba Assinaturas: os termos esperando a assinatura do cliente (Asten) e os já assinados (mesmos dados dos pedidos) ===== */
 const as={f:'agu'};

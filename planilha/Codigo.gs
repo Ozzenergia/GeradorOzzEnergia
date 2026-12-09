@@ -1002,14 +1002,16 @@ function pedSelfie(d, usuario) {
   return pedListar(usuario);
 }
 
-/** O termo assinado volta (vendedor do pedido ou quem faz o termo). d = { id, b64 } */
+/** O termo assinado volta (vendedor do pedido ou quem faz o termo). d = { id, b64, fisico }
+ * fisico = true: o cliente assinou o termo impresso, à mão; o site junta o escaneado/as fotos das páginas num PDF
+ * (sem assinatura digital para conferir: fica marcado para alguém olhar a assinatura). */
 function pedAssinado(d, usuario) {
-  const id = String(d && d.id || '').trim();
+  const id = String(d && d.id || '').trim(), fisico = !!(d && d.fisico);
   if (!id || !d.b64) return { ok: false, erro: 'faltou o PDF assinado' };
   const bytes = Utilities.base64Decode(d.b64);
   if (bytes.length > 15 * 1024 * 1024) return { ok: false, erro: 'o PDF passa de 15 MB' };
   if (Utilities.newBlob(bytes.slice(0, 5)).getDataAsString() !== '%PDF-') return { ok: false, erro: 'o arquivo não é PDF' };
-  const a = pdfAssinatura_(bytes);
+  const a = fisico ? { assinado: true } : pdfAssinatura_(bytes);
   if (!a.assinado) return { ok: false, erro: 'este PDF não tem assinatura digital. Assine em assinador.iti.br (gov.br) e envie o arquivo que o site devolve' };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
@@ -1018,17 +1020,21 @@ function pedAssinado(d, usuario) {
     if (!o) return { ok: false, erro: 'pedido não encontrado' };
     const meu = normNome_(o.vend) === normNome_(usuario.nome) || (usuario.email && o.email.toLowerCase() === String(usuario.email).toLowerCase());
     if (!podeTermo_(usuario) && !meu) return { ok: false, erro: 'esse pedido não é seu' };
+    if (o.sit === 'Assinado' || o.sit === 'Recusado') return { ok: false, erro: 'este pedido já está ' + o.sit.toLowerCase() };
+    if (fisico && o.sit !== 'Aguardando assinatura') return { ok: false, erro: 'o termo deste pedido ainda não foi feito' };
     // a selfie é opcional ao pedir o termo (CPF e CNPJ), mas o termo assinado só volta com todos os documentos
     const faltaDoc = [!o.temDoc && 'o documento de identificação', o.tipo === 'CNPJ' && !o.temContrato && 'o contrato social', !o.temSelfie && 'a selfie do cliente'].filter(Boolean);
     if (faltaDoc.length) return { ok: false, faltaSelfie: !o.temSelfie, erro: 'antes de devolver o termo assinado, envie ' + faltaDoc.join(', ') + ' (botão 📷 Enviar selfie no pedido)' };
-    const f = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, 'application/pdf', 'Termo de adesão ASSINADO - ' + String(o.cliente || o.numero).slice(0, 60) + '.pdf'));
-    const conf = a.govbr ? 'gov.br (ICP-Brasil)' : a.icp ? 'certificado ICP-Brasil' : 'assinatura digital (não é ICP-Brasil: confira)';
+    const f = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, 'application/pdf', 'Termo de adesão ASSINADO' + (fisico ? ' EM PAPEL' : '') + ' - ' + String(o.cliente || o.numero).slice(0, 60) + '.pdf'));
+    const conf = fisico ? 'em papel, à mão (confira a assinatura no PDF)' : a.govbr ? 'gov.br (ICP-Brasil)' : a.icp ? 'certificado ICP-Brasil' : 'assinatura digital (não é ICP-Brasil: confira)';
     const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => sh.getRange(o._linha, cab.indexOf(n) + 1).setValue(v);
     const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
     put('Termo assinado (Drive)', f.getUrl()); put('Assinatura conferida', conf); put('Assinado em', agora + ' · enviado por ' + (usuario.nome || usuario.email || ''));
     put('Situação', 'Assinado'); put('Atualizado em', agora);
     let controle = ''; try { controle = controleStatus_(o.uc, 'CONTRATO ASSINADO'); } catch (e) { console.error('Planilha de controle (assinado): ' + e.message); }
-    return Object.assign(pedListar(usuario), { conf: conf, controle: controle });
+    // envelope da Asten ainda aberto para este pedido: avisa para cancelar lá (o cliente não precisa assinar de novo)
+    let astenAberto = ''; try { astenAberto = astenLer_().filter(x => x.pedido === o.id && /Aguardando|construção/i.test(x.sit)).map(x => x.env).join(', '); } catch (e) {}
+    return Object.assign(pedListar(usuario), { conf: conf, controle: controle, astenAberto: astenAberto });
   } finally { lock.releaseLock(); }
 }
 
