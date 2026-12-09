@@ -1082,7 +1082,7 @@ body.locked{overflow:hidden}
     <li>Baixe o termo em <b>📄 Termo para assinar</b> e mande ao cliente (WhatsApp ou e-mail).</li>
     <li>O cliente abre <a href="https://assinador.iti.br" target="_blank" rel="noopener">assinador.iti.br</a> e entra com a conta <b>gov.br</b> (nível <b>prata ou ouro</b>; no bronze não assina).</li>
     <li>Envia o PDF, clica onde a assinatura vai ficar, confirma pelo celular e baixa o <b>PDF assinado</b>.</li>
-    <li>O PDF assinado volta para cá em <b>⬆️ Enviar termo assinado</b>: o portal confere se tem assinatura digital e marca como <b>Assinado</b>.</li>
+    <li>O PDF assinado volta para cá em <b>⬆️ Enviar termo assinado</b>: o portal confere se tem assinatura digital e marca como <b>Assinado</b>. Se o pedido foi feito sem a selfie do cliente, primeiro envie a selfie em <b>📷 Enviar selfie</b>: sem ela o termo assinado não volta.</li>
     <li>Cliente CNPJ: quem assina é o representante legal, com o CPF dele. A OZZ pode assinar no mesmo PDF depois.</li></ol></details>
   <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
     <thead><tr><th>Cliente</th><th>Proposta</th><th id="asThVend">Vendedor</th><th>Situação</th><th>O que fazer</th></tr></thead>
@@ -6809,7 +6809,7 @@ function psDetalhe(linha){
       ${pj?`<label>Contrato social * <small>PDF, JPG ou PNG, até 8 MB</small><input id="psPedContrato" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>
       <label>Nome do representante legal *<input id="psPedRep" maxlength="100"></label>
       <label>CPF do representante *<input id="psPedRepCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="psPedRepCpfSt"><em class="ps-val" id="psPedRepCpfSt" aria-live="polite"></em></label>`:''}
-      <label>Selfie do cliente <small>opcional · foto do cliente (de preferência segurando o documento) · JPG ou PNG, até 8 MB</small><input id="psPedSelfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <label>Selfie do cliente <small>opcional agora, mas obrigatória para devolver o termo assinado · foto do cliente (de preferência segurando o documento) · JPG ou PNG, até 8 MB</small><input id="psPedSelfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
       <label class="largo">Observação para a administradora <small>opcional: forma de assinatura, dia combinado…</small><textarea id="psPedObs" maxlength="500"></textarea></label>
       <div class="largo" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri sm" type="button" id="psPedEnviar">Enviar pedido</button><span id="psPedSt" style="font-size:13px"></span></div></div></section>`);
     // máscara e limite: não dá para digitar mais dígitos que o necessário, e o campo já diz se está certo
@@ -6894,7 +6894,9 @@ async function pdAbrir(forcar){
 }
 /* assinatura pelo gov.br: botões e envio do PDF assinado (telas Pedidos de termo e Assinaturas) */
 function pdAssinAcoes(x,atende){const E=anaEsc;
-  return astBotoes(x)+(x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}<a class="btn sec sm" href="https://assinador.iti.br" target="_blank" rel="noopener" title="O cliente entra com a conta gov.br (prata ou ouro), envia o PDF e assina">✍️ Assinar no gov.br</a><label class="btn pri sm pd-up">⬆️ Enviar termo assinado<input type="file" accept="application/pdf,.pdf" data-assin="${E(x.id)}" hidden></label>`
+  return astBotoes(x)+(x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}<a class="btn sec sm" href="https://assinador.iti.br" target="_blank" rel="noopener" title="O cliente entra com a conta gov.br (prata ou ouro), envia o PDF e assina">✍️ Assinar no gov.br</a>${x.temSelfie
+      ?`<label class="btn pri sm pd-up">⬆️ Enviar termo assinado<input type="file" accept="application/pdf,.pdf" data-assin="${E(x.id)}" hidden></label>`
+      :`<label class="btn pri sm pd-up" title="A selfie do cliente é obrigatória para devolver o termo assinado">📷 Enviar selfie<input type="file" accept="image/jpeg,image/png,image/webp" data-selfie="${E(x.id)}" hidden></label><span class="pd-falta" style="font-size:12.5px;color:var(--muted);align-self:center">falta a selfie para devolver o termo assinado</span>`}`
     :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?`<button class="btn sec sm" type="button" data-arq="assinado" data-id="${E(x.id)}">📄 Termo assinado</button>`:''}${atende?'<a class="btn sec sm" href="https://validar.iti.gov.br" target="_blank" rel="noopener" title="Envie o PDF assinado para conferir a assinatura no site do ITI">🔎 Conferir</a>':''}`:'');
 }
 function pdLigaArquivos(raiz,depois){
@@ -6904,6 +6906,15 @@ function pdLigaArquivos(raiz,depois){
     b.disabled=true;const r=await sheetApi('ped_arquivo',{pedido:{id:b.dataset.id,qual:b.dataset.arq}},{espera:60000});b.disabled=false;
     if(!r||!r.ok){if(w)w.close();alert('Não deu para abrir: '+((r&&r.erro)||'erro'));return}
     const url=URL.createObjectURL(b64Blob(r.b64,r.tipo));if(w)w.location.href=url;else window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),120000)});
+  // selfie: opcional ao pedir o termo, obrigatória para devolver o termo assinado
+  raiz.querySelectorAll('input[data-selfie]').forEach(inp=>inp.onchange=async()=>{
+    const f=inp.files[0];if(!f)return;const lab=inp.closest('label');
+    if(!/^image\//.test(f.type)){alert('A selfie precisa ser uma foto (JPG ou PNG).');return}
+    if(f.size>8*1024*1024){alert('A foto passa de 8 MB.');return}
+    lab.classList.add('disabled');lab.firstChild.textContent='⏳ Enviando a selfie…';
+    const r=await sheetApi('ped_selfie',{pedido:{id:inp.dataset.selfie,arquivo:await pedLerArq(f)}},{espera:90000});
+    if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível enviar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';alert('⚠️ '+e);depois();return}
+    pd.lista=r.pedidos||pd.lista;alert('✅ Selfie recebida. Agora já dá para enviar o termo assinado.');depois()});
   raiz.querySelectorAll('input[data-assin]').forEach(inp=>inp.onchange=async()=>{
     const f=inp.files[0];if(!f)return;const lab=inp.closest('label');
     if(f.size>15*1024*1024){alert('O PDF passa de 15 MB.');return}

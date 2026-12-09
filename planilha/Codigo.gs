@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'tix', asten_enviar: 'tix', asten_listar: 'tix', asten_atualizar: 'tix' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'tix', asten_enviar: 'tix', asten_listar: 'tix', asten_atualizar: 'tix' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -242,6 +242,10 @@ function doPost(e) {
     if (req.acao === 'ped_termo_pdf') {
       if (!usuario.email || !podeTermo_(usuario)) return json({ ok: false, erro: 'só quem faz o termo envia o PDF', perfil: true });
       return json(pedTermoPdf(req.pedido || {}, usuario));
+    }
+    if (req.acao === 'ped_selfie') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      return json(pedSelfie(req.pedido || {}, usuario));
     }
     if (req.acao === 'ped_assinado') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -950,6 +954,32 @@ function pedTermoPdf(d, usuario) {
   const wa = waAvisoTermo_('devolvido', devolvido);
   return { ok: true, id: devolvido.id, whats: wa };
 }
+/** Selfie do cliente enviada depois do pedido (é opcional ao pedir, obrigatória para devolver o termo assinado). d = { id, arquivo: { b64, tipo } } */
+function pedSelfie(d, usuario) {
+  const id = String(d && d.id || '').trim(), a = (d && d.arquivo) || {};
+  const tipo = String(a.tipo || '').toLowerCase(), ext = PED_TIPOS_ARQ_[tipo];
+  if (!a.b64) return { ok: false, erro: 'escolha a foto' };
+  if (!ext || ext === 'pdf') return { ok: false, erro: 'a selfie precisa ser uma foto (JPG ou PNG)' };
+  const bytes = Utilities.base64Decode(a.b64);
+  if (bytes.length > 8 * 1024 * 1024) return { ok: false, erro: 'a foto passa de 8 MB' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const o = pedLer_().find(x => x.id === id);
+    if (!o) return { ok: false, erro: 'pedido não encontrado' };
+    const meu = normNome_(o.vend) === normNome_(usuario.nome) || (usuario.email && o.email.toLowerCase() === String(usuario.email).toLowerCase());
+    if (!podeTermo_(usuario) && !meu) return { ok: false, erro: 'esse pedido não é seu' };
+    if (o.sit === 'Assinado' || o.sit === 'Recusado') return { ok: false, erro: 'este pedido já está ' + o.sit.toLowerCase() };
+    let url; try { url = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, tipo, 'Selfie.' + ext)).getUrl(); }
+    catch (e) { return { ok: false, erro: 'não consegui guardar a foto no Drive: ' + e.message }; }
+    const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), c = cab.indexOf('Selfie (Drive)');
+    if (c < 0) return { ok: false, erro: 'a aba de pedidos não tem a coluna "Selfie (Drive)"' };
+    sh.getRange(o._linha, c + 1).setValue(url);
+    sh.getRange(o._linha, cab.indexOf('Atualizado em') + 1).setValue(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
+  } finally { lock.releaseLock(); }
+  return pedListar(usuario);
+}
+
 /** O termo assinado volta (vendedor do pedido ou quem faz o termo). d = { id, b64 } */
 function pedAssinado(d, usuario) {
   const id = String(d && d.id || '').trim();
@@ -966,6 +996,9 @@ function pedAssinado(d, usuario) {
     if (!o) return { ok: false, erro: 'pedido não encontrado' };
     const meu = normNome_(o.vend) === normNome_(usuario.nome) || (usuario.email && o.email.toLowerCase() === String(usuario.email).toLowerCase());
     if (!podeTermo_(usuario) && !meu) return { ok: false, erro: 'esse pedido não é seu' };
+    // a selfie é opcional ao pedir o termo (CPF e CNPJ), mas o termo assinado só volta com todos os documentos
+    const faltaDoc = [!o.temDoc && 'o documento de identificação', o.tipo === 'CNPJ' && !o.temContrato && 'o contrato social', !o.temSelfie && 'a selfie do cliente'].filter(Boolean);
+    if (faltaDoc.length) return { ok: false, faltaSelfie: !o.temSelfie, erro: 'antes de devolver o termo assinado, envie ' + faltaDoc.join(', ') + ' (botão 📷 Enviar selfie no pedido)' };
     const f = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, 'application/pdf', 'Termo de adesão ASSINADO - ' + String(o.cliente || o.numero).slice(0, 60) + '.pdf'));
     const conf = a.govbr ? 'gov.br (ICP-Brasil)' : a.icp ? 'certificado ICP-Brasil' : 'assinatura digital (não é ICP-Brasil: confira)';
     const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => sh.getRange(o._linha, cab.indexOf(n) + 1).setValue(v);
