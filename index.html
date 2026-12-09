@@ -6065,7 +6065,7 @@ function tqPlanejador(){
   if(tq.pessoa)ps=ps.filter(p=>tqNorm(p.nome)===tqNorm(tq.pessoa));
   const nomePerfil={ti:'TI',admin:'Gestão',administrativo:'Administrativo',vendedor:'Vendas'};
   ps.forEach(p=>{ja[tqNorm(p.nome)]=1;linhas.push({k:'p:'+p.nome,nome:p.nome,sub:nomePerfil[p.perfil]||p.perfil,pessoa:p})});
-  L.filter(t=>t.dono&&!ja[tqNorm(t.dono)]).forEach(t=>{ja[tqNorm(t.dono)]=1;linhas.push({k:'p:'+t.dono,nome:t.dono,sub:'fora da aba Usuários',pessoa:{nome:t.dono,papeis:[]}})});
+  L.forEach(t=>{if(!t.dono||ja[tqNorm(t.dono)])return;ja[tqNorm(t.dono)]=1;linhas.push({k:'p:'+t.dono,nome:t.dono,sub:'fora da aba Usuários',pessoa:{nome:t.dono,papeis:[]}})});
   const daLinha=(ln,t)=>ln.fila?(!t.dono&&t.c.papel===ln.fila):tqNorm(t.dono)===tqNorm(ln.nome);
   const colDe=t=>{const q=t.quando;if(!q)return 'depois';if(q<d.hoje)return 'atras';return dias.find(x=>x>=q)||'depois'};
   const cab=c=>{if(c==='atras')return '<div class="cab atras">Atrasadas<small>passou do prazo</small></div>';if(c==='depois')return '<div class="cab">Depois<small>ou sem data</small></div>';

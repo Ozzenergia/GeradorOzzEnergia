@@ -6569,6 +6569,8 @@ function tarefasGerar_() {
     const porId = {}, limite = new Date(Date.now() - 60 * 864e5);
     ratLer_('gerados').forEach(r => {
       const id = t(r.id); if (!id) return;
+      // os rateios importados da planilha de controle já foram enviados à RGE: não viram tarefa
+      if (/^RAT-IMPORT-/.test(id) || /planilha de controle/i.test(t(r.geradoPor))) return;
       const o = porId[id] || (porId[id] = { id: id, em: tqData_(r.geradoEm), por: t(r.geradoPor), nome: t(r.nomeUg) || t(r.ug), ug: t(r.ug), mes: String(r.mes), sit: '', n: 0 });
       o.n++; if (/^ENVIADO/i.test(t(r.situacao))) o.sit = t(r.situacao);
       const m = t(r.situacao).match(/^ENVIADO.*\(([^)]+)\)\s*$/i); if (m) dica['R1:' + id] = m[1];
@@ -6641,6 +6643,9 @@ function tarefasCobranca_(add, dica) {
 /** Lê a aba Tarefas e acerta com o que está aberto agora: entra o que é novo, fecha o que foi resolvido, reabre o que voltou. */
 function tarefasSincronizar_() {
   const g = tarefasGerar_(), agora = new Date();
+  // dono automático só se for alguém da aba Usuários (ex.: "Planilha de controle" não é pessoa: a tarefa vai para a fila)
+  let gente = null; try { gente = {}; pessoasUsuarios_().filter(p => p.ativo).forEach(p => { gente[normNome_(p.nome)] = true; }); if (!Object.keys(gente).length) gente = null; } catch (e) { gente = null; }
+  g.L.forEach(x => { if (x.resp && gente && !gente[normNome_(x.resp)]) x.resp = ''; });
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return { ok: false, erro: 'ocupado' };
   try {
@@ -6672,6 +6677,8 @@ function tarefasSincronizar_() {
     v.forEach((r, i) => {
       const id = t(r[C('ID')]), cat = t(r[C('Categoria')]);
       if (!id || vistos[id] || t(r[C('Fechada em')]) || !g.ok[cat] || (C('Criada por') >= 0 && t(r[C('Criada por')]))) return;
+      // rateio importado da planilha de controle nunca foi pendência: sai do quadro sem contar como resolvido
+      if (/^R1:RAT-IMPORT-/.test(id)) { put(i, 'Fechada em', agora); put(i, 'Excluída em', agora); put(i, 'Excluída por', 'portal (rateio importado)'); return; }
       put(i, 'Fechada em', agora); put(i, 'Fechada por', limpa(g.dica[id] || t(r[C('Responsável')]) || t(r[C('Dono automático')]) || ''));
     });
     Object.keys(mudou).forEach(i => { sh.getRange(Number(i) + 2, 1, 1, larg).setValues([v[i]]); });
