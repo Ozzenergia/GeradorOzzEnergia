@@ -687,7 +687,8 @@ const COLS_PEDIDOS = ['ID', 'Aberto em', 'Vendedor', 'E-mail do vendedor', 'Nº 
   'E-mail do cliente',   // versão 65
   'Selfie (Drive)',   // versão 71: opcional
   // versão 73: assinatura pelo gov.br
-  'Termo para assinar (Drive)', 'Termo assinado (Drive)', 'Assinatura conferida', 'Assinado em'];
+  'Termo para assinar (Drive)', 'Termo assinado (Drive)', 'Assinatura conferida', 'Assinado em',
+  'Troca de titularidade', 'Energia injetada'];   // Sim / Não, o vendedor responde ao pedir o termo
 const PASTA_PEDIDOS_NOME = 'Pedidos de Termo (portal OZZ)';
 function pastaPedidos_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_PEDIDOS');
@@ -718,7 +719,8 @@ function pedLer_() {
     _doc: t(o['Documento de identificação (Drive)']), _contrato: t(o['Contrato social (Drive)']), emailCli: t(o['E-mail do cliente']),
     temSelfie: /\/d\//.test(t(o['Selfie (Drive)'])), _selfie: t(o['Selfie (Drive)']),
     temTermoPdf: /\/d\//.test(t(o['Termo para assinar (Drive)'])), _termoPdf: t(o['Termo para assinar (Drive)']),
-    temAssinado: /\/d\//.test(t(o['Termo assinado (Drive)'])), _assinado: t(o['Termo assinado (Drive)']), assinConf: t(o['Assinatura conferida']), assinEm: t(o['Assinado em']) }));
+    temAssinado: /\/d\//.test(t(o['Termo assinado (Drive)'])), _assinado: t(o['Termo assinado (Drive)']), assinConf: t(o['Assinatura conferida']), assinEm: t(o['Assinado em']),
+    troca: t(o['Troca de titularidade']), injetada: t(o['Energia injetada']) }));
 }
 const podeTermo_ = u => { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('ter') >= 0); };
 
@@ -742,6 +744,10 @@ function pedAbrir(d, usuario) {
   const emailCli = String(d.email || '').trim().toLowerCase().slice(0, 120);
   if (emailCli && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailCli)) falta.push('e-mail do cliente (completo)');
   if (!arq.doc || !arq.doc.b64) falta.push('documento de identificação');
+  const simNao = x => x === 'Sim' || x === 'Não' ? x : '';
+  const troca = simNao(d.troca), injetada = simNao(d.injetada);
+  if (!troca) falta.push('se tem troca de titularidade (sim ou não)');
+  if (!injetada) falta.push('se a UC tem energia injetada (sim ou não)');
   if (pj) {
     if (!arq.contrato || !arq.contrato.b64) falta.push('contrato social');
     if (repNome.length < 5) falta.push('nome do representante legal');
@@ -777,6 +783,8 @@ function pedAbrir(d, usuario) {
       obs, 'Aberto', '', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), '',
       pj ? 'CNPJ' : 'CPF', whats, pj ? repNome : '', pj ? repCpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : '', urls.doc || '', urls.contrato || '', emailCli, urls.selfie || ''].map(limpa));
     sh.getRange(sh.getLastRow(), 2).setNumberFormat('dd/MM/yyyy HH:mm');
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+    [['Troca de titularidade', troca], ['Energia injetada', injetada]].forEach(([n, v]) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(sh.getLastRow(), c + 1).setValue(v); });
     var novo = { vend: usuario.nome || usuario.email, email: usuario.email || '', cliente: (prop.dados || {}).titular || '', numero: numero };
   } finally { lock.releaseLock(); }
   waAvisoTermo_('pedido', novo);
@@ -1095,9 +1103,18 @@ function controleDoTermo_(d, salvar, campos) {
       if (typeof vals[n] !== 'number') cel.setNumberFormat('@');
       cel.setValue(vals[n]);
     });
+    // energia injetada (o vendedor informa no pedido do termo): vira uma nota na célula de consumo (MEDIA)
+    let nota = '';
+    try {
+      const ped = pedLer_().filter(x => x.numero === txt(d.num_proposta)).pop();
+      if (ped && ped.injetada === 'Sim' && t.C['MEDIA'] >= 0) {
+        nota = 'Tem energia injetada (informado pelo vendedor no pedido do termo' + (ped.vend ? ', ' + ped.vend : '') + ').';
+        t.sh.getRange(linha, t.C['MEDIA'] + 1).setNote(nota);
+      }
+    } catch (e) { console.error('Nota de energia injetada: ' + e.message); }
     SpreadsheetApp.flush();
     try { CacheService.getScriptCache().remove('cli_ext_' + idPlanilhaControle_()); } catch (e) {}
-    return { ok: true, salvo: true, linha: linha };
+    return { ok: true, salvo: true, linha: linha, nota: nota };
   } finally { if (salvar) lock.releaseLock(); }
 }
 /** Nome fantasia do CNPJ na Receita Federal (BrasilAPI, pública e sem chave); '' se não tiver ou não responder. Guarda 6 h. */
