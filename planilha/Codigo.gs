@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: ['ter', 'tix'], asten_enviar: ['ter', 'tix'], asten_listar: 'ger', asten_atualizar: ['ter', 'tix'] };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: ['ter', 'tix'], asten_enviar: ['ter', 'tix'], asten_listar: 'ger', asten_atualizar: ['ter', 'tix'], tarefas_painel: 'ger', tarefas_mover: 'ger' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -258,6 +258,10 @@ function doPost(e) {
       if (req.acao === 'ped_alteracao') return json(pedPedirAlteracao(req.pedido || {}, usuario));
       if (req.acao === 'ped_atualizar') return json(pedAtualizar(req.pedido || {}, usuario));
       return json(pedListar(usuario));
+    }
+    if (req.acao === 'tarefas_painel' || req.acao === 'tarefas_mover') {   // Quadro da equipe: tarefas geradas pelo portal
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      return json(req.acao === 'tarefas_painel' ? tarefasPainel(req.tarefa || {}, usuario) : tarefasMover(req.tarefa || {}, usuario));
     }
     if (req.acao === 'usuarios_nomes') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -5238,6 +5242,8 @@ function atualizarCacheProgramacao(e) {
     if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
     // Asten: envelopes esperando assinatura → se concluiu, guarda o PDF assinado no Drive e marca o pedido (sem precisar do botão ↻ Asten)
     try { const r = astenConferirPendentes_(); if (r) Logger.log('Asten: ' + r); } catch (err) { Logger.log('Asten: ' + err.message); }
+    // Quadro da equipe: fecha as tarefas resolvidas e abre as novas (assim a hora do "feito" fica certa mesmo sem ninguém abrir o quadro)
+    try { const r = tarefasSincronizar_(); Logger.log('Tarefas: ' + JSON.stringify(r)); } catch (err) { Logger.log('Tarefas: ' + err.message); }
   } finally { cache.remove('ATUALIZANDO'); }
 }
 function atualizaEtapa_(et) {
@@ -6447,6 +6453,355 @@ function faturasSalvar(lista, usuario) {
     console.log('Leitor de faturas: ' + lista.length + ' por ' + usuario.email + ' → ' + JSON.stringify(res).slice(0, 300));
     return Object.assign({ ok: true }, res);
   } finally { lock.releaseLock(); }
+}
+
+/* ===================== Quadro da equipe (versão 89) =====================
+   Ninguém cria tarefa à mão: o portal gera cada uma a partir do que está pendente nas abas daqui (pedidos de termo,
+   Asten, cobranças, Asaas, faturas, rateio) e ela fecha sozinha quando o trabalho é feito no portal.
+   Cada categoria tem um código (T1, A2…), quem faz, o prazo em dias úteis e a tela do portal onde se resolve.
+   A aba Tarefas guarda o histórico (aberta em, fechada em, por quem) e o que a equipe mexe no quadro (dono, coluna, dia).
+   Categoria nova: acrescente em TAREFA_CATS_ e escreva a regra em tarefasGerar_(). */
+const ABA_TAREFAS = 'Tarefas';
+const COLS_TAREFAS = ['ID', 'Categoria', 'Título', 'Detalhe', 'Responsável', 'Coluna', 'Planejada para', 'Prazo', 'Aberta em', 'Assumida em',
+  'Fechada em', 'Fechada por', 'Movida em', 'Movida por', 'Dono automático'];
+const TAREFA_CATS_ = [
+  { id: 'T1', linha: 'T', nome: 'Fazer o termo', papel: 'termo', prazo: 1, tela: 'ger/pedidos', faz: 'Abrir o pedido em Pedidos de termo, fazer o Termo de Adesão e devolver o PDF ao vendedor.' },
+  { id: 'T2', linha: 'T', nome: 'Corrigir o pedido', papel: 'vendas', prazo: 1, tela: 'ger/pedidos', faz: 'Quem faz o termo pediu alteração: corrigir no mesmo pedido e reenviar.' },
+  { id: 'T3', linha: 'T', nome: 'Devolver o termo em PDF', papel: 'termo', prazo: 1, tela: 'ger/pedidos', faz: 'O termo foi feito: conferir e devolver o PDF ao pedido para ir à assinatura.' },
+  { id: 'A1', linha: 'A', nome: 'Enviar a selfie do cliente', papel: 'vendas', prazo: 2, tela: 'ger/pedidos', faz: 'O termo está pronto, mas só é liberado depois da selfie do cliente.' },
+  { id: 'A2', linha: 'A', nome: 'Enviar pela Asten', papel: 'termo', prazo: 1, tela: 'ger/assinaturas', faz: 'Criar o envelope na Asten para o cliente assinar o termo.' },
+  { id: 'A3', linha: 'A', nome: 'Acompanhar a assinatura', papel: 'vendas', prazo: 3, tela: 'ger/pedidos', espera: true, faz: 'O link de assinatura foi para o cliente. Se não assinar no prazo, cobrar pelo WhatsApp.' },
+  { id: 'C1', linha: 'C', nome: 'Emitir e enviar a cobrança', papel: 'financeiro', prazo: 2, tela: 'cli/cobrancas', faz: 'A fatura da RGE chegou (ou o portal já calculou): emitir no Asaas e mandar ao cliente.' },
+  { id: 'C2', linha: 'C', nome: 'Enviar a cobrança emitida', papel: 'financeiro', prazo: 1, tela: 'cli/cobrancas', faz: 'A cobrança foi emitida, mas ainda não foi marcada como enviada ao cliente.' },
+  { id: 'C3', linha: 'C', nome: 'Cobrar cliente em atraso', papel: 'financeiro', prazo: 3, tela: 'cli/cobrancas', faz: 'Cobrança vencida: falar com o cliente e acompanhar até o pagamento.' },
+  { id: 'C4', linha: 'C', nome: 'Conferir pagamento do Asaas', papel: 'financeiro', prazo: 2, tela: 'cli/cobrancas', faz: 'O portal não conseguiu ligar este pagamento a uma cobrança sozinho.' },
+  { id: 'F1', linha: 'F', nome: 'Ler a fatura da RGE', papel: 'leitor', prazo: 2, tela: 'ana/leitor', faz: 'A conta chegou no e-mail e ainda não passou pelo Leitor de faturas.' },
+  { id: 'F2', linha: 'F', nome: 'Resolver fatura não lida', papel: 'leitor', prazo: 3, tela: 'ana/leitor', faz: 'O Leitor não conseguiu ler este PDF: tentar de novo ou tirar da lista.' },
+  { id: 'R1', linha: 'R', nome: 'Enviar o Anexo G', papel: 'rateio', prazo: 3, tela: 'ana/rateio', faz: 'Rateio salvo e ainda não marcado como enviado à RGE.' }
+];
+const TAREFA_LINHAS_ = { T: 'Termo', A: 'Assinatura', C: 'Cobrança', F: 'Faturas', R: 'Rateio' };
+const TAREFA_PAPEIS_ = { termo: ['ter', 'Termo'], vendas: ['ger', 'Vendas'], financeiro: ['cob', 'Financeiro'], leitor: ['lei', 'Leitor de faturas'], rateio: ['rat', 'Rateio'] };
+const TAREFA_COLS_MOVER_ = ['fazer', 'fazendo', 'esperando'];   // "feito" só o portal coloca
+const TQ_TZ_ = 'America/Sao_Paulo';
+const tqGestor_ = u => !!u && (u.perfil === 'ti' || u.perfil === 'admin');
+const tqCat_ = id => TAREFA_CATS_.filter(c => c.id === id)[0] || null;
+/** Papéis (fila de tarefas) que a pessoa pode pegar, pelo perfil dela. */
+function tqPapeisDe_(perfil) {
+  const p = PERFIS_[perfil]; if (!p) return [];
+  return Object.keys(TAREFA_PAPEIS_).filter(k => k !== 'vendas' ? p.areas.indexOf(TAREFA_PAPEIS_[k][0]) >= 0 : perfil === 'vendedor' || perfil === 'admin');
+}
+/** Data de várias formas (Date, "dd/MM/aaaa HH:mm", "aaaa-MM-dd") → Date, ou null. */
+function tqData_(v) {
+  if (v instanceof Date) return isNaN(v) ? null : v;
+  const s = String(v == null ? '' : v).trim(); let m;
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D+(\d{1,2}):(\d{2}))?/))) return new Date(+m[3], +m[2] - 1, +m[1], m[4] ? +m[4] : 12, m[5] ? +m[5] : 0);
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/))) return new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 12, m[5] ? +m[5] : 0);
+  return null;
+}
+const tqIso_ = d => d ? Utilities.formatDate(d, TQ_TZ_, 'yyyy-MM-dd') : '';
+const tqIsoHora_ = d => d ? Utilities.formatDate(d, TQ_TZ_, "yyyy-MM-dd'T'HH:mm") : '';
+/** Soma dias úteis (sem sábado e domingo). */
+function tqDiasUteis_(d, n) {
+  const r = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+  let k = 0; while (k < n) { r.setDate(r.getDate() + 1); if (r.getDay() !== 0 && r.getDay() !== 6) k++; }
+  return r;
+}
+/** Segunda-feira da semana (aaaa-MM-dd). */
+function tqSemana_(d) { const r = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); r.setDate(r.getDate() - ((r.getDay() + 6) % 7)); return tqIso_(r); }
+
+/** Gera as tarefas abertas agora. Devolve { L: [tarefas], ok: {categoria: true se a fonte foi lida}, dica: {id: quem resolveu} }. */
+function tarefasGerar_() {
+  const L = [], ok = {}, dica = {}, t = x => String(x == null ? '' : x).trim();
+  const add = (cat, ref, tit, det, o) => L.push(Object.assign({ id: cat + ':' + ref, cat: cat, tit: t(tit).slice(0, 120) || '(sem nome)', det: t(det).slice(0, 220), resp: '', desde: null, col: '' }, o || {}));
+  const marca = cats => cats.forEach(c => { ok[c] = true; });
+  // 1) pedidos de termo e envelopes da Asten
+  try {
+    const peds = pedLer_(), envDe = {};
+    astenLer_().forEach(e => { envDe[e.pedido] = e; });   // a aba é cronológica: fica o último envelope de cada pedido
+    peds.forEach(p => {
+      const det = 'proposta nº ' + p.numero + (p.uc ? ' · UC ' + p.uc : ''), e = envDe[p.id], ativo = e && /Aguardando|constru/i.test(e.sit);
+      dica['T1:' + p.id] = p.por; dica['T2:' + p.id] = p.vend; dica['T3:' + p.id] = p.por; dica['A1:' + p.id] = p.vend; dica['A2:' + p.id] = e ? e.por : p.por; dica['A3:' + p.id] = p.vend;
+      if (p.sit === 'Aberto' || p.sit === 'Em andamento') add('T1', p.id, p.cliente, det + ' · pedido por ' + p.vend, { resp: p.sit === 'Em andamento' ? p.por : '', desde: tqData_(p.em), col: p.sit === 'Em andamento' ? 'fazendo' : '' });
+      else if (p.sit === 'Alteração pedida') add('T2', p.id, p.cliente, det + (p.resp ? ' · alterar: ' + p.resp : ''), { resp: p.vend, desde: tqData_(p.atual) });
+      else if (p.sit === 'Termo feito') add('T3', p.id, p.cliente, det, { resp: p.por, desde: tqData_(p.atual) });
+      else if (p.sit === 'Aguardando assinatura') {
+        if (ativo) add('A3', p.id, p.cliente, det + ' · envelope nº ' + e.env + (e.sig ? ' · ' + e.sig : ''), { resp: p.vend, desde: tqData_(e.em), col: 'esperando' });
+        else if (!p.temSelfie) add('A1', p.id, p.cliente, det, { resp: p.vend, desde: tqData_(p.atual) });
+        else add('A2', p.id, p.cliente, det + (e ? ' · último envelope: ' + e.sit.toLowerCase() : ''), { resp: p.por, desde: tqData_(p.atual) });
+      }
+    });
+    marca(['T1', 'T2', 'T3', 'A1', 'A2', 'A3']);
+  } catch (e) { console.error('Tarefas (pedidos): ' + e.message); }
+  // 2) cobranças: as mesmas abas da tela Cobranças (copiadas da planilha de controle) + o que o portal marcou
+  try { tarefasCobranca_(add, dica); marca(['C1', 'C2', 'C3', 'F1']); } catch (e) { console.error('Tarefas (cobranças): ' + e.message); }
+  // 3) pagamentos do Asaas que o portal não ligou sozinho
+  try {
+    lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS)).forEach(o => {
+      const id = t(o['ID Asaas']); if (!id) return;
+      dica['C4:' + id] = t(o['Resolvido por']);
+      if (t(o['Resultado']) !== 'Conferir') return;
+      const v = typeof o['Valor pago (R$)'] === 'number' ? o['Valor pago (R$)'] : o['Valor (R$)'];
+      add('C4', id, t(o['Cliente (Asaas)']) || t(o['Cliente (portal)']), [typeof v === 'number' ? 'R$ ' + v.toFixed(2).replace('.', ',') : '', tqData_(o['Pago em']) ? 'pago em ' + Utilities.formatDate(tqData_(o['Pago em']), TQ_TZ_, 'dd/MM') : '', t(o['Motivo'])].filter(Boolean).join(' · '),
+        { desde: tqData_(o['Lido em']) || tqData_(o['Pago em']) });
+    });
+    marca(['C4']);
+  } catch (e) { console.error('Tarefas (Asaas): ' + e.message); }
+  // 4) faturas que o Leitor não leu
+  try {
+    lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_FAT_NL)).forEach(o => {
+      const ch = t(o['Chave']); if (!ch || t(o['Resolvida em'])) return;
+      add('F2', ch.slice(0, 100), t(o['Arquivo']) || ch, [t(o['Motivo']), (Number(o['Tentativas']) || 1) + ' tentativa(s)'].filter(Boolean).join(' · '), { desde: tqData_(o['Primeira vez']) });
+    });
+    marca(['F2']);
+  } catch (e) { console.error('Tarefas (faturas não lidas): ' + e.message); }
+  // 5) rateios salvos e ainda não enviados à RGE (o último de cada usina e mês, dos últimos 60 dias)
+  try {
+    const porId = {}, limite = new Date(Date.now() - 60 * 864e5);
+    ratLer_('gerados').forEach(r => {
+      const id = t(r.id); if (!id) return;
+      const o = porId[id] || (porId[id] = { id: id, em: tqData_(r.geradoEm), por: t(r.geradoPor), nome: t(r.nomeUg) || t(r.ug), ug: t(r.ug), mes: String(r.mes), sit: '', n: 0 });
+      o.n++; if (/^ENVIADO/i.test(t(r.situacao))) o.sit = t(r.situacao);
+      const m = t(r.situacao).match(/^ENVIADO.*\(([^)]+)\)\s*$/i); if (m) dica['R1:' + id] = m[1];
+    });
+    const ult = {}, enviado = {};
+    Object.keys(porId).forEach(id => { const o = porId[id], k = o.ug + '|' + o.mes;
+      if (o.sit) enviado[k] = true;
+      if (!ult[k] || (o.em && (!ult[k].em || o.em >= ult[k].em))) ult[k] = o; });
+    Object.keys(ult).forEach(k => {
+      const g = ult[k]; if (enviado[k] || !g.em || g.em < limite) return;
+      add('R1', g.id, g.nome, 'rateio de ' + (g.mes.length === 6 ? g.mes.slice(4) + '/' + g.mes.slice(0, 4) : g.mes) + ' · ' + g.n + ' UC(s)', { resp: g.por, desde: g.em });
+    });
+    marca(['R1']);
+  } catch (e) { console.error('Tarefas (rateio): ' + e.message); }
+  return { L: L, ok: ok, dica: dica };
+}
+
+/** Cobranças: a mesma regra das telas Cobranças e "O que fazer hoje" (situação de cada mês, cobrança do portal, conta que chegou). */
+function tarefasCobranca_(add, dica) {
+  const d = cobDados_(); if (!d || !d.ok) throw new Error('as abas de cobranças ainda não foram preenchidas');
+  const hoje = d.hoje, cli = {}, dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
+  d.clientes.forEach(c => { if (!/CANCEL/i.test(c.stCli || '')) cli[c.k] = c; });
+  const pcs = {}; (d.portal || []).forEach(p => { p.valor = p.aj != null ? p.aj : p.calc; pcs[p.k + '|' + p.c] = p; });
+  const linhas = d.cobrancas.filter(x => cli[x.k]).map(x => Object.assign({}, x));
+  linhas.forEach(x => { const p = pcs[x.k + '|' + x.c]; if (!p) return; p.usada = true; x.pc = p; if (!(x.v > 0) && p.valor != null) x.v = p.valor; if (!x.cob && p.venc) x.cob = p.venc; if (!x.ref) x.ref = p.ref; });
+  const ultAba = d.meses.length ? d.meses[d.meses.length - 1].comp : '';
+  Object.keys(pcs).forEach(ch => { const p = pcs[ch]; if (p.usada || !cli[p.k] || (ultAba && p.c < ultAba)) return;
+    linhas.push({ k: p.k, c: p.c, l: 0, v: p.valor, s: p.planoDe === 'GDASH' ? 'aguardando' : 'nao_emitiu', ref: p.ref, cob: p.venc, and: p.and || null, pc: p }); });
+  linhas.forEach(x => { const a = x.and || {}; if (a.valor != null) x.v = a.valor; if (a.venc) x.cob = a.venc; });
+  // faturas lidas no Leitor, por cliente (UC nova ou antiga)
+  const fatsDe = {}, porDig = {};
+  Object.keys(cli).forEach(k => { const c = cli[k]; [c.k, c.uc, c.ucA].map(dig).filter(u => u.length >= 7).forEach(u => { porDig[u] = k; }); });
+  (d.faturas || []).forEach(f => { if (f.tipo === 'usina') return; const k = porDig[f.uc]; if (k) (fatsDe[k] = fatsDe[k] || []).push(f); });
+  const grupos = {}; linhas.forEach(x => { (grupos[x.k] = grupos[x.k] || []).push(x); });
+  const recente = mesesAntes_(hoje, 3).slice(0, 7), atrasos = {};
+  const brl = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const mesTxt = c => { const M = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']; return M[Number(c.slice(5, 7)) - 1] + '/' + c.slice(2, 4); };
+  Object.keys(grupos).forEach(k => {
+    const c = cli[k], lista = grupos[k].sort((a, b) => a.c < b.c ? -1 : a.c > b.c ? 1 : (a.l || 0) - (b.l || 0));
+    const es = cobSituacoes_(lista, c.anexo || '', hoje), fats = (fatsDe[k] || []).sort((a, b) => a.ref < b.ref ? -1 : 1), fl = fats[fats.length - 1];
+    lista.forEach((x, i) => { x.e = es[i]; });
+    lista.forEach(x => {
+      const a = x.and || {}; dica['C1:' + k + '|' + x.c] = a.enviadaPor || a.emitidaPor; dica['C2:' + k + '|' + x.c] = a.enviadaPor;
+      if (x.c < recente) return;
+      if (['nao_emitiu', 'sem_fatura', 'sem_status', 'outro'].indexOf(x.e) >= 0) {
+        let chegou = !!(x.pc && x.pc.valor != null);
+        if (!chegou) {
+          const ant = lista.filter(o => o.c < x.c && o.v > 0 && o.e !== 'nao_emitiu' && o.e !== 'sem_fatura');
+          const ultRef = ant.map(o => o.ref).filter(Boolean).sort().pop() || '';
+          if (fl && ((ultRef && fl.ref > ultRef) || !ant.length)) chegou = true;
+          else if (c.rge && c.rge.ref && ((ultRef && c.rge.ref > ultRef) || (!ultRef && !ant.length))) chegou = true;
+        }
+        if (chegou) add('C1', k + '|' + x.c, c.n, 'cobrança de ' + mesTxt(x.c) + (x.v > 0 ? ' · ' + brl(x.v) : '') + (x.pc ? ' · calculada pelo portal' : ''), { desde: tqData_(x.pc && x.pc.em) });
+      } else if (x.e === 'enviar') add('C2', k + '|' + x.c, c.n, 'cobrança de ' + mesTxt(x.c) + (x.v > 0 ? ' · ' + brl(x.v) : '') + (a.emitidaPor ? ' · emitida por ' + a.emitidaPor : ''), { desde: tqData_(a.emitida) });
+    });
+    // cliente em atraso: uma tarefa por cliente, com as cobranças vencidas somadas
+    const venc = lista.filter(x => x.e === 'vencida' || x.e === 'atrasado');
+    if (venc.length) {
+      const tot = venc.reduce((s, x) => s + (x.v > 0 ? x.v : 0), 0), mais = venc.map(x => x.cob).filter(Boolean).sort()[0] || '';
+      atrasos[k] = true;
+      add('C3', k, c.n, venc.length + (venc.length === 1 ? ' cobrança vencida' : ' cobranças vencidas') + (tot > 0 ? ' · ' + brl(tot) : '') + (mais ? ' · a mais antiga venceu ' + mais.slice(8, 10) + '/' + mais.slice(5, 7) : ''), { desde: tqData_(mais) });
+    }
+    // conta da RGE que chegou no e-mail e ainda não passou pelo Leitor (últimos 75 dias)
+    const lim = Utilities.formatDate(new Date(Date.now() - 75 * 864e5), TQ_TZ_, 'yyyy-MM');
+    if (c.rge && c.rge.ref && c.rge.ref >= lim && !fats.some(f => f.ref >= c.rge.ref))
+      add('F1', k + '|' + c.rge.ref, c.n, 'conta ref. ' + c.rge.ref.slice(5, 7) + '/' + c.rge.ref.slice(0, 4) + (c.rge.venc ? ' · vence ' + c.rge.venc.slice(8, 10) + '/' + c.rge.venc.slice(5, 7) : '') + (c.rge.valor != null ? ' · ' + brl(c.rge.valor) : ''), {});
+  });
+}
+
+/** Lê a aba Tarefas e acerta com o que está aberto agora: entra o que é novo, fecha o que foi resolvido, reabre o que voltou. */
+function tarefasSincronizar_() {
+  const g = tarefasGerar_(), agora = new Date();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, erro: 'ocupado' };
+  try {
+    const sh = abaCob_(ABA_TAREFAS, COLS_TAREFAS), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+    const C = n => cab.indexOf(n), larg = cab.length, t = x => String(x == null ? '' : x).trim();
+    const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, larg).getValues() : [];
+    const porId = {}; v.forEach((r, i) => { const id = t(r[C('ID')]); if (id) porId[id] = i; });
+    const vistos = {}, novas = [], mudou = {};
+    const igual = (a, b) => (a instanceof Date || b instanceof Date) ? (a instanceof Date && b instanceof Date && a.getTime() === b.getTime()) : t(a).replace(/^'/, '') === t(b).replace(/^'/, '');
+    const put = (i, n, x) => { const c = C(n); if (c < 0 || igual(v[i][c], x)) return; v[i][c] = x; mudou[i] = true; };
+    g.L.forEach(x => {
+      vistos[x.id] = true;
+      const cat = tqCat_(x.cat), desde = x.desde || agora, prazo = tqIso_(tqDiasUteis_(desde, cat ? cat.prazo : 2));
+      const i = porId[x.id];
+      if (i == null) {
+        const r = Array(larg).fill('');
+        const set = (n, val) => { if (C(n) >= 0) r[C(n)] = val; };
+        set('ID', x.id); set('Categoria', x.cat); set('Título', limpa(x.tit)); set('Detalhe', limpa(x.det)); set('Prazo', prazo); set('Aberta em', desde); set('Dono automático', x.resp || '');
+        novas.push(r); porId[x.id] = -1; return;
+      }
+      if (i < 0) return;
+      if (t(v[i][C('Fechada em')])) {   // voltou a ficar pendente: começa de novo (com o dono automático)
+        ['Fechada em', 'Fechada por', 'Responsável', 'Coluna', 'Planejada para', 'Assumida em'].forEach(n => put(i, n, ''));
+        put(i, 'Aberta em', desde); put(i, 'Prazo', prazo);
+      }
+      put(i, 'Título', limpa(x.tit)); put(i, 'Detalhe', limpa(x.det)); put(i, 'Dono automático', x.resp || '');
+    });
+    // aberta na aba e não veio mais: foi resolvida no portal (só fecha categorias cuja fonte foi lida agora)
+    v.forEach((r, i) => {
+      const id = t(r[C('ID')]), cat = t(r[C('Categoria')]);
+      if (!id || vistos[id] || t(r[C('Fechada em')]) || !g.ok[cat]) return;
+      put(i, 'Fechada em', agora); put(i, 'Fechada por', limpa(g.dica[id] || t(r[C('Responsável')]) || t(r[C('Dono automático')]) || ''));
+    });
+    Object.keys(mudou).forEach(i => { sh.getRange(Number(i) + 2, 1, 1, larg).setValues([v[i]]); });
+    if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, larg).setValues(novas);
+    CacheService.getScriptCache().put('TQ_SYNC', String(Date.now()), 3600);
+    return { ok: true, abertas: g.L.length, novas: novas.length, alteradas: Object.keys(mudou).length, fontes: g.ok };
+  } finally { lock.releaseLock(); }
+}
+
+/** Para o acionador de hora em hora (e para testar no editor). */
+function tarefasSincronizar() { const r = tarefasSincronizar_(); Logger.log(JSON.stringify(r)); return r; }
+
+/** Linhas da aba Tarefas como objetos para a tela. */
+function tqLinhas_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_TAREFAS); if (!sh) return [];
+  const t = x => String(x == null ? '' : x).trim(), dt = x => tqIsoHora_(tqData_(x)), dia = x => tqIso_(tqData_(x));
+  return lerAbaCob_(sh).filter(o => t(o['ID'])).map(o => {
+    const cat = t(o['Categoria']), c = tqCat_(cat), fechada = dt(o['Fechada em']);
+    const dono = t(o['Responsável']) || t(o['Dono automático']);
+    const col = fechada ? 'feito' : (TAREFA_COLS_MOVER_.indexOf(t(o['Coluna'])) >= 0 ? t(o['Coluna']) : (c && c.espera ? 'esperando' : (/^T1:/.test(t(o['ID'])) && t(o['Dono automático']) ? 'fazendo' : 'fazer')));
+    return { _linha: o._linha, id: t(o['ID']), cat: cat, tit: t(o['Título']), det: t(o['Detalhe']), dono: dono, manual: !!t(o['Responsável']), col: col,
+      dia: dia(o['Planejada para']), prazo: dia(o['Prazo']) || t(o['Prazo']), aberta: dt(o['Aberta em']), assumida: dt(o['Assumida em']), fechada: fechada,
+      fechadaPor: t(o['Fechada por']), movida: dt(o['Movida em']), movidaPor: t(o['Movida por']) };
+  });
+}
+
+/** O quadro: tarefas abertas + fechadas nos últimos 45 dias, pessoas, categorias e a produção da equipe por semana. */
+function tarefasPainel(d, usuario) {
+  d = d || {};
+  let sync = null;
+  const ult = Number(CacheService.getScriptCache().get('TQ_SYNC') || 0);
+  if (d.forcar || Date.now() - ult > 90000) { try { sync = tarefasSincronizar_(); } catch (e) { sync = { ok: false, erro: e.message }; } }
+  const gestor = tqGestor_(usuario), eu = normNome_(usuario.nome), meus = tqPapeisDe_(usuario.perfil);
+  const corte = tqIso_(new Date(Date.now() - 45 * 864e5)), todas = tqLinhas_();
+  let L = todas.filter(x => !x.fechada || x.fechada.slice(0, 10) >= corte);
+  if (!gestor) L = L.filter(x => normNome_(x.dono) === eu || (!x.dono && meus.indexOf((tqCat_(x.cat) || {}).papel) >= 0) || normNome_(x.fechadaPor) === eu);
+  L = L.map(x => { const y = Object.assign({}, x); delete y._linha; return y; });
+  const pessoas = pessoasUsuarios_().filter(p => p.ativo).map(p => ({ nome: p.nome, perfil: p.perfil, papeis: tqPapeisDe_(p.perfil) }));
+  let prod = []; try { prod = tqProducao_(); } catch (e) { console.error('Produção: ' + e.message); }
+  if (!gestor) prod = prod.filter(x => normNome_(x.p) === eu);
+  // histórico das tarefas fechadas (por semana e categoria) e o tempo até fechar, das últimas 12 semanas
+  const hist = {}, tempos = {}, desde12 = tqIso_(new Date(Date.now() - 84 * 864e5));
+  todas.forEach(x => {
+    if (!x.fechada || x.fechada.slice(0, 10) < desde12) return;
+    if (!gestor && normNome_(x.fechadaPor) !== eu) return;
+    const s = tqSemana_(tqData_(x.fechada)), k = s + '|' + x.cat; hist[k] = (hist[k] || 0) + 1;
+    const a = tqData_(x.aberta), f = tqData_(x.fechada); if (a && f) (tempos[x.cat] = tempos[x.cat] || []).push(Math.max(0, (f - a) / 864e5));
+  });
+  return { ok: true, agora: tqIsoHora_(new Date()), hoje: tqIso_(new Date()), eu: { nome: usuario.nome, perfil: usuario.perfil, gestor: gestor, papeis: meus },
+    cats: TAREFA_CATS_, linhas: TAREFA_LINHAS_, papeis: Object.keys(TAREFA_PAPEIS_).map(k => ({ id: k, nome: TAREFA_PAPEIS_[k][1] })),
+    pessoas: gestor ? pessoas : pessoas.filter(p => normNome_(p.nome) === eu), tarefas: L, producao: prod,
+    fechadas: Object.keys(hist).map(k => ({ s: k.split('|')[0], cat: k.split('|')[1], n: hist[k] })),
+    tempos: Object.keys(tempos).map(c => ({ cat: c, dias: tempos[c].map(x => Math.round(x * 10) / 10) })), sync: sync };
+}
+
+/** A equipe mexe no quadro: coluna (a fazer / fazendo / esperando), dono e dia planejado. Ninguém cria nem fecha tarefa por aqui.
+    d = { id, col?, dono?, dia? } — dia = aaaa-MM-dd ou '' (sem dia); dono = nome ou '' (volta para a fila). */
+function tarefasMover(d, usuario) {
+  d = d || {};
+  const id = String(d.id || '').trim(); if (!id) return { ok: false, erro: 'tarefa não informada' };
+  const gestor = tqGestor_(usuario), eu = String(usuario.nome || usuario.email || '').trim();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, erro: 'a planilha está gravando outra coisa agora; tente de novo' };
+  try {
+    const x = tqLinhas_().filter(o => o.id === id)[0];
+    if (!x) return { ok: false, erro: 'tarefa não encontrada (atualize o quadro)' };
+    if (x.fechada) return { ok: false, erro: 'esta tarefa já foi resolvida no portal' };
+    const cat = tqCat_(x.cat) || {}, minha = normNome_(x.dono) === normNome_(eu), fila = !x.dono && tqPapeisDe_(usuario.perfil).indexOf(cat.papel) >= 0;
+    if (!gestor && !minha && !fila) return { ok: false, erro: 'só quem é dono da tarefa (ou o gestor) mexe nela' };
+    const sh = SpreadsheetApp.getActive().getSheetByName(ABA_TAREFAS), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(z => String(z).trim());
+    const set = (n, val) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(x._linha, c + 1).setValue(val); };
+    const agora = new Date();
+    if (d.col != null) {
+      if (d.col === 'feito') return { ok: false, erro: 'a tarefa fecha sozinha quando o trabalho é feito no portal' };
+      if (TAREFA_COLS_MOVER_.indexOf(d.col) < 0) return { ok: false, erro: 'coluna inválida' };
+      set('Coluna', d.col);
+      if (d.col === 'fazendo' && !x.assumida) set('Assumida em', agora);
+      if (!x.dono) set('Responsável', eu);   // quem começa uma tarefa da fila vira o dono
+    }
+    if (d.dono != null) {
+      const novo = String(d.dono).trim();
+      if (!gestor && novo && normNome_(novo) !== normNome_(eu)) return { ok: false, erro: 'só o gestor passa a tarefa para outra pessoa' };
+      if (!gestor && !novo && !minha) return { ok: false, erro: 'esta tarefa não é sua' };
+      if (novo && !pessoasUsuarios_().some(p => normNome_(p.nome) === normNome_(novo))) return { ok: false, erro: 'pessoa não encontrada na aba Usuários' };
+      set('Responsável', novo ? limpa(novo) : '');
+    }
+    if (d.dia != null) {
+      const s = String(d.dia).trim();
+      if (s && !/^\d{4}-\d{2}-\d{2}$/.test(s)) return { ok: false, erro: 'dia inválido' };
+      const c = cab.indexOf('Planejada para');
+      if (c >= 0) { const r = sh.getRange(x._linha, c + 1); if (s) r.setValue(new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), 12)).setNumberFormat('dd/MM/yyyy'); else r.setValue(''); }
+    }
+    set('Movida em', agora); set('Movida por', limpa(eu));
+    const y = tqLinhas_().filter(o => o.id === id)[0]; delete y._linha;
+    return { ok: true, tarefa: y };
+  } finally { lock.releaseLock(); }
+}
+
+/** Produção da equipe, por semana (segunda-feira), pessoa e tipo, das últimas 12 semanas.
+    Vem das abas que já registram quem fez e quando: propostas, termos, pedidos, Asten, cobranças, faturas lidas, cadastro e rateio.
+    Fica 10 minutos no cache. */
+function tqProducao_() {
+  const cache = CacheService.getScriptCache();
+  try { const c = cache.get('TQ_PROD_v1'); if (c) return JSON.parse(c); } catch (e) {}
+  const ss = SpreadsheetApp.getActive(), t = x => String(x == null ? '' : x).trim(), desde = new Date(Date.now() - 84 * 864e5);
+  desde.setHours(0, 0, 0, 0); desde.setDate(desde.getDate() - ((desde.getDay() + 6) % 7));
+  // nomes: o e-mail vira o nome da aba Usuários; o resto fica como está escrito
+  const nomes = {}, usu = ss.getSheetByName(ABA_USUARIOS);
+  if (usu && usu.getLastRow() > 1) usu.getRange(2, 1, usu.getLastRow() - 1, 2).getValues().forEach(r => { const e = t(r[0]).toLowerCase(), n = t(r[1]) || e; if (e) nomes[e] = n; if (n) nomes[normNome_(n)] = n; });
+  const quem = x => { const s = t(x); if (!s) return ''; return nomes[s.toLowerCase()] || nomes[normNome_(s)] || s; };
+  const agg = {};
+  const conta = (data, pessoa, tipo) => { const d = tqData_(data), p = quem(pessoa); if (!d || d < desde || !p) return; const k = tqSemana_(d) + '|' + p + '|' + tipo; agg[k] = (agg[k] || 0) + 1; };
+  // lê só as colunas pedidas (abas grandes, como Faturas Lidas, têm dezenas de colunas)
+  const cols = (nome, lista) => {
+    const sh = ss.getSheetByName(nome); if (!sh || sh.getLastRow() < 2) return [];
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), n = sh.getLastRow() - 1;
+    const vals = lista.map(c => { const i = cab.indexOf(c); return i < 0 ? null : sh.getRange(2, i + 1, n, 1).getValues(); });
+    const out = []; for (let i = 0; i < n; i++) out.push(vals.map(v => v ? v[i][0] : ''));
+    return out;
+  };
+  cols(ABA_PROPOSTAS, ['Data/hora', 'Consultor']).forEach(r => conta(r[0], r[1], 'proposta'));
+  cols(ABA_TERMOS, ['Data/hora', 'Consultor']).forEach(r => conta(r[0], r[1], 'termo'));
+  cols(ABA_PEDIDOS, ['Aberto em', 'Vendedor', 'Assinado em']).forEach(r => { conta(r[0], r[1], 'pedido'); conta(r[2], r[1], 'assinado'); });
+  cols(ABA_ASTEN, ['Enviado em', 'Enviado por']).forEach(r => conta(r[0], r[1], 'asten'));
+  cols(ABA_COB_AND, ['Emitida em', 'Emitida por', 'Enviada em', 'Enviada por', 'Paga em', 'Paga por', 'Conferido em', 'Conferido por']).forEach(r => {
+    conta(r[0], r[1], 'emitida'); conta(r[2], r[3], 'enviada');
+    if (!/^Asaas/i.test(t(r[5]))) conta(r[4], r[5], 'paga');   // baixa automática do Asaas não é trabalho de ninguém
+    conta(r[6], r[7], 'conferida');
+  });
+  cols('Faturas Lidas', ['Lido em', 'Lido por']).forEach(r => { if (!/GDASH/i.test(t(r[1]))) conta(r[0], r[1], 'fatura'); });
+  cols(ABA_CADASTRO, ['Cadastrado em', 'Cadastrado por']).forEach(r => conta(r[0], r[1], 'cliente'));
+  const ids = {};
+  cols(RAT_ABAS_.gerados.nome, ['ID', 'Gerado em', 'Gerado por', 'Situação']).forEach(r => {
+    const id = t(r[0]); if (!id || ids[id]) return; ids[id] = true;
+    conta(r[1], r[2], 'rateio');
+    const m = t(r[3]).match(/^ENVIADO.*?(\d{2}\/\d{2}\/\d{4}).*\(([^)]+)\)\s*$/i); if (m) conta(m[1], m[2], 'anexo');
+  });
+  const out = Object.keys(agg).map(k => { const p = k.split('|'); return { s: p[0], p: p[1], t: p[2], n: agg[k] }; });
+  try { cache.put('TQ_PROD_v1', JSON.stringify(out), 600); } catch (e) {}
+  return out;
 }
 
 function json(o) {
