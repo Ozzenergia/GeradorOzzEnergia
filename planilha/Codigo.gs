@@ -3078,7 +3078,7 @@ function gdashAtualizar_(forcar) {
 function gdashLer_() {
   const t = x => String(x == null ? '' : x).trim();
   return lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_GDASH_COB)).map(o => ({ pay: t(o['ID Asaas']), ucs: t(o['UCs']).split(/\s+/).filter(u => u.length >= 7),
-    v: Number(o['Valor (R$)']) || 0, venc: t(o['Vencimento']), ref: t(o['Mês ref.']), st: t(o['Situação']), pago: t(o['Pago em']) })).filter(g => g.ucs.length);
+    v: Number(o['Valor (R$)']) || 0, venc: t(o['Vencimento']), ref: mesTxt_(o['Mês ref.']) || t(o['Mês ref.']), st: t(o['Situação']), pago: t(o['Pago em']) })).filter(g => g.ucs.length);
 }
 /** Pagamento do Asaas → UCs, pelas cobranças do GDASH. Sem GDASH_API_KEY: null (o casamento segue pelos outros caminhos). */
 function gdashMapa_() {
@@ -3867,7 +3867,10 @@ function cobPortalGerar_() {
     if (!(g.v > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(g.venc) || /cancel|refund|estorn|delet|expir|fail/i.test(g.st)) return;
     const c = g.ucs.map(u => cli[u]).filter(Boolean)[0]; if (!c) return;
     if (g.ucs.some(u => { const t = tipoUc_(u); return !!(t && t[0] === 'usina'); })) return;
-    const comp = deN(nMes(g.venc.slice(0, 7)) + (offV[c.k] || 0)), ch = c.k + '|' + comp;
+    // o mês da cobrança sai da referência da conta da RGE com o padrão do cliente na planilha (ref. 10 → aba 10 ou 11);
+    // sem a referência ou sem o padrão, pelo vencimento da cobrança
+    const dl = desloc[c.k] != null && desloc[c.k] >= 0 && desloc[c.k] <= 2 ? desloc[c.k] : null;
+    const comp = /^\d{4}-\d{2}$/.test(g.ref) && dl != null ? deN(nMes(g.ref) + dl) : deN(nMes(g.venc.slice(0, 7)) + (offV[c.k] || 0)), ch = c.k + '|' + comp;
     if (nMes(comp) < hojeN - 1 || temCob[ch] || (ultC[c.k] && comp <= ultC[c.k]) || linhas[ch]) return;
     (gd[ch] = gd[ch] || { c: c, comp: comp, l: [] }).l.push(g);
   });
