@@ -7373,7 +7373,7 @@ function psConferencia(d){
   return `<section class="ficha-bloco"><h3>Conferência do cálculo<span>${c?'com os números exatos que o vendedor usou':'proposta antiga: refeito com o que ficou salvo'}</span></h3>
     <div style="padding:12px 16px"><p class="pc-res${avisos?' warn':''}">${avisos?`⚠️ ${avisos} ponto${avisos>1?'s':''} para olhar`:'✓ A conta confere com os números usados. Só falta comparar o histórico com a fatura.'}</p>
     ${ent?`<p style="margin:0 0 6px;font-size:14px">${ent}</p>`:''}${mesesHtml}${linhas.join('')}
-    ${fat?`<p style="margin:10px 0 0"><a class="btn sec sm" href="${E(fat)}" target="_blank" rel="noopener">📄 Abrir a fatura usada na proposta</a></p>`:''}</div></section>`;
+    ${fat?`<p style="margin:10px 0 0"><button class="btn sec sm" type="button" data-propfat="${E(d['Nº proposta']||'')}">📄 Abrir a fatura usada na proposta</button></p>`:''}</div></section>`;
 }
 function psDetalhe(linha){
   const p=ps.lista.find(x=>x.linha===linha);if(!p)return;const E=anaEsc,d=p.d;
@@ -7384,6 +7384,13 @@ function psDetalhe(linha){
   $('psMCorpo').innerHTML=`<section class="ficha-bloco"><h3>Tudo o que ficou na planilha<span>aba Propostas · linha ${p.linha}</span></h3><div class="ps-grade">${
     chaves.filter(k=>k!=='Cálculo (valores usados)'&&String(val(k)||'').trim()).map(k=>`<div><small>${E(k)}</small>${E(val(k))}</div>`).join('')}</div></section>`;
   try{$('psMCorpo').insertAdjacentHTML('afterbegin',psConferencia(d))}catch(e){console.error(e)}
+  // a fatura fica no Drive do portal (sem compartilhar): abre pelo script, como os arquivos dos pedidos
+  $('psMCorpo').querySelectorAll('[data-propfat]').forEach(b=>b.onclick=async()=>{
+    const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Abrindo a fatura…</p>');
+    const txt=b.textContent;b.disabled=true;b.textContent='⏳ Abrindo a fatura…';
+    const r=await sheetApi('prop_fatura_ler',{fatura:{numero:b.dataset.propfat}},{espera:90000});b.disabled=false;b.textContent=txt;
+    if(!r||!r.ok){if(w)w.close();alert('Não deu para abrir a fatura: '+((r&&r.erro)||'erro'));return}
+    const url=URL.createObjectURL(b64Blob(r.b64,r.tipo));if(w)w.location.href=url;else window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),120000)});
   const podeTermo=areasPermitidas().includes('ter');
   $('psMTermo').classList.toggle('hidden',!podeTermo);
   // pedido de termo: quem não faz o termo (vendedor) pede para a administradora
