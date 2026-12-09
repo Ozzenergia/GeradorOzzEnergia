@@ -890,6 +890,7 @@ function pedArquivo(d, usuario) {
   if (o && usuario && !podeTermo_(usuario)) {
     const meu = normNome_(o.vend) === normNome_(usuario.nome) || (usuario.email && o.email.toLowerCase() === String(usuario.email).toLowerCase());
     if (!meu || ['termo', 'assinado'].indexOf(d.qual) < 0) return { ok: false, erro: 'sem acesso a este arquivo' };
+    if (d.qual === 'termo' && !o.temSelfie) return { ok: false, erro: 'envie a selfie do cliente no pedido (botão 📷 Enviar selfie) para liberar o termo' };
   }
   const url = o ? ({ contrato: o._contrato, selfie: o._selfie, termo: o._termoPdf, assinado: o._assinado }[d.qual] || (d.qual === 'doc' ? o._doc : '')) : '';
   const m = String(url || '').match(/\/d\/([\w-]{20,})/);
@@ -963,7 +964,7 @@ function pedTermoPdf(d, usuario) {
   const wa = waAvisoTermo_('devolvido', devolvido);
   return { ok: true, id: devolvido.id, whats: wa };
 }
-/** Selfie do cliente enviada depois do pedido (é opcional ao pedir, obrigatória para devolver o termo assinado). d = { id, arquivo: { b64, tipo } } */
+/** Selfie do cliente enviada depois do pedido (é opcional ao pedir, mas o termo só é liberado ao vendedor e enviado pela Asten com ela). d = { id, arquivo: { b64, tipo } } */
 function pedSelfie(d, usuario) {
   const id = String(d && d.id || '').trim(), a = (d && d.arquivo) || {};
   const tipo = String(a.tipo || '').toLowerCase(), ext = PED_TIPOS_ARQ_[tipo];
@@ -2764,6 +2765,7 @@ function astenEnviar(d, usuario) {
     o = pedLer_().find(x => x.id === String(d.id || ''));
     if (!o) return { ok: false, erro: 'pedido não encontrado' };
     if (!o.temTermoPdf) return { ok: false, erro: 'o pedido ainda não tem o "Termo para assinar" em PDF (devolva o termo em PDF primeiro)' };
+    if (!o.temSelfie) return { ok: false, erro: 'o vendedor ainda não enviou a selfie do cliente: o termo só é liberado (e enviado pela Asten) depois dela' };
     if (astenLer_().some(x => x.pedido === o.id && /Aguardando|construção/.test(x.sit))) return { ok: false, erro: 'este pedido já tem um envelope aguardando assinaturas na Asten' };
   }
   const em = x => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(x || '').trim());
@@ -5038,7 +5040,7 @@ function waTermoTexto_(tipo, u, x, motivo) {
   if (tipo === 'alteracao') return { p: [prim, x.cliente || '—', x.numero, motivo || '—'],
     t: '✏️ Olá, ' + prim + '! O termo de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') precisa de uma alteração.\nO que alterar: ' + (motivo || '—') + '\n\nNo portal, em *Pedidos de termo*, clique em *Corrigir e reenviar*: os dados e os documentos do pedido continuam lá.' };
   if (tipo === 'devolvido') return { p: [prim, x.cliente || '—', x.numero],
-    t: '✅ Olá, ' + prim + '! O Termo de Adesão de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') está pronto para assinar.\n\nA OZZ envia o termo pela Asten: o cliente recebe o link de assinatura por e-mail e, no portal, em *Pedidos de termo*, você também pode mandar o link pelo WhatsApp. Quando ele assinar, o pedido fica *Assinado* sozinho.' };
+    t: '✅ Olá, ' + prim + '! O Termo de Adesão de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') está pronto para assinar.\n\nA OZZ envia o termo pela Asten: o cliente recebe o link de assinatura por e-mail e, no portal, em *Pedidos de termo*, você também pode mandar o link pelo WhatsApp. Quando ele assinar, o pedido fica *Assinado* sozinho.' + (x.temSelfie === false ? '\n\n⚠️ Falta a selfie do cliente: envie no pedido (botão *Enviar selfie*) para liberar o termo.' : '') + '' };
   return { p: [prim, x.cliente || '—', x.numero, motivo || '—'],
     t: '⚠️ Olá, ' + prim + '! O pedido de termo de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') foi recusado.\nMotivo: ' + (motivo || '—') + '\n\nVeja no portal em *Pedidos de termo*.' };
 }

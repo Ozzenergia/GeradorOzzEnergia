@@ -6812,7 +6812,7 @@ function psDetalhe(linha){
       ${pj?`<label>Contrato social * <small>PDF, JPG ou PNG, até 8 MB</small><input id="psPedContrato" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>
       <label>Nome do representante legal *<input id="psPedRep" maxlength="100"></label>
       <label>CPF do representante *<input id="psPedRepCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="psPedRepCpfSt"><em class="ps-val" id="psPedRepCpfSt" aria-live="polite"></em></label>`:''}
-      <label>Selfie do cliente <small>opcional agora, mas obrigatória para devolver o termo assinado · foto do cliente (de preferência segurando o documento) · JPG ou PNG, até 8 MB</small><input id="psPedSelfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <label>Selfie do cliente <small>opcional agora, mas o termo só é liberado depois dela · foto do cliente (de preferência segurando o documento) · JPG ou PNG, até 8 MB</small><input id="psPedSelfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
       <label>Troca de titularidade? * <small>a conta de luz vai passar para outro nome</small><select id="psPedTroca"><option value="">Escolha…</option><option>Sim</option><option>Não</option></select></label>
       <label>A UC tem energia injetada? * <small>ex.: já tem geração própria (placa solar) ou recebe créditos</small><select id="psPedInj"><option value="">Escolha…</option><option>Sim</option><option>Não</option></select></label>
       <label class="largo">Observação para a administradora <small>opcional: forma de assinatura, dia combinado…</small><textarea id="psPedObs" maxlength="500"></textarea></label>
@@ -6901,6 +6901,11 @@ async function pdAbrir(forcar){
 }
 /* assinatura pela Asten: botões das telas Pedidos de termo e Assinaturas (o termo assinado volta sozinho) */
 function pdAssinAcoes(x,atende){const E=anaEsc;
+  // sem a selfie do cliente o termo fica travado: o vendedor não baixa e ninguém envia pela Asten
+  const selfieBt=`<label class="btn pri sm pd-up" title="Foto do cliente, de preferência segurando o documento">📷 Enviar selfie<input type="file" accept="image/jpeg,image/png,image/webp" data-selfie="${E(x.id)}" hidden></label>`;
+  if(x.sit==='Aguardando assinatura'&&!x.temSelfie&&!astPed.env[x.id])return atende
+    ?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}<span class="pd-esp">Esperando o vendedor enviar a selfie do cliente para liberar o termo</span>${selfieBt}`
+    :`${selfieBt}<span class="pd-esp">🔒 Termo pronto: envie a selfie do cliente para liberar</span>`;
   return (x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}${astBotoes(x)}`
     :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?`<button class="btn sec sm" type="button" data-arq="assinado" data-id="${E(x.id)}">📄 Termo assinado</button>`:''}${astBotoes(x)}`:'');
 }
@@ -6911,6 +6916,15 @@ function pdLigaArquivos(raiz,depois){
     b.disabled=true;const r=await sheetApi('ped_arquivo',{pedido:{id:b.dataset.id,qual:b.dataset.arq}},{espera:60000});b.disabled=false;
     if(!r||!r.ok){if(w)w.close();alert('Não deu para abrir: '+((r&&r.erro)||'erro'));return}
     const url=URL.createObjectURL(b64Blob(r.b64,r.tipo));if(w)w.location.href=url;else window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),120000)});
+  // selfie: opcional ao pedir o termo, mas o termo só é liberado (e enviado pela Asten) com ela
+  raiz.querySelectorAll('input[data-selfie]').forEach(inp=>inp.onchange=async()=>{
+    const f=inp.files[0];if(!f)return;const lab=inp.closest('label');
+    if(!/^image\//.test(f.type)){alert('A selfie precisa ser uma foto (JPG ou PNG).');return}
+    if(f.size>8*1024*1024){alert('A foto passa de 8 MB.');return}
+    lab.classList.add('disabled');lab.firstChild.textContent='⏳ Enviando a selfie…';
+    const r=await sheetApi('ped_selfie',{pedido:{id:inp.dataset.selfie,arquivo:await pedLerArq(f)}},{espera:90000});
+    if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível enviar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';alert('⚠️ '+e);depois();return}
+    pd.lista=r.pedidos||pd.lista;alert('✅ Selfie recebida: o termo foi liberado.');depois()});
 }
 /* ===== Aba Assinaturas: os termos esperando a assinatura do cliente (Asten) e os já assinados (mesmos dados dos pedidos) ===== */
 const as={f:'agu'};
@@ -7020,7 +7034,7 @@ function pdCorrigirForm(id){
     <label>CPF do representante *<input data-c="cpf" inputmode="numeric" maxlength="14" value="${E(x.repCpf||'')}"></label>`:''}
     <label>Documento de identificação ${arqTxt(x.temDoc,'o documento')}<input data-c="doc" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>
     ${pj?`<label>Contrato social ${arqTxt(x.temContrato,'o contrato')}<input data-c="contrato" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></label>`:''}
-    <label>Selfie do cliente <small>opcional${x.temSelfie?' · já enviada':''}</small><input data-c="selfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <label>Selfie do cliente <small>${x.temSelfie?'já enviada':'opcional agora, mas o termo só é liberado depois dela'}</small><input data-c="selfie" type="file" accept="image/jpeg,image/png,image/webp"></label>
     <label>O que você corrigiu <small>opcional, para a administradora</small><textarea data-c="obs" maxlength="300"></textarea></label>
     <div class="cb-as-acao"><button class="btn pri sm" type="button" data-conf>Reenviar pedido</button><button class="btn sec sm" type="button" data-canc>Cancelar</button></div><em class="ps-val inv" aria-live="polite"></em></div>`;
   const q=k=>box.querySelector(`[data-c="${k}"]`),msg=box.querySelector('em');
