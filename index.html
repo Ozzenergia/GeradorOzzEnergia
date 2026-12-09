@@ -73,7 +73,7 @@ body{font-family:Outfit,system-ui,sans-serif;background:var(--bg);color:var(--in
   .nwrap{position:relative;gap:2px}.mcat{position:static}
   .drop-menu{min-width:0;left:6px;right:6px}.mcat:last-child .drop-menu{left:6px;right:6px}
 }
-@media(max-width:520px){.tab-ic{display:none}.mcat>.tab{gap:4px;padding:12px 7px;font-size:13px}}
+@media(max-width:520px){.tab-ic{display:none}.mcat>.tab{gap:4px;padding:12px 5px;font-size:13px}.nwrap{flex-wrap:wrap}}
 .full-panel{display:flex;flex-direction:column;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:520px;margin:14px 16px 16px}
 .full-panel.hidden{display:none!important}
 .panel-bar{display:flex;justify-content:flex-end;font-size:13px;padding:0 4px 6px;color:var(--muted)}
@@ -802,6 +802,184 @@ body.locked{overflow:hidden}
   .hwrap{padding:14px 16px}.nwrap{padding:0 6px}.sub-h{display:none}
   .tab{padding:12px 9px;font-size:13.5px}.step span{display:none}.title h2{font-size:22px}.card{padding:20px}
 }
+/* ===== Quadro da equipe (planejador · kanban · gráficos): visual próprio de quadro de T-cards, tinta sobre papel quadriculado ===== */
+.tq{--tq-papel:#E7E9E4;--tq-folha:#F8F8F5;--tq-tinta:#151716;--tq-tinta2:#4F5550;--tq-tinta3:#7E847D;--tq-regua:#BCC1BA;--tq-fino:rgba(21,23,22,.055);
+  --tq-sinal:#D99A00;--tq-sinal-f:#FBEFC9;--tq-alarme:#C8291B;--tq-alarme-f:#F7DFDA;--tq-ok:#2B744A;--tq-sombra:rgba(21,23,22,.16);
+  --tq-T:#2350A0;--tq-A:#0D7565;--tq-C:#9E4A1C;--tq-F:#56670F;--tq-R:#555A64;--tq-V:#151716;--tq-txt-cor:#fff;
+  --tq-disp:'Archivo','Arial Narrow',system-ui,sans-serif;--tq-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  position:relative;font-family:var(--tq-disp);color:var(--tq-tinta);background-color:var(--tq-papel);
+  background-image:linear-gradient(var(--tq-fino) 1px,transparent 1px),linear-gradient(90deg,var(--tq-fino) 1px,transparent 1px);background-size:24px 24px;
+  border:1.5px solid var(--tq-tinta);padding:22px 26px 30px;line-height:1.4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tq{--tq-papel:#121412;--tq-folha:#1B1E1B;--tq-tinta:#E4E7E1;--tq-tinta2:#A4ABA4;--tq-tinta3:#7C837C;--tq-regua:#363B36;--tq-fino:rgba(228,231,225,.035);
+  --tq-sinal:#F2B416;--tq-sinal-f:#3A2E0B;--tq-alarme:#FF5B48;--tq-alarme-f:#3B1612;--tq-ok:#53C483;--tq-sombra:rgba(0,0,0,.55);
+  --tq-T:#6F9BEA;--tq-A:#33B9A2;--tq-C:#DD8A56;--tq-F:#A3B947;--tq-R:#9AA0AB;--tq-V:#E4E7E1;--tq-txt-cor:#0E100E}}
+:root[data-theme="dark"] .tq{--tq-papel:#121412;--tq-folha:#1B1E1B;--tq-tinta:#E4E7E1;--tq-tinta2:#A4ABA4;--tq-tinta3:#7C837C;--tq-regua:#363B36;--tq-fino:rgba(228,231,225,.035);
+  --tq-sinal:#F2B416;--tq-sinal-f:#3A2E0B;--tq-alarme:#FF5B48;--tq-alarme-f:#3B1612;--tq-ok:#53C483;--tq-sombra:rgba(0,0,0,.55);
+  --tq-T:#6F9BEA;--tq-A:#33B9A2;--tq-C:#DD8A56;--tq-F:#A3B947;--tq-R:#9AA0AB;--tq-V:#E4E7E1;--tq-txt-cor:#0E100E}
+.tq button,.tq select,.tq input{font-family:inherit;color:inherit}
+.tq-mono{font-family:var(--tq-mono)}
+/* cabeçalho */
+.tq-cab{display:grid;grid-template-columns:1fr auto;gap:16px 32px;align-items:end;padding-bottom:16px;border-bottom:3px solid var(--tq-tinta)}
+.tq-sobre{font:500 11px/1.2 var(--tq-mono);letter-spacing:.13em;text-transform:uppercase;color:var(--tq-tinta2)}
+.tq-sobre b{color:var(--tq-tinta);font-weight:600}
+.tq-cab h2{font-family:var(--tq-disp);font-stretch:76%;font-weight:850;font-size:48px;line-height:.9;letter-spacing:-.012em;margin:10px 0 0}
+.tq-nota{font-size:13.5px;color:var(--tq-tinta2);max-width:62ch;margin-top:10px}
+.tq-vistas{display:flex;border:1.5px solid var(--tq-tinta);background:var(--tq-folha)}
+.tq-vistas button{font-weight:650;font-stretch:88%;font-size:13.5px;letter-spacing:.05em;text-transform:uppercase;padding:11px 18px;background:transparent;border:0;border-right:1.5px solid var(--tq-tinta);cursor:pointer;display:flex;gap:9px;align-items:baseline;white-space:nowrap}
+.tq-vistas button:last-child{border-right:0}
+.tq-vistas i{font:500 10.5px var(--tq-mono);font-style:normal;color:var(--tq-tinta3);letter-spacing:0}
+.tq-vistas button[aria-selected="true"]{background:var(--tq-tinta);color:var(--tq-papel)}
+.tq-vistas button[aria-selected="true"] i{color:var(--tq-sinal)}
+.tq-vistas button:focus-visible,.tq-lin button:focus-visible,.tq-t:focus-visible,.tq-ch:focus-visible{outline:2px solid var(--tq-sinal);outline-offset:2px}
+/* placar: números da operação, sem caixinhas */
+.tq-placar{display:flex;flex-wrap:wrap;align-items:flex-end;border-bottom:1px solid var(--tq-tinta);padding:4px 0 0}
+.tq-n{padding:12px 24px 12px 0;margin-right:24px;border-right:1px solid var(--tq-regua);min-width:96px}
+.tq-n:last-child{border-right:0}
+.tq-n b{display:block;font:600 32px/1 var(--tq-mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.tq-n span{display:block;margin-top:6px;font:500 10.5px/1.2 var(--tq-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--tq-tinta2)}
+.tq-n.grande b{font-size:58px;color:var(--tq-alarme)}
+.tq-n.grande.zero b{color:var(--tq-ok)}
+/* filtros e linhas (a legenda também filtra) */
+.tq-filtros{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 0 16px}
+.tq-lin{display:flex;flex-wrap:wrap;gap:6px}
+.tq-lin button{display:flex;align-items:center;gap:7px;border:1px solid var(--tq-tinta);background:var(--tq-folha);padding:4px 9px 4px 4px;font-size:13px;font-weight:600;cursor:pointer}
+.tq-lin button b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;color:var(--tq-txt-cor);font:600 11px var(--tq-mono)}
+.tq-lin button small{font:500 11px var(--tq-mono);color:var(--tq-tinta2)}
+.tq-lin button[aria-pressed="false"]{opacity:.42;background:transparent;text-decoration:line-through}
+.tq [hidden]{display:none!important}
+.tq-campo{display:flex;align-items:center;gap:8px;font:500 11px var(--tq-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--tq-tinta2)}
+.tq-campo select{font:600 14px var(--tq-disp);text-transform:none;letter-spacing:0;background:var(--tq-folha);border:1px solid var(--tq-tinta);padding:5px 8px;color:var(--tq-tinta);border-radius:0}
+.tq-campo input[type=checkbox]{appearance:none;width:16px;height:16px;border:1.5px solid var(--tq-tinta);background:var(--tq-folha);margin:0;display:grid;place-items:center;cursor:pointer}
+.tq-campo input[type=checkbox]:checked{background:var(--tq-alarme);border-color:var(--tq-alarme)}
+.tq-campo input[type=checkbox]:checked::after{content:'';width:7px;height:7px;background:var(--tq-folha)}
+.tq-bt{font:600 12px var(--tq-mono);text-transform:uppercase;letter-spacing:.08em;border:1.5px solid var(--tq-tinta);background:transparent;padding:7px 12px;cursor:pointer}
+.tq-bt:hover{background:var(--tq-tinta);color:var(--tq-papel)}
+.tq-bt:disabled{opacity:.45;cursor:default;background:transparent;color:inherit}
+.tq-bt.cheio{background:var(--tq-tinta);color:var(--tq-papel)}
+.tq-bt.cheio:hover{background:var(--tq-sinal);border-color:var(--tq-sinal);color:#151716}
+.tq-dir{margin-left:auto;display:flex;gap:10px;align-items:center}
+.tq-erro{border:1.5px solid var(--tq-alarme);background:var(--tq-alarme-f);color:var(--tq-alarme);font:500 13px var(--tq-mono);padding:10px 12px;margin-top:14px}
+.tq-vazio{font:500 13px var(--tq-mono);color:var(--tq-tinta2);padding:40px 0;text-align:center}
+.tq-aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--tq-tinta);color:var(--tq-papel);font:500 13px var(--tq-mono);padding:10px 16px;z-index:70;max-width:calc(100vw - 32px)}
+/* T-card (kanban) */
+.tq-t{position:relative;background:var(--tq-folha);border:1px solid var(--tq-tinta);box-shadow:3px 3px 0 var(--tq-sombra);margin-bottom:12px;cursor:pointer;transition:transform .12s cubic-bezier(.4,0,.2,1),box-shadow .12s cubic-bezier(.4,0,.2,1)}
+.tq-t[draggable="true"]{cursor:grab}
+.tq-t:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--tq-sombra)}
+.tq-t.arrasta{opacity:.35}
+.tq-t>header{display:flex;align-items:center;gap:8px;background:var(--cor);color:var(--tq-txt-cor);font:600 10.5px/1 var(--tq-mono);letter-spacing:.07em;text-transform:uppercase;padding:5px 8px}
+.tq-t>header b{font-weight:600;padding-right:8px;border-right:1px solid rgba(255,255,255,.45)}
+.tq-t>header span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tq-t .tt{font-weight:700;font-stretch:92%;font-size:15.5px;line-height:1.18;padding:9px 10px 3px;overflow-wrap:anywhere}
+.tq-t .td{font-size:12.5px;color:var(--tq-tinta2);padding:0 10px 9px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tq-t footer{display:flex;gap:10px;align-items:center;border-top:1px dashed var(--tq-regua);padding:6px 10px;font:500 11px var(--tq-mono);color:var(--tq-tinta2)}
+.tq-t footer .prz{margin-left:auto;white-space:nowrap}
+.tq-ini{display:inline-grid;place-items:center;flex:none;width:23px;height:23px;border:1px solid var(--tq-tinta);font:600 10px var(--tq-mono);color:var(--tq-tinta);background:var(--tq-papel)}
+.tq-ini.fila{border-style:dashed;color:var(--tq-tinta3)}
+.tq-carimbo{font:600 10px var(--tq-mono);letter-spacing:.06em;text-transform:uppercase;border:1.5px solid currentColor;padding:1px 5px;transform:rotate(-2deg);display:inline-block}
+.tq-t.atrasada .prz,.tq-ch.atrasada em{color:var(--tq-alarme)}
+.tq-t.hoje .prz{color:var(--tq-sinal);font-weight:600}
+.tq-t.feito{box-shadow:none;opacity:.78}
+.tq-t.feito .tt{text-decoration:line-through;text-decoration-thickness:1px}
+.tq-t.feito>header{background:transparent;color:var(--tq-tinta2);border-bottom:1px solid var(--tq-regua)}
+.tq-t.feito>header b{border-color:var(--tq-regua)}
+/* kanban */
+.tq-kan{display:grid;grid-template-columns:repeat(4,minmax(232px,1fr));border-top:1.5px solid var(--tq-tinta)}
+.tq-col{border-right:1px solid var(--tq-regua);padding:0 14px 18px;min-height:320px}
+.tq-col:first-child{padding-left:0}.tq-col:last-child{border-right:0;padding-right:0}
+.tq-col>header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:12px 0 10px;border-bottom:1px solid var(--tq-tinta);margin-bottom:14px}
+.tq-col h3{font-stretch:80%;font-weight:800;font-size:21px;line-height:1;margin:0}
+.tq-col h3 small{display:block;margin-top:5px;font:500 10.5px var(--tq-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--tq-tinta3)}
+.tq-col>header b{font:600 30px/1 var(--tq-mono);letter-spacing:-.04em}
+.tq-col.alvo{background:repeating-linear-gradient(135deg,transparent 0 9px,var(--tq-fino) 9px 10px);outline:2px dashed var(--tq-tinta);outline-offset:-2px}
+.tq-col.feito>header b{color:var(--tq-ok)}
+.tq-col .tq-vazio{padding:22px 0;text-align:left}
+/* planejador: pessoas × dias */
+.tq-rolo{overflow-x:auto;border-top:1.5px solid var(--tq-tinta);-webkit-overflow-scrolling:touch}
+.tq-plan{display:grid;grid-template-columns:minmax(176px,210px) repeat(7,minmax(128px,1fr));min-width:1100px;background:var(--tq-folha)}
+.tq-plan>div{border-right:1px solid var(--tq-regua);border-bottom:1px solid var(--tq-regua);min-width:0}
+.tq-plan .cab{font:600 11px var(--tq-mono);letter-spacing:.09em;text-transform:uppercase;padding:9px 8px 8px;background:var(--tq-papel);border-bottom:1.5px solid var(--tq-tinta);position:relative}
+.tq-plan .cab small{display:block;font-weight:500;letter-spacing:.04em;color:var(--tq-tinta3);text-transform:none;margin-top:2px}
+.tq-plan .cab.hoje{background:var(--tq-sinal-f)}
+.tq-plan .cab.hoje::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:var(--tq-sinal)}
+.tq-plan .cab.atras{color:var(--tq-alarme)}
+.tq-plan .quem{padding:10px 10px 10px 0;background:var(--tq-papel);border-right:1.5px solid var(--tq-tinta)}
+.tq-plan .quem b{display:block;font-weight:750;font-stretch:90%;font-size:15px;line-height:1.15}
+.tq-plan .quem small{display:block;font:500 10.5px var(--tq-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--tq-tinta3);margin-top:3px}
+.tq-plan .quem.fila b{font-style:italic;font-weight:600;color:var(--tq-tinta2)}
+.tq-risca{display:flex;flex-wrap:wrap;gap:2px;margin-top:7px;max-width:150px}
+.tq-risca i{width:3px;height:11px;background:var(--tq-tinta)}
+.tq-risca i.a{background:var(--tq-alarme)}
+.tq-plan .cel{padding:6px;min-height:58px}
+.tq-plan .cel.atras{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--tq-alarme-f) 7px 8px)}
+.tq-plan .cel.hoje{background:color-mix(in srgb,var(--tq-sinal-f) 45%,transparent)}
+.tq-plan .cel.alvo{outline:2px dashed var(--tq-tinta);outline-offset:-3px;background:var(--tq-sinal-f)}
+.tq-ch{display:flex;align-items:stretch;width:100%;border:1px solid var(--tq-tinta);background:var(--tq-folha);margin-bottom:4px;font-size:12.5px;line-height:1.2;cursor:pointer;text-align:left;padding:0;min-height:24px}
+.tq-ch[draggable="true"]{cursor:grab}
+.tq-ch:hover{box-shadow:2px 2px 0 var(--tq-sombra);transform:translate(-1px,-1px)}
+.tq-ch b{flex:none;display:grid;place-items:center;width:25px;background:var(--cor);color:var(--tq-txt-cor);font:600 10px var(--tq-mono)}
+.tq-ch span{flex:1;min-width:0;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.tq-ch em{flex:none;font:600 10px var(--tq-mono);font-style:normal;padding:4px 5px 0 0;color:var(--tq-tinta3)}
+.tq-ch.esp span{font-weight:500;font-style:italic}
+.tq-mais{font:500 11px var(--tq-mono);color:var(--tq-tinta2);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline}
+/* gaveta com a tarefa */
+.tq-gav{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--tq-folha);border-left:2px solid var(--tq-tinta);z-index:65;transform:translateX(102%);transition:transform .14s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:-8px 0 0 var(--tq-sombra)}
+.tq-gav.on{transform:none}
+.tq-gav>header{display:flex;align-items:center;gap:10px;background:var(--cor,var(--tq-tinta));color:var(--tq-txt-cor);padding:12px 14px;font:600 12px var(--tq-mono);letter-spacing:.08em;text-transform:uppercase}
+.tq-gav>header button{margin-left:auto;background:transparent;border:1.5px solid currentColor;color:inherit;width:30px;height:30px;font:600 15px var(--tq-mono);cursor:pointer}
+.tq-gav .corpo{padding:18px 18px 26px;overflow-y:auto;flex:1}
+.tq-gav h3{font-stretch:82%;font-weight:850;font-size:30px;line-height:1;margin:0 0 6px;overflow-wrap:anywhere}
+.tq-gav .det{color:var(--tq-tinta2);font-size:14px}
+.tq-gav .faz{margin:16px 0;padding:12px 14px;border:1.5px solid var(--tq-tinta);background:var(--tq-papel)}
+.tq-gav .faz p{margin:0 0 10px;font-size:14px}
+.tq-gav dl{display:grid;grid-template-columns:118px 1fr;gap:0;margin:0;border-top:1px solid var(--tq-tinta)}
+.tq-gav dt,.tq-gav dd{margin:0;padding:8px 0;border-bottom:1px solid var(--tq-regua);font-size:13.5px}
+.tq-gav dt{font:500 10.5px var(--tq-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--tq-tinta2);padding-top:10px}
+.tq-gav h4{font:600 11px var(--tq-mono);text-transform:uppercase;letter-spacing:.1em;margin:22px 0 8px}
+.tq-seg{display:flex;border:1.5px solid var(--tq-tinta)}
+.tq-seg button{flex:1;background:transparent;border:0;border-right:1.5px solid var(--tq-tinta);padding:9px 6px;font-weight:650;font-size:13px;cursor:pointer}
+.tq-seg button:last-child{border-right:0}
+.tq-seg button[aria-pressed="true"]{background:var(--tq-tinta);color:var(--tq-papel)}
+.tq-gav .linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tq-gav select,.tq-gav input[type=date]{font:600 14px var(--tq-disp);background:var(--tq-folha);border:1.5px solid var(--tq-tinta);padding:7px 8px;color:var(--tq-tinta);border-radius:0;flex:1;min-width:150px}
+.tq-gav .so{font:500 12px var(--tq-mono);color:var(--tq-tinta3);margin-top:6px}
+/* gráficos */
+.tq-graf{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:36px 38px;padding-top:4px}
+.tq-fig{grid-column:span 6;border-top:1.5px solid var(--tq-tinta);padding-top:10px;min-width:0}
+.tq-fig.c8{grid-column:span 8}.tq-fig.c4{grid-column:span 4}.tq-fig.c5{grid-column:span 5}.tq-fig.c7{grid-column:span 7}.tq-fig.c12{grid-column:1/-1}
+.tq-fig h3{font-stretch:80%;font-weight:820;font-size:21px;line-height:1.05;margin:0}
+.tq-fig .sub{font:500 11px var(--tq-mono);color:var(--tq-tinta2);margin:4px 0 12px;letter-spacing:.02em}
+.tq-fig svg{display:block;width:100%;height:auto;overflow:visible}
+.tq-fig svg text{font-family:var(--tq-mono);font-size:10.5px;fill:var(--tq-tinta2)}
+.tq-fig svg .forte{fill:var(--tq-tinta);font-weight:600}
+.tq-fig svg .nome{font-family:var(--tq-disp);font-size:12.5px;font-weight:650;fill:var(--tq-tinta)}
+.tq-fig svg .grade{stroke:var(--tq-regua);stroke-width:1;stroke-dasharray:2 3}
+.tq-fig svg .eixo{stroke:var(--tq-tinta);stroke-width:1.2}
+.tq-leg{display:flex;flex-wrap:wrap;gap:4px 16px;font:500 11px var(--tq-mono);color:var(--tq-tinta2);margin-bottom:8px}
+.tq-leg i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.tq-fig .nada{font:500 12.5px var(--tq-mono);color:var(--tq-tinta2);padding:18px 0;border-bottom:1px dashed var(--tq-regua)}
+.tq-mat{width:100%;border-collapse:collapse;font:500 12px var(--tq-mono);font-variant-numeric:tabular-nums}
+.tq-mat th{font-weight:500;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--tq-tinta2);text-align:right;padding:4px 6px 6px;border-bottom:1.5px solid var(--tq-tinta);vertical-align:bottom;white-space:nowrap}
+.tq-mat th:first-child,.tq-mat td:first-child{text-align:left;font-family:var(--tq-disp);font-size:13px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--tq-tinta)}
+.tq-mat td{text-align:right;padding:6px;border-bottom:1px solid var(--tq-regua)}
+.tq-mat td.z{color:var(--tq-tinta3)}
+.tq-mat tfoot td{border-top:1.5px solid var(--tq-tinta);border-bottom:0;font-weight:600}
+.tq-mat .g{border-left:1px solid var(--tq-regua)}
+.tq-scroll{overflow-x:auto}
+/* telas estreitas */
+@media (max-width:900px){
+  .tq{padding:16px 14px 24px}
+  .tq-cab{grid-template-columns:1fr}
+  .tq-cab h2{font-size:38px}
+  .tq-vistas{width:100%}.tq-vistas button{flex:1;justify-content:center;padding:10px 6px;font-size:12px}
+  .tq-placar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px}
+  .tq-n{padding:10px 0;margin:0;border-right:0;min-width:0}.tq-n b{font-size:24px}.tq-n.grande b{font-size:42px}
+  .tq-dir{margin-left:0}
+  .tq-kan{grid-template-columns:repeat(4,minmax(78vw,1fr));overflow-x:auto;scroll-snap-type:x mandatory}
+  .tq-col{scroll-snap-align:start;padding:0 12px 16px !important}
+  .tq-graf{grid-template-columns:minmax(0,1fr);gap:30px}
+  .tq-fig,.tq-fig.c8,.tq-fig.c4,.tq-fig.c5,.tq-fig.c7{grid-column:1/-1;overflow-x:auto}
+  .tq-fig svg{min-width:calc(var(--w,0px)*.85)}
+}
 </style>
 </head>
 <body>
@@ -1087,6 +1265,34 @@ body.locked{overflow:hidden}
     <thead><tr><th>Cliente</th><th>Proposta</th><th id="asThVend">Vendedor</th><th>Situação</th><th>O que fazer</th></tr></thead>
     <tbody id="asCorpo"><tr><td colspan="5" class="ana-vazio">Carregando…</td></tr></tbody>
   </table></div><div class="ana-rodape" id="asRodape"></div></div>
+</section>
+
+<!-- =================== QUADRO DA EQUIPE (planejador · kanban · gráficos) =================== -->
+<section id="tab-equipe" class="hidden">
+ <div class="tq" id="tq">
+  <div class="tq-cab">
+    <div>
+      <p class="tq-sobre">OZZ Energia · operação · <b id="tqQuando">—</b></p>
+      <h2>Quadro da equipe</h2>
+      <p class="tq-nota">As tarefas nascem sozinhas do que está pendente no portal e fecham quando o trabalho é feito lá. Ninguém cria tarefa à mão: a equipe pega, planeja o dia e move entre as colunas.</p>
+    </div>
+    <div class="tq-vistas" role="tablist" aria-label="Vistas do quadro">
+      <button type="button" role="tab" data-v="plan" aria-selected="true"><i>01</i>Planejador</button>
+      <button type="button" role="tab" data-v="kan" aria-selected="false"><i>02</i>Kanban</button>
+      <button type="button" role="tab" data-v="graf" aria-selected="false"><i>03</i>Gráficos</button>
+    </div>
+  </div>
+  <div class="tq-placar" id="tqPlacar" aria-live="polite"></div>
+  <div class="tq-filtros">
+    <div class="tq-lin" id="tqLin" role="group" aria-label="Linhas de tarefa: clique para mostrar ou esconder"></div>
+    <label class="tq-campo" id="tqPessoaBox" hidden>Pessoa <select id="tqPessoa"></select></label>
+    <label class="tq-campo"><input type="checkbox" id="tqAtras"> Só atrasadas</label>
+    <div class="tq-dir"><button class="tq-bt" type="button" id="tqAtualizar">↻ Atualizar</button></div>
+  </div>
+  <div class="tq-erro" id="tqErro" hidden></div>
+  <div id="tqCorpo"></div>
+  <aside class="tq-gav" id="tqGav" aria-hidden="true" role="dialog" aria-labelledby="tqGavTit"></aside>
+ </div>
 </section>
 
 <section id="tab-termo" class="hidden">
@@ -5723,6 +5929,296 @@ document.addEventListener('keydown',e=>{if($('tab-tut').classList.contains('hidd
 // deslizar o dedo no celular
 {let x0=null;$('tutPalco').addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
  $('tutPalco').addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)tutIr(tutI+(dx<0?1:-1))})}
+/* ===== Quadro da equipe: planejador, kanban e gráficos das tarefas que o portal gera sozinho =====
+   O servidor (tarefas_painel) gera as tarefas do que está pendente nas abas e guarda o histórico na aba Tarefas.
+   Aqui só se pega, planeja o dia, passa para alguém (o gestor) e move entre as colunas. Ninguém cria nem fecha tarefa à mão. */
+const tq={dados:null,vista:'plan',pessoa:'',off:{},atras:false,carregando:false,arr:null,aberta:null};
+try{const v=localStorage.getItem('ozz_tq_vista');if(['plan','kan','graf'].includes(v))tq.vista=v}catch(e){}
+const TQ_COLS=[['fazer','A fazer','esperando alguém começar'],['fazendo','Fazendo','alguém está nisso'],['esperando','Esperando','depende do cliente ou de outra pessoa'],['feito','Feito','últimos 7 dias · fecha sozinha']];
+const TQ_FRENTES=[{k:'V',nome:'Vendas',tipos:['proposta','pedido']},{k:'T',nome:'Termo',tipos:['termo']},{k:'A',nome:'Assinatura',tipos:['asten','assinado']},
+  {k:'C',nome:'Cobrança',tipos:['emitida','enviada','paga','conferida']},{k:'F',nome:'Faturas e cadastro',tipos:['fatura','cliente']},{k:'R',nome:'Rateio',tipos:['rateio','anexo']}];
+const TQ_TIPOS=[['proposta','Propostas'],['pedido','Termos pedidos'],['termo','Termos feitos'],['asten','Envios Asten'],['assinado','Assinados'],['emitida','Cobr. emitidas'],
+  ['enviada','Cobr. enviadas'],['paga','Pagas (à mão)'],['conferida','Conferências'],['fatura','Faturas lidas'],['cliente','Clientes cadastrados'],['rateio','Rateios'],['anexo','Anexos G']];
+const tqNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
+const tqIni=n=>{const p=String(n||'').trim().split(/\s+/).filter(Boolean);return !p.length?'—':(p.length>1?p[0][0]+p[p.length-1][0]:p[0].slice(0,2)).toUpperCase()};
+const tqDM=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7):'';
+const tqDias=(a,b)=>Math.round((Date.parse(b.slice(0,10)+'T12:00:00')-Date.parse(a.slice(0,10)+'T12:00:00'))/864e5);
+const TQ_SEM=['dom','seg','ter','qua','qui','sex','sáb'],TQ_SEMX=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function tqAddDia(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
+function tqAviso(txt){let a=document.querySelector('.tq-aviso');if(!a){a=document.createElement('div');a.className='tq-aviso';a.setAttribute('role','status');$('tq').appendChild(a)}a.textContent=txt;clearTimeout(tqAviso.t);a.hidden=false;tqAviso.t=setTimeout(()=>{a.hidden=true},3600)}
+function tqFontes(){if($('tqFontesLink'))return;const l=document.createElement('link');l.id='tqFontesLink';l.rel='stylesheet';
+  l.href='https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap';document.head.appendChild(l)}
+async function tqAbrir(forcar){
+  tqFontes();if(tq.carregando)return;tq.carregando=true;$('tqAtualizar').disabled=true;
+  if(!tq.dados){$('tqCorpo').innerHTML='<p class="tq-vazio">Lendo o que está pendente no portal…</p>';tqVistasMarcar()}
+  else $('tqQuando').textContent='atualizando…';
+  const r=await sheetApi('tarefas_painel',{tarefa:{forcar:!!forcar}},{espera:120000});
+  tq.carregando=false;$('tqAtualizar').disabled=false;
+  if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler as tarefas';if(/ação desconhecida|desconhecid/.test(e))e='atualize o script da planilha do portal (cole o Codigo.gs novo e publique uma nova versão)';
+    $('tqErro').textContent='⚠ '+e;$('tqErro').hidden=false;if(!tq.dados)$('tqCorpo').innerHTML='';else tqQuando();return}
+  $('tqErro').hidden=true;tq.dados=r;tqPreparar();tqRender();
+}
+function tqPreparar(){
+  const d=tq.dados,hoje=d.hoje;d.cat={};d.cats.forEach(c=>{d.cat[c.id]=c});
+  d.tarefas.forEach(t=>{const c=d.cat[t.cat]||{linha:'R',nome:t.cat,papel:'',prazo:2};t.c=c;t.linha=c.linha;
+    t.atraso=!t.fechada&&t.prazo&&t.prazo<hoje?tqDias(t.prazo,hoje):0;t.hoje=!t.fechada&&t.prazo===hoje;
+    t.idade=t.aberta?Math.max(0,tqDias(t.aberta,hoje)):0;t.quando=t.dia||t.prazo||''});
+  if(!d.eu.gestor)tq.pessoa='';
+}
+function tqQuando(){const d=tq.dados;if(!d)return;$('tqQuando').textContent='lido '+tqDM(d.agora)+' às '+d.agora.slice(11,16)+(d.eu.gestor?' · visão do gestor':' · suas tarefas')}
+function tqPode(t){const d=tq.dados;if(!d||t.fechada)return false;if(d.eu.gestor)return true;
+  return tqNorm(t.dono)===tqNorm(d.eu.nome)||(!t.dono&&d.eu.papeis.includes(t.c.papel))}
+function tqFiltradas(comFeitas){const d=tq.dados;return d.tarefas.filter(t=>{
+  if(tq.off[t.linha])return false;
+  if(!comFeitas&&t.fechada)return false;
+  if(tq.atras&&!t.atraso)return false;
+  if(tq.pessoa){const p=tqNorm(tq.pessoa),pe=d.pessoas.find(x=>tqNorm(x.nome)===p);
+    if(t.fechada)return tqNorm(t.fechadaPor)===p;
+    if(tqNorm(t.dono)!==p&&!(!t.dono&&pe&&pe.papeis.includes(t.c.papel)))return false}
+  return true})}
+function tqVistasMarcar(){document.querySelectorAll('#tq .tq-vistas button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===tq.vista)))}
+function tqRender(){
+  const d=tq.dados,E=anaEsc;if(!d)return;tqQuando();tqVistasMarcar();
+  // placar
+  const ab=tqFiltradas(false),feitas=tqFiltradas(true).filter(t=>t.fechada&&tqDias(t.fechada,d.hoje)<=7);
+  const atr=ab.filter(t=>t.atraso).length;
+  const n=(v,t,cls)=>`<div class="tq-n ${cls||''}"><b>${v}</b><span>${t}</span></div>`;
+  $('tqPlacar').innerHTML=n(atr,atr===1?'atrasada':'atrasadas','grande'+(atr?'':' zero'))+n(ab.length,'abertas')+n(ab.filter(t=>t.hoje).length,'vencem hoje')
+    +n(ab.filter(t=>!t.dono).length,'na fila, sem dono')+n(ab.filter(t=>t.col==='fazendo').length,'em andamento')+n(feitas.length,'feitas · 7 dias');
+  // linhas (legenda que filtra)
+  const todas=d.tarefas.filter(t=>!t.fechada);
+  // quem não é gestor só vê as linhas do seu trabalho (e as que tiverem tarefa sua)
+  const linVis=d.eu.gestor?null:new Set([...d.cats.filter(c=>(d.eu.papeis||[]).includes(c.papel)).map(c=>c.linha),...d.tarefas.map(t=>t.linha)]);
+  $('tqLin').innerHTML=Object.keys(d.linhas).filter(k=>!linVis||linVis.has(k)).map(k=>`<button type="button" data-l="${k}" aria-pressed="${!tq.off[k]}" title="${tq.off[k]?'Mostrar':'Esconder'} as tarefas de ${E(d.linhas[k])}"><b style="background:var(--tq-${k})">${k}</b>${E(d.linhas[k])} <small>${todas.filter(t=>t.linha===k).length}</small></button>`).join('');
+  $('tqLin').querySelectorAll('button').forEach(b=>b.onclick=()=>{tq.off[b.dataset.l]=!tq.off[b.dataset.l];tqRender()});
+  // pessoa
+  $('tqPessoaBox').hidden=!d.eu.gestor;
+  if(d.eu.gestor){$('tqPessoa').innerHTML='<option value="">Toda a equipe</option>'+d.pessoas.map(p=>`<option ${tqNorm(p.nome)===tqNorm(tq.pessoa)?'selected':''}>${E(p.nome)}</option>`).join('')}
+  $('tqAtras').checked=tq.atras;
+  if(tq.vista==='kan')tqKanban();else if(tq.vista==='graf')tqGraficos();else tqPlanejador();
+  if(tq.aberta)tqGaveta(tq.aberta,true);
+}
+/* ---------- cartões ---------- */
+function tqCartao(t){const E=anaEsc,pode=tqPode(t);
+  const prz=t.fechada?`feito ${tqDM(t.fechada)}${t.fechadaPor?' · '+E(t.fechadaPor.split(' ')[0]):''}`
+    :t.atraso?`<span class="tq-carimbo">atrasada ${t.atraso}d</span>`:t.hoje?'vence hoje':t.prazo?'prazo '+tqDM(t.prazo):'';
+  return `<article class="tq-t ${t.fechada?'feito':t.atraso?'atrasada':t.hoje?'hoje':''}" style="--cor:var(--tq-${t.linha})" data-id="${E(t.id)}" tabindex="0" ${pode?'draggable="true"':''} aria-label="${E(t.c.nome+': '+t.tit)}">
+    <header><b>${E(t.cat)}</b><span>${E(t.c.nome)}</span></header>
+    <div class="tt">${E(t.tit)}</div>${t.det?`<div class="td">${E(t.det)}</div>`:''}
+    <footer><span class="tq-ini ${t.dono?'':'fila'}" title="${t.dono?E(t.dono):'Na fila: sem dono'}">${t.dono?E(tqIni(t.dono)):'?'}</span><span>${t.fechada?'':t.idade?'aberta há '+t.idade+'d':'aberta hoje'}${!t.fechada&&t.dia?' · plan. '+tqDM(t.dia):''}</span><span class="prz">${prz}</span></footer></article>`}
+function tqChip(t){const E=anaEsc,pode=tqPode(t);
+  return `<div role="button" tabindex="0" class="tq-ch ${t.atraso?'atrasada':''} ${t.col==='esperando'?'esp':''}" style="--cor:var(--tq-${t.linha})" data-id="${E(t.id)}" ${pode?'draggable="true"':''} title="${E(t.cat+' · '+t.c.nome+' — '+t.tit+(t.det?' · '+t.det:''))}"><b>${E(t.cat)}</b><span>${E(t.tit)}</span>${t.atraso?`<em>${t.atraso}d</em>`:t.col==='fazendo'?'<em>▸</em>':''}</div>`}
+function tqLigaCartoes(raiz){
+  raiz.querySelectorAll('[data-id]').forEach(el=>{
+    el.addEventListener('click',()=>tqGaveta(el.dataset.id));
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tqGaveta(el.dataset.id)}});
+    if(el.getAttribute('draggable')==='true'){
+      el.addEventListener('dragstart',e=>{tq.arr=el.dataset.id;el.classList.add('arrasta');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',el.dataset.id)}catch(er){}});
+      el.addEventListener('dragend',()=>{el.classList.remove('arrasta');tq.arr=null;document.querySelectorAll('#tq .alvo').forEach(x=>x.classList.remove('alvo'))})}})}
+function tqAlvo(el,aceita,soltar){
+  el.addEventListener('dragover',e=>{const t=tqTarefa(tq.arr);if(!t||!aceita(t))return;e.preventDefault();e.dataTransfer.dropEffect='move';el.classList.add('alvo')});
+  el.addEventListener('dragleave',e=>{if(!el.contains(e.relatedTarget))el.classList.remove('alvo')});
+  el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('alvo');const t=tqTarefa(tq.arr);if(t)soltar(t)})}
+const tqTarefa=id=>tq.dados&&id?tq.dados.tarefas.find(t=>t.id===id):null;
+/* ---------- kanban ---------- */
+const TQ_MAXK=12;
+function tqKanban(){
+  const d=tq.dados,E=anaEsc,L=tqFiltradas(true);
+  const ord=(a,b)=>(b.atraso-a.atraso)||((a.quando||'9')<(b.quando||'9')?-1:(a.quando||'9')>(b.quando||'9')?1:0);
+  $('tqCorpo').innerHTML=`<div class="tq-kan">${TQ_COLS.map(([k,nome,sub])=>{
+    let l=k==='feito'?L.filter(t=>t.fechada&&tqDias(t.fechada,d.hoje)<=7).sort((a,b)=>a.fechada<b.fechada?1:-1):L.filter(t=>!t.fechada&&t.col===k).sort(ord);
+    return `<section class="tq-col ${k}" data-col="${k}" aria-label="${nome}"><header><h3>${nome}<small>${sub}</small></h3><b>${l.length}</b></header>
+      ${l.length?l.slice(0,tq.abertas&&tq.abertas['kan:'+k]?999:TQ_MAXK).map(tqCartao).join(''):`<p class="tq-vazio">${k==='feito'?'Nada fechado nos últimos 7 dias.':'Nada aqui.'}</p>`}${l.length>TQ_MAXK&&!(tq.abertas&&tq.abertas['kan:'+k])?`<button type="button" class="tq-mais" data-k="kan:${k}">+ ${l.length-TQ_MAXK} tarefa${l.length-TQ_MAXK===1?'':'s'}</button>`:''}</section>`}).join('')}</div>`;
+  const raiz=$('tqCorpo');tqLigaCartoes(raiz);
+  raiz.querySelectorAll('.tq-mais').forEach(b=>b.onclick=()=>{tq.abertas=tq.abertas||{};tq.abertas[b.dataset.k]=1;tqKanban()});
+  raiz.querySelectorAll('.tq-col').forEach(col=>{const k=col.dataset.col;
+    if(k==='feito'){col.addEventListener('dragover',e=>{if(tq.arr)e.preventDefault()});col.addEventListener('drop',e=>{e.preventDefault();tqAviso('A tarefa fecha sozinha quando o trabalho é feito no portal.')});return}
+    tqAlvo(col,t=>t.col!==k,t=>tqMover(t,{col:k}))});
+}
+/* ---------- planejador: pessoas × próximos dias úteis ---------- */
+function tqDiasPlan(){const d=tq.dados,out=[d.hoje];let x=d.hoje;while(out.length<5){x=tqAddDia(x,1);const w=new Date(x+'T12:00:00').getDay();if(w&&w<6)out.push(x)}return out}
+function tqPlanejador(){
+  const d=tq.dados,E=anaEsc,L=tqFiltradas(false),dias=tqDiasPlan(),cols=['atras',...dias,'depois'];
+  const papelNome={};d.papeis.forEach(p=>{papelNome[p.id]=p.nome});
+  // fileiras: as filas (tarefas sem dono) e as pessoas; quem não está na aba Usuários entra com o nome que veio
+  const linhas=[];const ja={};
+  const filas=[...new Set(L.filter(t=>!t.dono).map(t=>t.c.papel))];
+  const ordemPapel=['termo','financeiro','leitor','rateio','vendas'];
+  filas.sort((a,b)=>ordemPapel.indexOf(a)-ordemPapel.indexOf(b)).forEach(p=>linhas.push({k:'fila:'+p,nome:'Fila · '+(papelNome[p]||p),sub:'sem dono: quem pode, pega',fila:p}));
+  const ordPerfil={administrativo:0,admin:1,ti:2,vendedor:3};
+  let ps=d.pessoas.slice().sort((a,b)=>(ordPerfil[a.perfil]-ordPerfil[b.perfil])||a.nome.localeCompare(b.nome,'pt-BR'));
+  if(tq.pessoa)ps=ps.filter(p=>tqNorm(p.nome)===tqNorm(tq.pessoa));
+  const nomePerfil={ti:'TI',admin:'Gestão',administrativo:'Administrativo',vendedor:'Vendas'};
+  ps.forEach(p=>{ja[tqNorm(p.nome)]=1;linhas.push({k:'p:'+p.nome,nome:p.nome,sub:nomePerfil[p.perfil]||p.perfil,pessoa:p})});
+  L.filter(t=>t.dono&&!ja[tqNorm(t.dono)]).forEach(t=>{ja[tqNorm(t.dono)]=1;linhas.push({k:'p:'+t.dono,nome:t.dono,sub:'fora da aba Usuários',pessoa:{nome:t.dono,papeis:[]}})});
+  const daLinha=(ln,t)=>ln.fila?(!t.dono&&t.c.papel===ln.fila):tqNorm(t.dono)===tqNorm(ln.nome);
+  const colDe=t=>{const q=t.quando;if(!q)return 'depois';if(q<d.hoje)return 'atras';return dias.find(x=>x>=q)||'depois'};
+  const cab=c=>{if(c==='atras')return '<div class="cab atras">Atrasadas<small>passou do prazo</small></div>';if(c==='depois')return '<div class="cab">Depois<small>ou sem data</small></div>';
+    const w=new Date(c+'T12:00:00').getDay();return `<div class="cab ${c===d.hoje?'hoje':''}">${c===d.hoje?'Hoje':TQ_SEM[w]} ${tqDM(c)}<small>${c===d.hoje?TQ_SEMX[w]:c===dias[1]?'amanhã':TQ_SEMX[w]}</small></div>`};
+  const MAX=4;
+  let h='<div class="tq-rolo"><div class="tq-plan"><div class="cab">Quem<small>'+L.length+' abertas</small></div>'+cols.map(cab).join('');
+  linhas.forEach(ln=>{
+    const minhas=L.filter(t=>daLinha(ln,t)),atr=minhas.filter(t=>t.atraso).length;
+    h+=`<div class="quem ${ln.fila?'fila':''}"><b>${E(ln.nome)}</b><small>${E(ln.sub)} · ${minhas.length} aberta${minhas.length===1?'':'s'}${atr?' · '+atr+' atras.':''}</small><div class="tq-risca" aria-hidden="true">${minhas.slice(0,40).map(t=>`<i class="${t.atraso?'a':''}"></i>`).join('')}</div></div>`;
+    cols.forEach(c=>{const l=minhas.filter(t=>colDe(t)===c).sort((a,b)=>(b.atraso-a.atraso)||(a.cat<b.cat?-1:1));const k=ln.k+'@'+c;
+      h+=`<div class="cel ${c==='atras'?'atras':c===d.hoje?'hoje':''}" data-ln="${E(ln.k)}" data-c="${c}">${l.slice(0,tq.abertas&&tq.abertas[k]?99:MAX).map(tqChip).join('')}${l.length>MAX&&!(tq.abertas&&tq.abertas[k])?`<button type="button" class="tq-mais" data-k="${E(k)}">+ ${l.length-MAX} tarefa${l.length-MAX===1?'':'s'}</button>`:''}</div>`})});
+  if(!linhas.length)h+=`<div class="tq-vazio" style="grid-column:1/-1">Nenhuma tarefa aberta${tq.atras?' atrasada':''} com esses filtros.</div>`;
+  $('tqCorpo').innerHTML=h+'</div></div>';
+  const raiz=$('tqCorpo');tqLigaCartoes(raiz);
+  raiz.querySelectorAll('.tq-mais').forEach(b=>b.onclick=()=>{tq.abertas=tq.abertas||{};tq.abertas[b.dataset.k]=1;tqPlanejador()});
+  raiz.querySelectorAll('.cel').forEach(cel=>{const c=cel.dataset.c,ln=linhas.find(x=>x.k===cel.dataset.ln);if(c==='atras'||!ln)return;
+    const dia=c==='depois'?'':c;
+    tqAlvo(cel,t=>{if(!tqPode(t))return false;const mesmo=daLinha(ln,t);
+      if(!mesmo){if(!d.eu.gestor){if(ln.fila||tqNorm(ln.nome)!==tqNorm(d.eu.nome))return false}
+        if(ln.fila&&ln.fila!==t.c.papel)return false}
+      return !mesmo||(t.dia||'')!==dia||colDe(t)!==c},
+      t=>{const mud={};if(!daLinha(ln,t))mud.dono=ln.fila?'':ln.nome;if((t.dia||'')!==dia||colDe(t)!==c)mud.dia=dia;tqMover(t,mud)})});
+}
+/* ---------- mexer numa tarefa ---------- */
+async function tqMover(t,mud){
+  const antes={col:t.col,dono:t.dono,dia:t.dia,manual:t.manual};
+  if(mud.col)t.col=mud.col;if(mud.dono!=null){t.dono=mud.dono;t.manual=!!mud.dono}if(mud.dia!=null)t.dia=mud.dia;
+  if(mud.col&&!antes.dono&&!t.dono)t.dono=tq.dados.eu.nome;
+  t.quando=t.dia||t.prazo||'';tqRender();
+  const r=await sheetApi('tarefas_mover',{tarefa:{id:t.id,...mud}},{espera:40000});
+  if(!r||!r.ok){Object.assign(t,antes);t.quando=t.dia||t.prazo||'';tqRender();alert('Não deu para mexer na tarefa: '+((r&&r.erro)||'sem resposta da planilha'));return}
+  const y=r.tarefa;if(y){Object.assign(t,{col:y.col,dono:y.dono,manual:y.manual,dia:y.dia,assumida:y.assumida,movida:y.movida,movidaPor:y.movidaPor});t.quando=t.dia||t.prazo||'';tqRender()}
+}
+/* ---------- gaveta com a tarefa ---------- */
+function tqTela(t){const [c,i]=String(t.c.tela||'').split('/');const m=MENU[c];const it=m&&m.itens.find(x=>x.id===i);return it&&podeItem(c,it)?{c,i,nome:it.nome}:null}
+function tqGaveta(id,redesenho){
+  const t=tqTarefa(id),g=$('tqGav'),E=anaEsc,d=tq.dados;if(!t){tqFechar();return}
+  tq.aberta=id;const pode=tqPode(t),tela=tqTela(t),dh=s=>s?tqDM(s)+'/'+s.slice(0,4)+(s.length>10?' às '+s.slice(11,16):''):'—';
+  const donoTxt=t.dono?E(t.dono)+(t.manual?'':' <small class="tq-mono" style="color:var(--tq-tinta3)">(pelo portal)</small>'):'<i>na fila, sem dono</i>';
+  let acoes='';
+  if(pode){
+    acoes+=`<h4>Coluna</h4><div class="tq-seg" role="group" aria-label="Coluna do kanban">${TQ_COLS.slice(0,3).map(([k,n])=>`<button type="button" data-col="${k}" aria-pressed="${t.col===k}">${n}</button>`).join('')}</div>`;
+    if(d.eu.gestor)acoes+=`<h4>Dono</h4><div class="linha"><select id="tqGavDono" aria-label="Dono da tarefa"><option value="">Fila (sem dono)</option>${d.pessoas.filter(p=>p.papeis.includes(t.c.papel)||tqNorm(p.nome)===tqNorm(t.dono)).map(p=>`<option ${tqNorm(p.nome)===tqNorm(t.dono)?'selected':''}>${E(p.nome)}</option>`).join('')}</select></div><p class="so">Aparecem só as pessoas que fazem esse tipo de tarefa.</p>`;
+    else if(!t.dono)acoes+=`<h4>Dono</h4><button type="button" class="tq-bt cheio" id="tqGavPegar">Pegar para mim</button>`;
+    else if(t.manual&&tqNorm(t.dono)===tqNorm(d.eu.nome)&&t.c.papel!=='vendas')acoes+=`<h4>Dono</h4><button type="button" class="tq-bt" id="tqGavSoltar">Devolver para a fila</button>`;
+    acoes+=`<h4>Planejar para</h4><div class="linha"><input type="date" id="tqGavDia" value="${E(t.dia||'')}" aria-label="Dia planejado"><button type="button" class="tq-bt" id="tqGavDiaOk">Salvar dia</button>${t.dia?'<button type="button" class="tq-bt" id="tqGavDiaTira">Tirar</button>':''}</div><p class="so">O dia planejado não muda o prazo: só organiza o quadro.</p>`;
+  }else if(!t.fechada)acoes=`<p class="so" style="margin-top:18px">Só ${t.dono?E(t.dono):'quem faz este tipo de tarefa'} ou o gestor mexe nesta tarefa.</p>`;
+  g.style.setProperty('--cor','var(--tq-'+t.linha+')');
+  g.innerHTML=`<header><span>${E(t.cat)} · ${E(t.c.nome)}</span><button type="button" id="tqGavX" aria-label="Fechar">✕</button></header>
+    <div class="corpo"><h3 id="tqGavTit">${E(t.tit)}</h3><div class="det">${E(t.det)}</div>
+    <div class="faz"><p>${E(t.c.faz||'')}</p>${tela&&!t.fechada?`<button type="button" class="tq-bt cheio" id="tqGavIr">Abrir ${E(tela.nome)} →</button>`:''}</div>
+    <dl><dt>Situação</dt><dd>${t.fechada?'<b style="color:var(--tq-ok)">Feita</b> em '+dh(t.fechada)+(t.fechadaPor?' · '+E(t.fechadaPor):''):E((TQ_COLS.find(c=>c[0]===t.col)||['','—'])[1])}</dd>
+      <dt>Dono</dt><dd>${donoTxt}</dd>
+      <dt>Prazo</dt><dd>${t.prazo?dh(t.prazo).slice(0,10):'—'}${t.atraso?` <span class="tq-carimbo" style="color:var(--tq-alarme)">atrasada ${t.atraso}d</span>`:t.hoje?' · vence hoje':''}</dd>
+      <dt>Planejada</dt><dd>${t.dia?dh(t.dia).slice(0,10):'—'}</dd>
+      <dt>Aberta</dt><dd>${dh(t.aberta)}${t.fechada?'':' · há '+t.idade+' dia'+(t.idade===1?'':'s')}</dd>
+      ${t.assumida?`<dt>Começou</dt><dd>${dh(t.assumida)}</dd>`:''}
+      ${t.movida?`<dt>Mexida</dt><dd>${dh(t.movida)}${t.movidaPor?' · '+E(t.movidaPor):''}</dd>`:''}</dl>
+    ${t.fechada?'':acoes}</div>`;
+  g.classList.add('on');g.setAttribute('aria-hidden','false');if(!redesenho)setTimeout(()=>{const x=$('tqGavX');x&&x.focus()},40);
+  $('tqGavX').onclick=tqFechar;
+  if($('tqGavIr'))$('tqGavIr').onclick=()=>{tqFechar();abrir(tela.c,tela.i)};
+  g.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{if(t.col!==b.dataset.col)tqMover(t,{col:b.dataset.col})});
+  if($('tqGavDono'))$('tqGavDono').onchange=e=>tqMover(t,{dono:e.target.value});
+  if($('tqGavPegar'))$('tqGavPegar').onclick=()=>tqMover(t,{dono:d.eu.nome});
+  if($('tqGavSoltar'))$('tqGavSoltar').onclick=()=>tqMover(t,{dono:''});
+  if($('tqGavDiaOk'))$('tqGavDiaOk').onclick=()=>{const v=$('tqGavDia').value;if(v!==(t.dia||''))tqMover(t,{dia:v})};
+  if($('tqGavDiaTira'))$('tqGavDiaTira').onclick=()=>tqMover(t,{dia:''});
+}
+function tqFechar(){tq.aberta=null;const g=$('tqGav');g.classList.remove('on');g.setAttribute('aria-hidden','true')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tq.aberta)tqFechar()});
+/* ---------- gráficos (SVG feito à mão: barras retas, legenda escrita, só o vermelho para atraso) ---------- */
+function tqSemanas(n){const d=tq.dados,h=new Date(d.hoje+'T12:00:00');h.setDate(h.getDate()-((h.getDay()+6)%7));const out=[];for(let i=n-1;i>=0;i--){const x=new Date(h);x.setDate(x.getDate()-7*i);out.push(x.toISOString().slice(0,10))}return out}
+function tqEscala(max){if(max<=4)return [0,1,2,3,4].filter(v=>v<=Math.max(4,max));const p=Math.pow(10,Math.floor(Math.log10(max))),passo=[1,2,2.5,5,10].map(k=>k*p).find(s=>max/s<=5)||p*10;const t=[];for(let v=0;v<=max+passo*.999;v+=passo)t.push(Math.round(v*100)/100);return t}
+function tqProdFiltrada(){const d=tq.dados;return (d.producao||[]).filter(x=>!tq.pessoa||tqNorm(x.p)===tqNorm(tq.pessoa))}
+function tqGProducao(){
+  const sem=tqSemanas(12),P=tqProdFiltrada(),W=760,H=270,m={l:34,r:8,t:16,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const fr=TQ_FRENTES.filter(f=>!tq.off[f.k]||f.k==='V');
+  const val=sem.map(s=>fr.map(f=>P.filter(x=>x.s===s&&f.tipos.includes(x.t)).reduce((a,x)=>a+x.n,0)));
+  const tot=val.map(v=>v.reduce((a,b)=>a+b,0)),max=Math.max(1,...tot),esc=tqEscala(max),top=esc[esc.length-1]||1,bw=iw/sem.length;
+  const y=v=>m.t+ih-v/top*ih;
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="--w:${W}px" role="img" aria-label="Produção da equipe por semana, últimas 12 semanas">`;
+  esc.forEach(v=>{s+=`<line class="grade" x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l-6}" y="${y(v)+3.5}" text-anchor="end">${v}</text>`});
+  sem.forEach((w,i)=>{let base=0;const x=m.l+i*bw+bw*.18,bwi=bw*.64;
+    fr.forEach((f,j)=>{const v=val[i][j];if(!v)return;const y0=y(base+v),hh=y(base)-y0;s+=`<rect x="${x}" y="${y0}" width="${bwi}" height="${Math.max(0,hh-1)}" style="fill:var(--tq-${f.k})"><title>${f.nome}: ${v} na semana de ${tqDM(w)}</title></rect>`;base+=v});
+    if(tot[i])s+=`<text x="${x+bwi/2}" y="${y(tot[i])-5}" text-anchor="middle" class="forte">${tot[i]}</text>`;
+    s+=`<text x="${x+bwi/2}" y="${H-m.b+15}" text-anchor="middle">${i===sem.length-1?'esta':tqDM(w)}</text>`});
+  s+=`<line class="eixo" x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}"/></svg>`;
+  const leg=`<div class="tq-leg">${fr.filter((f,j)=>val.some(v=>v[j])).map(f=>`<span><i style="background:var(--tq-${f.k})"></i>${f.nome}</span>`).join('')}</div>`;
+  return `<figure class="tq-fig c8"><h3>${tq.dados.eu.gestor?'Produção da equipe':'Sua produção'}, semana a semana</h3><p class="sub">${tq.dados.eu.gestor?'o que cada um':'o que você'} registrou no portal · 12 semanas${tq.pessoa?' · '+anaEsc(tq.pessoa):''}</p>${tot.some(Boolean)?leg+s:'<p class="nada">Nada registrado no portal nessas 12 semanas.</p>'}</figure>`}
+function tqGCarga(){
+  const d=tq.dados,L=tqFiltradas(false),por={};
+  L.forEach(t=>{const k=t.dono||'Fila · '+((d.papeis.find(p=>p.id===t.c.papel)||{}).nome||t.c.papel);const o=por[k]||(por[k]={a:0,e:0,n:0});if(t.atraso)o.a++;else if(t.col==='esperando')o.e++;else o.n++});
+  const ks=Object.keys(por).sort((a,b)=>(por[b].a+por[b].e+por[b].n)-(por[a].a+por[a].e+por[a].n)).slice(0,14);
+  if(!ks.length)return `<figure class="tq-fig c4"><h3>Carga agora</h3><p class="sub">tarefas abertas por pessoa</p><p class="nada">Nenhuma tarefa aberta.</p></figure>`;
+  const max=Math.max(...ks.map(k=>por[k].a+por[k].e+por[k].n)),W=380,rh=26,H=ks.length*rh+8,lx=118,iw=W-lx-34;
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="--w:${W}px" role="img" aria-label="Tarefas abertas por pessoa"><defs><pattern id="tqHach" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" style="fill:var(--tq-folha)"/><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--tq-tinta);stroke-width:2"/></pattern></defs>`;
+  ks.forEach((k,i)=>{const o=por[k],y=i*rh+4;let x=lx;const seg=(v,st,tit)=>{if(!v)return '';const w=v/max*iw,r=`<rect x="${x}" y="${y+4}" width="${Math.max(1,w-1)}" height="${rh-11}" style="${st}"><title>${tit}: ${v}</title></rect>`;x+=w;return r};
+    s+=`<text x="${lx-8}" y="${y+rh/2+2}" text-anchor="end" class="nome">${anaEsc(k.length>17?k.slice(0,16)+'…':k)}</text>`+seg(o.a,'fill:var(--tq-alarme)','Atrasadas')+seg(o.n,'fill:var(--tq-tinta)','No prazo')+seg(o.e,'fill:url(#tqHach);stroke:var(--tq-tinta);stroke-width:1','Esperando')
+      +`<text x="${x+6}" y="${y+rh/2+2}" class="forte">${o.a+o.e+o.n}${o.a?` <tspan style="fill:var(--tq-alarme)">· ${o.a}</tspan>`:''}</text>`});
+  s+='</svg>';
+  return `<figure class="tq-fig c4"><h3>Carga agora</h3><p class="sub">tarefas abertas por dono</p><div class="tq-leg"><span><i style="background:var(--tq-alarme)"></i>atrasadas</span><span><i style="background:var(--tq-tinta)"></i>no prazo</span><span><i style="border:1px solid var(--tq-tinta);background:repeating-linear-gradient(45deg,var(--tq-tinta) 0 1.5px,transparent 1.5px 3.5px)"></i>esperando</span></div>${s}</figure>`}
+function tqGMatriz(){
+  const P=tqProdFiltrada().filter(x=>x.s>=tqSemanas(5)[0]);
+  const ps=[...new Set(P.map(x=>x.p))],tipos=TQ_TIPOS.filter(([k])=>P.some(x=>x.t===k));
+  if(!ps.length)return `<figure class="tq-fig c12"><h3>Quem fez o quê</h3><p class="sub">últimas 4 semanas</p><p class="nada">Nada registrado no portal nessas semanas.</p></figure>`;
+  const v=(p,t)=>P.filter(x=>x.p===p&&x.t===t).reduce((a,x)=>a+x.n,0),max=Math.max(1,...ps.flatMap(p=>tipos.map(([t])=>v(p,t))));
+  const tot=p=>tipos.reduce((a,[t])=>a+v(p,t),0);ps.sort((a,b)=>tot(b)-tot(a));
+  const cel=n=>n?`<td style="background:color-mix(in srgb,var(--tq-tinta) ${Math.round(4+n/max*22)}%,transparent)">${n/max>.55?'<b>'+n+'</b>':n}</td>`:'<td class="z">·</td>';
+  return `<figure class="tq-fig c12"><h3>Quem fez o quê</h3><p class="sub">semana atual e as 4 anteriores · conta o que ficou registrado no portal com o nome de quem fez</p>
+    <div class="tq-scroll"><table class="tq-mat"><thead><tr><th>Pessoa</th>${tipos.map(([,n])=>`<th>${n}</th>`).join('')}<th class="g">Total</th></tr></thead>
+    <tbody>${ps.map(p=>`<tr><td>${anaEsc(p)}</td>${tipos.map(([t])=>cel(v(p,t))).join('')}<td class="g"><b>${tot(p)}</b></td></tr>`).join('')}</tbody>
+    ${ps.length>1?`<tfoot><tr><td>Equipe</td>${tipos.map(([t])=>`<td>${ps.reduce((a,p)=>a+v(p,t),0)}</td>`).join('')}<td class="g">${ps.reduce((a,p)=>a+tot(p),0)}</td></tr></tfoot>`:''}</table></div></figure>`}
+function tqGFunil(){
+  const d=tq.dados,P=tqProdFiltrada(),vend=d.pessoas.filter(p=>p.perfil==='vendedor').map(p=>p.nome);
+  const nomes=[...new Set(P.filter(x=>['proposta','pedido','assinado'].includes(x.t)).map(x=>x.p))].filter(n=>!vend.length||vend.some(v=>tqNorm(v)===tqNorm(n))||tq.pessoa);
+  const soma=(n,t)=>P.filter(x=>x.p===n&&x.t===t).reduce((a,x)=>a+x.n,0);
+  if(!nomes.length)return `<figure class="tq-fig c5"><h3>Funil do termo</h3><p class="sub">por vendedor · 12 semanas</p><p class="nada">Sem propostas registradas nessas semanas.</p></figure>`;
+  const rows=nomes.map(n=>({n,p:soma(n,'proposta'),q:soma(n,'pedido'),a:soma(n,'assinado')})).sort((a,b)=>b.p-a.p);
+  const max=Math.max(1,...rows.map(r=>r.p)),W=440,rh=50,H=rows.length*rh+24,lx=96,cw=(W-lx)/3;
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="--w:${W}px" role="img" aria-label="Funil do termo por vendedor">`;
+  ['propostas','termos pedidos','assinados'].forEach((t,i)=>{s+=`<text x="${lx+i*cw}" y="10">${t}</text>`});
+  rows.forEach((r,i)=>{const y=i*rh+20;s+=`<text x="${lx-10}" y="${y+18}" text-anchor="end" class="nome">${anaEsc(r.n.split(' ')[0])}</text>`;
+    [[r.p,'var(--tq-V)'],[r.q,'var(--tq-T)'],[r.a,'var(--tq-A)']].forEach(([v,c],j)=>{const w=Math.max(v?2:0,v/max*(cw-34));
+      s+=`<rect x="${lx+j*cw}" y="${y+6}" width="${w}" height="16" style="fill:${c}"/><text x="${lx+j*cw+w+5}" y="${y+18}" class="forte">${v}</text>`;
+      if(j)s+=`<text x="${lx+j*cw}" y="${y+36}">${[r.p,r.q][j-1]?Math.round(v/[r.p,r.q][j-1]*100)+'% do anterior':''}</text>`})});
+  return `<figure class="tq-fig c5"><h3>Funil do termo</h3><p class="sub">proposta → pedido do termo → assinado · por vendedor · 12 semanas</p>${s}</svg></figure>`}
+function tqGIdade(){
+  const d=tq.dados,L=tqFiltradas(false);
+  const cats=d.cats.filter(c=>L.some(t=>t.cat===c.id));
+  if(!cats.length)return `<figure class="tq-fig c7"><h3>Há quanto tempo estão abertas</h3><p class="sub">cada ponto é uma tarefa</p><p class="nada">Nenhuma tarefa aberta.</p></figure>`;
+  const lim=Math.max(10,Math.min(60,Math.max(...L.map(t=>t.idade)))),W=620,rh=28,lx=172,iw=W-lx-30,H=cats.length*rh+30,x=v=>lx+Math.min(v,lim)/lim*iw;
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="--w:${W}px" role="img" aria-label="Idade das tarefas abertas por categoria">`;
+  tqEscala(lim).forEach(v=>{if(v>lim)return;s+=`<line class="grade" x1="${x(v)}" x2="${x(v)}" y1="0" y2="${H-22}"/><text x="${x(v)}" y="${H-8}" text-anchor="middle">${v}${v===lim&&Math.max(...L.map(t=>t.idade))>lim?'+':''}d</text>`});
+  cats.forEach((c,i)=>{const y=i*rh+rh/2;s+=`<text x="${lx-10}" y="${y+4}" text-anchor="end" class="nome">${c.id} · ${anaEsc(c.nome.length>19?c.nome.slice(0,18)+'…':c.nome)}</text>`;
+    L.filter(t=>t.cat===c.id).forEach((t,j)=>{const dy=((j*7)%13)-6;s+=`<circle cx="${x(t.idade)}" cy="${y+dy*.8}" r="4.2" style="${t.atraso?'fill:var(--tq-alarme)':t.col==='esperando'?'fill:var(--tq-folha);stroke:var(--tq-tinta);stroke-width:1.4':'fill:var(--tq-'+t.linha+')'}"><title>${anaEsc(t.tit)} · aberta há ${t.idade}d${t.atraso?' · atrasada '+t.atraso+'d':''}</title></circle>`});
+    s+=`<line x1="${x(c.prazo)}" x2="${x(c.prazo)}" y1="${y-10}" y2="${y+10}" style="stroke:var(--tq-alarme);stroke-width:1.5;stroke-dasharray:3 2"><title>prazo: ${c.prazo} dia(s) útil(eis)</title></line>`});
+  s+='</svg>';
+  return `<figure class="tq-fig c7"><h3>Há quanto tempo estão abertas</h3><p class="sub">cada ponto é uma tarefa · o tracejado vermelho é o prazo da categoria (dias úteis)</p><div class="tq-leg"><span><i style="background:var(--tq-alarme);border-radius:50%"></i>atrasada</span><span><i style="border:1.4px solid var(--tq-tinta);border-radius:50%"></i>esperando</span></div>${s}</figure>`}
+function tqGFechadas(){
+  const d=tq.dados,sem=tqSemanas(12),F=(d.fechadas||[]).filter(x=>!tq.off[(d.cat[x.cat]||{}).linha]),lin=Object.keys(d.linhas).filter(k=>!tq.off[k]);
+  const tot=sem.map(s=>F.filter(x=>x.s===s).reduce((a,x)=>a+x.n,0)),soma=tot.reduce((a,b)=>a+b,0);
+  const tem=(d.tempos||[]).filter(x=>x.dias.length&&!tq.off[(d.cat[x.cat]||{}).linha]);
+  let s1='';
+  if(soma){const W=560,H=220,m={l:30,r:6,t:14,b:28},iw=W-m.l-m.r,ih=H-m.t-m.b,max=Math.max(1,...tot),esc=tqEscala(max),top=esc[esc.length-1]||1,bw=iw/sem.length,y=v=>m.t+ih-v/top*ih;
+    s1=`<svg viewBox="0 0 ${W} ${H}" style="--w:${W}px" role="img" aria-label="Tarefas fechadas por semana">`;
+    esc.forEach(v=>{s1+=`<line class="grade" x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l-6}" y="${y(v)+3.5}" text-anchor="end">${v}</text>`});
+    sem.forEach((w,i)=>{let b=0;const x=m.l+i*bw+bw*.2,ww=bw*.6;lin.forEach(k=>{const v=F.filter(f=>f.s===w&&(d.cat[f.cat]||{}).linha===k).reduce((a,f)=>a+f.n,0);if(!v)return;s1+=`<rect x="${x}" y="${y(b+v)}" width="${ww}" height="${Math.max(0,y(b)-y(b+v)-1)}" style="fill:var(--tq-${k})"><title>${d.linhas[k]}: ${v}</title></rect>`;b+=v});
+      if(tot[i])s1+=`<text x="${x+ww/2}" y="${y(tot[i])-5}" text-anchor="middle" class="forte">${tot[i]}</text>`;s1+=`<text x="${x+ww/2}" y="${H-m.b+15}" text-anchor="middle">${i===sem.length-1?'esta':tqDM(w)}</text>`});
+    s1+=`<line class="eixo" x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}"/></svg>`}
+  let s2='';
+  if(tem.length){const med=a=>{const b=a.slice().sort((x,y)=>x-y),h=b.length/2;return b.length%2?b[Math.floor(h)]:(b[h-1]+b[h])/2};
+    const rows=tem.map(x=>({c:d.cat[x.cat]||{id:x.cat,nome:x.cat,linha:'R',prazo:2},m:med(x.dias),max:Math.max(...x.dias),n:x.dias.length})).sort((a,b)=>b.m-a.m);
+    const lim=Math.max(3,...rows.map(r=>r.max)),W=420,rh=26,lx=150,iw=W-lx-40,H=rows.length*rh+26,x=v=>lx+v/lim*iw;
+    s2=`<svg viewBox="0 0 ${W} ${H}" style="--w:${W}px" role="img" aria-label="Tempo até fechar por categoria">`;
+    rows.forEach((r,i)=>{const y=i*rh+rh/2;s2+=`<text x="${lx-10}" y="${y+4}" text-anchor="end" class="nome">${r.c.id} · ${anaEsc(r.c.nome.length>15?r.c.nome.slice(0,14)+'…':r.c.nome)}</text><line x1="${x(0)}" x2="${x(r.max)}" y1="${y}" y2="${y}" style="stroke:var(--tq-regua);stroke-width:5"/><rect x="${x(r.m)-5}" y="${y-6}" width="10" height="12" style="fill:var(--tq-${r.c.linha})"><title>mediana ${r.m.toFixed(1)} dia(s) · ${r.n} fechada(s)</title></rect><text x="${x(r.max)+8}" y="${y+4}" class="forte">${r.m.toFixed(1)}d</text>`});
+    s2+=`<text x="${lx}" y="${H-4}">0</text><text x="${lx+iw}" y="${H-4}" text-anchor="end">${lim.toFixed(0)} dias</text></svg>`}
+  const nada=`<p class="nada">O histórico começou quando o quadro foi ligado: as tarefas aparecem aqui conforme forem resolvidas no portal.</p>`;
+  return `<figure class="tq-fig c7"><h3>Tarefas resolvidas por semana</h3><p class="sub">fechadas sozinhas quando o trabalho foi feito no portal · 12 semanas</p>${soma?s1:nada}</figure>
+    <figure class="tq-fig c5"><h3>Tempo até resolver</h3><p class="sub">mediana (marca) e o mais demorado (traço) por categoria, em dias corridos</p>${tem.length?s2:nada}</figure>`}
+function tqGraficos(){$('tqCorpo').innerHTML=`<div class="tq-graf">${tqGProducao()}${tqGCarga()}${tqGMatriz()}${tqGFunil()}${tqGIdade()}${tqGFechadas()}</div>`}
+/* ---------- controles ---------- */
+document.querySelectorAll('#tq .tq-vistas button').forEach(b=>b.onclick=()=>{tq.vista=b.dataset.v;try{localStorage.setItem('ozz_tq_vista',tq.vista)}catch(e){}tqRender()});
+$('tq').querySelector('.tq-vistas').addEventListener('keydown',e=>{if(!/Arrow(Left|Right)/.test(e.key))return;const v=['plan','kan','graf'],i=(v.indexOf(tq.vista)+(e.key==='ArrowRight'?1:2))%3;tq.vista=v[i];tqRender();$('tq').querySelector(`.tq-vistas [data-v="${v[i]}"]`).focus()});
+$('tqPessoa').onchange=e=>{tq.pessoa=e.target.value;tq.abertas=null;tqRender()};
+$('tqAtras').onchange=e=>{tq.atras=e.target.checked;tqRender()};
+$('tqAtualizar').onclick=()=>tqAbrir(true);
+
 const MENU={
   // tela inicial: não aparece no menu, abre ao entrar no portal e ao clicar no logo
   ini:{nome:'Início',oculto:true,itens:[
@@ -5753,7 +6249,10 @@ const MENU={
     {id:'fluxo',ic:'💰',nome:'Fluxo de caixa',desc:'Entradas, saídas e saldo mês a mês',sec:'tab-fluxo',largo:true,aoAbrir:()=>fxAbrir()},
     {id:'leitor',ic:'📄',nome:'Leitor de faturas',desc:'Lê PDFs de faturas e guarda os dados para o rateio',sec:'tab-leitor',largo:true,area:'lei',aoAbrir:()=>lfAbrir()},
     {id:'tabfat',ic:'🗂️',nome:'Tabela de faturas',desc:'Lê as faturas e monta a tabela: cliente, UC, mês, vencimento, total, CNPJ, consumo de 12 meses e injetada',sec:'tab-tabfat',largo:true,xl:true,area:'lei',aoAbrir:()=>tfAbrir()},
-    {id:'rateio',ic:'⚖️',nome:'Rateio de créditos',desc:'Divide a geração da usina entre as beneficiárias',sec:'tab-rateio',largo:true,area:'rat',aoAbrir:()=>ratAbrir()}]}
+    {id:'rateio',ic:'⚖️',nome:'Rateio de créditos',desc:'Divide a geração da usina entre as beneficiárias',sec:'tab-rateio',largo:true,area:'rat',aoAbrir:()=>ratAbrir()}]},
+  // Quadro da equipe: todo mundo vê; o gestor (TI e Admin) vê a equipe inteira, os outros veem as tarefas deles e as filas que podem pegar
+  eq:{nome:'🧭 Equipe',itens:[
+    {id:'quadro',ic:'🧭',nome:'Quadro da equipe',desc:'Planejador, kanban e gráficos das tarefas que o portal gera sozinho',sec:'tab-equipe',largo:true,xl:true,area:'ger',aoAbrir:()=>tqAbrir()}]}
 };
 const nav=document.querySelector('nav.nwrap');
 nav.innerHTML=Object.entries(MENU).filter(([c,v])=>!v.oculto).map(([c,v])=>`<div class="mcat" data-cat="${c}">
