@@ -3870,7 +3870,10 @@ function cobPortalGerar_() {
     // o mês da cobrança sai da referência da conta da RGE com o padrão do cliente na planilha (ref. 10 → aba 10 ou 11);
     // sem a referência ou sem o padrão, pelo vencimento da cobrança
     const dl = desloc[c.k] != null && desloc[c.k] >= 0 && desloc[c.k] <= 2 ? desloc[c.k] : null;
-    const comp = /^\d{4}-\d{2}$/.test(g.ref) && dl != null ? deN(nMes(g.ref) + dl) : deN(nMes(g.venc.slice(0, 7)) + (offV[c.k] || 0)), ch = c.k + '|' + comp;
+    // sem o padrão do cliente, pelo vencimento, mas nunca antes da ref. nem mais de 1 mês depois dela (ref. 10 → aba 10 ou 11)
+    let nc = nMes(g.venc.slice(0, 7)) + (offV[c.k] || 0);
+    if (/^\d{4}-\d{2}$/.test(g.ref)) nc = dl != null ? nMes(g.ref) + dl : Math.min(Math.max(nc, nMes(g.ref)), nMes(g.ref) + 1);
+    const comp = deN(nc), ch = c.k + '|' + comp;
     if (nMes(comp) < hojeN - 1 || temCob[ch] || (ultC[c.k] && comp <= ultC[c.k]) || linhas[ch]) return;
     (gd[ch] = gd[ch] || { c: c, comp: comp, l: [] }).l.push(g);
   });
