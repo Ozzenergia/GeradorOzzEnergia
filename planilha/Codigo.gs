@@ -2852,6 +2852,15 @@ function astenSigDe_(r, email) {
 }
 function astenIdSignatario_(r, email) { const x = astenSigDe_(r, email) || {}; return String(x.id || x.idSignatario || x.idSignatarioEnvelope || ''); }
 
+/** Atualização automática (de hora em hora): confere na Asten os envelopes que ainda esperam assinatura. */
+function astenConferirPendentes_() {
+  if (!String(PropertiesService.getScriptProperties().getProperty('ASTEN_API_KEY') || '').trim()) return '';
+  const pend = astenLer_().filter(x => /Aguardando|construção/.test(x.sit) || (/Conclu/.test(x.sit) && !x.pdf)).slice(-15);
+  let concluidos = 0, erros = 0;
+  pend.forEach(x => { try { const r = astenAtualizar({ env: x.env }); if (r && r.assinado && r.assinado.ok) concluidos++; if (!r || !r.ok) erros++; } catch (e) { erros++; } });
+  return pend.length ? pend.length + ' conferido(s), ' + concluidos + ' concluído(s) e guardado(s)' + (erros ? ', ' + erros + ' com erro' : '') : '';
+}
+
 /** Lista para as telas (pedido → último envelope). */
 function astenListar() { return { ok: true, envelopes: astenLer_().map(x => { delete x._linha; return x; }) }; }
 
@@ -5169,6 +5178,8 @@ function atualizarCacheProgramacao(e) {
     try { const n = propFaturasLimpar_(); if (n) Logger.log('Faturas das propostas: ' + n + ' fatura(s) organizada(s) na pasta da UC'); } catch (err) { Logger.log('Faturas das propostas: ' + err.message); }
     // Asaas: pagamentos novos dos clientes (rápido: só os dos últimos dias)
     if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
+    // Asten: envelopes esperando assinatura → se concluiu, guarda o PDF assinado no Drive e marca o pedido (sem precisar do botão ↻ Asten)
+    try { const r = astenConferirPendentes_(); if (r) Logger.log('Asten: ' + r); } catch (err) { Logger.log('Asten: ' + err.message); }
   } finally { cache.remove('ATUALIZANDO'); }
 }
 function atualizaEtapa_(et) {
