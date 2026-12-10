@@ -711,7 +711,8 @@ const COLS_PEDIDOS = ['ID', 'Aberto em', 'Vendedor', 'E-mail do vendedor', 'Nº 
   'Termo para assinar (Drive)', 'Termo assinado (Drive)', 'Assinatura conferida', 'Assinado em',
   'Troca de titularidade', 'Energia injetada',   // Sim / Não, o vendedor responde ao pedir o termo
   'Proposta para assinar (Drive)',
-  'Termo gerado (Drive)'];   // 12/2026: o PDF gerado fica guardado no pedido (para conferir e devolver depois, sem gerar de novo)   // 12/2026: a proposta (aditivo) vai como 2º documento no mesmo envelope da Asten
+  'Termo gerado (Drive)',
+  'Empresa no local (CNPJ)'];   // 12/2026: conta no CPF, mas no local funciona uma empresa: o contrato social é obrigatório (protesto)   // 12/2026: o PDF gerado fica guardado no pedido (para conferir e devolver depois, sem gerar de novo)   // 12/2026: a proposta (aditivo) vai como 2º documento no mesmo envelope da Asten
 const PASTA_PEDIDOS_NOME = 'Pedidos de Termo (portal OZZ)';
 function pastaPedidos_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_PEDIDOS');
@@ -726,6 +727,13 @@ function cpfValido_(c) {
   if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
   const dv = n => { let s = 0; for (let i = 0; i < n; i++) s += Number(c[i]) * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
   return dv(9) === Number(c[9]) && dv(10) === Number(c[10]);
+}
+function cnpjValido_(c) {
+  c = String(c || '').replace(/\D/g, '');
+  if (c.length !== 14 || /^(\d)\1{13}$/.test(c)) return false;
+  const dv = n => { const p = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]; let s = 0;
+    for (let i = 0; i < n; i++) s += Number(c[i]) * p[i]; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return dv(12) === Number(c[12]) && dv(13) === Number(c[13]);
 }
 const PED_TIPOS_ARQ_ = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const PED_SIT_ = ['Aberto', 'Em andamento', 'Termo feito', 'Recusado', 'Alteração pedida', 'Aguardando assinatura', 'Assinado'];
@@ -745,7 +753,8 @@ function pedLer_() {
     temAssinado: /\/d\//.test(t(o['Termo assinado (Drive)'])), _assinado: t(o['Termo assinado (Drive)']), assinConf: t(o['Assinatura conferida']), assinEm: t(o['Assinado em']),
     troca: t(o['Troca de titularidade']), injetada: t(o['Energia injetada']),
     temPropPdf: /\/d\//.test(t(o['Proposta para assinar (Drive)'])), _propPdf: t(o['Proposta para assinar (Drive)']),
-    temTermoGerado: /\/d\//.test(t(o['Termo gerado (Drive)'])), _termoGerado: t(o['Termo gerado (Drive)']) }));
+    temTermoGerado: /\/d\//.test(t(o['Termo gerado (Drive)'])), _termoGerado: t(o['Termo gerado (Drive)']),
+    empresa: t(o['Empresa no local (CNPJ)']) }));
 }
 const podeTermo_ = u => { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('ter') >= 0); };
 
@@ -773,6 +782,12 @@ function pedAbrir(d, usuario) {
   const troca = simNao(d.troca), injetada = simNao(d.injetada);
   if (!troca) falta.push('se tem troca de titularidade (sim ou não)');
   if (!injetada) falta.push('se a UC tem energia injetada (sim ou não)');
+  // conta no CPF, mas no local funciona uma empresa: o CNPJ dela e o contrato social são obrigatórios (para poder protestar a empresa)
+  const empresa = !pj && d.empresa ? String(d.empresaCnpj || '').replace(/\D/g, '') : '';
+  if (!pj && d.empresa) {
+    if (!cnpjValido_(empresa)) falta.push('CNPJ da empresa do local (válido)');
+    if (!arq.contrato || !arq.contrato.b64) falta.push('contrato social da empresa');
+  }
   if (pj) {
     if (!arq.contrato || !arq.contrato.b64) falta.push('contrato social');
     if (repNome.length < 5) falta.push('nome do representante legal');
@@ -809,7 +824,8 @@ function pedAbrir(d, usuario) {
       pj ? 'CNPJ' : 'CPF', whats, pj ? repNome : '', pj ? repCpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : '', urls.doc || '', urls.contrato || '', emailCli, urls.selfie || ''].map(limpa));
     sh.getRange(sh.getLastRow(), 2).setNumberFormat('dd/MM/yyyy HH:mm');
     const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
-    [['Troca de titularidade', troca], ['Energia injetada', injetada]].forEach(([n, v]) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(sh.getLastRow(), c + 1).setValue(v); });
+    [['Troca de titularidade', troca], ['Energia injetada', injetada],
+     ['Empresa no local (CNPJ)', empresa ? "'" + empresa.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : '']].forEach(([n, v]) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(sh.getLastRow(), c + 1).setValue(v); });
     var novo = { vend: usuario.nome || usuario.email, email: usuario.email || '', cliente: (prop.dados || {}).titular || '', numero: numero };
   } finally { lock.releaseLock(); }
   waAvisoTermo_('pedido', novo);
