@@ -804,10 +804,21 @@ function pedAbrir(d, usuario) {
   return pedListar(usuario);
 }
 
+/** Nº da proposta → link da fatura guardada com ela (aba Propostas, coluna "Fatura (Drive)"). */
+function propFaturasPorNumero_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PROPOSTAS), m = {};
+  if (!sh || sh.getLastRow() < 2) return m;
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), iU = cab.indexOf('Fatura (Drive)');
+  if (iU < 0) return m;
+  const n = sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues(), u = sh.getRange(2, iU + 1, sh.getLastRow() - 1, 1).getValues();
+  n.forEach((r, i) => { const url = String(u[i][0] || ''); if (/\/d\//.test(url)) m[String(r[0]).trim()] = url; });
+  return m;
+}
 /** Pedidos: o vendedor vê os dele; quem faz o termo vê todos. */
 function pedListar(usuario) {
   const eu = normNome_(usuario.nome), meu = x => normNome_(x.vend) === eu || (usuario.email && x.email.toLowerCase() === String(usuario.email).toLowerCase());
-  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; delete x._termoPdf; delete x._assinado; return x; });
+  let fat = {}; try { fat = propFaturasPorNumero_(); } catch (e) {}
+  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { x.temFatura = !!fat[x.numero]; delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; delete x._termoPdf; delete x._assinado; return x; });
   return { ok: true, pedidos: l, todos: podeTermo_(usuario) };
 }
 
@@ -901,10 +912,11 @@ function pedArquivo(d, usuario) {
   // o vendedor só abre o termo (para assinar e o assinado) dos pedidos dele
   if (o && usuario && !podeTermo_(usuario)) {
     const meu = normNome_(o.vend) === normNome_(usuario.nome) || (usuario.email && o.email.toLowerCase() === String(usuario.email).toLowerCase());
-    if (!meu || ['termo', 'assinado'].indexOf(d.qual) < 0) return { ok: false, erro: 'sem acesso a este arquivo' };
+    if (!meu || ['termo', 'assinado', 'fatura'].indexOf(d.qual) < 0) return { ok: false, erro: 'sem acesso a este arquivo' };
     if (d.qual === 'termo' && !o.temSelfie) return { ok: false, erro: 'envie a selfie do cliente no pedido (botão 📷 Enviar selfie) para liberar o PDF do termo' };
   }
-  const url = o ? ({ contrato: o._contrato, selfie: o._selfie, termo: o._termoPdf, assinado: o._assinado }[d.qual] || (d.qual === 'doc' ? o._doc : '')) : '';
+  let url = o ? ({ contrato: o._contrato, selfie: o._selfie, termo: o._termoPdf, assinado: o._assinado }[d.qual] || (d.qual === 'doc' ? o._doc : '')) : '';
+  if (o && d.qual === 'fatura') url = propFaturasPorNumero_()[o.numero] || '';   // a fatura de energia usada na proposta
   const m = String(url || '').match(/\/d\/([\w-]{20,})/);
   if (!m) return { ok: false, erro: 'arquivo não encontrado neste pedido' };
   try { const b = DriveApp.getFileById(m[1]).getBlob(); return { ok: true, nome: b.getName(), tipo: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) }; }
@@ -928,6 +940,17 @@ function pedCopiaFatura_(pasta, numero) {
   const f = DriveApp.getFileById(m[1]), ext = (String(f.getName()).match(/\.(\w{3,4})$/) || ['', 'pdf'])[1];
   f.makeCopy('Fatura de energia (proposta ' + numero + ').' + ext, pasta);
   return true;
+}
+/** Atualização automática: a fatura que não chegou na abertura do pedido (enviada depois, ou o envio da proposta falhou)
+    é copiada para a pasta dos pedidos ainda em andamento. Devolve quantas copiou. */
+function pedFaturasPendentes_() {
+  const fat = propFaturasPorNumero_(), abertos = pedLer_().filter(o => o.sit !== 'Assinado' && o.sit !== 'Recusado' && fat[o.numero]);
+  if (!abertos.length) return 0;
+  const raiz = pastaPedidos_(), pastas = {}, it = raiz.getFolders();
+  while (it.hasNext()) { const f = it.next(); pastas[f.getName().split(' ')[0]] = f; }
+  let n = 0;
+  abertos.forEach(o => { const p = pastas[o.id]; if (!p) return; try { if (pedCopiaFatura_(p, o.numero)) n++; } catch (e) { console.error('Fatura no pedido ' + o.id + ': ' + e.message); } });
+  return n;
 }
 /** Menu: copia a fatura da proposta para a pasta de cada pedido de termo que ainda não tem. */
 function pedidosJuntarFaturas() {
@@ -970,6 +993,7 @@ function pedTermoPdf(d, usuario) {
     const f = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, 'application/pdf', String(d.nome || 'Termo de adesão para assinar').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 120).replace(/\.pdf$/i, '') + '.pdf'));
     const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => sh.getRange(o._linha, cab.indexOf(n) + 1).setValue(v);
     put('Termo para assinar (Drive)', f.getUrl()); put('Situação', 'Aguardando assinatura');
+    try { pedCopiaFatura_(pastaDoPedido_(o), o.numero); } catch (e) {}   // se a fatura ainda não estava na pasta
     put('Atendido por', usuario.nome || usuario.email || ''); put('Atualizado em', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
     var devolvido = o;
   } finally { lock.releaseLock(); }
@@ -5331,6 +5355,7 @@ function atualizarCacheProgramacao(e) {
       props.setProperty('ATUALIZA_PROX', String(i));
     }
     // faturas de propostas vencidas: lixeira
+    try { const n = pedFaturasPendentes_(); if (n) Logger.log('Pedidos de termo: ' + n + ' fatura(s) copiada(s) para a pasta do pedido'); } catch (err) { Logger.log('Faturas nos pedidos: ' + err.message); }
     try { const n = propFaturasLimpar_(); if (n) Logger.log('Faturas das propostas: ' + n + ' fatura(s) organizada(s) na pasta do cliente'); } catch (err) { Logger.log('Faturas das propostas: ' + err.message); }
     // Asaas: pagamentos novos dos clientes (rápido: só os dos últimos dias)
     if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
