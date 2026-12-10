@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -238,6 +238,10 @@ function doPost(e) {
     if (req.acao === 'ped_arquivo') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(pedArquivo(req.pedido || {}, usuario));
+    }
+    if (req.acao === 'prop_apagar') {
+      if (!usuario.email || usuario.perfil !== 'ti') return json({ ok: false, erro: 'só o TI apaga propostas e termos', perfil: true });
+      try { return json(propApagar(req.dados || {}, usuario)); } catch (e) { return json({ ok: false, erro: e.message }); }
     }
     if (req.acao === 'ped_termo_gerado') {
       if (!usuario.email || !podeTermo_(usuario)) return json({ ok: false, erro: 'só quem faz o termo guarda o PDF', perfil: true });
@@ -939,6 +943,54 @@ function pastaDoPedido_(o) {
   const raiz = pastaPedidos_(), it = raiz.getFolders();
   while (it.hasNext()) { const f = it.next(); if (f.getName().indexOf(o.id + ' ') === 0 || f.getName() === o.id) return f; }
   return raiz.createFolder(o.id + ' - ' + String(o.cliente || o.numero).slice(0, 60));
+}
+/* ===================== APAGAR PROPOSTA / TERMO (só TI) =====================
+ * d = { numero, alcance: 'termo' | 'tudo', apagar: false (só mostra o que sai) | true }
+ * 'termo': as linhas da aba Termos e os pedidos de termo daquela proposta (com a pasta do pedido no Drive).
+ * 'tudo' : isso + a proposta (aba Propostas) e a fatura guardada com ela no Drive.
+ * Os arquivos do Drive vão para a LIXEIRA (dá para recuperar por 30 dias); cada exclusão fica anotada na aba "Apagados (TI)".
+ * Não mexe no cadastro de clientes, na planilha de controle nem em envelopes já enviados à Asten. */
+const ABA_APAGADOS = 'Apagados (TI)';
+function propApagar(d, usuario) {
+  const numero = String(d.numero || '').trim(), tudo = d.alcance === 'tudo';
+  if (!/^\w[\w-]*$/.test(numero)) return { ok: false, erro: 'número da proposta inválido' };
+  const ss = SpreadsheetApp.getActive(), id = u => (String(u || '').match(/\/d\/([\w-]{20,})/) || [])[1] || '';
+  // linhas de uma aba com esse nº na coluna col (1 = A), de baixo para cima (apagar não desloca as que faltam)
+  const linhas = (nome, col) => { const sh = ss.getSheetByName(nome); if (!sh || sh.getLastRow() < 2) return { sh, l: [] };
+    const v = sh.getRange(2, col, sh.getLastRow() - 1, 1).getValues(), l = [];
+    v.forEach((r, i) => { if (String(r[0]).replace(/^'/, '').trim() === numero) l.push(i + 2); });
+    return { sh, l: l.reverse() }; };
+  const termos = linhas(ABA_TERMOS, 2), props = tudo ? linhas(ABA_PROPOSTAS, 2) : { l: [] };
+  const peds = pedLer_().filter(o => o.numero === numero);
+  // pastas dos pedidos (sem criar nenhuma)
+  const pastas = [];
+  if (peds.length) { const it = pastaPedidos_().getFolders(); while (it.hasNext()) { const f = it.next(); if (peds.some(o => f.getName().indexOf(o.id + ' ') === 0 || f.getName() === o.id)) pastas.push(f); } }
+  // fatura guardada com a proposta
+  const faturas = [];
+  if (tudo && props.l.length) { const cab = props.sh.getRange(1, 1, 1, props.sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), c = cab.indexOf('Fatura (Drive)');
+    if (c >= 0) props.l.forEach(n => { const f = id(props.sh.getRange(n, c + 1).getValue()); if (f && faturas.indexOf(f) < 0) faturas.push(f); }); }
+  const asten = (() => { try { return astenLer_().filter(x => peds.some(o => o.id === x.pedido) && /Aguardando|construção/.test(x.sit)).map(x => x.env); } catch (e) { return []; } })();
+  const resumo = { numero, alcance: tudo ? 'tudo' : 'termo', propostas: props.l.length, termos: termos.l.length,
+    pedidos: peds.map(o => o.id + ' (' + o.sit + ')'), pastas: pastas.map(f => f.getName()), faturas: faturas.length, astenAbertos: asten };
+  if (!props.l.length && !termos.l.length && !peds.length) return { ok: false, erro: 'nada encontrado com a proposta nº ' + numero + (tudo ? '' : ' (nem termo nem pedido)') };
+  if (!d.apagar) return { ok: true, previa: true, resumo };
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  const lixo = [];
+  try {
+    pastas.forEach(f => { try { f.setTrashed(true); lixo.push('pasta ' + f.getName()); } catch (e) {} });
+    faturas.forEach(f => { try { const a = DriveApp.getFileById(f); a.setTrashed(true); lixo.push('fatura ' + a.getName()); } catch (e) {} });
+    const pedSh = ss.getSheetByName(ABA_PEDIDOS);
+    peds.map(o => o._linha).sort((a, b) => b - a).forEach(n => pedSh.deleteRow(n));
+    termos.l.forEach(n => termos.sh.deleteRow(n));
+    props.l.forEach(n => props.sh.deleteRow(n));
+    let log = ss.getSheetByName(ABA_APAGADOS);
+    if (!log) { log = ss.insertSheet(ABA_APAGADOS); log.appendRow(['Quando', 'Quem', 'Nº proposta', 'O que', 'Drive (na lixeira)']); log.getRange(1, 1, 1, 5).setFontWeight('bold'); }
+    log.appendRow([new Date(), usuario.nome || usuario.email, "'" + numero,
+      (tudo ? props.l.length + ' proposta(s), ' : '') + termos.l.length + ' termo(s), ' + peds.length + ' pedido(s)' + (peds.length ? ': ' + peds.map(o => o.id).join(', ') : ''), lixo.join(' · ')]);
+  } finally { lock.releaseLock(); }
+  return { ok: true, resumo, lixeira: lixo.length };
 }
 /** Copia a fatura de energia guardada com a proposta para a pasta do pedido de termo (uma vez só). */
 function pedCopiaFatura_(pasta, numero) {

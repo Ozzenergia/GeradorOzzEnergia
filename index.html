@@ -7447,6 +7447,7 @@ function psDetalhe(linha){
   pdLigaArquivos($('psMCorpo'),()=>{});
   if(d['Origem'])$('psMCorpo').insertAdjacentHTML('afterbegin',`<section class="ficha-bloco"><h3>Desconto especial</h3><p class="ps-ped">✨ ${E(d['Origem'])}</p></section>`);
   $('psMPdf').classList.toggle('hidden',!d['Cliente']);$('psMPdf').onclick=()=>psPdfSalva(p);
+  if(perfilReal()==='ti'&&!isVisitor())psApagarBloco(p);
   $('psMPedir').onclick=()=>{
     if($('psPedBox'))return;
     const pj=String(d['CNPJ']||'').replace(/\D/g,'').length===14;
@@ -7499,6 +7500,36 @@ function psDetalhe(linha){
   };
   $('psMTermo').onclick=()=>{psFechar();abrir('ger','termo');setTimeout(()=>{$('tbUc').value=d['Nº proposta']||d['UC']||'';$('tbForm').requestSubmit()},50)};
   $('psModal').classList.remove('hidden');document.body.style.overflow='hidden';setTimeout(()=>$('psModal').querySelector('.ficha').focus(),0);
+}
+/* Só TI: apagar o termo (aba Termos + pedidos + pastas dos pedidos) ou a proposta toda (+ proposta e fatura no Drive).
+   Primeiro mostra o que vai sair; para apagar, digita o nº da proposta. O Drive vai para a lixeira (30 dias). */
+function psApagarBloco(p){
+  const num=String(p.d['Nº proposta']||'').trim(),E=anaEsc;if(!num)return;
+  $('psMCorpo').insertAdjacentHTML('beforeend',`<section class="ficha-bloco" id="psApg"><h3>Apagar (só TI)</h3>
+    <div class="cb-as-acao">${p.termoFeito||p.pedido?'<button class="btn sec sm" type="button" data-apg="termo">🗑️ Apagar só o termo</button>':''}<button class="btn sec sm" type="button" data-apg="tudo" style="color:var(--err)">🗑️ Apagar a proposta toda</button></div>
+    <div id="psApgBox"></div></section>`);
+  $('psApg').querySelectorAll('[data-apg]').forEach(b=>b.onclick=async()=>{
+    const alc=b.dataset.apg,box=$('psApgBox');box.innerHTML='<p class="ps-ped">⏳ Vendo o que vai ser apagado…</p>';
+    const r=await sheetApi('prop_apagar',{dados:{numero:num,alcance:alc}},{espera:60000}).catch(e=>({ok:false,erro:e.message}));
+    if(!r||!r.ok){box.innerHTML='<p class="ps-ped" style="color:var(--err)">⚠️ '+E((r&&r.erro)||'erro')+'</p>';return}
+    const z=r.resumo,L=[];
+    if(alc==='tudo')L.push(z.propostas+' linha(s) da aba Propostas'+(z.faturas?' e a fatura guardada no Drive':''));
+    L.push(z.termos+' linha(s) da aba Termos');
+    L.push(z.pedidos.length?'pedido(s) de termo: '+z.pedidos.join(', '):'nenhum pedido de termo');
+    if(z.pastas.length)L.push('pasta(s) no Drive: '+z.pastas.join(', ')+' (com documento, selfie, termo, assinado…)');
+    box.innerHTML=`<div class="pd-recusa"><b>Vai ser apagado da proposta nº ${E(num)}:</b><ul style="margin:6px 0 6px 18px">${L.map(x=>'<li>'+E(x)+'</li>').join('')}</ul>
+      ${z.astenAbertos.length?'<p>⚠️ Envelope(s) da Asten ainda aguardando assinatura: '+E(z.astenAbertos.join(', '))+'. Cancele na Asten (o portal não cancela).</p>':''}
+      <small>Os arquivos do Drive vão para a lixeira (dá para recuperar por 30 dias). O cadastro de clientes e a planilha de controle não mudam. Fica anotado na aba "Apagados (TI)".</small>
+      <label style="display:block;margin-top:8px">Para confirmar, digite o nº da proposta<input type="text" inputmode="numeric" id="psApgNum" autocomplete="off" style="display:block;margin-top:4px"></label>
+      <div class="cb-as-acao" style="margin-top:8px"><button class="btn pri sm" type="button" id="psApgOk" disabled>Apagar</button><button class="btn sec sm" type="button" id="psApgCanc">Cancelar</button></div></div>`;
+    $('psApgNum').oninput=()=>{$('psApgOk').disabled=$('psApgNum').value.trim()!==num};$('psApgNum').focus();
+    $('psApgCanc').onclick=()=>{box.innerHTML=''};
+    $('psApgOk').onclick=async()=>{const ok=$('psApgOk');ok.disabled=true;ok.textContent='⏳ Apagando…';
+      const a=await sheetApi('prop_apagar',{dados:{numero:num,alcance:alc,apagar:true}},{espera:120000}).catch(e=>({ok:false,erro:e.message}));
+      if(!a||!a.ok){ok.disabled=false;ok.textContent='Apagar';alert('⚠️ '+((a&&a.erro)||'não consegui apagar'));return}
+      try{pd.lista=null;sinoRender()}catch(e){}
+      alert('✅ Apagado'+(alc==='tudo'?' (proposta, termo e pedidos)':' (termo e pedidos)')+'. '+(a.lixeira?a.lixeira+' item(ns) do Drive foram para a lixeira.':''));
+      psFechar();psAbrir(true)}});
 }
 function psFechar(){$('psModal').classList.add('hidden');document.body.style.overflow=''}
 $('psMFechar').onclick=psFechar;
