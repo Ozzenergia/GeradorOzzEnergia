@@ -6339,9 +6339,9 @@ const MENU={
     {id:'leitor',ic:'📄',nome:'Leitor de faturas',desc:'Lê PDFs de faturas e guarda os dados para o rateio',sec:'tab-leitor',largo:true,area:'lei',aoAbrir:()=>lfAbrir()},
     {id:'tabfat',ic:'🗂️',nome:'Tabela de faturas',desc:'Lê as faturas e monta a tabela: cliente, UC, mês, vencimento, total, CNPJ, consumo de 12 meses e injetada',sec:'tab-tabfat',largo:true,xl:true,area:'lei',aoAbrir:()=>tfAbrir()},
     {id:'rateio',ic:'⚖️',nome:'Rateio de créditos',desc:'Divide a geração da usina entre as beneficiárias',sec:'tab-rateio',largo:true,area:'rat',aoAbrir:()=>ratAbrir()}]},
-  // Quadro da equipe: todo mundo vê; o gestor (TI e Admin) vê a equipe inteira, os outros veem as tarefas deles e as filas que podem pegar
+  // Quadro da equipe: por enquanto só o TI (area tix); para liberar a todos, volte para area:'ger' aqui e nas ações tarefas_* do Codigo.gs
   eq:{nome:'🧭 Equipe',itens:[
-    {id:'quadro',ic:'🧭',nome:'Quadro da equipe',desc:'Planejador, kanban e gráficos das tarefas que o portal gera sozinho',sec:'tab-equipe',largo:true,xl:true,area:'ger',aoAbrir:()=>tqAbrir()}]}
+    {id:'quadro',ic:'🧭',nome:'Quadro da equipe',desc:'Só TI por enquanto: planejador, kanban e gráficos das tarefas que o portal gera sozinho',sec:'tab-equipe',largo:true,xl:true,area:'tix',aoAbrir:()=>tqAbrir()}]}
 };
 const nav=document.querySelector('nav.nwrap');
 nav.innerHTML=Object.entries(MENU).filter(([c,v])=>!v.oculto).map(([c,v])=>`<div class="mcat" data-cat="${c}">
