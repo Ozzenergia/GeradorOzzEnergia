@@ -3222,23 +3222,25 @@ function astenSeparar_(x) {
   if (!o) return anota('pedido ' + x.pedido + ' não encontrado');
   let r; try { r = astenApi_('getDocumentosEXMLsAssinadosDoEnvelope', { idEnvelope: Number(x.env) }); }
   catch (e) { return { ok: false, erro: 'Asten: ' + e.message }; }   // não anota: o próximo ↻ Asten tenta de novo
-  // o ZIP vem em base64 em algum campo da resposta (começa com "UEsD"); procura em qualquer nível
-  let zip = '', campos = [];
+  // resposta: { nomeArquivo: 'Documentos.zip', documentosZip: '<base64>' }; se mudar, procura o ZIP (começa com "UEsD") em qualquer campo
+  let zip = String((r && r.documentosZip) || '').replace(/\s+/g, ''), campos = [];
   (function anda(v, k) { if (zip) return; if (typeof v === 'string') { const s = v.replace(/\s+/g, ''); if (/^UEsD/.test(s) && s.length > 100) zip = s; return; }
     if (v && typeof v === 'object') Object.keys(v).forEach(c => { if (k === '') campos.push(c); anda(v[c], c); }); })(r, '');
   if (!zip) return anota('a Asten não mandou ZIP (campos: ' + campos.join(', ').slice(0, 150) + ')');
   let arqs; try { arqs = Utilities.unzip(Utilities.newBlob(Utilities.base64Decode(zip), 'application/zip')); } catch (e) { return anota('ZIP não abriu: ' + e.message); }
   const pasta = pastaDoPedido_(o), cli = String(o.cliente || o.numero).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60);
   const pdfs = arqs.filter(f => /\.pdf$/i.test(f.getName())), outros = arqs.filter(f => !/\.pdf$/i.test(f.getName()));
-  const ehProp = f => /propost/i.test(f.getName()), ehTermo = f => !ehProp(f) && /termo|ades/i.test(f.getName());
-  let fTermo = pdfs.find(ehTermo), fProp = pdfs.find(ehProp);
-  if (!fTermo && pdfs.length === 2 && fProp) fTermo = pdfs.find(f => f !== fProp);
+  // o ZIP traz o envelope (PDF unificado) e os documentos com os nomes que o portal mandou:
+  // "700217-TERMO DE ADESAO. UC ….pdf" e "Proposta 700217 (aditivo) para assinar - ….pdf"
+  const base = f => String(f.getName()).split('/').pop();
+  const ehProp = f => /^Proposta\s+\S+\s+\(aditivo\)/i.test(base(f)), ehTermo = f => !ehProp(f) && /TERMO DE ADES/i.test(base(f));
+  const fTermo = pdfs.find(f => ehTermo(f) && /^\S+-TERMO DE ADES/i.test(base(f))) || pdfs.find(f => ehTermo(f) && !/propost/i.test(base(f))), fProp = pdfs.find(ehProp);
   const urls = {}, nomes = [];
   if (fTermo) { urls.termo = pasta.createFile(fTermo.copyBlob().setName('Termo de adesão ASSINADO (separado) - ' + cli + '.pdf')).getUrl(); nomes.push('termo'); }
   if (fProp) { urls.prop = pasta.createFile(fProp.copyBlob().setName('Proposta ' + o.numero + ' ASSINADA (separada) - ' + cli + '.pdf')).getUrl(); nomes.push('proposta'); }
-  pdfs.filter(f => f !== fTermo && f !== fProp).forEach(f => { pasta.createFile(f.copyBlob().setName('ASSINADO (Asten) - ' + String(f.getName()).slice(0, 100))); nomes.push(f.getName()); });
+  pdfs.filter(f => f !== fTermo && f !== fProp).forEach(f => { pasta.createFile(f.copyBlob().setName('Asten - ' + base(f).slice(0, 100))); nomes.push(base(f)); });
   if (outros.length) { const it = pasta.getFoldersByName('Asten - arquivos da assinatura'), sub = it.hasNext() ? it.next() : pasta.createFolder('Asten - arquivos da assinatura');
-    outros.forEach(f => sub.createFile(f.copyBlob().setName(String(f.getName()).slice(0, 120)))); }
+    outros.forEach(f => sub.createFile(f.copyBlob().setName(base(f).slice(0, 120)))); }
   const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(c => String(c).trim()), put = (n, v) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(o._linha, c + 1).setValue(v); };
   if (urls.termo) put('Termo assinado separado (Drive)', urls.termo);
   if (urls.prop) put('Proposta assinada (Drive)', urls.prop);
