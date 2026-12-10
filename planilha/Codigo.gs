@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -238,6 +238,10 @@ function doPost(e) {
     if (req.acao === 'ped_arquivo') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(pedArquivo(req.pedido || {}, usuario));
+    }
+    if (req.acao === 'ped_termo_gerado') {
+      if (!usuario.email || !podeTermo_(usuario)) return json({ ok: false, erro: 'só quem faz o termo guarda o PDF', perfil: true });
+      return json(pedTermoGerado(req.pedido || {}, usuario));
     }
     if (req.acao === 'ped_termo_pdf') {
       if (!usuario.email || !podeTermo_(usuario)) return json({ ok: false, erro: 'só quem faz o termo envia o PDF', perfil: true });
@@ -702,7 +706,8 @@ const COLS_PEDIDOS = ['ID', 'Aberto em', 'Vendedor', 'E-mail do vendedor', 'Nº 
   // versão 73: assinatura pelo gov.br
   'Termo para assinar (Drive)', 'Termo assinado (Drive)', 'Assinatura conferida', 'Assinado em',
   'Troca de titularidade', 'Energia injetada',   // Sim / Não, o vendedor responde ao pedir o termo
-  'Proposta para assinar (Drive)'];   // 12/2026: a proposta (aditivo) vai como 2º documento no mesmo envelope da Asten
+  'Proposta para assinar (Drive)',
+  'Termo gerado (Drive)'];   // 12/2026: o PDF gerado fica guardado no pedido (para conferir e devolver depois, sem gerar de novo)   // 12/2026: a proposta (aditivo) vai como 2º documento no mesmo envelope da Asten
 const PASTA_PEDIDOS_NOME = 'Pedidos de Termo (portal OZZ)';
 function pastaPedidos_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_PEDIDOS');
@@ -735,7 +740,8 @@ function pedLer_() {
     temTermoPdf: /\/d\//.test(t(o['Termo para assinar (Drive)'])), _termoPdf: t(o['Termo para assinar (Drive)']),
     temAssinado: /\/d\//.test(t(o['Termo assinado (Drive)'])), _assinado: t(o['Termo assinado (Drive)']), assinConf: t(o['Assinatura conferida']), assinEm: t(o['Assinado em']),
     troca: t(o['Troca de titularidade']), injetada: t(o['Energia injetada']),
-    temPropPdf: /\/d\//.test(t(o['Proposta para assinar (Drive)'])), _propPdf: t(o['Proposta para assinar (Drive)']) }));
+    temPropPdf: /\/d\//.test(t(o['Proposta para assinar (Drive)'])), _propPdf: t(o['Proposta para assinar (Drive)']),
+    temTermoGerado: /\/d\//.test(t(o['Termo gerado (Drive)'])), _termoGerado: t(o['Termo gerado (Drive)']) }));
 }
 const podeTermo_ = u => { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('ter') >= 0); };
 
@@ -820,7 +826,7 @@ function propFaturasPorNumero_() {
 function pedListar(usuario) {
   const eu = normNome_(usuario.nome), meu = x => normNome_(x.vend) === eu || (usuario.email && x.email.toLowerCase() === String(usuario.email).toLowerCase());
   let fat = {}; try { fat = propFaturasPorNumero_(); } catch (e) {}
-  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { x.temFatura = !!fat[x.numero]; delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; delete x._termoPdf; delete x._assinado; delete x._propPdf; return x; });
+  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { x.temFatura = !!fat[x.numero]; delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; delete x._termoPdf; delete x._assinado; delete x._propPdf; delete x._termoGerado; return x; });
   return { ok: true, pedidos: l, todos: podeTermo_(usuario) };
 }
 
@@ -917,7 +923,7 @@ function pedArquivo(d, usuario) {
     if (!meu || ['termo', 'proposta', 'assinado', 'fatura'].indexOf(d.qual) < 0) return { ok: false, erro: 'sem acesso a este arquivo' };
     if ((d.qual === 'termo' || d.qual === 'proposta') && !o.temSelfie) return { ok: false, erro: 'envie a selfie do cliente no pedido (botão 📷 Enviar selfie) para liberar o PDF do termo' };
   }
-  let url = o ? ({ contrato: o._contrato, selfie: o._selfie, termo: o._termoPdf, proposta: o._propPdf, assinado: o._assinado }[d.qual] || (d.qual === 'doc' ? o._doc : '')) : '';
+  let url = o ? ({ contrato: o._contrato, selfie: o._selfie, termo: o._termoPdf, proposta: o._propPdf, assinado: o._assinado, gerado: o._termoGerado }[d.qual] || (d.qual === 'doc' ? o._doc : '')) : '';
   if (o && d.qual === 'fatura') url = propFaturasPorNumero_()[o.numero] || '';   // a fatura de energia usada na proposta
   const m = String(url || '').match(/\/d\/([\w-]{20,})/);
   if (!m) return { ok: false, erro: 'arquivo não encontrado neste pedido' };
@@ -980,6 +986,20 @@ function pdfAssinatura_(bytes) {
     cert += t;
   }
   return { assinado: true, icp: /ICP-Brasil/i.test(cert), govbr: /gov\.?br|Governo Federal/i.test(cert) };
+}
+/** O PDF do termo assim que é gerado fica guardado no pedido (a situação não muda: quem fez confere e devolve depois).
+    d = { numero, b64, nome } */
+function pedTermoGerado(d, usuario) {
+  const numero = String(d && d.numero || '').trim();
+  if (!numero || !d.b64) return { ok: false, erro: 'faltou o PDF do termo' };
+  const bytes = Utilities.base64Decode(d.b64);
+  if (Utilities.newBlob(bytes.slice(0, 5)).getDataAsString() !== '%PDF-') return { ok: false, erro: 'o arquivo não é PDF' };
+  const l = pedLer_().filter(x => x.numero === numero && x.sit !== 'Recusado'), o = l[l.length - 1];
+  if (!o) return { ok: true, semPedido: true };
+  const f = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, 'application/pdf', ('Termo gerado - ' + String(d.nome || numero)).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 120).replace(/\.pdf$/i, '') + '.pdf'));
+  const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), c = cab.indexOf('Termo gerado (Drive)');
+  if (c >= 0) sh.getRange(o._linha, c + 1).setValue(f.getUrl());
+  return { ok: true, id: o.id };
 }
 /** O termo gerado em PDF vai para o pedido daquela proposta (o último que não foi recusado). d = { numero, b64, nome } */
 function pedTermoPdf(d, usuario) {
@@ -1439,7 +1459,7 @@ function propostasListar(usuario) {
       dias: iDias >= 0 ? String(row[iDias] || '') : '', vencida: !!ateIso && ateIso < hoje });
   }
   // pedido de termo e termo já feito de cada proposta
-  try { const ped = {}; pedLer_().forEach(x => { ped[x.numero] = x; }); out.forEach(p => { const x = ped[p.d['Nº proposta']]; if (x) p.pedido = { id: x.id, sit: x.sit, em: x.em, resp: x.resp, por: x.por }; }); } catch (e) {}
+  try { const ped = {}; pedLer_().forEach(x => { ped[x.numero] = x; }); out.forEach(p => { const x = ped[p.d['Nº proposta']]; if (x) p.pedido = { id: x.id, sit: x.sit, em: x.em, resp: x.resp, por: x.por, termo: x.temAssinado ? 'assinado' : x.temTermoPdf ? 'termo' : x.temTermoGerado ? 'gerado' : '' }; }); } catch (e) {}
   try { const shT = SpreadsheetApp.getActive().getSheetByName(ABA_TERMOS), feitos = {};
     if (shT && shT.getLastRow() > 1) shT.getRange(2, 2, shT.getLastRow() - 1, 1).getValues().forEach(r => { feitos[String(r[0]).trim()] = true; });
     out.forEach(p => { if (feitos[p.d['Nº proposta']]) p.termoFeito = true; }); } catch (e) {}
