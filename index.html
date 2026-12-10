@@ -3716,6 +3716,9 @@ async function propostaPdfLocal(V){
   {let sz=10;const t=val('titular');while(sz>7&&F.h.widthOfTextAtSize(limpa(t,F.h),sz)>250)sz-=0.5;
    linha(c6,[[t,F.h]],sz,P.assin_nome.centro,P.assin_nome.base,'centro');}
   linha(c6,[[(V.doc_tipo||'CPF')+': ',F.h],[val('documento'),F.hb]],10,P.assin_doc.centro,P.assin_doc.base,'centro');
+  // proposta que vai para a Asten junto com o termo: marcador invisível (branco, 1 pt) logo acima da linha do cliente,
+  // para a Asten pôr a assinatura dele ali (igual ao termo); no PDF de sempre não entra
+  if(V._asten)c6.drawText('{{cliente#1}}',{x:P.assin_nome.centro-40,y:H-(P.assin_nome.base-26),size:1,font:F.h,color:branco});
   pdf.setTitle('Proposta '+val('numero_proposta')+' – '+val('titular'));pdf.setAuthor('OZZ Energia');pdf.setCreator('Portal OZZ Energia');pdf.setProducer('Portal OZZ Energia');
   return new Blob([await pdf.save()],{type:'application/pdf'});
 }
@@ -8124,7 +8127,7 @@ async function propostaDoNumero(num){
 /* a proposta (aditivo) em PDF, separada do termo: vai como 2º documento no mesmo envelope da Asten. {b64} ou {erro} */
 async function propostaPdfParaAssinar(num){
   try{const p=await propostaDoNumero(num);if(!p)return {erro:'a proposta nº '+(num||'?')+' não está nas propostas salvas'};
-    return {b64:await lerB64(await propostaPdfLocal(propVSalva(p.d)))}}
+    return {b64:await lerB64(await propostaPdfLocal({...propVSalva(p.d),_asten:true}))}}
   catch(e){return {erro:'não consegui gerar o PDF da proposta ('+e.message+')'}}
 }
 async function termoDevolver(pdf,corrigido){
