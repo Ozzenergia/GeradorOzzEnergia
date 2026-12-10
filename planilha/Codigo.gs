@@ -712,7 +712,8 @@ const COLS_PEDIDOS = ['ID', 'Aberto em', 'Vendedor', 'E-mail do vendedor', 'Nº 
   'Troca de titularidade', 'Energia injetada',   // Sim / Não, o vendedor responde ao pedir o termo
   'Proposta para assinar (Drive)',
   'Termo gerado (Drive)',
-  'Empresa no local (CNPJ)'];   // 12/2026: conta no CPF, mas no local funciona uma empresa: o contrato social é obrigatório (protesto)   // 12/2026: o PDF gerado fica guardado no pedido (para conferir e devolver depois, sem gerar de novo)   // 12/2026: a proposta (aditivo) vai como 2º documento no mesmo envelope da Asten
+  'Empresa no local (CNPJ)',
+  'Termo assinado separado (Drive)', 'Proposta assinada (Drive)'];   // 12/2026: cada documento do envelope da Asten guardado à parte   // 12/2026: conta no CPF, mas no local funciona uma empresa: o contrato social é obrigatório (protesto)   // 12/2026: o PDF gerado fica guardado no pedido (para conferir e devolver depois, sem gerar de novo)   // 12/2026: a proposta (aditivo) vai como 2º documento no mesmo envelope da Asten
 const PASTA_PEDIDOS_NOME = 'Pedidos de Termo (portal OZZ)';
 function pastaPedidos_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_PEDIDOS');
@@ -754,7 +755,9 @@ function pedLer_() {
     troca: t(o['Troca de titularidade']), injetada: t(o['Energia injetada']),
     temPropPdf: /\/d\//.test(t(o['Proposta para assinar (Drive)'])), _propPdf: t(o['Proposta para assinar (Drive)']),
     temTermoGerado: /\/d\//.test(t(o['Termo gerado (Drive)'])), _termoGerado: t(o['Termo gerado (Drive)']),
-    empresa: t(o['Empresa no local (CNPJ)']) }));
+    empresa: t(o['Empresa no local (CNPJ)']),
+    temTermoSep: /\/d\//.test(t(o['Termo assinado separado (Drive)'])), _termoSep: t(o['Termo assinado separado (Drive)']),
+    temPropAss: /\/d\//.test(t(o['Proposta assinada (Drive)'])), _propAss: t(o['Proposta assinada (Drive)']) }));
 }
 const podeTermo_ = u => { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('ter') >= 0); };
 
@@ -846,7 +849,7 @@ function propFaturasPorNumero_() {
 function pedListar(usuario) {
   const eu = normNome_(usuario.nome), meu = x => normNome_(x.vend) === eu || (usuario.email && x.email.toLowerCase() === String(usuario.email).toLowerCase());
   let fat = {}; try { fat = propFaturasPorNumero_(); } catch (e) {}
-  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { x.temFatura = !!fat[x.numero]; delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; delete x._termoPdf; delete x._assinado; delete x._propPdf; delete x._termoGerado; return x; });
+  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { x.temFatura = !!fat[x.numero]; delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; delete x._termoPdf; delete x._assinado; delete x._propPdf; delete x._termoGerado; delete x._termoSep; delete x._propAss; return x; });
   return { ok: true, pedidos: l, todos: podeTermo_(usuario) };
 }
 
@@ -940,10 +943,10 @@ function pedArquivo(d, usuario) {
   // o vendedor só abre o termo (para assinar e o assinado) dos pedidos dele
   if (o && usuario && !podeTermo_(usuario)) {
     const meu = normNome_(o.vend) === normNome_(usuario.nome) || (usuario.email && o.email.toLowerCase() === String(usuario.email).toLowerCase());
-    if (!meu || ['termo', 'proposta', 'assinado', 'fatura'].indexOf(d.qual) < 0) return { ok: false, erro: 'sem acesso a este arquivo' };
+    if (!meu || ['termo', 'proposta', 'assinado', 'fatura', 'termoSep', 'propAss'].indexOf(d.qual) < 0) return { ok: false, erro: 'sem acesso a este arquivo' };
     if ((d.qual === 'termo' || d.qual === 'proposta') && !o.temSelfie) return { ok: false, erro: 'envie a selfie do cliente no pedido (botão 📷 Enviar selfie) para liberar o PDF do termo' };
   }
-  let url = o ? ({ contrato: o._contrato, selfie: o._selfie, termo: o._termoPdf, proposta: o._propPdf, assinado: o._assinado, gerado: o._termoGerado }[d.qual] || (d.qual === 'doc' ? o._doc : '')) : '';
+  let url = o ? ({ contrato: o._contrato, selfie: o._selfie, termo: o._termoPdf, proposta: o._propPdf, assinado: o._assinado, gerado: o._termoGerado, termoSep: o._termoSep, propAss: o._propAss }[d.qual] || (d.qual === 'doc' ? o._doc : '')) : '';
   if (o && d.qual === 'fatura') url = propFaturasPorNumero_()[o.numero] || '';   // a fatura de energia usada na proposta
   const m = String(url || '').match(/\/d\/([\w-]{20,})/);
   if (!m) return { ok: false, erro: 'arquivo não encontrado neste pedido' };
@@ -2921,7 +2924,8 @@ function astenConsultar(servico, params) {
  * Fica tudo na aba "Asten Envelopes". Quando o envelope é concluído (aviso da Asten ou botão Atualizar),
  * o PDF assinado vai para a pasta do pedido e o pedido vira "Assinado". */
 const ABA_ASTEN = 'Asten Envelopes';
-const COLS_ASTEN = ['Pedido', 'Envelope', 'Cliente', 'Enviado em', 'Enviado por', 'Situação', 'Signatários', 'Link do cliente', 'Link da OZZ', 'Atualizado em', 'PDF assinado (Drive)', 'Observação'];
+const COLS_ASTEN = ['Pedido', 'Envelope', 'Cliente', 'Enviado em', 'Enviado por', 'Situação', 'Signatários', 'Link do cliente', 'Link da OZZ', 'Atualizado em', 'PDF assinado (Drive)', 'Observação',
+  'Documentos separados'];   // 12/2026: o que veio no ZIP dos documentos assinados (getDocumentosEXMLsAssinadosDoEnvelope)
 const ASTEN_SIT_ = { 1: 'Em construção', 2: 'Aguardando assinaturas', 3: 'Concluído', 4: 'Arquivado', 5: 'Cancelado', 6: 'Expirado' };
 const ASTEN_SIG_ = { 1: 'pendente', 2: 'visualizou', 3: 'assinou', 4: 'recusou', 5: 'ignorado', 6: 'delegou' };
 
@@ -2934,7 +2938,7 @@ function astenLer_() {
   const t = x => x instanceof Date ? Utilities.formatDate(x, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x).trim();
   return lerAbaCob_(astenAba_()).filter(o => t(o['Envelope'])).map(o => ({ _linha: o._linha, pedido: t(o['Pedido']), env: t(o['Envelope']), cliente: t(o['Cliente']),
     em: t(o['Enviado em']), por: t(o['Enviado por']), sit: t(o['Situação']), sig: t(o['Signatários']), linkCli: t(o['Link do cliente']), linkOzz: t(o['Link da OZZ']),
-    atual: t(o['Atualizado em']), pdf: /\/d\//.test(t(o['PDF assinado (Drive)'])), obs: t(o['Observação']) }));
+    atual: t(o['Atualizado em']), pdf: /\/d\//.test(t(o['PDF assinado (Drive)'])), obs: t(o['Observação']), sep: t(o['Documentos separados']) }));
 }
 function astenPut_(linha, campos) {
   const sh = astenAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
@@ -3169,6 +3173,7 @@ function astenAplicar_(x, env) {
   astenPut_(x._linha, campos);
   let assinado = null;
   if (st === 3 && !x.pdf) assinado = astenGuardarAssinado_(x);
+  else if (st === 3 && !x.sep && !/^AVULSO/.test(x.pedido)) { try { assinado = { ok: true, jaGuardado: true, separados: astenSeparar_(x) }; } catch (e) { console.error('Asten separados: ' + e.message); } }
   return { ok: true, sit: campos['Situação'], sig: sigs, assinado: assinado };
 }
 
@@ -3178,15 +3183,7 @@ function astenGuardarAssinado_(x) {
   // incluirDocs N = um PDF só (termo + página de certificado da Asten); com S viria um ZIP
   let r; try { r = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env), incluirDocs: 'N', versaoSemCertificado: 'N' }); }
   catch (e) { astenPut_(x._linha, { 'Observação': 'Não baixei o PDF: ' + e.message }); return { ok: false, erro: e.message }; }
-  let b64 = String((r && r.envelopeContent) || '').replace(/\s+/g, ''), extras = [];
-  if (!/^JVBER/.test(b64)) {   // envelope com 2 documentos (termo + proposta): a Asten pode mandar um ZIP com um PDF de cada
-    try {
-      const z = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env), incluirDocs: 'S', versaoSemCertificado: 'N' });
-      const zb = String((z && z.envelopeContent) || '').replace(/\s+/g, '');
-      const pdfs = zb ? Utilities.unzip(Utilities.newBlob(Utilities.base64Decode(zb), 'application/zip')).filter(f => /\.pdf$/i.test(f.getName())) : [];
-      if (pdfs.length) { b64 = Utilities.base64Encode(pdfs[0].getBytes()); extras = pdfs.slice(1); }
-    } catch (e) { console.error('Asten ZIP: ' + e.message); }
-  }
+  const b64 = String((r && r.envelopeContent) || '').replace(/\s+/g, '');
   if (!/^JVBER/.test(b64)) {
     const msg = b64 ? 'a Asten devolveu ' + ((r && r.mimeType) || 'outro tipo de arquivo') + ', não um PDF' : 'resposta sem envelopeContent: ' + JSON.stringify(r).slice(0, 200);
     astenPut_(x._linha, { 'Observação': 'Não guardei o PDF assinado: ' + msg }); return { ok: false, erro: msg };
@@ -3203,7 +3200,6 @@ function astenGuardarAssinado_(x) {
     const o = pedLer_().find(p => p.id === x.pedido);
     if (!o) return { ok: false, erro: 'pedido ' + x.pedido + ' não encontrado' };
     const f = pastaDoPedido_(o).createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'application/pdf', 'Termo de adesão ASSINADO (Asten) - ' + String(o.cliente || o.numero).slice(0, 60) + '.pdf'));
-    extras.forEach(e => pastaDoPedido_(o).createFile(e.setName('ASSINADO (Asten) - ' + String(e.getName()).slice(0, 100))));
     astenPut_(x._linha, { 'PDF assinado (Drive)': f.getUrl() });
     if (o.sit !== 'Assinado') {
       const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(c => String(c).trim()), put = (n, v) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(o._linha, c + 1).setValue(v); };
@@ -3212,8 +3208,44 @@ function astenGuardarAssinado_(x) {
       put('Assinado em', agora + ' · Asten'); put('Situação', 'Assinado'); put('Atualizado em', agora);
       try { controleStatus_(o.uc, 'CONTRATO ASSINADO'); } catch (e) { console.error('Planilha de controle (Asten): ' + e.message); }
     }
-    return { ok: true };
   } finally { lock.releaseLock(); }
+  // além do PDF unificado (o oficial, com o certificado), cada documento do envelope separado: termo e proposta
+  let separados = null; try { separados = astenSeparar_(x); } catch (e) { console.error('Asten separados: ' + e.message); }
+  return { ok: true, separados: separados };
+}
+/** Baixa da Asten o ZIP com os documentos assinados do envelope (getDocumentosEXMLsAssinadosDoEnvelope) e guarda na pasta do pedido
+ * o termo e a proposta separados. O PDF unificado continua sendo o oficial (tem a página de certificado). Os XML de assinatura vão
+ * para a subpasta "Asten - arquivos da assinatura". Anota na aba Asten o que veio (para não baixar de novo). */
+function astenSeparar_(x) {
+  const anota = t => { astenPut_(x._linha, { 'Documentos separados': String(t).slice(0, 300) }); return t; };
+  const o = pedLer_().find(p => p.id === x.pedido);
+  if (!o) return anota('pedido ' + x.pedido + ' não encontrado');
+  let r; try { r = astenApi_('getDocumentosEXMLsAssinadosDoEnvelope', { idEnvelope: Number(x.env) }); }
+  catch (e) { return { ok: false, erro: 'Asten: ' + e.message }; }   // não anota: o próximo ↻ Asten tenta de novo
+  // resposta: { nomeArquivo: 'Documentos.zip', documentosZip: '<base64>' }; se mudar, procura o ZIP (começa com "UEsD") em qualquer campo
+  let zip = String((r && r.documentosZip) || '').replace(/\s+/g, ''), campos = [];
+  (function anda(v, k) { if (zip) return; if (typeof v === 'string') { const s = v.replace(/\s+/g, ''); if (/^UEsD/.test(s) && s.length > 100) zip = s; return; }
+    if (v && typeof v === 'object') Object.keys(v).forEach(c => { if (k === '') campos.push(c); anda(v[c], c); }); })(r, '');
+  if (!zip) return anota('a Asten não mandou ZIP (campos: ' + campos.join(', ').slice(0, 150) + ')');
+  let arqs; try { arqs = Utilities.unzip(Utilities.newBlob(Utilities.base64Decode(zip), 'application/zip')); } catch (e) { return anota('ZIP não abriu: ' + e.message); }
+  const pasta = pastaDoPedido_(o), cli = String(o.cliente || o.numero).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60);
+  const pdfs = arqs.filter(f => /\.pdf$/i.test(f.getName())), outros = arqs.filter(f => !/\.pdf$/i.test(f.getName()));
+  // o ZIP traz o envelope (PDF unificado) e os documentos com os nomes que o portal mandou:
+  // "700217-TERMO DE ADESAO. UC ….pdf" e "Proposta 700217 (aditivo) para assinar - ….pdf"
+  const base = f => String(f.getName()).split('/').pop();
+  const ehProp = f => /^Proposta\s+\S+\s+\(aditivo\)/i.test(base(f)), ehTermo = f => !ehProp(f) && /TERMO DE ADES/i.test(base(f));
+  const fTermo = pdfs.find(f => ehTermo(f) && /^\S+-TERMO DE ADES/i.test(base(f))) || pdfs.find(f => ehTermo(f) && !/propost/i.test(base(f))), fProp = pdfs.find(ehProp);
+  const urls = {}, nomes = [];
+  if (fTermo) { urls.termo = pasta.createFile(fTermo.copyBlob().setName('Termo de adesão ASSINADO (separado) - ' + cli + '.pdf')).getUrl(); nomes.push('termo'); }
+  if (fProp) { urls.prop = pasta.createFile(fProp.copyBlob().setName('Proposta ' + o.numero + ' ASSINADA (separada) - ' + cli + '.pdf')).getUrl(); nomes.push('proposta'); }
+  pdfs.filter(f => f !== fTermo && f !== fProp).forEach(f => { pasta.createFile(f.copyBlob().setName('Asten - ' + base(f).slice(0, 100))); nomes.push(base(f)); });
+  if (outros.length) { const it = pasta.getFoldersByName('Asten - arquivos da assinatura'), sub = it.hasNext() ? it.next() : pasta.createFolder('Asten - arquivos da assinatura');
+    outros.forEach(f => sub.createFile(f.copyBlob().setName(base(f).slice(0, 120)))); }
+  const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(c => String(c).trim()), put = (n, v) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(o._linha, c + 1).setValue(v); };
+  if (urls.termo) put('Termo assinado separado (Drive)', urls.termo);
+  if (urls.prop) put('Proposta assinada (Drive)', urls.prop);
+  anota((nomes.length ? 'guardados: ' + nomes.join(', ') : 'o ZIP não tinha PDF') + (outros.length ? ' · ' + outros.length + ' arquivo(s) de assinatura (XML etc.)' : '') + ' · ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
+  return { ok: true, termo: !!urls.termo, proposta: !!urls.prop, arquivos: arqs.map(f => f.getName()) };
 }
 
 const GDASH_URL = 'https://public-api.gdash.io/api/v1';

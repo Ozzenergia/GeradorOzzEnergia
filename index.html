@@ -5738,7 +5738,9 @@ function astLiga(raiz,depois){
     const r=await sheetApi('asten_atualizar',{pedido:{env:b.dataset.astatu}},{espera:90000});
     if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não consegui consultar a Asten'));b.disabled=false;b.textContent='↻ Asten';return}
     if(r.assinado&&r.assinado.ok&&r.assinado.avulso){alert('✅ Envelope concluído: o termo assinado foi guardado no Drive (pasta OZZ · Asten · Termos avulsos assinados).');await astCarregar(depois);return}
-    if(r.assinado&&r.assinado.ok){alert('✅ Envelope concluído: o termo assinado foi guardado e o pedido ficou Assinado.');pdAbrir(true);return}
+    const sep=r.assinado&&r.assinado.separados,sepTxt=!sep?'':sep.ok?((sep.termo||sep.proposta)?' Também guardei separados: '+[sep.termo?'o termo':'',sep.proposta?'a proposta':''].filter(Boolean).join(' e ')+'.':' A Asten não mandou os documentos separados ('+(sep.arquivos||[]).join(', ')+').'):typeof sep==='string'?' Separados: '+sep+'.':' Não consegui baixar os separados: '+(sep.erro||'')+'.';
+    if(r.assinado&&r.assinado.ok&&r.assinado.jaGuardado){alert('✅ Envelope concluído.'+sepTxt);pdAbrir(true);return}
+    if(r.assinado&&r.assinado.ok){alert('✅ Envelope concluído: o termo assinado foi guardado e o pedido ficou Assinado.'+sepTxt);pdAbrir(true);return}
     if(r.assinado&&!r.assinado.ok)alert('⚠️ Concluído na Asten, mas não guardei o PDF: '+r.assinado.erro);
     await astCarregar(depois)})}
 async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;astPed.avulso=avulso||null;
@@ -7606,7 +7608,7 @@ function pdAssinAcoes(x,atende){const E=anaEsc;
   // assinado manualmente sem a selfie: o pedido está assinado, mas a selfie continua pendente
   const semSelfie=x.sit==='Assinado'&&!x.temSelfie?`<span class="pd-esp">⚠️ Falta a selfie do cliente</span>${selfieBt}`:'';
   return (x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 Termo para assinar</button>`:''}${x.temPropPdf?`<button class="btn sec sm" type="button" data-arq="proposta" data-id="${E(x.id)}">📄 Proposta (aditivo)</button>`:''}${astBotoes(x)}${papelBt}`
-    :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?`<button class="btn sec sm" type="button" data-arq="assinado" data-id="${E(x.id)}">📄 Termo assinado</button>`:''}${astBotoes(x)}${semSelfie}`:'');
+    :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?`<button class="btn sec sm" type="button" data-arq="assinado" data-id="${E(x.id)}">📄 Termo assinado</button>`:''}${x.temTermoSep?`<button class="btn sec sm" type="button" data-arq="termoSep" data-id="${E(x.id)}" title="Só o termo, como veio separado da Asten (o oficial é o Termo assinado, com o certificado)">📄 Só o termo</button>`:''}${x.temPropAss?`<button class="btn sec sm" type="button" data-arq="propAss" data-id="${E(x.id)}" title="Só a proposta, como veio separada da Asten">📄 Só a proposta</button>`:''}${astBotoes(x)}${semSelfie}`:'');
 }
 function pdLigaArquivos(raiz,depois){
   astLiga(raiz,depois);
