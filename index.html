@@ -6586,15 +6586,17 @@ let propData={},planSel=-1;
 /* A fatura da proposta vai para o Drive (uma pasta por UC, sem prazo para apagar; o Termo de Adesão puxa de lá). Não trava a proposta: se falhar, só avisa. */
 let propFatArq=null;
 async function propFaturaEnviar(numero){
-  const f=propFatArq;if(!f||!numero)return;
-  const st=$('propSheetSt');
+  let f=propFatArq;if(!f||!numero)return;
+  const st=$('propSheetSt'),diz=t=>{if(st)st.textContent=(st.textContent||'').replace(/\s*$/,'')+' '+t};
   try{
-    if(f.size>10*1024*1024)return;
+    f=await fotoJpg(f);   // foto do iPhone (HEIC) vira JPG: o Drive do portal só guarda PDF, JPG e PNG
+    if(f.size>10*1024*1024){diz('⚠️ A fatura passa de 10 MB e não foi guardada no Drive (o pedido de termo vai sem ela).');return}
     const b64=await new Promise((ok,erro)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=erro;r.readAsDataURL(f)});
-    const tipo=f.type||(/\.pdf$/i.test(f.name)?'application/pdf':'');
-    const r=await sheetApi('prop_fatura',{fatura:{numero,tipo,b64}},{espera:120000});
-    if(st&&r&&r.ok)st.textContent=(st.textContent||'').replace(/\s*$/,'')+' Fatura guardada no Drive para o termo'+(r.ate?' até '+r.ate:'')+'.';
-  }catch(e){}
+    const tipo=f.type||(/\.pdf$/i.test(f.name)?'application/pdf':/\.png$/i.test(f.name)?'image/png':/\.jpe?g$/i.test(f.name)?'image/jpeg':'');
+    let r=null;
+    for(let i=0;i<2&&!(r&&r.ok);i++){if(i)await new Promise(ok=>setTimeout(ok,4000));r=await sheetApi('prop_fatura',{fatura:{numero,tipo,b64}},{espera:120000})}
+    diz(r&&r.ok?'Fatura guardada no Drive para o termo.':'⚠️ Não consegui guardar a fatura no Drive ('+((r&&r.erro)||'sem resposta')+'): o pedido de termo vai sem ela.');
+  }catch(e){diz('⚠️ Não consegui guardar a fatura no Drive ('+e.message+').')}
 }
 async function propLerFatura(file){   // devolve true se a fatura foi lida
   const e=$('fatErr');e.style.display='none';
@@ -7652,7 +7654,7 @@ function pdRender(){
     return x.sit==='Aberto'||x.sit==='Em andamento'?`<button class="btn pri sm" type="button" data-fazer="${E(x.id)}">Fazer o termo →</button>${altBt(x)}<button class="btn sec sm" type="button" data-rec="${E(x.id)}">Recusar</button>`:`${x.sit==='Termo feito'?altBt(x):''}${x.sit==='Termo feito'?`<label class="btn pri sm pd-up" title="Envie o PDF do termo (conferido ou corrigido): o pedido fica Aguardando assinatura">📤 Devolver termo em PDF<input type="file" accept="application/pdf,.pdf" data-devolver="${E(x.numero)}" hidden></label>`:''}<button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`};
   $('pdCorpo').innerHTML=l.length?l.map(x=>`<tr data-id="${E(x.id)}"><td><b>${E(atende?x.vend:'Pedido '+x.id.replace(/^PT-/,''))}</b><small>${E(x.em)}</small></td><td data-l="Proposta">nº ${E(x.numero)}</td>
     <td><b>${E(x.cliente)}</b><small>${x.uc?'UC '+E(x.uc):''}${x.tipo?' · '+E(x.tipo):''}${x.troca==='Sim'?' · 🔁 troca de titularidade':''}${x.injetada==='Sim'?' · ☀️ tem energia injetada':''}</small>${x.whats?`<small>WhatsApp: <a href="https://wa.me/55${E(x.whats.replace(/^55(?=\d{10,11}$)/,''))}" target="_blank" rel="noopener">${E(x.whats)}</a></small>`:''}${x.repNome?'<small>Representante: '+E(x.repNome)+(x.repCpf?' · CPF '+E(x.repCpf):'')+'</small>':''}
-      ${atende?`<div class="cb-as-acao" style="margin-top:4px">${x.temDoc?`<button class="btn sec sm" type="button" data-arq="doc" data-id="${E(x.id)}">📄 Documento</button>`:''}${x.temContrato?`<button class="btn sec sm" type="button" data-arq="contrato" data-id="${E(x.id)}">📄 Contrato social</button>`:''}${x.temSelfie?`<button class="btn sec sm" type="button" data-arq="selfie" data-id="${E(x.id)}">📷 Selfie</button>`:''}</div>`:''}</td>
+      ${atende?`<div class="cb-as-acao" style="margin-top:4px">${x.temDoc?`<button class="btn sec sm" type="button" data-arq="doc" data-id="${E(x.id)}">📄 Documento</button>`:''}${x.temContrato?`<button class="btn sec sm" type="button" data-arq="contrato" data-id="${E(x.id)}">📄 Contrato social</button>`:''}${x.temSelfie?`<button class="btn sec sm" type="button" data-arq="selfie" data-id="${E(x.id)}">📷 Selfie</button>`:''}${x.temFatura?`<button class="btn sec sm" type="button" data-arq="fatura" data-id="${E(x.id)}" title="A fatura de energia usada na proposta">⚡ Fatura</button>`:'<small class="pd-esp">sem fatura guardada na proposta</small>'}</div>`:x.temFatura?`<div class="cb-as-acao" style="margin-top:4px"><button class="btn sec sm" type="button" data-arq="fatura" data-id="${E(x.id)}" title="A fatura de energia usada na proposta">⚡ Fatura</button></div>`:''}</td>
     <td class="cb-motivo" data-l="Observação">${E(x.obs)||'—'}${x.resp?(x.sit==='Recusado'?'<div class="pd-recusa"><b>Motivo da recusa:</b> '+E(x.resp)+'</div>':x.sit==='Alteração pedida'?'<div class="pd-recusa"><b>O que alterar:</b> '+E(x.resp)+'</div>':'<small>Resposta: '+E(x.resp)+'</small>'):''}</td>
     <td data-l="Situação"><span class="ps-st ${cls[x.sit]||''}">${E(x.sit)}</span>${x.sit==='Assinado'&&x.assinConf?'<small>'+E(x.assinConf)+'</small><small>'+E(x.assinEm)+'</small>':x.por?'<small>'+E(x.por)+' · '+E(x.atual)+'</small>':''}</td>
     <td data-l="O que fazer"><div class="cb-as-acao" data-acoes="${E(x.id)}">${acoes(x)}</div></td></tr>`).join('')
