@@ -7439,9 +7439,12 @@ function psDetalhe(linha){
   $('psMPedir').classList.toggle('hidden',podeTermo||p.termoFeito||!!aberto);
   let ped='';
   if(x&&x.sit==='Alteração pedida')ped=`<p class="ps-ped">✏️ <b>Alteração pedida</b>${x.por?' por '+E(x.por):''}: ${E(x.resp||'—')}<br>Corrija em <b>Pedidos de termo</b> → <b>Corrigir e reenviar</b> (os dados e documentos do pedido continuam lá).</p>`;
-  else if(p.termoFeito)ped='<p class="ps-ped">✅ O Termo de Adesão desta proposta já foi feito.</p>';
+  else if(p.termoFeito)ped='<p class="ps-ped">✅ O Termo de Adesão desta proposta já foi feito'+(x&&x.sit?' · pedido <b>'+E(x.sit)+'</b>':'')+'.</p>'
+    +(x&&x.termo&&podeTermo?`<div class="cb-as-acao"><button class="btn sec sm" type="button" data-arq="${E(x.termo)}" data-id="${E(x.id)}">📄 ${{assinado:'Termo assinado',termo:'Termo para assinar',gerado:'Termo em PDF'}[x.termo]}</button></div>`
+      :podeTermo?'<p class="ps-ped"><small>O PDF do termo não ficou guardado'+(x?': gere de novo em <b>Pedidos de termo</b> → 🔁 Gerar o PDF de novo':' (termo feito sem pedido do vendedor)')+'.</small></p>':'');
   else if(x)ped=`<p class="ps-ped">📨 Pedido de termo <b>${E(x.sit)}</b> · aberto em ${E(x.em)}${x.por?' · atendido por '+E(x.por):''}${x.resp?'<br>Resposta: '+E(x.resp):''}</p>`;
   $('psMCorpo').insertAdjacentHTML('afterbegin',ped?`<section class="ficha-bloco"><h3>Termo de Adesão</h3>${ped}</section>`:'');
+  pdLigaArquivos($('psMCorpo'),()=>{});
   if(d['Origem'])$('psMCorpo').insertAdjacentHTML('afterbegin',`<section class="ficha-bloco"><h3>Desconto especial</h3><p class="ps-ped">✨ ${E(d['Origem'])}</p></section>`);
   $('psMPdf').classList.toggle('hidden',!d['Cliente']);$('psMPdf').onclick=()=>psPdfSalva(p);
   $('psMPedir').onclick=()=>{
@@ -7656,7 +7659,7 @@ function pdRender(){
     if(x.sit==='Aguardando assinatura')return assin(x)+(atende?altBt(x):'');
     if(x.sit==='Assinado')return assin(x);
     if(!atende)return x.sit==='Recusado'?`<button class="btn pri sm" type="button" data-prop="${E(x.numero)}">Abrir a proposta e pedir de novo →</button>`:x.sit==='Termo feito'?'<span class="pd-esp">Termo feito, em conferência</span>':'<span class="pd-esp">Aguardando a administradora</span>';
-    return x.sit==='Aberto'||x.sit==='Em andamento'?`<button class="btn pri sm" type="button" data-fazer="${E(x.id)}">Fazer o termo →</button>${altBt(x)}<button class="btn sec sm" type="button" data-rec="${E(x.id)}">Recusar</button>`:`${x.sit==='Termo feito'?altBt(x):''}${x.sit==='Termo feito'?`<label class="btn pri sm pd-up" title="Envie o PDF do termo (conferido ou corrigido): o pedido fica Aguardando assinatura">📤 Devolver termo em PDF<input type="file" accept="application/pdf,.pdf" data-devolver="${E(x.numero)}" hidden></label>`:''}<button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`};
+    return x.sit==='Aberto'||x.sit==='Em andamento'?`<button class="btn pri sm" type="button" data-fazer="${E(x.id)}">Fazer o termo →</button>${altBt(x)}<button class="btn sec sm" type="button" data-rec="${E(x.id)}">Recusar</button>`:`${x.sit==='Termo feito'?altBt(x):''}${x.sit==='Termo feito'&&x.temTermoGerado?`<button class="btn sec sm" type="button" data-arq="gerado" data-id="${E(x.id)}">📄 Termo gerado</button><button class="btn pri sm" type="button" data-devger="${E(x.id)}" title="Manda o PDF que foi gerado: o pedido fica Aguardando assinatura">✅ Devolver este termo</button>`:''}${x.sit==='Termo feito'?`<button class="btn sec sm" type="button" data-refazer="${E(x.id)}" title="Abre o termo desta proposta e gera o PDF de novo (não registra o termo outra vez)">🔁 Gerar o PDF de novo</button><label class="btn ${x.temTermoGerado?'sec':'pri'} sm pd-up" title="Envie o PDF do termo (conferido ou corrigido): o pedido fica Aguardando assinatura">📤 ${x.temTermoGerado?'Devolver outro PDF':'Devolver termo em PDF'}<input type="file" accept="application/pdf,.pdf" data-devolver="${E(x.numero)}" hidden></label>`:''}<button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`};
   $('pdCorpo').innerHTML=l.length?l.map(x=>`<tr data-id="${E(x.id)}"><td><b>${E(atende?x.vend:'Pedido '+x.id.replace(/^PT-/,''))}</b><small>${E(x.em)}</small></td><td data-l="Proposta">nº ${E(x.numero)}</td>
     <td><b>${E(x.cliente)}</b><small>${x.uc?'UC '+E(x.uc):''}${x.tipo?' · '+E(x.tipo):''}${x.troca==='Sim'?' · 🔁 troca de titularidade':''}${x.injetada==='Sim'?' · ☀️ tem energia injetada':''}</small>${x.whats?`<small>WhatsApp: <a href="https://wa.me/55${E(x.whats.replace(/^55(?=\d{10,11}$)/,''))}" target="_blank" rel="noopener">${E(x.whats)}</a></small>`:''}${x.repNome?'<small>Representante: '+E(x.repNome)+(x.repCpf?' · CPF '+E(x.repCpf):'')+'</small>':''}
       ${atende?`<div class="cb-as-acao" style="margin-top:4px">${x.temDoc?`<button class="btn sec sm" type="button" data-arq="doc" data-id="${E(x.id)}">📄 Documento</button>`:''}${x.temContrato?`<button class="btn sec sm" type="button" data-arq="contrato" data-id="${E(x.id)}">📄 Contrato social</button>`:''}${x.temSelfie?`<button class="btn sec sm" type="button" data-arq="selfie" data-id="${E(x.id)}">📷 Selfie</button>`:''}${x.temFatura?`<button class="btn sec sm" type="button" data-arq="fatura" data-id="${E(x.id)}" title="A fatura de energia usada na proposta">⚡ Fatura</button>`:'<small class="pd-esp">sem fatura guardada na proposta</small>'}</div>`:x.temFatura?`<div class="cb-as-acao" style="margin-top:4px"><button class="btn sec sm" type="button" data-arq="fatura" data-id="${E(x.id)}" title="A fatura de energia usada na proposta">⚡ Fatura</button></div>`:''}</td>
@@ -7674,6 +7677,19 @@ function pdRender(){
     if(x.sit==='Aberto'&&!await atual(b,x.id,'Em andamento'))return;
     pdExtra={numero:x.numero,celular:x.whats?x.whats.replace(/^55(?=\d{10,11}$)/,'').replace(/^(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3'):'',rep_nome:x.repNome,rep_cpf:x.repCpf,email:x.emailCli||''};
     abrir('ger','termo');setTimeout(()=>{$('tbUc').value=x.numero;$('tbForm').requestSubmit()},50)});
+  // refazer o PDF: abre o termo da proposta (o registro na aba Termos não se repete)
+  $('pdCorpo').querySelectorAll('[data-refazer]').forEach(b=>b.onclick=()=>{const x=pd.lista.find(o=>o.id===b.dataset.refazer);
+    pdExtra={numero:x.numero,celular:x.whats?x.whats.replace(/^55(?=\d{10,11}$)/,'').replace(/^(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3'):'',rep_nome:x.repNome,rep_cpf:x.repCpf,email:x.emailCli||''};
+    tmRefazer=x.numero;abrir('ger','termo');setTimeout(()=>{$('tbUc').value=x.numero;$('tbForm').requestSubmit()},50)});
+  // devolver o PDF que ficou guardado quando o termo foi gerado
+  $('pdCorpo').querySelectorAll('[data-devger]').forEach(b=>b.onclick=async()=>{const x=pd.lista.find(o=>o.id===b.dataset.devger);
+    b.disabled=true;b.textContent='⏳ Devolvendo…';
+    const a=await sheetApi('ped_arquivo',{pedido:{id:x.id,qual:'gerado'}},{espera:60000});
+    if(!a||!a.ok){alert('⚠️ Não consegui abrir o termo gerado: '+((a&&a.erro)||'erro'));pdRender();return}
+    const pp=await propostaPdfParaAssinar(x.numero);
+    const r=await sheetApi('ped_termo_pdf',{pedido:{numero:x.numero,b64:a.b64,nome:String(a.nome||'Termo de adesão').replace(/^Termo gerado - /,''),proposta:pp.b64||''}},{espera:120000});
+    if(!r||!r.ok||r.semPedido){alert('⚠️ '+((r&&r.erro)||'pedido não encontrado'));pdRender();return}
+    alert('✅ Termo devolvido (Aguardando assinatura).'+(r.proposta?' A proposta vai no mesmo envelope da Asten, como 2º documento.':'\n⚠️ Sem a proposta: '+(pp.erro||'o script ainda não foi atualizado')+'.'));pdAbrir(true)});
   // termo feito e não devolvido (ex.: a página foi fechada): envia o PDF ao pedido
   $('pdCorpo').querySelectorAll('input[data-devolver]').forEach(inp=>inp.onchange=async()=>{
     const f=inp.files[0];inp.value='';if(!f)return;const lab=inp.closest('label');
@@ -8023,10 +8039,12 @@ $('btnGen').onclick=async()=>{
     const termoDadosReg={num_proposta:V.num_proposta,consultor:consultorAtual(),titular:V.titular,documento:V.documento,codigo_uc:V.codigo_uc,
       distribuidora:V.distribuidora,classe_uc:V.classe_uc,endereco:V.endereco,cidade:V.cidade,consumo:V.consumo,modalidade:V.modalidade,
       data_assinatura:dataBR(V.data_assinatura),rep_nome:V.rep_nome,celular:V.celular||'',email:V.email||'',cep:V.cep||'',bairro:V.bairro||'',serasa:true};
-    const reg=await sheetApi('termo',{dados:termoDadosReg});
+    const refazendo=tmRefazer&&tmRefazer===String(V.num_proposta||'').trim();tmRefazer='';
+    const reg=refazendo?{ok:true,refeito:true}:await sheetApi('termo',{dados:termoDadosReg});
     try{pd.lista=null;ps.lista=null}catch(e){}   // pedidos e propostas mudaram (o pedido daquela proposta fecha sozinho)
-    sheetStatus('termoSheetSt',reg,'✅ Registrado na planilha.'+(reg&&reg.pedidos?' Pedido de termo do vendedor fechado.':'')+({criado:' Cliente adicionado ao cadastro, com o desconto da proposta.',completado:' Cadastro do cliente completado (desconto da proposta e consumo onde estavam vazios).',igual:' Cliente já estava no cadastro.'}[reg&&reg.cadastro]||''));
-    tmCtl.dados=reg&&reg.ok?termoDadosReg:null;tmCtlReset();
+    if(refazendo)$('termoSheetSt').textContent='PDF gerado de novo: o termo já estava registrado na planilha (não foi registrado outra vez).';
+    else sheetStatus('termoSheetSt',reg,'✅ Registrado na planilha.'+(reg&&reg.pedidos?' Pedido de termo do vendedor fechado.':'')+({criado:' Cliente adicionado ao cadastro, com o desconto da proposta.',completado:' Cadastro do cliente completado (desconto da proposta e consumo onde estavam vazios).',igual:' Cliente já estava no cadastro.'}[reg&&reg.cadastro]||''));
+    tmCtl.dados=reg&&reg.ok&&!refazendo?termoDadosReg:null;tmCtlReset();
     if(reg&&(reg.cadastro==='criado'||reg.cadastro==='completado'))cli.lista=null;   // a Tabela de clientes relê na próxima vez
     $('load3').style.display='none';$('done').classList.remove('hidden');
     termoPdfPreparar(blob,V,pedAntes||!!(reg&&reg.pedidos));
@@ -8035,7 +8053,7 @@ $('btnGen').onclick=async()=>{
 /* ===== Termo em PDF para assinar (enviado pela Asten) =====
    O Word vira PDF pelo Google Drive (ação docx_pdf; o termo é texto e tabela, sem caixas soltas). Se o termo veio de um pedido do
    vendedor, o PDF vai para o pedido ("Aguardando assinatura"): o vendedor manda ao cliente e devolve o PDF assinado pelo portal. */
-let termoPdf=null;
+let termoPdf=null,tmRefazer='';
 const lerB64=b=>new Promise((ok,erro)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=()=>erro(fr.error);fr.readAsDataURL(b)});
 async function termoPdfGerar(){
   const t=termoPdf;if(!t)return null;if(t.pdf)return t.pdf;
@@ -8055,7 +8073,10 @@ async function termoPdfPreparar(blob,V,temPedido){
   st.textContent='⏳ Gerando o PDF para assinatura…';
   try{
     await termoPdfGerar();bt.disabled=false;$('tmRetOk').disabled=false;
-    st.innerHTML=temPedido?'✅ PDF pronto. Baixe, confira e escolha uma das opções acima.'
+    let guardado='';
+    if(temPedido)try{const g=await sheetApi('ped_termo_gerado',{pedido:{numero:V.num_proposta,b64:await lerB64(termoPdf.pdf),nome:termoPdf.nome}},{espera:90000});
+      if(g&&g.ok&&!g.semPedido){guardado=' Ficou guardado no pedido: dá para devolver depois em <b>Pedidos de termo</b> (✅ Devolver este termo).';try{pd.lista=null}catch(e){}}}catch(e){}
+    st.innerHTML=temPedido?'✅ PDF pronto. Baixe, confira e escolha uma das opções acima.'+guardado
       :'✅ PDF pronto. Sem pedido do vendedor: para mandar assinar pela Asten, o TI usa a tela de termo avulso.';
   }catch(e){bt.disabled=false;st.textContent='⚠️ Não consegui gerar o PDF: '+e.message+'. Clique em "Termo em PDF" para tentar de novo'+(temPedido?', ou envie o PDF corrigido.':'.')}
 }
