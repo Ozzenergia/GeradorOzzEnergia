@@ -1176,7 +1176,7 @@ function pedFecharPeloTermo_(numero, quem) {
 
 /* ===================== FATURA DA PROPOSTA (versão 65; versão 71: não expira) =====================
  * A fatura usada para fazer a proposta fica guardada no Drive, pasta "Faturas das propostas (portal OZZ)", numa subpasta
- * por UC ("UC 2229830001"), para o Termo de Adesão puxar sozinho (dia da leitura, vencimento, classe…) e a administradora
+ * com o nome do cliente e o arquivo com a UC no nome ("UC 2229830001 (proposta 700211).pdf"; até 12/2026 era uma pasta por UC), para o Termo de Adesão puxar sozinho (dia da leitura, vencimento, classe…) e a administradora
  * ver o PDF. Não vai mais para a lixeira quando a proposta vence. */
 const PASTA_FAT_PROP_NOME = 'Faturas das propostas (portal OZZ)';
 function pastaFatProp_() {
@@ -1192,12 +1192,27 @@ function propFaturaInfo_(r, cP) {
   if (iU < 0 || !/\/d\//.test(String(r[iU] || ''))) return null;
   return { ate: '' };
 }
-/** Subpasta da UC dentro da pasta das faturas das propostas ("UC 2229830001"); sem UC, a pasta principal. */
+/** Subpasta da UC dentro da pasta das faturas das propostas ("UC 2229830001"); sem UC, a pasta principal.
+    (até a versão de 12/2026; hoje as faturas ficam na pasta do cliente, ver pastaFatPropCli_) */
 function pastaFatPropUc_(uc) {
   const raiz = pastaFatProp_(), d = String(uc || '').replace(/\D/g, '');
   if (d.length < 7) return raiz;
   const nome = 'UC ' + d, it = raiz.getFoldersByName(nome);
   return it.hasNext() ? it.next() : raiz.createFolder(nome);
+}
+/** Pasta do cliente dentro da pasta das faturas das propostas (o nome do cliente como está na proposta). cache = {} opcional */
+function pastaFatPropCli_(cliente, cache) {
+  const nome = String(cliente || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'Sem nome do cliente';
+  const k = nome.toUpperCase();
+  if (cache && cache[k]) return cache[k];
+  const raiz = pastaFatProp_(), it = raiz.getFoldersByName(nome), f = it.hasNext() ? it.next() : raiz.createFolder(nome);
+  if (cache) cache[k] = f;
+  return f;
+}
+/** Nome do arquivo da fatura: a UC (e o nº da proposta, para o cliente com mais de uma proposta da mesma UC). */
+function nomeFatProp_(uc, numero, ext) {
+  const d = String(uc || '').replace(/\D/g, '');
+  return (d.length >= 7 ? 'UC ' + d : 'UC não informada') + (numero ? ' (proposta ' + numero + ')' : '') + '.' + ext;
 }
 /** Linha da proposta pelo número (e o cabeçalho), ou null. */
 function propLinha_(numero) {
@@ -1225,8 +1240,8 @@ function propFaturaSalvar(d, usuario) {
     const p = propLinha_(numero);
     if (!p) return { ok: false, erro: 'proposta nº ' + numero + ' não encontrada' };
     if (usuario.perfil === 'vendedor' && normNome_(p.row[p.cab.indexOf('Consultor')]) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
-    const nome = numero + ' - ' + String(p.row[p.cab.indexOf('Cliente')] || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.' + ext;
-    const f = pastaFatPropUc_(p.row[6]).createFile(Utilities.newBlob(bytes, tipo, nome));   // coluna G = UC
+    // pasta com o nome do cliente; o arquivo leva a UC no nome (coluna G = UC)
+    const f = pastaFatPropCli_(p.row[p.cab.indexOf('Cliente')]).createFile(Utilities.newBlob(bytes, tipo, nomeFatProp_(p.row[6], numero, ext)));
     try { f.setDescription('Fatura da proposta nº ' + numero + ' (portal OZZ).'); } catch (e) {}
     p.sh.getRange(p.linha, p.cab.indexOf('Fatura (Drive)') + 1).setValue(f.getUrl());
     p.sh.getRange(p.linha, p.cab.indexOf('Fatura guardada até') + 1).setValue('sem prazo');
@@ -1245,9 +1260,16 @@ function propFaturaLer(d, usuario) {
   catch (e) { return { ok: false, erro: 'não consegui abrir a fatura no Drive: ' + e.message }; }
 }
 /** Versão 71: as faturas das propostas não expiram. Esta rotina (atualização automática) só arruma: a fatura que ainda está
-    solta na pasta principal vai para a subpasta da UC dela, e a coluna "Fatura guardada até" passa a dizer "sem prazo".
-    Devolve quantas foram movidas. */
+    solta na pasta principal vai para a pasta do cliente, e a coluna "Fatura guardada até" passa a dizer "sem prazo".
+    12/2026: as pastas passaram a ser por cliente (antes, "UC 2229830001"): as faturas antigas mudam de pasta e de nome
+    aos poucos (alguns minutos por execução) e as pastas "UC …" vazias vão para a lixeira. Devolve quantas foram movidas. */
 function propFaturasLimpar_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('FAT_PROP_POR_CLIENTE') !== 'ok') {
+    const r = propFaturasPorCliente_(150000);
+    if (r.fim) props.setProperty('FAT_PROP_POR_CLIENTE', 'ok');
+    return r.n;
+  }
   const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PROPOSTAS);
   if (!sh || sh.getLastRow() < 2) return 0;
   const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
@@ -1263,9 +1285,48 @@ function propFaturasLimpar_() {
     if (!m) return;
     if (iA >= 0 && r[iA] instanceof Date) sh.getRange(k + 2, iA + 1).setValue('sem prazo');
     const f = soltas[m[1]];
-    if (f && String(r[6] || '').replace(/\D/g, '').length >= 7) { try { f.moveTo(pastaFatPropUc_(r[6])); n++; } catch (e) {} }
+    if (f) { try { f.moveTo(pastaFatPropCli_(r[cab.indexOf('Cliente')])); n++; } catch (e) {} }
   });
   return n;
+}
+/** Muda as faturas guardadas para a pasta do cliente, com a UC no nome do arquivo; para quando passa de maxMs e continua
+    na próxima vez. Pastas "UC …" que ficam vazias vão para a lixeira. Devolve { n: quantas mudaram, fim }. */
+function propFaturasPorCliente_(maxMs) {
+  const t0 = Date.now(), sh = SpreadsheetApp.getActive().getSheetByName(ABA_PROPOSTAS);
+  if (!sh || sh.getLastRow() < 2) return { n: 0, fim: true };
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+  const iU = cab.indexOf('Fatura (Drive)'), iC = cab.indexOf('Cliente'), iN = cab.indexOf('Nº proposta');
+  if (iU < 0) return { n: 0, fim: true };
+  const props = PropertiesService.getScriptProperties(), raiz = pastaFatProp_(), raizId = raiz.getId(), cache = {};
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, cab.length).getValues();
+  let k = Number(props.getProperty('FAT_PROP_CLI_PROX') || 0), n = 0;
+  for (; k < v.length; k++) {
+    if (Date.now() - t0 > maxMs) { props.setProperty('FAT_PROP_CLI_PROX', String(k)); return { n: n, fim: false }; }
+    const r = v[k], m = String(r[iU] || '').match(/\/d\/([\w-]{20,})/);
+    if (!m) continue;
+    try {
+      const f = DriveApp.getFileById(m[1]); if (f.isTrashed()) continue;
+      const pasta = pastaFatPropCli_(r[iC], cache), pais = f.getParents(), ext = (String(f.getName()).match(/\.(\w{3,4})$/) || [, 'pdf'])[1].toLowerCase();
+      let ja = false, velha = null;
+      while (pais.hasNext()) { const p = pais.next(); if (p.getId() === pasta.getId()) ja = true; else if (/^UC \d{7,}$/.test(p.getName()) || p.getId() === raizId) velha = p; }
+      const nome = nomeFatProp_(r[6], String(r[iN] || '').trim(), ext);
+      if (!ja) { f.moveTo(pasta); n++; }
+      if (f.getName() !== nome) f.setName(nome);
+      if (velha && velha.getId() !== raizId && !velha.getFiles().hasNext() && !velha.getFolders().hasNext()) velha.setTrashed(true);
+    } catch (e) { console.error('Fatura da proposta (linha ' + (k + 2) + '): ' + e.message); }
+  }
+  props.deleteProperty('FAT_PROP_CLI_PROX');
+  // pastas "UC …" que sobraram vazias (fatura de proposta apagada da aba)
+  try { const it = raiz.getFolders(); while (it.hasNext()) { const p = it.next(); if (/^UC \d{7,}$/.test(p.getName()) && !p.getFiles().hasNext() && !p.getFolders().hasNext()) p.setTrashed(true); } } catch (e) {}
+  return { n: n, fim: true };
+}
+/** Para rodar no editor: organiza agora as faturas das propostas por cliente (sem esperar a atualização automática). */
+function organizarFaturasDasPropostas() {
+  const r = propFaturasPorCliente_(270000);
+  if (r.fim) PropertiesService.getScriptProperties().setProperty('FAT_PROP_POR_CLIENTE', 'ok');
+  const msg = 'Faturas das propostas: ' + r.n + ' mudada(s) para a pasta do cliente.' + (r.fim ? ' Terminou.' : ' Ainda falta: rode de novo para continuar.');
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) { Logger.log(msg); }
+  return msg;
 }
 
 /** Devolve só o número, a data e o plano da proposta mais recente dessa UC (nenhum dado pessoal). */
@@ -5270,7 +5331,7 @@ function atualizarCacheProgramacao(e) {
       props.setProperty('ATUALIZA_PROX', String(i));
     }
     // faturas de propostas vencidas: lixeira
-    try { const n = propFaturasLimpar_(); if (n) Logger.log('Faturas das propostas: ' + n + ' fatura(s) organizada(s) na pasta da UC'); } catch (err) { Logger.log('Faturas das propostas: ' + err.message); }
+    try { const n = propFaturasLimpar_(); if (n) Logger.log('Faturas das propostas: ' + n + ' fatura(s) organizada(s) na pasta do cliente'); } catch (err) { Logger.log('Faturas das propostas: ' + err.message); }
     // Asaas: pagamentos novos dos clientes (rápido: só os dos últimos dias)
     if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
     // Asten: envelopes esperando assinatura → se concluiu, guarda o PDF assinado no Drive e marca o pedido (sem precisar do botão ↻ Asten)
