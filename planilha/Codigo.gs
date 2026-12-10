@@ -3220,10 +3220,18 @@ function astenSeparar_(x) {
   const anota = t => { astenPut_(x._linha, { 'Documentos separados': String(t).slice(0, 300) }); return t; };
   const o = pedLer_().find(p => p.id === x.pedido);
   if (!o) return anota('pedido ' + x.pedido + ' não encontrado');
-  let r; try { r = astenApi_('getDocumentosEXMLsAssinadosDoEnvelope', { idEnvelope: Number(x.env) }); }
-  catch (e) { return { ok: false, erro: 'Asten: ' + e.message }; }   // não anota: o próximo ↻ Asten tenta de novo
-  // resposta: { nomeArquivo: 'Documentos.zip', documentosZip: '<base64>' }; se mudar, procura o ZIP (começa com "UEsD") em qualquer campo
-  let zip = String((r && r.documentosZip) || '').replace(/\s+/g, ''), campos = [];
+  // 1º: ZIP com documentos e XMLs assinados (só existe quando alguém assinou com certificado digital)
+  // 2º: downloadPDFEnvelopeDocs com incluirDocs S = ZIP com os documentos originais + arquivo das assinaturas
+  let r, fonte = 'xml';
+  try { r = astenApi_('getDocumentosEXMLsAssinadosDoEnvelope', { idEnvelope: Number(x.env) }); }
+  catch (e1) {
+    fonte = 'docs';
+    try { r = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env), incluirDocs: 'S', versaoSemCertificado: 'N' }); }
+    catch (e2) { return { ok: false, erro: 'Asten: ' + e2.message + ' (antes: ' + e1.message + ')' }; }   // não anota: o próximo ↻ Asten tenta de novo
+  }
+  // respostas: { documentosZip } (XML) ou { envelopeContent, mimeType } (docs); se mudar, procura o ZIP (começa com "UEsD") em qualquer campo
+  let zip = String((r && (r.documentosZip || r.envelopeContent)) || '').replace(/\s+/g, ''), campos = [];
+  if (!/^UEsD/.test(zip)) zip = '';
   (function anda(v, k) { if (zip) return; if (typeof v === 'string') { const s = v.replace(/\s+/g, ''); if (/^UEsD/.test(s) && s.length > 100) zip = s; return; }
     if (v && typeof v === 'object') Object.keys(v).forEach(c => { if (k === '') campos.push(c); anda(v[c], c); }); })(r, '');
   if (!zip) return anota('a Asten não mandou ZIP (campos: ' + campos.join(', ').slice(0, 150) + ')');
@@ -3236,16 +3244,16 @@ function astenSeparar_(x) {
   const ehProp = f => /^Proposta\s+\S+\s+\(aditivo\)/i.test(base(f)), ehTermo = f => !ehProp(f) && /TERMO DE ADES/i.test(base(f));
   const fTermo = pdfs.find(f => ehTermo(f) && /^\S+-TERMO DE ADES/i.test(base(f))) || pdfs.find(f => ehTermo(f) && !/propost/i.test(base(f))), fProp = pdfs.find(ehProp);
   const urls = {}, nomes = [];
-  if (fTermo) { urls.termo = pasta.createFile(fTermo.copyBlob().setName('Termo de adesão ASSINADO (separado) - ' + cli + '.pdf')).getUrl(); nomes.push('termo'); }
-  if (fProp) { urls.prop = pasta.createFile(fProp.copyBlob().setName('Proposta ' + o.numero + ' ASSINADA (separada) - ' + cli + '.pdf')).getUrl(); nomes.push('proposta'); }
+  if (fTermo) { urls.termo = pasta.createFile(fTermo.copyBlob().setName('Termo de adesão (separado, Asten) - ' + cli + '.pdf')).getUrl(); nomes.push('termo'); }
+  if (fProp) { urls.prop = pasta.createFile(fProp.copyBlob().setName('Proposta ' + o.numero + ' (separada, Asten) - ' + cli + '.pdf')).getUrl(); nomes.push('proposta'); }
   pdfs.filter(f => f !== fTermo && f !== fProp).forEach(f => { pasta.createFile(f.copyBlob().setName('Asten - ' + base(f).slice(0, 100))); nomes.push(base(f)); });
   if (outros.length) { const it = pasta.getFoldersByName('Asten - arquivos da assinatura'), sub = it.hasNext() ? it.next() : pasta.createFolder('Asten - arquivos da assinatura');
     outros.forEach(f => sub.createFile(f.copyBlob().setName(base(f).slice(0, 120)))); }
   const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(c => String(c).trim()), put = (n, v) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(o._linha, c + 1).setValue(v); };
   if (urls.termo) put('Termo assinado separado (Drive)', urls.termo);
   if (urls.prop) put('Proposta assinada (Drive)', urls.prop);
-  anota((nomes.length ? 'guardados: ' + nomes.join(', ') : 'o ZIP não tinha PDF') + (outros.length ? ' · ' + outros.length + ' arquivo(s) de assinatura (XML etc.)' : '') + ' · ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
-  return { ok: true, termo: !!urls.termo, proposta: !!urls.prop, arquivos: arqs.map(f => f.getName()) };
+  anota('(' + fonte + ') ' + (nomes.length ? 'guardados: ' + nomes.join(', ') : 'o ZIP não tinha PDF') + (outros.length ? ' · ' + outros.length + ' arquivo(s) de assinatura (XML etc.)' : '') + ' · ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
+  return { ok: true, fonte: fonte, termo: !!urls.termo, proposta: !!urls.prop, arquivos: arqs.map(f => f.getName()) };
 }
 
 const GDASH_URL = 'https://public-api.gdash.io/api/v1';
