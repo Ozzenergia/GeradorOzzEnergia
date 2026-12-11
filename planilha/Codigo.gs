@@ -2366,7 +2366,8 @@ function asaasDiag(id) {
     const g = lerAbaCob_(shG).filter(x => { const a = asaasNome_(x['Nome do cliente']); return a && (a.indexOf(nn.slice(0, 12)) >= 0 || nn.indexOf(a.slice(0, 12)) >= 0); }).slice(0, 4);
     g.forEach(x => passos.push('  GDASH parecido: "' + x['Nome do cliente'] + '" · CPF/CNPJ ' + x['CPF/CNPJ'] + ' · UC ' + x['UC'] + ' / ' + x['Nova UC'] + ' → chave nas Cobranças: ' + (ondeUc(dig(x['Nova UC'])) || ondeUc(dig(x['UC'])) || 'UC NÃO ESTÁ nas Cobranças nem no cadastro do portal')));
   }
-  const r = asaasCasar_(p, B);
+  const jaD = {}; lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS)).forEach(x => { const i = String(x['ID Asaas'] || '').trim(); if (i) jaD[i] = x; });
+  const r = asaasEhEste_(id, p, asaasCasar_(p, B), jaD);
   if (r.k) {
     const cs = (B.porK[r.k] || []).filter(x => !x.paga).map(x => x.c + ': ' + (x.vals.length ? x.vals.map(v => 'R$ ' + v.toFixed(2)).join(' / ') : 'sem valor') + (x.vencs.length ? ' · venc. ' + x.vencs.join(' / ') : '') + (x.refs && x.refs.length ? ' · ref. RGE ' + x.refs.join(' / ') : ''));
     passos.push('Cobranças em aberto desse cliente: ' + (cs.join(' | ') || 'nenhuma'));
@@ -2562,8 +2563,22 @@ function asaasMarcarPagas_(lista, quem) {
   });
 }
 
-/**
- * Consulta o Asaas e liga os pagamentos novos. Também tenta de novo os que ficaram em "Conferir".
+/** "Já paga" numa cobrança paga no MESMO dia deste pagamento:
+ *  - paga pelo Asaas automático e nenhum OUTRO pagamento da aba ligado nela: foi este mesmo (duas consultas ao mesmo tempo,
+ *    ou a linha refeita) → liga;
+ *  - paga por uma pessoa (Marcar paga no site) ou pelo GDASH: este é o pagamento que ela viu → "Já estava paga", sem duplicidade.
+ *  ja = { id: linha da aba Asaas Pagamentos }. */
+function asaasEhEste_(id, d, r, ja) {
+  if (r.res !== 'conferir' || !r.cPaga || !r.pagaEm || r.pagaEm !== d.pago) return r;
+  const quem = String(r.pagaPor || ''), dia = d.pago.split('-').reverse().join('/');
+  const outro = Object.keys(ja || {}).some(i => i !== id && String(ja[i]['Resultado']).trim() === ASAAS_RES_.marcada &&
+    String(ja[i]['UC (chave)'] || '').replace(/\D/g, '') === r.k && mesTxt_(ja[i]['Mês']) === r.cPaga);
+  if (outro) return r;
+  if (/^Asaas/.test(quem)) return { res: 'marcada', k: r.k, c: r.cPaga, motivo: 'a cobrança de ' + r.cPaga + ' já estava marcada paga por este mesmo pagamento (' + dia + ')' };
+  return { res: 'ja', k: r.k, c: r.cPaga, motivo: 'a cobrança de ' + r.cPaga + ' já estava marcada paga no mesmo dia (' + dia + (quem ? ', por ' + quem : '') + ')' };
+}
+
+/** Consulta o Asaas e liga os pagamentos novos. Também tenta de novo os que ficaram em "Conferir".
  * simular = true: não grava nada (para testar a chave e ver quantos seriam ligados).
  */
 function asaasSincronizar_(simular) {
@@ -2591,12 +2606,7 @@ function asaasSincronizar_(simular) {
   const dt = s => s ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)), 12) : '';
   const lerEm = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm');
   const reservadas = {};   // duas cobranças do Asaas não ligam na mesma cobrança do portal na mesma rodada
-  // "já paga por outro pagamento do Asaas", mas nenhum OUTRO pagamento da aba está ligado nela e ela foi paga no mesmo dia
-  // deste: quem pagou foi este mesmo (duas consultas ao mesmo tempo, ou a linha refeita). Liga, em vez de acusar duplicidade.
-  const outroLigado = (id, k, c) => Object.keys(ja).some(i => i !== id && String(ja[i]['Resultado']).trim() === ASAAS_RES_.marcada &&
-    String(ja[i]['UC (chave)'] || '').replace(/\D/g, '') === k && mesTxt_(ja[i]['Mês']) === c);
-  const ehEste = (id, d, r) => r.res === 'conferir' && r.cPaga && /^Asaas$/.test(r.pagaPor || '') && r.pagaEm === d.pago && !outroLigado(id, r.k, r.cPaga)
-    ? { res: 'marcada', k: r.k, c: r.cPaga, motivo: 'a cobrança de ' + r.cPaga + ' já estava marcada paga por este mesmo pagamento (' + d.pago.split('-').reverse().join('/') + ')' } : r;
+  const ehEste = (id, d, r) => asaasEhEste_(id, d, r, ja);
   const casar = p => { const r = asaasCasar_(p, B); if (r.res === 'marcada') { const ch = r.k + '|' + r.c; if (r.parc && reservadas[ch] === 'parc:' + r.parc) return r; if (reservadas[ch]) return { res: 'conferir', k: r.k, motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' }; reservadas[ch] = r.parc ? 'parc:' + r.parc : true; (r.mais || []).forEach(x => { reservadas[x.k + '|' + x.c] = 'parc:' + r.parc; }); } return r; };
   pags.forEach(p => {
     if (ja[p.id]) return;
