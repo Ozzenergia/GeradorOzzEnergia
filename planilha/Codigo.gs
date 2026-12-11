@@ -4149,6 +4149,16 @@ function cobDiasAntes_() {
 
 /** Gera (ou recalcula) a aba Cobranças Portal a partir das faturas lidas. Chamar com o lock da planilha já pego.
     Não muda os valores de uma cobrança já emitida no portal (só avisa se o novo cálculo for diferente) e nunca apaga o ajuste à mão. */
+/** Em que aba (mês) da planilha de controle cai uma cobrança do GDASH, como número de mês (ano*12 + mês-1). dl = o padrão do
+ *  cliente (meses entre a ref. da conta da RGE e a aba; null sem padrão); off = meses entre o vencimento da cobrança e a aba.
+ *  Sem o padrão: pelo vencimento, mas nunca antes da ref. nem mais de 1 mês depois dela (ref. 10 → aba 10 ou 11); e nunca
+ *  mais de 1 mês longe do vencimento da própria cobrança (ex.: vence 29/11 → aba 10, 11 ou 12, nunca janeiro). */
+function gdashMesN_(g, dl, off) {
+  let nc = nMesG_(g.venc.slice(0, 7)) + (off || 0);
+  if (/^\d{4}-\d{2}$/.test(g.ref)) nc = dl != null ? nMesG_(g.ref) + dl : Math.min(Math.max(nc, nMesG_(g.ref)), nMesG_(g.ref) + 1);
+  const vN = nMesG_(g.venc.slice(0, 7));
+  return Math.min(Math.max(nc, vN - 1), vN + 1);
+}
 function cobPortalGerar_() {
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
   const dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
@@ -4254,11 +4264,7 @@ function cobPortalGerar_() {
     // o mês da cobrança sai da referência da conta da RGE com o padrão do cliente na planilha (ref. 10 → aba 10 ou 11);
     // sem a referência ou sem o padrão, pelo vencimento da cobrança
     const dl = desloc[c.k] != null && desloc[c.k] >= 0 && desloc[c.k] <= 2 ? desloc[c.k] : null;
-    // sem o padrão do cliente, pelo vencimento, mas nunca antes da ref. nem mais de 1 mês depois dela (ref. 10 → aba 10 ou 11)
-    let nc = nMes(g.venc.slice(0, 7)) + (offV[c.k] || 0);
-    if (/^\d{4}-\d{2}$/.test(g.ref)) nc = dl != null ? nMes(g.ref) + dl : Math.min(Math.max(nc, nMes(g.ref)), nMes(g.ref) + 1);
-    // e nunca mais de 1 mês longe do vencimento da própria cobrança (ex.: vence 29/11 → aba 10, 11 ou 12, nunca janeiro)
-    { const vN = nMes(g.venc.slice(0, 7)); nc = Math.min(Math.max(nc, vN - 1), vN + 1); }
+    const nc = gdashMesN_(g, dl, offV[c.k]);
     const comp = deN(nc), ch = c.k + '|' + comp;
     // paga à mão no GDASH (só demonstrativo, sem boleto do Asaas): o Asaas nunca vai avisar, então o pagamento vem do GDASH
     if (nMes(comp) >= hojeN - 12) (pagosGd[ch] = pagosGd[ch] || { k: c.k, c: comp, nome: c.n, l: [] }).l.push(g);
@@ -4353,7 +4359,7 @@ function cobPortalLer_() {
 }
 
 /** Lê as duas abas daqui e devolve no formato que a tela usa. null = ainda não foram preenchidas. */
-function cobDados_() {
+function cobDados_(semGdash) {
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
   const shC = ss.getSheetByName(ABA_COB_CLI), shL = ss.getSheetByName(ABA_COB);
   if (!shL || shL.getLastRow() < 2) return null;
@@ -4384,8 +4390,43 @@ function cobDados_() {
   // faturas da RGE lidas pelo Leitor (aba Faturas Lidas): uma por UC e mês de referência
   const faturas = fatLidasCob_();
   let portal = []; try { portal = cobPortalLer_(); portal.forEach(p => { p.and = and[p.k + '|' + p.c] || null; }); } catch (e) { console.error('Cobranças do portal: ' + e.message); }
+  const cls = cobComCadastro_(clientes, cobs, meses, and);
+  let gdash = null; if (!semGdash) try { gdash = cobGdashPorMes_(cls, cobs); } catch (e) { console.error('Planilha × GDASH: ' + e.message); }
   return { ok: true, hoje: Utilities.formatDate(agora, 'America/Sao_Paulo', 'yyyy-MM-dd'), lidoEm: sync.em || '', avisos: sync.avisos || [],
-    prazoDias: PRAZO_1A_FATURA_DIAS, meses: Object.keys(meses).sort().map(c => ({ comp: c, aba: meses[c] })), clientes: cobComCadastro_(clientes, cobs, meses, and), cobrancas: cobs, faturas: faturas, portal: portal, diasAntes: cobDiasAntes_(), asaas: asaasDadosSeguro_() };
+    prazoDias: PRAZO_1A_FATURA_DIAS, meses: Object.keys(meses).sort().map(c => ({ comp: c, aba: meses[c] })), clientes: cls, cobrancas: cobs, faturas: faturas, portal: portal, diasAntes: cobDiasAntes_(), asaas: asaasDadosSeguro_(), gdash: gdash };
+}
+/** Vista "Planilha × GDASH" (12/2026): as cobranças do GDASH (aba "GDASH Cobranças") de cada cliente, cada uma no mês (aba)
+ *  da planilha de controle em que ela cai, pela mesma regra que cria a cobrança do GDASH no portal. Últimos 13 meses.
+ *  Sem GDASH_API_KEY: null. O site compara com o valor da planilha. */
+function cobGdashPorMes_(clientes, cobs) {
+  if (!gdashTem_()) return null;
+  const dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
+  const porUc = {}; clientes.forEach(c => [c.k, c.uc, c.ucA].forEach(u => { const d = dig(u); if (d.length >= 7 && !porUc[d]) porUc[d] = c.k; }));
+  // o padrão de cada cliente na planilha (igual ao cobPortalGerar_): a última cobrança com valor
+  const desloc = {}, ultC = {}, offV = {}, ultV = {};
+  cobs.forEach(o => {
+    if (o.fora || !(o.v > 0) || !/^\d{4}-\d{2}$/.test(o.c)) return;
+    const k = o.k, c = o.c;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(o.cob) && !(ultV[k] && ultV[k] > c)) { const d = nMesG_(c) - nMesG_(o.cob.slice(0, 7)); if (d >= -1 && d <= 1) { ultV[k] = c; offV[k] = d; } }
+    if (!/^\d{4}-\d{2}$/.test(o.ref) || (ultC[k] && ultC[k] > c)) return;
+    ultC[k] = c; desloc[k] = nMesG_(c) - nMesG_(o.ref);
+  });
+  const hN = nMesG_(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM')), deN = n => Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0');
+  const l = [], semCli = {};
+  gdashLer_().forEach(g => {
+    if (!(g.v > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(g.venc) || /cancel|refund|estorn|delet|expir|fail/i.test(g.st)) return;
+    if (g.ucs.some(u => { const t = tipoUc_(u); return !!(t && t[0] === 'usina'); })) return;
+    const k = g.ucs.map(u => porUc[u]).filter(Boolean)[0];
+    if (!k) { if (nMesG_(g.venc.slice(0, 7)) >= hN - 13) semCli[g.ucs[0]] = 1; return; }
+    const dl = desloc[k] != null && desloc[k] >= 0 && desloc[k] <= 2 ? desloc[k] : null;
+    const nc = gdashMesN_(g, dl, offV[k]);
+    if (nc < hN - 13 || nc > hN + 2) return;
+    const o = { k: k, c: deN(nc), v: g.v, venc: g.venc, ref: g.ref };   // pago e bol (tem boleto do Asaas) só quando têm valor: a resposta fica menor
+    if (g.pago) o.pago = g.pago; if (g.pay) o.bol = 1;
+    l.push(o);
+  });
+  let em = ''; try { const sh = SpreadsheetApp.getActive().getSheetByName(ABA_GDASH_COB); if (sh && sh.getLastRow() > 1) em = String(sh.getRange(2, COLS_GDASH_COB.indexOf('Lido em') + 1).getDisplayValue()); } catch (e) {}
+  return { l: l, semCli: Object.keys(semCli).length, lidoEm: em };
 }
 
 /** Pedido do site. Sem forcar: devolve o que está nas abas (e começa a primeira cópia se estiverem vazias).
@@ -6998,7 +7039,7 @@ function tarefasGerar_() {
 
 /** Cobranças: a mesma regra das telas Cobranças e "O que fazer hoje" (situação de cada mês, cobrança do portal, conta que chegou). */
 function tarefasCobranca_(add, dica) {
-  const d = cobDados_(); if (!d || !d.ok) throw new Error('as abas de cobranças ainda não foram preenchidas');
+  const d = cobDados_(true); if (!d || !d.ok) throw new Error('as abas de cobranças ainda não foram preenchidas');
   const hoje = d.hoje, cli = {}, dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
   d.clientes.forEach(c => { if (!/CANCEL/i.test(c.stCli || '')) cli[c.k] = c; });
   const pcs = {}; (d.portal || []).forEach(p => { p.valor = p.aj != null ? p.aj : p.calc; pcs[p.k + '|' + p.c] = p; });
