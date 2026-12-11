@@ -4121,6 +4121,19 @@ function cobCalc_(it, plano, contaRge) {
 const nMesG_ = m => Number(String(m).slice(0, 4)) * 12 + Number(String(m).slice(5, 7)) - 1;
 const mesMais1_ = m => { let y = Number(m.slice(0, 4)), n = Number(m.slice(5, 7)) + 1; if (n > 12) { n = 1; y++; } return y + '-' + String(n).padStart(2, '0'); };
 
+/** Config!B11: SIM = o portal também cria a cobrança calculada pela fatura da RGE lida (como era até 12/2026);
+    NÃO (padrão) = a cobrança é só a da planilha de controle ou a do GDASH; o cálculo fica só como informação na ficha. */
+function cobCalcPortalLigado_() {
+  const cfg = SpreadsheetApp.getActive().getSheetByName(ABA_CONFIG);
+  if (!cfg) return false;
+  if (!String(cfg.getRange('A11').getValue())) {
+    cfg.getRange('A11').setValue('Cobrança calculada pelo portal').setFontWeight('bold');
+    cfg.getRange('B11').setValue('NÃO');
+    cfg.getRange('C11').setValue('← NÃO: a cobrança é a da planilha de controle ou a do GDASH (o cálculo pela fatura fica só na ficha). SIM: o portal também cria a cobrança calculada pela fatura da RGE lida');
+  }
+  return /^S/i.test(String(cfg.getRange('B11').getValue()).trim());
+}
+
 /** Dias antes do vencimento da RGE para vencer a cobrança (Config!B8; padrão 2). */
 function cobDiasAntes_() {
   const cfg = SpreadsheetApp.getActive().getSheetByName(ABA_CONFIG);
@@ -4186,7 +4199,11 @@ function cobPortalGerar_() {
     if (ultC[k] && ultC[k] > c) return;
     ultC[k] = c; desloc[k] = nMes(c) - nMes(r);
   });
+  // 12/2026: a cobrança vale a da planilha de controle ou a do GDASH; a calculada pela fatura lida só entra com Config!B11 = SIM
+  // (as já emitidas, enviadas, pagas ou ajustadas continuam: veja "cobrança que perdeu a fatura" lá embaixo)
+  const calcPortal = cobCalcPortalLigado_();
   fatLidasCob_().forEach(f => {
+    if (!calcPortal) return;
     if (f.tipo === 'usina') return;
     const c = cli[f.uc]; if (!c) return;
     const dl = desloc[c.k] != null && desloc[c.k] >= 0 && desloc[c.k] <= 2 ? desloc[c.k] : null;
