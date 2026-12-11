@@ -4109,12 +4109,12 @@ function cobPortalGerar_() {
   // em que mês cobrar: cada cliente tem o seu padrão na planilha de controle (a fatura de ref. 10 vai para a aba de outubro
   // ou de novembro) e quase nunca muda. Vale o da última cobrança dele com ref.; cliente novo: o mês do vencimento da RGE.
   const nMes = m => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1, deN = n => Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0');
-  const desloc = {}, ultC = {}, temCob = {}, offV = {}, ultV = {};
+  const desloc = {}, ultC = {}, temCob = {}, offV = {}, ultV = {}, valPlan = {};
   lerAbaCob_(ss.getSheetByName(ABA_COB)).forEach(o => {
     const k = dig(o['UC (chave)']), c = mesTxt_(o['Mês']), r = mesTxt_(o['Mês ref. RGE']);
     // para a cobrança do GDASH: o mês que a planilha já tem e quantos meses a aba fica depois do vencimento da cobrança
     if (k && /^\d{4}-\d{2}$/.test(c) && typeof o['Fatura (R$)'] === 'number' && o['Fatura (R$)'] > 0) {
-      temCob[k + '|' + c] = true;
+      temCob[k + '|' + c] = true; (valPlan[k] = valPlan[k] || []).push({ c: c, v: o['Fatura (R$)'] });
       const vc = iso(o['Cobrança']);
       if (/^\d{4}-\d{2}-\d{2}$/.test(vc) && !(ultV[k] && ultV[k] > c)) { const d = nMesG_(c) - nMesG_(vc.slice(0, 7)); if (d >= -1 && d <= 1) { ultV[k] = c; offV[k] = d; } }
     }
@@ -4182,6 +4182,9 @@ function cobPortalGerar_() {
     // paga à mão no GDASH (só demonstrativo, sem boleto do Asaas): o Asaas nunca vai avisar, então o pagamento vem do GDASH
     if (nMes(comp) >= hojeN - 12) (pagosGd[ch] = pagosGd[ch] || { k: c.k, c: comp, nome: c.n, l: [] }).l.push(g);
     if (nMes(comp) < hojeN - 1 || temCob[ch] || (ultC[c.k] && comp <= ultC[c.k]) || linhas[ch]) return;
+    // a mesma cobrança já está na planilha de controle num mês vizinho (mesmo valor): não cria outra (o padrão antigo do
+    // cliente jogava a cobrança da ref. 09 para novembro, e ela já estava na aba de outubro)
+    if ((valPlan[c.k] || []).some(p => Math.abs(p.v - g.v) <= 0.05 && Math.abs(nMes(p.c) - nc) <= 2)) return;
     (gd[ch] = gd[ch] || { c: c, comp: comp, l: [] }).l.push(g);
   });
   // grava "Paga" (Paga por = GDASH) nas que ainda não estão pagas; a cobrança já paga não muda
