@@ -2536,6 +2536,15 @@ function asaasCasar0_(p, B) {
         (x.vals.length && !ok(x) ? '; valor diferente: GDASH cobrou ' + brl(p.gdV) + ', portal ' + brl(x.vals[0]) : '') };
     }
     if (!c3.length && pg3.length) return { res: 'conferir', k: pg3[0].k, cPaga: pg3[0].c, pagaEm: pg3[0].paga, pagaPor: pg3[0].pagaPor || '', motivo: 'pelo GDASH é a referência ' + gdRefBR + ', mas essa cobrança já está paga (' + pg3[0].c + ' em ' + pg3[0].paga.split('-').reverse().join('/') + '): possível pagamento em duplicidade' };
+    if (c3.length > 1) {   // mais de uma com essa referência: vale a de valor bem perto do que o GDASH cobrou, se só uma chega perto
+      const dif = x => x.vals.length ? Math.min.apply(null, x.vals.map(v => Math.abs(v - p.gdV) / p.gdV)) : 9;
+      const ord = c3.slice().sort((a, b) => dif(a) - dif(b));
+      if (dif(ord[0]) <= 0.05 && dif(ord[1]) > 0.15) {
+        const x = ord[0], vx = x.vals.slice().sort((a, b) => Math.abs(a - p.gdV) - Math.abs(b - p.gdV))[0];
+        return { res: 'marcada', k: x.k, c: x.c, motivo: 'pelo GDASH (mesmo pagamento) e mesma referência da RGE (' + gdRefBR + '); das ' + c3.length +
+          ' cobranças com essa referência (' + c3.map(y => y.c).join(', ') + '), só a de ' + x.c + ' tem o valor perto do que o GDASH cobrou (' + brl(p.gdV) + ' × ' + brl(vx) + ')' };
+      }
+    }
     if (c3.length > 1) return { res: 'conferir', k: c3[0].k, motivo: 'pelo GDASH é a referência ' + gdRefBR + ', mas há ' + c3.length + ' cobranças em aberto com essa referência (' + c3.map(x => x.c).join(', ') + ')' };
     semRef = ' (nenhuma cobrança em aberto com a referência ' + gdRefBR + ' do GDASH)';
   }
