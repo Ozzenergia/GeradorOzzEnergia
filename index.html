@@ -5334,7 +5334,7 @@ function cbDetalhe(k,volta){
   const ccU=(()=>{const f=(c.fats||[]).slice().reverse().find(o=>o.itens);return f?cbCalcFatura(f,c.plano):null})();
   if(ccU){const r=ccU,f=r.f,it=f.itens,lin=(t,v,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${t}</td><td class="num">${v}</td></tr>`;
     const naPlan=c.lista.find(o=>o.ref===f.ref&&o.v>0);
-    h+=`<section class="ficha-bloco"><h3>Cálculo da cobrança<span>fatura da RGE de ${cbRef(f.ref)}</span></h3><div class="ana-tabela cb-calc"><table><tbody>`+
+    h+=`<section class="ficha-bloco"><h3>Cálculo da cobrança<span>fatura da RGE de ${cbRef(f.ref)} · só para conferir: a cobrança vale a da planilha ou do GDASH</span></h3><div class="ana-tabela cb-calc"><table><tbody>`+
       lin('TUSD + TE do consumo',brl(it.tusd+it.te))+lin('Adicional de bandeira',brl(it.bandeira||0))+lin('Iluminação pública',brl(it.cip||0))+
       r.outros.map(o=>lin(E(o.desc)+(o.repassa?'':' <small>(não repassado)</small>'),o.repassa?brl(o.valor):'<s>'+brl(o.valor)+'</s>')).join('')+
       lin('<b>Fatura sem a OZZ</b>','<b>'+brl(r.semDesc)+'</b>','tot')+
