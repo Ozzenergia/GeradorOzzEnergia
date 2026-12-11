@@ -2367,7 +2367,16 @@ function asaasDiag(id) {
     g.forEach(x => passos.push('  GDASH parecido: "' + x['Nome do cliente'] + '" · CPF/CNPJ ' + x['CPF/CNPJ'] + ' · UC ' + x['UC'] + ' / ' + x['Nova UC'] + ' → chave nas Cobranças: ' + (ondeUc(dig(x['Nova UC'])) || ondeUc(dig(x['UC'])) || 'UC NÃO ESTÁ nas Cobranças nem no cadastro do portal')));
   }
   const jaD = {}; lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS)).forEach(x => { const i = String(x['ID Asaas'] || '').trim(); if (i) jaD[i] = x; });
-  const r = asaasEhEste_(id, p, asaasCasar_(p, B), jaD);
+  const r0 = asaasCasar_(p, B), r = asaasEhEste_(id, p, r0, jaD);
+  const vezes = lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_ASAAS)).filter(x => String(x['ID Asaas'] || '').trim() === id).length;
+  if (vezes > 1) passos.push('⚠️ Este pagamento aparece ' + vezes + ' vezes na aba ' + ABA_ASAAS + ' (a próxima consulta ao Asaas apaga a linha repetida)');
+  if (r0.cPaga) {
+    const outros = Object.keys(jaD).filter(i => i !== id && String(jaD[i]['Resultado']).trim() === ASAAS_RES_.marcada &&
+      String(jaD[i]['UC (chave)'] || '').replace(/\D/g, '') === r0.k && mesTxt_(jaD[i]['Mês']) === r0.cPaga);
+    passos.push('A cobrança de ' + r0.cPaga + ' foi marcada paga em ' + String(r0.pagaEm || '?').split('-').reverse().join('/') + ' por "' + (r0.pagaPor || '?') + '"' +
+      ' · este pagamento foi pago em ' + p.pago.split('-').reverse().join('/') + (r0.pagaEm === p.pago ? ' (mesmo dia)' : ' (outro dia)'));
+    passos.push('Outros pagamentos do Asaas ligados nessa cobrança: ' + (outros.length ? outros.map(i => i + ' · ' + String(jaD[i]['Cliente (Asaas)'] || '') + ' · R$ ' + Number(jaD[i]['Valor (R$)'] || 0).toFixed(2)).join(' | ') : 'nenhum'));
+  }
   if (r.k) {
     const cs = (B.porK[r.k] || []).filter(x => !x.paga).map(x => x.c + ': ' + (x.vals.length ? x.vals.map(v => 'R$ ' + v.toFixed(2)).join(' / ') : 'sem valor') + (x.vencs.length ? ' · venc. ' + x.vencs.join(' / ') : '') + (x.refs && x.refs.length ? ' · ref. RGE ' + x.refs.join(' / ') : ''));
     passos.push('Cobranças em aberto desse cliente: ' + (cs.join(' | ') || 'nenhuma'));
@@ -2563,6 +2572,25 @@ function asaasMarcarPagas_(lista, quem) {
   });
 }
 
+/** O mesmo pagamento (mesmo ID Asaas) em mais de uma linha (duas consultas ao mesmo tempo, antes da versão que relê a aba):
+ *  fica a linha resolvida (Marcada / Já estava paga / Ignorada, ou resolvida por uma pessoa); as outras em "Conferir"
+ *  automáticas são apagadas. Chamar com o lock. Devolve quantas linhas apagou. */
+function asaasTirarRepetidas_(sh) {
+  const t = x => String(x == null ? '' : x).trim(), grupos = {};
+  lerAbaCob_(sh).forEach(o => { const id = t(o['ID Asaas']); if (id) (grupos[id] = grupos[id] || []).push(o); });
+  const auto = o => t(o['Resultado']) === ASAAS_RES_.conferir && (!t(o['Resolvido por']) || t(o['Resolvido por']) === 'Asaas (automático)');
+  const apagar = [];
+  Object.keys(grupos).forEach(id => {
+    const l = grupos[id]; if (l.length < 2) return;
+    const fica = l.find(o => !auto(o)) || l[0];
+    const igual = o => t(o['Resolvido por']) === 'Asaas (automático)' && t(o['Resultado']) === t(fica['Resultado']) &&
+      t(o['UC (chave)']).replace(/\D/g, '') === t(fica['UC (chave)']).replace(/\D/g, '') && mesTxt_(o['Mês']) === mesTxt_(fica['Mês']);
+    l.forEach(o => { if (o !== fica && (auto(o) || igual(o))) apagar.push(o._linha); });
+  });
+  apagar.sort((a, b) => b - a).forEach(n => sh.deleteRow(n));
+  return apagar.length;
+}
+
 /** "Já paga" numa cobrança paga no MESMO dia deste pagamento:
  *  - paga pelo Asaas automático e nenhum OUTRO pagamento da aba ligado nela: foi este mesmo (duas consultas ao mesmo tempo,
  *    ou a linha refeita) → liga;
@@ -2693,6 +2721,7 @@ function asaasSincronizar_(simular) {
       sh.getRange(x.linha, col('Cliente (portal)')).setValue(B.nomeDe[x.r.k] || ''); sh.getRange(x.linha, col('Motivo')).setValue(x.r.motivo + ' (revisto em ' + lerEm + ')');
       sh.getRange(x.linha, col('Resolvido por')).setValue(x.r.res === 'marcada' ? 'Asaas (automático)' : '');
     });
+    res.repetidas = asaasTirarRepetidas_(sh);
   } finally { lock.releaseLock(); }
   props.setProperty('ASAAS_DESDE', hoje);
   props.setProperty('ASAAS_ULTIMA', JSON.stringify({ em: lerEm, lidos: pags.length, res: res }));
