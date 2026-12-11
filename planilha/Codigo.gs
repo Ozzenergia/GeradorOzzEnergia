@@ -4063,7 +4063,9 @@ function cobPortalGerar_() {
     if (f.tipo === 'usina') return;
     const c = cli[f.uc]; if (!c) return;
     const dl = desloc[c.k] != null && desloc[c.k] >= 0 && desloc[c.k] <= 2 ? desloc[c.k] : null;
-    const comp = dl != null ? deN(nMes(f.ref) + dl) : /^\d{4}-\d{2}/.test(f.venc) ? f.venc.slice(0, 7) : mesMais1_(f.ref);
+    let comp = dl != null ? deN(nMes(f.ref) + dl) : /^\d{4}-\d{2}/.test(f.venc) ? f.venc.slice(0, 7) : mesMais1_(f.ref);
+    // nunca mais de 1 mês longe do vencimento da conta da RGE (um padrão errado jogava a cobrança para 2 meses depois)
+    if (/^\d{4}-\d{2}/.test(f.venc)) { const vN = nMes(f.venc.slice(0, 7)); comp = deN(Math.min(Math.max(nMes(comp), vN - 1), vN + 1)); }
     const ch = c.k + '|' + comp, a = antes[ch] || {}, an = and[ch];
     const avisos = [];
     let sit = 'Calculada', calc = null;
@@ -4111,6 +4113,8 @@ function cobPortalGerar_() {
     // sem o padrão do cliente, pelo vencimento, mas nunca antes da ref. nem mais de 1 mês depois dela (ref. 10 → aba 10 ou 11)
     let nc = nMes(g.venc.slice(0, 7)) + (offV[c.k] || 0);
     if (/^\d{4}-\d{2}$/.test(g.ref)) nc = dl != null ? nMes(g.ref) + dl : Math.min(Math.max(nc, nMes(g.ref)), nMes(g.ref) + 1);
+    // e nunca mais de 1 mês longe do vencimento da própria cobrança (ex.: vence 29/11 → aba 10, 11 ou 12, nunca janeiro)
+    { const vN = nMes(g.venc.slice(0, 7)); nc = Math.min(Math.max(nc, vN - 1), vN + 1); }
     const comp = deN(nc), ch = c.k + '|' + comp;
     // paga à mão no GDASH (só demonstrativo, sem boleto do Asaas): o Asaas nunca vai avisar, então o pagamento vem do GDASH
     if (nMes(comp) >= hojeN - 12) (pagosGd[ch] = pagosGd[ch] || { k: c.k, c: comp, nome: c.n, l: [] }).l.push(g);
