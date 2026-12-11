@@ -3618,6 +3618,34 @@ function gdashImportar_(gravar) {
   return res;
 }
 
+/** Importação automática (pela atualização automática): mesma regra do menu, sem a prévia.
+    Só entram as faturas "Processado" que o portal não tem; a leitura do PDF continua valendo quando existir.
+    Liga/desliga em Config!B10 (SIM/NÃO). Resultado da última vez na propriedade GDASH_FAT_ULT. */
+const GDASH_FAT_INTERVALO_H_ = 3;
+function gdashFaturasAuto_(forcar) {
+  if (!gdashTem_()) return '';
+  const cfg = SpreadsheetApp.getActive().getSheetByName(ABA_CONFIG);
+  if (cfg) {
+    if (!String(cfg.getRange('A10').getValue())) {
+      cfg.getRange('A10').setValue('GDASH: importar faturas').setFontWeight('bold');
+      cfg.getRange('B10').setValue('SIM');
+      cfg.getRange('C10').setValue('← SIM: a cada ' + GDASH_FAT_INTERVALO_H_ + ' h a atualização automática traz as faturas novas do GDASH para a Faturas Lidas (só as que o portal não tem). NÃO desliga');
+    }
+    if (/^N/i.test(String(cfg.getRange('B10').getValue()).trim())) return '';
+  }
+  const props = PropertiesService.getScriptProperties();
+  let ult = null; try { ult = JSON.parse(props.getProperty('GDASH_FAT_ULT') || 'null'); } catch (e) {}
+  if (!forcar && ult && ult.em && Date.now() - new Date(ult.em).getTime() < GDASH_FAT_INTERVALO_H_ * 3600e3) return '';
+  const quando = new Date().toISOString();
+  let g;
+  try { g = gdashImportar_(true); }
+  catch (e) { props.setProperty('GDASH_FAT_ULT', JSON.stringify({ em: quando, erro: String(e.message).slice(0, 300) })); throw e; }
+  let cob = '';
+  if (g.gravadas || g.fixVenc) { try { cobPortalComLock_(); cob = ' · Cobranças Portal recalculadas'; } catch (e) { cob = ' · Cobranças Portal ficam para o próximo Atualizar (' + e.message + ')'; } }
+  props.setProperty('GDASH_FAT_ULT', JSON.stringify({ em: quando, gravadas: g.gravadas, fixVenc: g.fixVenc }));
+  return g.gravadas + ' importada(s), ' + g.fixVenc + ' vencimento(s) corrigido(s)' + cob;
+}
+
 /** O que a tela mostra: situação da ligação e os pagamentos dos últimos 120 dias. */
 function asaasDados_() {
   const props = PropertiesService.getScriptProperties(), ligado = !!asaasChave_();
@@ -5476,6 +5504,8 @@ function atualizarCacheProgramacao(e) {
     if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
     // Asten: envelopes esperando assinatura → se concluiu, guarda o PDF assinado no Drive e marca o pedido (sem precisar do botão ↻ Asten)
     try { const r = astenConferirPendentes_(); if (r) Logger.log('Asten: ' + r); } catch (err) { Logger.log('Asten: ' + err.message); }
+    // GDASH: faturas novas da distribuidora entram sozinhas na Faturas Lidas (no máximo a cada 3 h; leva 1 a 2 min)
+    if (Date.now() - t0 < 2.5 * 60000) try { const r = gdashFaturasAuto_(); if (r) Logger.log('Faturas do GDASH: ' + r); } catch (err) { Logger.log('Faturas do GDASH: ' + err.message); }
     // Quadro da equipe: fecha as tarefas resolvidas e abre as novas (assim a hora do "feito" fica certa mesmo sem ninguém abrir o quadro)
     try { const r = tarefasSincronizar_(); Logger.log('Tarefas: ' + JSON.stringify(r)); } catch (err) { Logger.log('Tarefas: ' + err.message); }
   } finally { cache.remove('ATUALIZANDO'); }
