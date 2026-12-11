@@ -2001,7 +2001,7 @@ body.locked{overflow:hidden}
       <button type="button" data-v="lista" class="on" aria-pressed="true">Lista</button>
       <button type="button" data-v="grade" aria-pressed="false">Por cliente (meses)</button>
       <button type="button" data-v="faturas" aria-pressed="false">Faturas da RGE</button>
-      <button type="button" data-v="cmp" aria-pressed="false">Planilha × portal</button>
+      <button type="button" data-v="cmp" aria-pressed="false">Planilha × GDASH</button>
       <button type="button" data-v="asaas" aria-pressed="false" id="cbAsBtn">Asaas</button>
     </div>
   </div>
@@ -2016,12 +2016,11 @@ body.locked{overflow:hidden}
   </div>
   <div class="hidden" id="cbCmpBox">
     <div class="cb-cmp-top">
-      <p>Período em paralelo: cada fatura da RGE lida no Leitor cria a cobrança no portal (aba <b>Cobranças Portal</b>), no mesmo mês em que a planilha costuma cobrar aquele cliente, com vencimento <span id="cbCmpDias">2</span> dias antes da conta da RGE. Aqui o valor do portal é comparado com o da planilha de controle. Meses antigos podem diferir quando o plano do cliente mudou depois (o portal usa o plano de hoje).</p>
-      <button class="btn sec sm" type="button" id="cbCmpRecalc">↻ Recalcular cobranças do portal</button>
+      <p>O valor de cada cliente na planilha de controle comparado com o que o GDASH cobrou dele. Cada cobrança do GDASH entra no mês (aba) em que a conta da RGE daquele cliente costuma entrar na planilha; se o mesmo valor estiver no mês do lado, conta como igual. Últimos 13 meses. O portal lê as cobranças do GDASH a cada 30 minutos.</p>
     </div>
     <div class="fx-tipos" id="cbCmpTipos"></div>
     <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
-      <thead><tr><th>Cliente</th><th>Mês</th><th class="num">Planilha</th><th class="num">Portal</th><th class="num">Diferença</th><th>Vencimento (portal)</th><th>Observação</th></tr></thead>
+      <thead><tr><th>Cliente</th><th>Mês</th><th class="num">Planilha</th><th class="num">GDASH</th><th class="num">Diferença</th><th>Vencimento (GDASH)</th><th>Observação</th></tr></thead>
       <tbody id="cbCmpCorpo"></tbody>
     </table></div><div class="ana-rodape" id="cbCmpRodape"></div></div>
   </div>
@@ -4847,7 +4846,7 @@ function cbRender(){
   $('cbFatBox').classList.toggle('hidden',cb.vista!=='faturas');$('cbTipos').classList.toggle('hidden',cb.vista==='faturas'||cb.vista==='cmp'||cb.vista==='asaas');$('cbMes').classList.toggle('hidden',cb.vista==='faturas'||cb.vista==='asaas');
   $('cbCmpBox').classList.toggle('hidden',cb.vista!=='cmp');$('cbAsBox').classList.toggle('hidden',cb.vista!=='asaas');cbAsBotao();
   if(cb.vista==='asaas'){$('cbDica').textContent='Pagamentos recebidos no Asaas. Os que o portal não conseguiu ligar sozinho ficam em "Para conferir": escolha a cobrança e clique em Ligar.';cbRenderAsaas();return}
-  if(cb.vista==='cmp'){$('cbDica').textContent='Compare a cobrança calculada pelo portal com a da planilha de controle. Clique num cliente para ver a ficha.';cbRenderCmp();return}
+  if(cb.vista==='cmp'){$('cbDica').textContent='Compare o valor da planilha de controle com o que o GDASH cobrou. Clique num cliente para ver a ficha.';cbRenderCmp();return}
   if(cb.vista==='faturas'){$('cbDica').textContent='Para cada cliente ativo: a fatura da RGE do mês de referência já foi lida no portal? Clique num cliente para ver os detalhes.';cbRenderFaturas();return}
   $('cbDica').textContent=cb.vista==='lista'?'Clique num cliente para ver todos os meses dele.':'Cada coluna é uma aba da planilha (mês da cobrança). Clique num cliente para ver os detalhes.';
   const pill=(e,curto)=>`<span class="cb-st ${e}">${(curto?CB_CURTO:CB_ST)[e]||e}</span>`;
@@ -4882,7 +4881,7 @@ function cbRender(){
     $('cbGrade').querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=()=>cbDetalhe(tr.dataset.k,tr));
   }
 }
-/* Cobranças criadas pelo portal: etiqueta na lista e a vista "Planilha × portal" (período em paralelo) */
+/* Cobranças criadas pelo portal (do GDASH ou calculadas pela fatura): etiqueta na lista */
 function cbPortalTag(x){
   const p=x.pc;if(!p)return '';
   if(x.vDoPortal)return '<small class="cb-portal">'+(p.planoDe==='GDASH'?'do GDASH':'do portal')+(p.aj!=null?' (ajustada)':'')+'</small>';
@@ -4891,43 +4890,59 @@ function cbPortalTag(x){
   const d=p.valor-x.vPlan;
   return Math.abs(d)<=0.05?'<small class="cb-portal ok">portal ✓</small>':'<small class="cb-portal dif">portal '+brl(p.valor)+'</small>';
 }
+/* Vista "Planilha × GDASH" (12/2026): o valor de cada cliente na planilha de controle × o que o GDASH cobrou no mesmo mês.
+   O script manda as cobranças do GDASH já no mês (aba) em que caem, pela mesma regra da cobrança do GDASH no portal. */
 function cbCmpLinhas(){
-  const out=[],vistos=new Set(),mesesPortal=new Set(Object.values(cb.pcs||{}).map(p=>p.c));
-  cb.L.forEach(x=>{if(cb.mes!=='*'&&x.c!==cb.mes)return;if(!cbFiltroBase(x))return;
-    const p=x.pc;if(p)vistos.add(p.ch);
-    const vp=x.vPlan>0?x.vPlan:null;
-    if(!p&&(!vp||!mesesPortal.has(x.c)))return;   // "só na planilha": só nos meses em que o portal já criou cobranças
-    const st=!p?'so_plan':x.soPortal||vp==null?'so_portal':p.valor==null?'conferir':Math.abs(p.valor-vp)<=0.05?'igual':'dif';
-    out.push({x,p,vp,st,cli:x.cli,c:x.c})});
-  Object.values(cb.pcs||{}).forEach(p=>{if(vistos.has(p.ch)||(cb.mes!=='*'&&p.c!==cb.mes))return;const c=cb.cli[p.k];
-    if(c&&!cbFiltroBase({cli:c}))return;
-    out.push({x:null,p,vp:null,st:p.valor==null?'conferir':'so_portal',cli:c||{n:p.n,uc:p.uc,k:p.k},c:p.c})});
-  return out;
+  const G=cb.dados&&cb.dados.gdash;if(!G)return null;
+  const mi=s=>+s.slice(0,4)*12+ +s.slice(5,7)-1,deN=n=>Math.floor(n/12)+'-'+String(n%12+1).padStart(2,'0');
+  const plan={},gd={},igual=(a,b)=>Math.abs(a-b)<=0.05,out=[],usP={},usG={};
+  cb.L.forEach(x=>{if(x.soPortal||x.fora||!(x.vPlan>0))return;const ch=x.k+'|'+x.c,p=plan[ch]=plan[ch]||{k:x.k,c:x.c,v:0,n:0,x};p.v=Math.round((p.v+x.vPlan)*100)/100;p.n++});
+  (G.l||[]).forEach(g=>{if(!cb.cli[g.k])return;const ch=g.k+'|'+g.c,o=gd[ch]=gd[ch]||{k:g.k,c:g.c,v:0,l:[]};o.l.push(g);o.v=Math.round((o.v+g.v)*100)/100});
+  const add=(st,p,g,viz)=>{const k=(p||g).k;out.push({st,p,g,viz:!!viz,k,c:p?p.c:g.c,cli:cb.cli[k]});if(p)usP[p.k+'|'+p.c]=1;if(g)usG[g.k+'|'+g.c]=1};
+  Object.keys(gd).forEach(ch=>{const g=gd[ch],p=plan[ch];if(p&&igual(p.v,g.v))add('igual',p,g)});                       // mesmo mês, mesmo valor
+  Object.keys(gd).forEach(ch=>{if(usG[ch])return;const g=gd[ch];                                                          // mesmo valor no mês do lado
+    for(const d of [-1,1]){const c2=g.k+'|'+deN(mi(g.c)+d),p=plan[c2];if(p&&!usP[c2]&&igual(p.v,g.v)){add('igual',p,g,true);break}}});
+  Object.keys(gd).forEach(ch=>{if(!usG[ch]&&plan[ch]&&!usP[ch])add('dif',plan[ch],gd[ch])});                              // mesmo mês, outro valor
+  Object.keys(gd).forEach(ch=>{if(!usG[ch])add('so_gd',null,gd[ch])});
+  // só na planilha: só entre a 1ª e a última cobrança do cliente no GDASH (antes ele não estava no GDASH; depois o GDASH ainda não cobrou)
+  const jan={};Object.values(gd).forEach(g=>{const j=jan[g.k]=jan[g.k]||[g.c,g.c];if(g.c<j[0])j[0]=g.c;if(g.c>j[1])j[1]=g.c});
+  Object.keys(plan).forEach(ch=>{const p=plan[ch],j=jan[p.k];if(!usP[ch]&&j&&p.c>=j[0]&&p.c<=j[1])add('so_plan',p,null)});
+  return out.filter(o=>o.cli&&(cb.mes==='*'||o.c===cb.mes)&&cbFiltroBase({cli:o.cli}));
 }
-const CB_CMP={dif:'Diferentes',conferir:'Portal: conferir',so_portal:'Só no portal',so_plan:'Só na planilha',igual:'Iguais'};
+const CB_CMP={dif:'Diferentes',so_gd:'Só no GDASH',so_plan:'Só na planilha',igual:'Iguais'};
 function cbRenderCmp(){
-  const E=anaEsc,all=cbCmpLinhas();$('cbCmpDias').textContent=(cb.dados&&cb.dados.diasAntes!=null)?cb.dados.diasAntes:2;
+  const E=anaEsc,G=cb.dados&&cb.dados.gdash,all=cbCmpLinhas();
+  if(!all){$('cbCmpTipos').innerHTML='';$('cbCmpRodape').innerHTML='';
+    $('cbCmpCorpo').innerHTML='<tr><td colspan="7" class="ana-vazio">'+(cb.dados&&cb.dados.gdash===undefined
+      ?'O script publicado ainda não manda as cobranças do GDASH: cole o planilha/Codigo.gs novo no Apps Script e publique uma nova versão.'
+      :'O GDASH não está ligado no script da planilha do portal (falta a chave GDASH_API_KEY nas propriedades do script).')+'</td></tr>';return}
   if(!cb.cmpF||!CB_CMP[cb.cmpF])cb.cmpF='dif';
   const n=k=>all.filter(l=>l.st===k).length;
   $('cbCmpTipos').innerHTML=Object.keys(CB_CMP).map(k=>`<button type="button" data-f="${k}" class="${cb.cmpF===k?'on':''}" aria-pressed="${cb.cmpF===k}">${CB_CMP[k]} (${n(k)})</button>`).join('');
   $('cbCmpTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{cb.cmpF=b.dataset.f;cbRenderCmp()});
   const l=all.filter(o=>o.st===cb.cmpF).sort((a,b)=>(a.c<b.c?1:a.c>b.c?-1:0)||String(a.cli.n).localeCompare(String(b.cli.n),'pt-BR'));
-  const obs=o=>{const p=o.p;if(!p)return 'O portal não tem esta cobrança: a fatura da RGE de '+(o.x.ref?cbRef(o.x.ref):'referência')+' deste cliente não foi lida no Leitor (ou ele não tem plano).';
-    return [p.sit==='Falta o plano'?'Falta o % de desconto do cliente.':'',p.aj!=null?'Ajustada por '+E(p.ajPor)+': '+E(p.motivo)+'.':'',p.aviso?E(p.aviso)+'.':'',
-      p.pct!=null?Math.round(p.pct*1000)/10+'% sobre '+descSobre(p.sobre)+(p.planoDe?' ('+E(p.planoDe)+')':''):'',p.semCliente?'Cliente não encontrado nas Cobranças.':''].filter(Boolean).join(' ')};
-  $('cbCmpCorpo').innerHTML=l.length?l.slice(0,500).map(o=>{const p=o.p,d=p&&p.valor!=null&&o.vp!=null?p.valor-o.vp:null;
-    return `<tr data-k="${E(o.cli.k||'')}"><td><b>${E(o.cli.n||'')}</b><small>${E(o.cli.uc||'')}</small></td><td data-l="Mês">${fxMesNome(o.c)}${p&&p.ref?'<small>ref. RGE '+cbRef(p.ref)+'</small>':''}</td>
-      <td class="num" data-l="Planilha">${o.vp!=null?brl(o.vp):'—'}</td><td class="num" data-l="Portal">${p&&p.valor!=null?brl(p.valor):'—'}</td>
+  const ultAba=((cb.dados.meses||[]).slice(-1)[0]||{}).comp||'';
+  const obs=o=>{const p=o.p,g=o.g,t=[];
+    if(g&&g.l.length>1)t.push(g.l.length+' cobranças no GDASH neste mês.');
+    if(p&&p.n>1)t.push(p.n+' linhas na planilha neste mês.');
+    if(o.viz)t.push('No GDASH ficou em '+fxMesNome(g.c)+' (vencimento '+g.l.map(x=>cbDM(x.venc)).join(', ')+').');
+    if(o.st==='so_gd'){const x=cb.L.find(x=>x.k===o.k&&x.c===o.c&&!x.soPortal);
+      t.push(ultAba&&o.c>ultAba?'A aba deste mês ainda não está na planilha de controle.':x?'Na planilha a linha deste mês está sem valor.':'A planilha não tem este cliente neste mês.')}
+    if(o.st==='so_plan'){const a=p.x.and;t.push('O GDASH não tem cobrança deste cliente neste mês (cobrada direto no Asaas ou à mão?).');
+      if(a&&a.paga)t.push('Marcada paga em '+cbDM(a.paga)+(a.pagaPor?' por '+E(a.pagaPor):'')+'.')}
+    if(g&&g.l.some(x=>!x.bol)&&o.st!=='igual')t.push(g.l.every(x=>!x.bol)?'Sem boleto do Asaas no GDASH.':'Uma delas sem boleto do Asaas.');
+    return t.join(' ')};
+  const venc=g=>{if(!g)return '—';const pg=g.l.filter(x=>x.pago).map(x=>x.pago).sort().pop();
+    return g.l.map(x=>anaDataBR(x.venc)).join('<br>')+(pg&&g.l.every(x=>x.pago)?'<small>paga '+cbDM(pg)+'</small>':'')};
+  $('cbCmpCorpo').innerHTML=l.length?l.slice(0,500).map(o=>{const p=o.p,g=o.g,d=p&&g?g.v-p.v:null,ref=g&&g.l[0].ref||p&&p.x.ref;
+    return `<tr data-k="${E(o.k)}"><td><b>${E(o.cli.n||'')}</b><small>${E(o.cli.uc||'')}</small></td><td data-l="Mês">${fxMesNome(o.c)}${ref?'<small>ref. RGE '+cbRef(ref)+'</small>':''}</td>
+      <td class="num" data-l="Planilha">${p?brl(p.v):'—'}</td><td class="num" data-l="GDASH">${g?brl(g.v)+(g.l.length>1?'<small>'+g.l.map(x=>brl(x.v)).join(' + ')+'</small>':''):'—'}</td>
       <td class="num ${d!=null&&Math.abs(d)>0.05?'fx-neg':''}" data-l="Diferença">${d==null?'—':Math.abs(d)<=0.05?'✓':(d>0?'+':'')+brl(d)}</td>
-      <td data-l="Vencimento">${p&&p.venc?anaDataBR(p.venc):'—'}${p&&p.vr?'<small>venc. RGE '+cbDM(p.vr)+'</small>':''}</td><td class="cb-motivo">${obs(o)}</td></tr>`}).join('')
+      <td data-l="Vencimento">${venc(g)}</td><td class="cb-motivo">${obs(o)}</td></tr>`}).join('')
     :'<tr><td colspan="7" class="ana-vazio">Nada aqui com esses filtros.</td></tr>';
-  $('cbCmpRodape').innerHTML=`<span>${l.length} linha${l.length===1?'':'s'}${l.length>500?' (mostrando 500)':''}</span><span>${n('igual')} iguais · ${n('dif')} diferentes · ${n('so_portal')} só no portal · ${n('so_plan')} só na planilha</span>`;
+  $('cbCmpRodape').innerHTML=`<span>${l.length} linha${l.length===1?'':'s'}${l.length>500?' (mostrando 500)':''}</span><span>${n('igual')} iguais · ${n('dif')} diferentes · ${n('so_gd')} só no GDASH · ${n('so_plan')} só na planilha${G.lidoEm?' · GDASH lido em '+E(G.lidoEm):''}${G.semCli?' · '+G.semCli+' UC'+(G.semCli===1?'':'s')+' do GDASH sem cliente no portal':''}</span>`;
   $('cbCmpCorpo').querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=()=>{if(cb.cli[tr.dataset.k])cbDetalhe(tr.dataset.k,tr)});
 }
-$('cbCmpRecalc').onclick=async()=>{const b=$('cbCmpRecalc');b.disabled=true;b.textContent='Recalculando…';
-  const r=await sheetApi('cob_portal_gerar',{},{espera:90000});b.disabled=false;b.textContent='↻ Recalcular cobranças do portal';
-  if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível recalcular';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 45';alert('⚠️ '+e);return}
-  cbCarregar()};
 /* ===== Asaas: pagamentos recebidos (o script consulta o Asaas e liga cada pagamento à cobrança do portal) ===== */
 const CB_AS={conf:'Para conferir',marc:'Marcadas pagas',outr:'Ignoradas e já pagas'};
 const cbAsGrupo=p=>p.res==='Conferir'?'conf':p.res==='Marcada'?'marc':'outr';
