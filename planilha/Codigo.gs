@@ -97,6 +97,7 @@ function onOpen() {
     .addItem('Testar as faturas do GDASH (não grava nada)', 'gdashFaturasTestarMenu')
     .addItem('Corrigir datas trocadas da aba Faturas Lidas', 'corrigirDatasFaturas')
     .addItem('Importar faturas do GDASH (mostra a prévia antes)', 'gdashImportarMenu')
+    .addItem('Refazer do zero as ligações automáticas do Asaas (mostra a prévia antes)', 'asaasRefazerMenu')
     .addToUi();
 }
 
@@ -2671,6 +2672,68 @@ function asaasSincronizar_(simular) {
   props.setProperty('ASAAS_ULTIMA', JSON.stringify({ em: lerEm, lidos: pags.length, res: res }));
   props.deleteProperty('ASAAS_ERRO');
   return { ok: true, desde: desdeBusca, lidos: pags.length, res: res };
+}
+
+/* ===================== ASAAS: REFAZER DO ZERO =====================
+ * Apaga o que o portal ligou SOZINHO e liga tudo de novo com as regras de agora:
+ *  - Cobranças Andamento: tira o "Paga" posto pelo Asaas automático ("Asaas") e pelo GDASH ("GDASH …");
+ *    o que uma pessoa marcou (no site ou "Asaas (ligado por …)") fica.
+ *  - Asaas Pagamentos: apaga as linhas automáticas (e as desfeitas), que voltam na próxima consulta; as ligadas ou
+ *    ignoradas por uma pessoa ficam.
+ *  - Antes, copia as duas abas para "Backup …" (para voltar, é só copiar de volta). Depois recalcula as Cobranças Portal
+ *    e consulta o Asaas de novo desde o pagamento mais antigo apagado. */
+function asaasRefazerPrevia_() {
+  const ss = SpreadsheetApp.getActive(), shA = ss.getSheetByName(ABA_COB_AND), shP = ss.getSheetByName(ABA_ASAAS), tz = ss.getSpreadsheetTimeZone();
+  const t = x => String(x == null ? '' : x).trim();
+  const auto = o => /^(Asaas|GDASH.*)$/.test(t(o['Paga por'])) && (o['Paga em'] instanceof Date || t(o['Paga em']));
+  const and = shA ? lerAbaCob_(shA).filter(auto) : [];
+  const pagAuto = o => { const r = t(o['Resolvido por']), m = t(o['Motivo']); return !r || r === 'Asaas (automático)' || /^desfeito por/.test(m); };
+  const pags = shP ? lerAbaCob_(shP).filter(o => t(o['ID Asaas']) && pagAuto(o)) : [];
+  const fica = shP ? lerAbaCob_(shP).filter(o => t(o['ID Asaas']) && !pagAuto(o)).length : 0;
+  let desde = '';
+  pags.forEach(o => { const d = o['Pago em'] instanceof Date ? Utilities.formatDate(o['Pago em'], tz, 'yyyy-MM-dd') : ''; if (d && (!desde || d < desde)) desde = d; });
+  const futuras = and.filter(o => mesTxt_(o['Mês']) > Utilities.formatDate(new Date(), tz, 'yyyy-MM')).map(o => t(o['Cliente']) + ' ' + mesTxt_(o['Mês']));
+  return { and: and, pags: pags, fica: fica, desde: desde, futuras: futuras,
+    texto: 'Cobranças marcadas pagas sozinhas (Asaas/GDASH) que vou desmarcar: ' + and.length +
+      (futuras.length ? '\n   (' + futuras.length + ' num mês do futuro: ' + futuras.slice(0, 5).join(' · ') + (futuras.length > 5 ? ' …' : '') + ')' : '') +
+      '\nPagamentos do Asaas que vou ler e ligar de novo: ' + pags.length + (desde ? ' (consulta desde ' + desde.split('-').reverse().join('/') + ')' : '') +
+      '\nFicam como estão (uma pessoa ligou ou ignorou, ou marcou paga no site): ' + fica + ' pagamento(s) do Asaas e as cobranças marcadas à mão.' +
+      '\n\nAntes de mexer, copio as abas "' + ABA_COB_AND + '" e "' + ABA_ASAAS + '" para abas de Backup.' };
+}
+function asaasRefazerMenu() {
+  const ui = SpreadsheetApp.getUi(), ss = SpreadsheetApp.getActive();
+  if (!asaasChave_()) { ui.alert('Refazer o Asaas', 'Falta a chave do Asaas (ASAAS_API_KEY).', ui.ButtonSet.OK); return; }
+  const p = asaasRefazerPrevia_();
+  if (!p.and.length && !p.pags.length) { ui.alert('Refazer o Asaas', 'Não há nada ligado automaticamente para refazer.', ui.ButtonSet.OK); return; }
+  if (ui.alert('Refazer do zero (prévia)', p.texto + '\n\nPode levar alguns minutos. Continuar?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  let r;
+  try { ss.toast('Refazendo as ligações do Asaas… pode levar alguns minutos.', 'Refazer o Asaas', 300); r = asaasRefazer_(p); }
+  catch (e) { ui.alert('Refazer o Asaas', 'Erro: ' + e.message + '\n\nOs backups ficaram nas abas "Backup …".', ui.ButtonSet.OK); return; }
+  ui.alert('Refazer o Asaas', r, ui.ButtonSet.OK);
+}
+function asaasRefazer_(p) {
+  const ss = SpreadsheetApp.getActive(), carimbo = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd-MM HHmm'), quem = Session.getActiveUser().getEmail() || 'menu';
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(60000)) throw new Error('a planilha está gravando agora; tente de novo em 1 minuto');
+  try {
+    [ABA_COB_AND, ABA_ASAAS].forEach(n => { const sh = ss.getSheetByName(n); if (sh) sh.copyTo(ss).setName(('Backup ' + n + ' ' + carimbo).slice(0, 99)); });
+    const shA = ss.getSheetByName(ABA_COB_AND);
+    if (shA && p.and.length) {
+      const cab = shA.getRange(1, 1, 1, shA.getLastColumn()).getValues()[0].map(x => String(x).trim()), col = n => cab.indexOf(n) + 1;
+      const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + ' · refeito do zero (' + quem + ')';
+      p.and.forEach(o => { shA.getRange(o._linha, col('Paga em')).setValue(''); shA.getRange(o._linha, col('Paga por')).setValue(''); shA.getRange(o._linha, col('Atualizado em')).setValue(agora); });
+    }
+    const shP = ss.getSheetByName(ABA_ASAAS);
+    if (shP && p.pags.length) p.pags.map(o => o._linha).sort((a, b) => b - a).forEach(l => shP.deleteRow(l));   // de baixo para cima
+  } finally { lock.releaseLock(); }
+  const props = PropertiesService.getScriptProperties();
+  if (p.desde) { const atual = props.getProperty('ASAAS_DESDE') || ''; if (!atual || p.desde < atual) props.setProperty('ASAAS_DESDE', p.desde); }
+  try { cobPortalComLock_(); } catch (e) {}
+  const r = asaasSincronizar_(false);
+  if (!r.ok) return 'As ligações antigas foram apagadas, mas a consulta ao Asaas falhou: ' + r.erro + '\nRode "Consultar o Asaas agora" no site para terminar.';
+  const x = r.res || {};
+  return 'Pronto. Li ' + r.lidos + ' pagamento(s) do Asaas: ' + (x.marcada || 0) + ' ligado(s), ' + (x.ja || 0) + ' já estava(m) paga(s), ' + (x.conferir || 0) + ' para conferir no site (Cobranças → Asaas).' +
+    '\nBackup nas abas "Backup … ' + carimbo + '" (pode apagar quando conferir).';
 }
 
 /* ===================== ASAAS: UC NA "REFERÊNCIA EXTERNA" DO CLIENTE (versão 80, só o TI) =====================
