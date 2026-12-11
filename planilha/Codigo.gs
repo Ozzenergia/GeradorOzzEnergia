@@ -2525,12 +2525,12 @@ function asaasCasar0_(p, B) {
       return { res: 'marcada', k: x.k, c: x.c, motivo: 'pelo GDASH (mesmo pagamento) e mesma referência da RGE (' + gdRefBR + ')' +
         (x.vals.length && !ok(x) ? '; valor diferente: GDASH cobrou ' + brl(p.gdV) + ', portal ' + brl(x.vals[0]) : '') };
     }
-    if (!c3.length && pg3.length) return { res: 'conferir', k: pg3[0].k, motivo: 'pelo GDASH é a referência ' + gdRefBR + ', mas essa cobrança já está paga (' + pg3[0].c + ' em ' + pg3[0].paga.split('-').reverse().join('/') + '): possível pagamento em duplicidade' };
+    if (!c3.length && pg3.length) return { res: 'conferir', k: pg3[0].k, cPaga: pg3[0].c, pagaEm: pg3[0].paga, pagaPor: pg3[0].pagaPor || '', motivo: 'pelo GDASH é a referência ' + gdRefBR + ', mas essa cobrança já está paga (' + pg3[0].c + ' em ' + pg3[0].paga.split('-').reverse().join('/') + '): possível pagamento em duplicidade' };
     if (c3.length > 1) return { res: 'conferir', k: c3[0].k, motivo: 'pelo GDASH é a referência ' + gdRefBR + ', mas há ' + c3.length + ' cobranças em aberto com essa referência (' + c3.map(x => x.c).join(', ') + ')' };
     semRef = ' (nenhuma cobrança em aberto com a referência ' + gdRefBR + ' do GDASH)';
   }
   const jaPaga = todas.filter(x => x.paga && ok(x) && perto(x));
-  if (jaPaga.length === 1 && /^Asaas/.test(jaPaga[0].pagaPor || '')) return { res: 'conferir', k: jaPaga[0].k, motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' };
+  if (jaPaga.length === 1 && /^Asaas/.test(jaPaga[0].pagaPor || '')) return { res: 'conferir', k: jaPaga[0].k, cPaga: jaPaga[0].c, pagaEm: jaPaga[0].paga, pagaPor: jaPaga[0].pagaPor || '', motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' };
   if (jaPaga.length === 1) return { res: 'ja', k: jaPaga[0].k, c: jaPaga[0].c, motivo: 'a cobrança já estava marcada paga em ' + jaPaga[0].paga.split('-').reverse().join('/') };
   const k1 = ks.length === 1 ? ks[0] : '';
   if (cand.length > 1) return { res: 'conferir', k: k1, motivo: 'mais de uma cobrança do cliente com esse valor e vencimento' };
@@ -2583,12 +2583,20 @@ function asaasSincronizar_(simular) {
   (gdashAtualizar_() || []).forEach(g => { if (g.pay) { G[g.pay] = g.ucs; GI[g.pay] = g; } });
   if (!simular && Object.keys(G).length) cobPortalComLock_();   // cria a cobrança do mês que só o GDASH tem, antes de casar
   // lido DEPOIS de criar as cobranças do GDASH: senão a cobrança nova só entraria no casamento na consulta seguinte
-  const B = asaasDadosCasamento_(), memo = {}, novas = [], marcar = [], res = { marcada: 0, conferir: 0, ja: 0, novos: 0, revistos: 0 };
+  const B = asaasDadosCasamento_(), memo = {};
+  let novas = [];
+  const marcar = [], res = { marcada: 0, conferir: 0, ja: 0, novos: 0, revistos: 0 };
   const sTz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
   const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, sTz, 'yyyy-MM-dd') : String(x || '').trim();
   const dt = s => s ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)), 12) : '';
   const lerEm = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm');
   const reservadas = {};   // duas cobranças do Asaas não ligam na mesma cobrança do portal na mesma rodada
+  // "já paga por outro pagamento do Asaas", mas nenhum OUTRO pagamento da aba está ligado nela e ela foi paga no mesmo dia
+  // deste: quem pagou foi este mesmo (duas consultas ao mesmo tempo, ou a linha refeita). Liga, em vez de acusar duplicidade.
+  const outroLigado = (id, k, c) => Object.keys(ja).some(i => i !== id && String(ja[i]['Resultado']).trim() === ASAAS_RES_.marcada &&
+    String(ja[i]['UC (chave)'] || '').replace(/\D/g, '') === k && mesTxt_(ja[i]['Mês']) === c);
+  const ehEste = (id, d, r) => r.res === 'conferir' && r.cPaga && /^Asaas$/.test(r.pagaPor || '') && r.pagaEm === d.pago && !outroLigado(id, r.k, r.cPaga)
+    ? { res: 'marcada', k: r.k, c: r.cPaga, motivo: 'a cobrança de ' + r.cPaga + ' já estava marcada paga por este mesmo pagamento (' + d.pago.split('-').reverse().join('/') + ')' } : r;
   const casar = p => { const r = asaasCasar_(p, B); if (r.res === 'marcada') { const ch = r.k + '|' + r.c; if (r.parc && reservadas[ch] === 'parc:' + r.parc) return r; if (reservadas[ch]) return { res: 'conferir', k: r.k, motivo: 'essa cobrança já foi paga por outro pagamento do Asaas: possível pagamento em duplicidade' }; reservadas[ch] = r.parc ? 'parc:' + r.parc : true; (r.mais || []).forEach(x => { reservadas[x.k + '|' + x.c] = 'parc:' + r.parc; }); } return r; };
   pags.forEach(p => {
     if (ja[p.id]) return;
@@ -2597,21 +2605,22 @@ function asaasSincronizar_(simular) {
     const d = { valor: Number(p.value) || 0, valorOrig: Number(p.originalValue) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || ''), desc: String(p.description || ''), obs: cl.obs, gd: G[p.id], gdRef: (GI[p.id] || {}).ref, gdV: (GI[p.id] || {}).v };
     if (!d.venc) d.venc = pago;
     if (p.installment || /Parcela\s+\d+\s+de\s+\d+/i.test(d.desc)) d.parc = asaasParcelamento_(p.installment, chave, memo, d);
-    const r = casar(d);
+    const r = ehEste(p.id, d, casar(d));
     res.novos++; res[r.res]++;
-    if (r.res === 'marcada') marcar.push({ k: r.k, c: r.c, pago: pago, nome: B.nomeDe[r.k] || cl.nome });
-    if (r.res === 'marcada' && r.mais) r.mais.forEach(x => marcar.push({ k: x.k, c: x.c, pago: pago, nome: B.nomeDe[x.k] || cl.nome }));
+    if (r.res === 'marcada') marcar.push({ id: p.id, k: r.k, c: r.c, pago: pago, nome: B.nomeDe[r.k] || cl.nome });
+    if (r.res === 'marcada' && r.mais) r.mais.forEach(x => marcar.push({ id: p.id, k: x.k, c: x.c, pago: pago, nome: B.nomeDe[x.k] || cl.nome }));
     novas.push([p.id, cl.nome, cl.doc, d.valor, Number(p.netValue) || '', dt(d.venc), dt(pago), String(p.billingType || ''), String(p.status || ''),
       String(p.description || '').slice(0, 300), String(p.invoiceUrl || ''), ASAAS_RES_[r.res], r.k ? "'" + r.k : '', r.c ? "'" + r.c : '',
       r.k ? (B.nomeDe[r.k] || '') : '', r.motivo || '', lerEm, r.res === 'marcada' ? 'Asaas (automático)' : '', d.ext, String(p.customer || ''), d.valorOrig || d.valor, String(p.installment || '')]);
   });
   // os que estavam em "Conferir": a cobrança pode ter aparecido depois (fatura lida, cálculo novo) ou o cadastro no Asaas foi corrigido
-  const atualizarCli = [];
-  const revisar = [], pagCli = {};   // pagamento → cliente do Asaas (linhas antigas não guardavam o cliente)
+  let atualizarCli = [];
+  let revisar = []; const pagCli = {};   // pagamento → cliente do Asaas (linhas antigas não guardavam o cliente)
   const pagOrig = {}, pagParc = {};   // pagamento → valor original e parcelamento (linhas antigas não guardavam)
   pags.forEach(p => { pagCli[p.id] = p.customer; pagOrig[p.id] = Number(p.originalValue) || Number(p.value) || 0; if (p.installment) pagParc[p.id] = p.installment; });
   Object.keys(ja).forEach(id => {
-    const o = ja[id]; if (String(o['Resultado']).trim() !== ASAAS_RES_.conferir || String(o['Resolvido por'] || '').trim()) return;
+    const o = ja[id], rp = String(o['Resolvido por'] || '').trim();
+    if (String(o['Resultado']).trim() !== ASAAS_RES_.conferir || (rp && rp !== 'Asaas (automático)')) return;   // o que uma pessoa resolveu não mexe
     const d = { valor: Number(o['Valor (R$)']) || 0, valorOrig: Number(o['Valor original (R$)']) || pagOrig[id] || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
       nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '', gd: G[id], gdRef: (GI[id] || {}).ref, gdV: (GI[id] || {}).v };
     const novo = {};
@@ -2633,23 +2642,30 @@ function asaasSincronizar_(simular) {
       d.obs = cl.obs || '';
       if (!String(o['Cliente ID (Asaas)'] || '').trim()) novo.cid = cid;
     }
-    const r = casar(d);
+    const r = ehEste(id, d, casar(d));
     if (Object.keys(novo).length) atualizarCli.push({ linha: o._linha, novo: novo });
     if (r.res === 'conferir') {   // continua para conferir: atualiza o motivo e o cliente achado (com o GDASH, ele pode ter aparecido)
       const kAntes = String(o['UC (chave)'] || '').replace(/\D/g, ''), mAntes = String(o['Motivo'] || '').replace(/ \(revisto em .*\)$/, '');
-      if ((r.k || '') !== kAntes || r.motivo !== mAntes) revisar.push({ linha: o._linha, r: r });
+      if ((r.k || '') !== kAntes || r.motivo !== mAntes) revisar.push({ id: id, linha: o._linha, r: r });
       return;
     }
     res.revistos++; res[r.res]++;
-    if (r.res === 'marcada') marcar.push({ k: r.k, c: r.c, pago: d.pago, nome: B.nomeDe[r.k] || d.nome });
-    if (r.res === 'marcada' && r.mais) r.mais.forEach(x => marcar.push({ k: x.k, c: x.c, pago: d.pago, nome: B.nomeDe[x.k] || d.nome }));
-    revisar.push({ linha: o._linha, r: r });
+    if (r.res === 'marcada') marcar.push({ id: id, k: r.k, c: r.c, pago: d.pago, nome: B.nomeDe[r.k] || d.nome });
+    if (r.res === 'marcada' && r.mais) r.mais.forEach(x => marcar.push({ id: id, k: x.k, c: x.c, pago: d.pago, nome: B.nomeDe[x.k] || d.nome }));
+    revisar.push({ id: id, linha: o._linha, r: r });
   });
   if (simular) return { ok: true, simulado: true, desde: desdeBusca, lidos: pags.length, res: res };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return { ok: false, erro: 'a planilha está gravando agora; tenta de novo em 1 minuto' };
   try {
-    asaasMarcarPagas_(marcar, 'Asaas');
+    // outra consulta pode ter rodado ao mesmo tempo (acionador + botão): relê a aba e não grava por cima do que ela fez
+    const agoraJa = {}; lerAbaCob_(sh).forEach(o => { const i = String(o['ID Asaas'] || '').trim(); if (i) agoraJa[i] = o; });
+    novas = novas.filter(L => !agoraJa[L[0]]);
+    revisar = revisar.filter(x => { const o = agoraJa[x.id], rp = o ? String(o['Resolvido por'] || '').trim() : '';
+      return o && o._linha === x.linha && String(o['Resultado']).trim() === ASAAS_RES_.conferir && (!rp || rp === 'Asaas (automático)'); });
+    atualizarCli = atualizarCli.filter(x => Object.keys(agoraJa).some(i => agoraJa[i]._linha === x.linha));
+    const vale = {}; novas.forEach(L => { vale[L[0]] = true; }); revisar.forEach(x => { vale[x.id] = true; });
+    asaasMarcarPagas_(marcar.filter(m => vale[m.id]), 'Asaas');
     if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, COLS_ASAAS.length).setValues(novas);
     if (novas.length) sh.getRange(sh.getLastRow() - novas.length + 1, 6, novas.length, 2).setNumberFormat('dd/MM/yyyy');
     const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), col = n => cab.indexOf(n) + 1;
@@ -2665,7 +2681,7 @@ function asaasSincronizar_(simular) {
       sh.getRange(x.linha, col('Resultado')).setValue(ASAAS_RES_[x.r.res]);
       sh.getRange(x.linha, col('UC (chave)')).setValue(x.r.k ? "'" + x.r.k : ''); sh.getRange(x.linha, col('Mês')).setValue(x.r.c ? "'" + x.r.c : '');
       sh.getRange(x.linha, col('Cliente (portal)')).setValue(B.nomeDe[x.r.k] || ''); sh.getRange(x.linha, col('Motivo')).setValue(x.r.motivo + ' (revisto em ' + lerEm + ')');
-      if (x.r.res === 'marcada') sh.getRange(x.linha, col('Resolvido por')).setValue('Asaas (automático)');
+      sh.getRange(x.linha, col('Resolvido por')).setValue(x.r.res === 'marcada' ? 'Asaas (automático)' : '');
     });
   } finally { lock.releaseLock(); }
   props.setProperty('ASAAS_DESDE', hoje);
