@@ -2520,7 +2520,36 @@ function asaasDiag(id) {
       asaasCobrePag_(jaD[i]).indexOf(r0.k + '|' + r0.cPaga) >= 0);
     passos.push('A cobrança de ' + r0.cPaga + ' foi marcada paga em ' + String(r0.pagaEm || '?').split('-').reverse().join('/') + ' por "' + (r0.pagaPor || '?') + '"' +
       ' · este pagamento foi pago em ' + p.pago.split('-').reverse().join('/') + (r0.pagaEm === p.pago ? ' (mesmo dia)' : ' (outro dia)'));
-    passos.push('Outros pagamentos do Asaas ligados nessa cobrança: ' + (outros.length ? outros.map(i => i + ' · ' + String(jaD[i]['Cliente (Asaas)'] || '') + ' · R$ ' + Number(jaD[i]['Valor (R$)'] || 0).toFixed(2)).join(' | ') : 'nenhum'));
+    // cada pagamento lado a lado (vencimento, data, forma, situação, quem ligou, cobrança do GDASH) para ver qual dos dois sobrou
+    let G = []; try { G = gdashLer_(); } catch (e) {}
+    const tt = x => String(x == null ? '' : x).trim(), dBRo = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '?';
+    const ST_AS = { RECEIVED: 'recebida', CONFIRMED: 'confirmada (o dinheiro ainda não caiu)', RECEIVED_IN_CASH: 'recebida em dinheiro (marcada à mão no Asaas)',
+      REFUNDED: 'estornada', REFUND_REQUESTED: 'estorno pedido', REFUND_IN_PROGRESS: 'estorno em andamento', CHARGEBACK_REQUESTED: 'chargeback pedido',
+      CHARGEBACK_DISPUTE: 'chargeback em disputa', DUNNING_RECEIVED: 'recebida pela negativação' };
+    const FORMA_AS = { BOLETO: 'boleto', PIX: 'Pix', CREDIT_CARD: 'cartão', UNDEFINED: 'boleto ou Pix' };
+    const gDe = i => G.find(y => y.pay === i);
+    const descPag = (i, x) => { const g = gDe(i), st = tt(x['Situação no Asaas']), fm = tt(x['Forma']), ds = tt(x['Descrição']);
+      return i + ' · ' + tt(x['Cliente (Asaas)']) + ' · ' + brl(Number(x['Valor (R$)']) || 0) + ' · venc. ' + dBRo(iso(x['Vencimento'])) + ' · pago em ' + dBRo(iso(x['Pago em'])) +
+        (fm ? ' · ' + (FORMA_AS[fm] || fm) : '') + (st ? ' · ' + (ST_AS[st] || st) + ' (quando o portal leu)' : '') + (ds ? ' · descrição "' + ds.slice(0, 60) + '"' : '') +
+        (tt(x['Resolvido por']) ? ' · ligado por ' + tt(x['Resolvido por']) : '') +
+        ' · GDASH: ' + (g ? 'cobrança ' + brl(g.v) + ' ref. ' + (g.ref || '?') + ' venc. ' + dBRo(g.venc) + ' UC ' + g.ucs.join(' / ') : 'nenhuma cobrança com esse pagamento'); };
+    passos.push('Outros pagamentos do Asaas ligados nessa cobrança: ' + (outros.length ? outros.map(i => descPag(i, jaD[i])).join(' | ') : 'nenhum'));
+    if (outros.length) {
+      passos.push('Este pagamento: ' + descPag(id, o));
+      const gE = gDe(id), emDin = x => tt(x['Situação no Asaas']) === 'RECEIVED_IN_CASH';
+      outros.forEach(i => {
+        const x = jaD[i], gO = gDe(i), mesmoV = Math.abs((Number(x['Valor (R$)']) || 0) - p.valor) <= 0.05, mesmoDia = iso(x['Pago em']) === p.pago;
+        const c = gE && !gO ? 'este pagamento é o boleto do GDASH e o ' + i + ' não tem cobrança no GDASH (criado à mão no Asaas?)'
+          : !gE && gO ? 'o ' + i + ' é o boleto do GDASH e este pagamento não tem cobrança no GDASH (criado à mão no Asaas?)'
+          : gE && gO ? (gE.ref === gO.ref ? 'os dois são boletos do GDASH da mesma referência (' + (gE.ref || '?') + '): o GDASH tinha duas cobranças iguais'
+            : 'os dois são boletos do GDASH, de referências diferentes (este ' + (gE.ref || '?') + ', o outro ' + (gO.ref || '?') + '): um deles pode ser de outro mês')
+          : 'nenhum dos dois tem cobrança no GDASH';
+        const din = [emDin(o) ? 'este pagamento' : '', emDin(x) ? 'o ' + i : ''].filter(Boolean);
+        passos.push('Comparação com ' + i + ': ' + (mesmoV ? 'mesmo valor' : 'valores diferentes') + (mesmoDia ? ', pagos no mesmo dia' : ', pagos em dias diferentes') + '; ' + c + '.' +
+          (din.length ? ' ⚠️ ' + din.join(' e ') + (din.length > 1 ? ' foram marcados' : ' foi marcado') + ' "recebido em dinheiro" à mão no Asaas: confira se entrou dinheiro de verdade.'
+            : mesmoV ? ' Se os dois estão como recebidos no Asaas, com o dinheiro na conta, o cliente pagou duas vezes.' : ''));
+      });
+    }
     const xC = (B.porK[r0.k] || []).find(y => y.c === r0.cPaga) || {};
     const bm = asaasBaixaMao_(p, { k: r0.k, c: r0.cPaga, vals: xC.vals || [], refs: xC.refs || [], paga: r0.pagaEm, pagaPor: r0.pagaPor }, B), dBR = s => String(s || '?').split('-').reverse().join('/');
     if (bm) {
