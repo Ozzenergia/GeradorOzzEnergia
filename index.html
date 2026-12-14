@@ -7910,12 +7910,15 @@ function pdAssinAcoes(x,atende){const E=anaEsc;
   // o vendedor envia pela Asten mesmo sem a selfie; só o PDF do termo fica travado para ele até a selfie
   const papelBt=`<label class="btn sec sm pd-up" title="O cliente assinou o termo impresso, à mão: envie o escaneado (PDF) ou fotos de todas as páginas (a selfie pode vir depois)">🖊️ Assinado manualmente<input type="file" accept="application/pdf,${FOTO_ACEITA}" multiple data-papel="${E(x.id)}" hidden></label>`;
   const selfieBt=`<label class="btn sec sm pd-up" title="Foto do cliente, de preferência segurando o documento">📷 Enviar selfie<input type="file" accept="${FOTO_ACEITA}" data-selfie="${E(x.id)}" hidden></label>`;
+  // quem faz o termo troca o PDF para assinar (ex.: corrigido no Word) enquanto não há envelope aberto na Asten
+  const envAb=(astPed.env||{})[x.id],trocaBt=atende&&!x.multi&&x.temTermoPdf&&!(envAb&&/Aguardando|construção/i.test(envAb.sit||''))
+    ?`<label class="btn sec sm pd-up" title="Você corrigiu o termo no Word e salvou em PDF: troca o PDF para assinar deste pedido">🔁 Trocar o PDF do termo<input type="file" accept="application/pdf,.pdf" data-trocatermo="${E(x.id)}" hidden></label>`:'';
   if(x.sit==='Aguardando assinatura'&&!x.temSelfie)return atende
-    ?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 ${x.multi?'Termos para assinar ('+x.ucs.length+' UCs)':'Termo para assinar'}</button>`:''}${x.temPropPdf&&PROPOSTA_NA_ASSINATURA?`<button class="btn sec sm" type="button" data-arq="proposta" data-id="${E(x.id)}">📄 Proposta (aditivo)</button>`:''}${pdAst(x)}${papelBt}<span class="pd-esp">Falta a selfie do cliente (o vendedor envia)</span>${selfieBt}`
+    ?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 ${x.multi?'Termos para assinar ('+x.ucs.length+' UCs)':'Termo para assinar'}</button>`:''}${x.temPropPdf&&PROPOSTA_NA_ASSINATURA?`<button class="btn sec sm" type="button" data-arq="proposta" data-id="${E(x.id)}">📄 Proposta (aditivo)</button>`:''}${pdAst(x)}${trocaBt}${papelBt}<span class="pd-esp">Falta a selfie do cliente (o vendedor envia)</span>${selfieBt}`
     :`${pdAst(x)}${papelBt}${selfieBt}<span class="pd-esp">🔒 PDF do termo: liberado depois da selfie</span>`;
   // assinado manualmente sem a selfie: o pedido está assinado, mas a selfie continua pendente
   const semSelfie=x.sit==='Assinado'&&!x.temSelfie?`<span class="pd-esp">⚠️ Falta a selfie do cliente</span>${selfieBt}`:'';
-  return (x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 ${x.multi?'Termos para assinar ('+x.ucs.length+' UCs)':'Termo para assinar'}</button>`:''}${x.temPropPdf&&PROPOSTA_NA_ASSINATURA?`<button class="btn sec sm" type="button" data-arq="proposta" data-id="${E(x.id)}">📄 Proposta (aditivo)</button>`:''}${pdAst(x)}${papelBt}`
+  return (x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 ${x.multi?'Termos para assinar ('+x.ucs.length+' UCs)':'Termo para assinar'}</button>`:''}${x.temPropPdf&&PROPOSTA_NA_ASSINATURA?`<button class="btn sec sm" type="button" data-arq="proposta" data-id="${E(x.id)}">📄 Proposta (aditivo)</button>`:''}${pdAst(x)}${trocaBt}${papelBt}`
     :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?`<button class="btn sec sm" type="button" data-arq="assinado" data-id="${E(x.id)}">📄 Termo assinado</button>`:''}${pdAst(x)}${semSelfie}`:'');
 }
 function pdLigaArquivos(raiz,depois){
@@ -7935,6 +7938,17 @@ function pdLigaArquivos(raiz,depois){
     if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível enviar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';alert('⚠️ '+e);depois();return}
     const ped=(pd.lista||[]).find(p=>p.id===inp.dataset.selfie)||{};
     pd.lista=r.pedidos||pd.lista;alert(ped.sit==='Assinado'?'✅ Selfie recebida: o pedido assinado está completo.':'✅ Selfie recebida: o PDF do termo foi liberado.');depois()});
+  raiz.querySelectorAll('input[data-trocatermo]').forEach(inp=>inp.onchange=async()=>{
+    const f=inp.files[0];inp.value='';if(!f)return;const lab=inp.closest('label'),txt=lab.firstChild.textContent;
+    if(f.size>15*1024*1024){alert('O PDF passa de 15 MB.');return}
+    if(new TextDecoder().decode(await f.slice(0,5).arrayBuffer())!=='%PDF-'){alert('Este arquivo não é PDF. No Word: Arquivo → Salvar como → PDF, e envie esse arquivo.');return}
+    const x=(pd.lista||[]).find(p=>p.id===inp.dataset.trocatermo);if(!x)return;
+    if(!confirm('Trocar o PDF do termo para assinar de '+(x.cliente||'o cliente')+' (proposta nº '+x.numero+') pelo arquivo "'+f.name+'"?\n\nO pedido continua Aguardando assinatura e o vendedor é avisado.'))return;
+    lab.classList.add('disabled');lab.firstChild.textContent='⏳ Enviando…';
+    const nome=nomeDocOzz(x.numero,'TERMO DE ADESAO',String(x.uc||'').replace(/\D/g,'')).replace(/\.docx$/,' (corrigido).pdf');
+    const r=await sheetApi('ped_termo_pdf',{pedido:{numero:x.numero,b64:await lerB64(f),nome}},{espera:120000});
+    if(!r||!r.ok||r.semPedido){lab.classList.remove('disabled');lab.firstChild.textContent=txt;alert('⚠️ Não consegui trocar: '+((r&&r.erro)||'pedido não encontrado ou sem resposta da planilha'));return}
+    alert('✅ PDF do termo trocado. Agora é só clicar em ✍️ Enviar pela Asten.');await pdAbrir(true);depois()});
   raiz.querySelectorAll('input[data-papel]').forEach(inp=>inp.onchange=async()=>{
     const fs=[...inp.files];inp.value='';if(!fs.length)return;const lab=inp.closest('label'),txt=lab.firstChild.textContent;
     if(fs.some(f=>!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)&&!/\.pdf$/i.test(f.name)&&!ehHeic(f))){alert('Envie o termo escaneado em PDF ou fotos das páginas (JPG, PNG ou do iPhone).');return}
