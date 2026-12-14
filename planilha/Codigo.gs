@@ -723,10 +723,10 @@ const COLS_PEDIDOS = ['ID', 'Aberto em', 'Vendedor', 'E-mail do vendedor', 'Nº 
   // versão 73: assinatura pelo gov.br
   'Termo para assinar (Drive)', 'Termo assinado (Drive)', 'Assinatura conferida', 'Assinado em',
   'Troca de titularidade', 'Energia injetada',   // Sim / Não, o vendedor responde ao pedir o termo
-  'Proposta para assinar (Drive)',
-  'Termo gerado (Drive)',
-  'Empresa no local (CNPJ)',
-  'Termos das UCs (Drive)'];   // 12/2026: pedido de proposta com várias UCs: o termo gerado de cada UC (uma linha "UC link" por UC)   // 12/2026: conta no CPF, mas no local funciona uma empresa: o contrato social é obrigatório (protesto)   // 12/2026: o PDF gerado fica guardado no pedido (para conferir e devolver depois, sem gerar de novo)   // 12/2026: a proposta (aditivo) vai como 2º documento no mesmo envelope da Asten
+  'Proposta para assinar (Drive)',   // 12/2026: a proposta (aditivo) em PDF, para ir com o termo na assinatura (ver ASTEN_COM_PROPOSTA)
+  'Termo gerado (Drive)',   // 12/2026: o PDF gerado fica guardado no pedido (para conferir e devolver depois, sem gerar de novo)
+  'Empresa no local (CNPJ)',   // 12/2026: conta no CPF, mas no local funciona uma empresa: o contrato social é obrigatório (protesto)
+  'Termos das UCs (Drive)'];   // 12/2026: pedido de proposta com várias UCs: o termo gerado de cada UC (uma linha "UC link" por UC)
 const PASTA_PEDIDOS_NOME = 'Pedidos de Termo (portal OZZ)';
 function pastaPedidos_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_PEDIDOS');
@@ -3155,6 +3155,9 @@ function astenPut_(linha, campos) {
 function astenPadrao_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('ASTEN_PADRAO') || '{}'); } catch (e) { return {}; } }
 
 /** Dados para a janela de envio: o pedido, o cliente e o assinante da OZZ da última vez. */
+/* 12/2026: por enquanto só o TERMO vai para a assinatura na Asten (o envelope não leva mais a proposta, nem nos pedidos que já
+ * têm a proposta guardada). true = a proposta (aditivo) volta a ir no mesmo envelope, como 2º documento; no site, PROPOSTA_NA_ASSINATURA. */
+const ASTEN_COM_PROPOSTA = false;
 function astenPrevia(d) {
   if (d && d.avulso) return { ok: true, pedido: { id: '', cliente: '', uc: '' }, cli: {}, ozz: astenPadrao_(), jaEnviado: null };
   const o = pedLer_().find(x => x.id === String(d && d.id || ''));
@@ -3162,7 +3165,7 @@ function astenPrevia(d) {
   if (o.multi) return { ok: false, erro: 'pedido com várias UCs não vai pela Asten: o cliente assina o PDF dos termos (à mão ou pelo gov.br) e o vendedor devolve em 🖊️ Assinado manualmente' };
   const cnpj = /cnpj/i.test(o.tipo);
   const ja = astenLer_().filter(x => x.pedido === o.id && !/Cancelado|Expirado/.test(x.sit));
-  return { ok: true, pedido: { id: o.id, cliente: o.cliente, uc: o.uc, sit: o.sit, temTermoPdf: o.temTermoPdf, numero: o.numero, temPropPdf: o.temPropPdf },
+  return { ok: true, pedido: { id: o.id, cliente: o.cliente, uc: o.uc, sit: o.sit, temTermoPdf: o.temTermoPdf, numero: o.numero, temPropPdf: ASTEN_COM_PROPOSTA && o.temPropPdf },
     cli: { nome: cnpj ? (o.repNome || o.cliente) : o.cliente, email: o.emailCli, cel: String(o.whats || '').replace(/\D/g, ''), cnpj: cnpj },
     vend: { nome: o.vend, email: o.email }, ozz: astenPadrao_(), jaEnviado: ja.length ? ja[ja.length - 1] : null };
 }
@@ -3205,9 +3208,9 @@ function astenEnviar(d, usuario) {
     const m = String(o._termoPdf).match(/\/d\/([\w-]{20,})/);
     try { pdf = DriveApp.getFileById(m[1]).getBlob(); } catch (e) { return { ok: false, erro: 'não consegui abrir o termo no Drive: ' + e.message }; }
   }
-  // a proposta (aditivo) vai como um 2º documento no MESMO envelope: dois PDFs separados, um envelope só
+  // a proposta (aditivo) vai como um 2º documento no MESMO envelope: dois PDFs separados, um envelope só (desligado por enquanto: ASTEN_COM_PROPOSTA)
   let propPdf = null;
-  if (!avulso && o.temPropPdf && d.comProposta !== false) {
+  if (!avulso && ASTEN_COM_PROPOSTA && o.temPropPdf && d.comProposta !== false) {
     const mp = String(o._propPdf).match(/\/d\/([\w-]{20,})/);
     try { propPdf = DriveApp.getFileById(mp[1]).getBlob(); } catch (e) { return { ok: false, erro: 'não consegui abrir a proposta no Drive: ' + e.message }; }
   }
