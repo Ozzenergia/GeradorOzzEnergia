@@ -8599,6 +8599,33 @@ function termoAncorasAsten(xml){
     out+=p.m==='<w:p/>'?'<w:p>'+run(alvo[k])+'</w:p>':p.m.replace(/<\/w:p>$/,run(alvo[k])+'</w:p>');pos=p.i+p.m.length});
   return out+xml.slice(pos);
 }
+/* Assinatura nunca sozinha numa página: a tabela de assinaturas (data + OZZ + Consorciado) não se divide e, quando não cabia no fim
+   da página, ia inteira para a página seguinte, sem nenhum texto do contrato. Aqui o último parágrafo antes dela (a última cláusula)
+   e a tabela vão juntos numa moldura sem bordas de uma linha só que não se divide: se não couber, cláusula + data + assinaturas
+   passam juntas. Não muda o desenho; só a quebra de página. */
+function termoAssinaturaJunto(xml){
+  const iData=xml.search(/Santa Maria,\s*</),iCons=xml.indexOf('(Consorciado)');
+  if(iData<0||iCons<iData)return xml;
+  const t0=xml.lastIndexOf('<w:tbl>',iData),t1=xml.indexOf('</w:tbl>',iCons);
+  if(t0<0||t1<0)return xml;
+  let tbl=xml.slice(t0,t1+8);
+  if(tbl.indexOf('<w:tbl>',1)>0||xml.lastIndexOf('</w:tbl>',iData)>t0)return xml;   // já aninhada / estrutura diferente: não mexe
+  const antes=xml.slice(0,t0),m=antes.match(/<w:p[ >](?:(?!<w:p[ >]).)*?<\/w:p>\s*$/s);   // parágrafo colado antes da tabela
+  if(!m||!/<w:t[ >]/.test(m[0]))return xml;
+  const pg=xml.match(/<w:pgSz w:w="(\d+)"/),mg=xml.match(/<w:pgMar[^>]*w:right="(\d+)"[^>]*w:left="(\d+)"/);
+  const larg=pg&&mg?(+pg[1])-(+mg[1])-(+mg[2]):9638;
+  const tw=tbl.match(/<w:tblW w:w="(\d+)" w:type="dxa"\/>/);
+  if(tw&&+tw[1]>larg){const f=larg/(+tw[1]);   // a tabela de dentro não pode ser mais larga que a moldura
+    tbl=tbl.replace(/(<w:(?:tblW|tcW|gridCol) w:w=")(\d+)"/g,(x,a,n)=>a+Math.floor(n*f)+'"')}
+  const sem='w:val="none" w:sz="0" w:space="0" w:color="auto"';
+  const moldura='<w:tbl><w:tblPr><w:tblW w:w="'+larg+'" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblBorders>'
+    +['top','left','bottom','right','insideH','insideV'].map(b=>'<w:'+b+' '+sem+'/>').join('')+'</w:tblBorders><w:tblLayout w:type="fixed"/>'
+    +'<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>'
+    +'<w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr>'
+    +'<w:tblGrid><w:gridCol w:w="'+larg+'"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="'+larg+'" w:type="dxa"/></w:tcPr>'
+    +m[0]+tbl+'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:tc></w:tr></w:tbl>';
+  return antes.slice(0,antes.length-m[0].length)+moldura+xml.slice(t1+8);
+}
 async function buildTermo(){
   const custom=store.get('ozz_termo_tpl',null)||termoMem;
   const zip=new PizZip(b64ToBuf(custom?custom.b64:TERMO_B64));
@@ -8614,6 +8641,7 @@ async function buildTermo(){
   xml=xml.replace(/<w:p[ >](?:(?!<\/w:p>).)*?<\/w:p>/gs,p=>{const t=(p.match(/<w:t[^>]*>[^<]*/g)||[]).map(x=>x.replace(/<w:t[^>]*>/,'')).join('');
     return /^\s*E-?\s?mail[^:]*:\s*_*\s*$/i.test(t)?'':p});
   xml=xml.replace(/<w:tc>((?:<w:tcPr>(?:(?!<\/w:tcPr>).)*<\/w:tcPr>)?)<\/w:tc>/gs,'<w:tc>$1<w:p/></w:tc>');   // célula não pode ficar sem parágrafo
+  xml=termoAssinaturaJunto(xml);
   xml=termoAncorasAsten(xml);
   z.file('word/document.xml',xml);
   return z.generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
