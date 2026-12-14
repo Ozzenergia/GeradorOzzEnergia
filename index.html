@@ -531,6 +531,9 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .auc-bar{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--card);border-top:1px solid var(--line)}
 .tf-tab td,.tf-tab th{white-space:nowrap}.tf-tab td.num small{display:block;color:var(--muted);font-size:11px}
 .cb-as-diag pre{white-space:pre-wrap;font-size:12.5px;margin:0;background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:8px 10px}
+.cb-as-ac{background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:8px}.cb-as-ac>small{color:var(--muted)}
+.cb-as-ac-l{display:grid;gap:4px;max-height:280px;overflow:auto}.cb-as-ac-l label{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.4;cursor:pointer}
+.cb-as-ac-l label small{display:block;color:var(--muted);font-size:12px}.cb-as-ac-l input{margin-top:3px;flex:0 0 auto}.cb-as-ac-soma{font-size:13.5px}
 .tm-ret{margin-top:14px}.pd-up{cursor:pointer}.pd-up.disabled{opacity:.6;pointer-events:none}
 .cb-parc-aviso{display:block;margin-top:6px;color:var(--muted,#666)}
 .cb-plano-campos{display:flex;flex-wrap:wrap;gap:10px}.cb-plano-campos label{flex:1 1 140px}
@@ -5043,6 +5046,41 @@ function cbAsOpcoes(p){
   const ab=grp('Deste cliente',g1)+grp('Com o mesmo valor',g2)+grp('Outras cobranças em aberto perto desse mês',g3)+grp('PAGO na planilha, sem pagamento do Asaas ligado',g4);
   return '<option value="">Escolha a cobrança…</option>'+ab+grp('Deste cliente, já marcadas pagas (só tira este pagamento do Conferir)',g5,linP);
 }
+/* acordo (script 89): um pagamento que quita mais de uma cobrança do mesmo cliente. Lista as cobranças do cliente de 12 meses
+   antes a 3 depois do vencimento do pagamento; as já marcadas pagas no portal podem entrar, mas ficam como estão. */
+function cbAsAcordo(p,tr){
+  const E=anaEsc,d=u=>String(u||'').replace(/\D/g,''),mi=s=>s?+s.slice(0,4)*12+ +s.slice(5,7):0,mp=mi(p.venc||p.pago);
+  const sel=tr.querySelector(`select[data-sel="${CSS.escape(p.id)}"]`),vSel=sel?sel.value:'';
+  let ck=p.k&&(cb.cli[p.k]?p.k:(Object.values(cb.cli).find(c=>[c.k,c.uc,c.ucA].some(u=>d(u)===p.k))||{}).k);
+  if(!ck&&vSel)ck=vSel.split('|')[0];
+  let box=tr.nextElementSibling;if(box&&box.classList.contains('cb-as-acordo')){box.remove();return}
+  if(!ck||!cb.cli[ck]){alert('Não sei de qual cliente é este pagamento. Escolha antes, no seletor, uma cobrança do cliente e clique de novo em "Vários meses".');return}
+  const vis={},l=cb.L.filter(x=>x.k===ck&&!x.fora&&mi(x.c)>=mp-12&&mi(x.c)<=mp+3&&!vis[x.k+'|'+x.c]&&(vis[x.k+'|'+x.c]=1)).sort((a,b)=>a.c<b.c?-1:1);
+  if(!l.length){alert('O cliente '+cb.cli[ck].n+' não tem cobranças no portal perto desse vencimento.');return}
+  const it=x=>{const a=x.and||{},ja=!!a.paga;
+    const tag=ja?'já paga '+cbDM(a.paga)+(a.pagaPor?' por '+E(a.pagaPor):'')+' · fica como está':x.s==='pago'?'planilha: PAGO, sem marca de paga no portal':x.e==='atrasado'||x.e==='vencida'?'em atraso':'';
+    return `<label><input type="checkbox" value="${E(x.k+'|'+x.c)}" data-v="${x.v>0?x.v:0}"${x.k+'|'+x.c===vSel?' checked':''}><span><b>${fxMesNome(x.c)}</b> · ${x.v>0?brl(x.v):'sem valor'}${x.cob?' · venc. '+cbDM(x.cob):''}${x.ref?' · ref. RGE '+cbRef(x.ref):''}${tag?'<small>'+tag+'</small>':''}</span></label>`};
+  box=document.createElement('tr');box.className='cb-as-acordo';
+  box.innerHTML=`<td colspan="6"><div class="cb-as-ac"><b>Acordo: este pagamento de ${p.v!=null?brl(p.v):'—'} quita mais de uma cobrança de ${E(cb.cli[ck].n)}</b>
+    <small>Marque as cobranças que ele paga. Todas ficam marcadas pagas por este pagamento; o botão Desfazer (em Marcadas pagas) tira a marca de todas.</small>
+    <div class="cb-as-ac-l">${l.map(it).join('')}</div><div class="cb-as-ac-soma" aria-live="polite"></div>
+    <div class="cb-as-acao"><button class="btn pri sm" type="button" data-acok disabled>Ligar</button><button class="btn sec sm" type="button" data-accanc>Cancelar</button></div></div></td>`;
+  tr.after(box);
+  const ok=box.querySelector('[data-acok]'),soma=box.querySelector('.cb-as-ac-soma');
+  const marcadas=()=>[...box.querySelectorAll('input[type=checkbox]:checked')];
+  const conta=()=>{const m=marcadas(),t=m.reduce((s,i)=>s+(+i.dataset.v||0),0),n=m.length;
+    ok.disabled=!n;ok.textContent=n?'Ligar '+(n===1?'à cobrança':'às '+n+' cobranças'):'Ligar';
+    if(!n){soma.textContent='Nenhuma cobrança marcada.';return}
+    const dif=p.v!=null?p.v-t:null;
+    soma.innerHTML=`Soma ${n===1?'da cobrança':'das '+n+' cobranças'}: <b>${brl(t)}</b> · pago no Asaas: <b>${p.v!=null?brl(p.v):'—'}</b>`+
+      (dif==null?'':Math.abs(dif)<=0.05?' · <span class="ok">igual ✓</span>':` · <span class="${Math.abs(dif)>Math.max(1,t*0.2)?'fx-neg':''}">${brl(Math.abs(dif))} ${dif<0?'a menos (desconto do acordo?)':'a mais (juros/multa?)'}</span>`)};
+  box.querySelectorAll('input[type=checkbox]').forEach(i=>i.onchange=conta);conta();
+  box.querySelector('[data-accanc]').onclick=()=>box.remove();
+  ok.onclick=()=>{const m=marcadas();if(!m.length)return;
+    const cs=m.map(i=>{const [k,c]=i.value.split('|');return {k,c}});
+    if(!confirm('Ligar este pagamento de '+(p.v!=null?brl(p.v):'')+' '+(cs.length===1?'à cobrança de ':'às '+cs.length+' cobranças: ')+cs.map(x=>fxMesNome(x.c)).join(', ')+'?\n\nElas ficam marcadas pagas por este pagamento.'))return;
+    cbAsResolver(ok,cs.length===1?{id:p.id,acao:'ligar',k:cs[0].k,c:cs[0].c}:{id:p.id,acao:'ligar',cs})};
+}
 function cbRenderAsaas(){
   const E=anaEsc,a=cb.dados.asaas;
   if(!a){$('cbAsSt').innerHTML='⚙️ <b>O script da planilha do portal ainda não tem o Asaas.</b> Cole o Codigo.gs novo (versão 54) no Apps Script e publique uma <b>nova versão</b> (Implantar → Gerenciar implantações → editar → Nova versão). Depois clique em ↻ Atualizar aqui em cima.';
@@ -5059,9 +5097,10 @@ function cbRenderAsaas(){
   const l=a.pags.filter(p=>cbAsGrupo(p)===cb.asF).sort((x,y)=>(y.pago||y.venc||'')<(x.pago||x.venc||'')?-1:1);
   const cliP=p=>{const c=p.k&&(cb.cli[p.k]||Object.values(cb.cli).find(c=>[c.k,c.uc,c.ucA].some(u=>String(u||'').replace(/\D/g,'')===p.k)));return c?c.n:p.cliP};
   $('cbAsCorpo').innerHTML=l.length?l.slice(0,400).map(p=>{const g=cbAsGrupo(p);
-    const res=g==='marc'?`<span class="cb-st pago">Paga</span><small>${E(cliP(p)||'')} · ${p.c?fxMesNome(p.c):''}</small><small>${E(p.motivo)}</small>`
+    const mesesP=[p.c].concat((p.mais||[]).map(ch=>ch.split('|')[1])).filter(Boolean).map(fxMesNome).join(' + ');
+    const res=g==='marc'?`<span class="cb-st pago">Paga</span><small>${E(cliP(p)||'')} · ${mesesP}${p.mais&&p.mais.length?' (acordo)':''}</small><small>${E(p.motivo)}</small>`
       :g==='conf'?`<span class="cb-st atrasado">Conferir</span><small>${E(p.motivo)}</small>`:`<span class="cb-st nao_emitiu">${E(p.res)}</span><small>${E(p.motivo)}</small>`;
-    const acao=g==='conf'?`<div class="cb-as-acao"><select data-sel="${E(p.id)}" aria-label="Cobrança do portal">${cbAsOpcoes(p)}</select><button class="btn pri sm" type="button" data-ligar="${E(p.id)}">Ligar</button><button class="btn sec sm" type="button" data-ign="${E(p.id)}">Ignorar</button><button class="btn sec sm" type="button" data-diag="${E(p.id)}" title="Mostra o que o portal procurou para achar o cliente">🔍 Por quê?</button></div>`
+    const acao=g==='conf'?`<div class="cb-as-acao"><select data-sel="${E(p.id)}" aria-label="Cobrança do portal">${cbAsOpcoes(p)}</select><button class="btn pri sm" type="button" data-ligar="${E(p.id)}">Ligar</button><button class="btn sec sm" type="button" data-acordo="${E(p.id)}" title="Acordo: um pagamento que quita mais de uma cobrança do cliente">Vários meses</button><button class="btn sec sm" type="button" data-ign="${E(p.id)}">Ignorar</button><button class="btn sec sm" type="button" data-diag="${E(p.id)}" title="Mostra o que o portal procurou para achar o cliente">🔍 Por quê?</button></div>`
       :g==='marc'?`<button class="btn sec sm" type="button" data-desf="${E(p.id)}">Desfazer</button>`:'';
     return `<tr><td><b>${E(p.n||'(sem nome)')}</b><small>${E(p.doc||'')}${p.forma?' · '+E(p.forma):''}${p.link?` · <a href="${E(p.link)}" target="_blank" rel="noopener">ver no Asaas</a>`:''}</small>${p.desc?`<small>${E(p.desc)}</small>`:''}</td>
       <td class="num" data-l="Valor">${p.v!=null?brl(p.v):'—'}</td><td data-l="Vencimento">${p.venc?anaDataBR(p.venc):'—'}</td><td data-l="Pago em">${p.pago?anaDataBR(p.pago):'—'}</td>
@@ -5071,13 +5110,15 @@ function cbRenderAsaas(){
   const corpo=$('cbAsCorpo');
   corpo.querySelectorAll('[data-ligar]').forEach(b=>b.onclick=()=>{const v=corpo.querySelector(`select[data-sel="${CSS.escape(b.dataset.ligar)}"]`).value;
     if(!v){alert('Escolha a cobrança do portal que este pagamento quita.');return}const [k,c]=v.split('|');cbAsResolver(b,{id:b.dataset.ligar,acao:'ligar',k,c})});
+  corpo.querySelectorAll('[data-acordo]').forEach(b=>b.onclick=()=>{const p=a.pags.find(x=>x.id===b.dataset.acordo);if(p)cbAsAcordo(p,b.closest('tr'))});
   corpo.querySelectorAll('[data-diag]').forEach(b=>b.onclick=async()=>{b.disabled=true;const t=b.textContent;b.textContent='Verificando…';
     const r=await sheetApi('asaas_diag',{id:b.dataset.diag},{espera:60000});b.disabled=false;b.textContent=t;
     if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível verificar';if(/ação desconhecida/.test(e))e='o script publicado é anterior à versão 78 — publique a versão mais nova do planilha/Codigo.gs';alert('⚠️ '+e);return}
     const tr=b.closest('tr');let d=tr.nextElementSibling;if(!d||!d.classList.contains('cb-as-diag')){d=document.createElement('tr');d.className='cb-as-diag';tr.after(d)}
     d.innerHTML='<td colspan="6"><pre>'+anaEsc(r.passos.join('\n'))+'</pre></td>'});
   corpo.querySelectorAll('[data-ign]').forEach(b=>b.onclick=()=>{const m=prompt('Por que ignorar este pagamento? (ex.: não é cobrança de energia)','não é cobrança de energia');if(m==null)return;cbAsResolver(b,{id:b.dataset.ign,acao:'ignorar',motivo:m})});
-  corpo.querySelectorAll('[data-desf]').forEach(b=>b.onclick=()=>{if(!confirm('Desfazer? A cobrança volta a ficar em aberto e o pagamento vai para "Para conferir".'))return;cbAsResolver(b,{id:b.dataset.desf,acao:'desfazer'})});
+  corpo.querySelectorAll('[data-desf]').forEach(b=>b.onclick=()=>{const p=a.pags.find(x=>x.id===b.dataset.desf),n=p&&p.mais?p.mais.length+1:1;
+    if(!confirm(n>1?'Desfazer o acordo de '+n+' cobranças? As que ele marcou pagas voltam a ficar em aberto (a que já estava paga antes continua paga) e o pagamento vai para "Para conferir".':'Desfazer? A cobrança volta a ficar em aberto e o pagamento vai para "Para conferir".'))return;cbAsResolver(b,{id:b.dataset.desf,acao:'desfazer'})});
 }
 /* resposta do script: novos pagamentos do Asaas e o andamento das cobranças (o que ficou pago) */
 function cbAsAplicar(r){
@@ -5089,7 +5130,9 @@ async function cbAsResolver(btn,d){
   btn.disabled=true;const t=btn.textContent;btn.textContent='…';
   const r=await sheetApi('asaas_resolver',{asaas:d},{espera:40000});
   btn.disabled=false;btn.textContent=t;
-  if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 54';alert('⚠️ '+e);return}
+  if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 54';
+    else if(d.cs&&/escolha a cobrança/.test(e))e='o script publicado ainda não liga um pagamento a várias cobranças: cole o planilha/Codigo.gs novo no Apps Script e publique uma nova versão';
+    alert('⚠️ '+e);return}
   cbAsAplicar(r);
 }
 /* exportação "Unidades consumidoras" do GDASH: nome do cliente (igual ao do Asaas), CPF/CNPJ e UCs → aba "GDASH Clientes" */
