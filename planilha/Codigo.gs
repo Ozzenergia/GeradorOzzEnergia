@@ -2410,8 +2410,19 @@ function asaasBaixaMao_(p, x, B) {
   const din = L.filter(q => !outra(q) && doCli(q) && q.v >= base * 0.5)
     .concat(L.filter(q => !doCli(q) && !q.k && vals.some(a => perto(q.v, a, 0.02))).map(q => Object.assign({ outraPessoa: true }, q)));
   const semCobertura = !B.asDesde || ms(B.asDesde) > h - ANTES * DIA, cobre = !semCobertura && L.length > 0;
-  return { mao: mao, maoIgual: maoIgual, din: din, cobre: cobre, semCobertura: semCobertura, antes: ANTES, depois: DEPOIS,
-    semDinheiro: maoIgual.length > 0 && !din.length && cobre };
+  // a baixa à mão daquele dia é de OUTRA referência da RGE (cobrança antiga reemitida que caiu neste mês): a marca de paga
+  // desta cobrança veio de outra cobrança. Só vale com a referência desta cobrança conhecida e a de p entre elas, e com valor
+  // diferente (mesmo valor pode ser a mesma cobrança com a referência errada no GDASH: aí fica para conferir).
+  const refsX = (x.refs || []).filter(r => /^\d{4}-\d{2}$/.test(r));
+  const maoOutraRef = mao.filter(g => /^\d{4}-\d{2}$/.test(g.ref) && refsX.indexOf(g.ref) < 0 && !vals.some(a => perto(g.v, a, 0.05)));
+  // e nenhuma cobrança do GDASH desta mesma referência foi baixada à mão (em qualquer dia): aí a cobrança pode estar paga mesmo
+  const maoMesmaRef = ((B.gdMao || {})[x.k] || []).filter(g => refsX.indexOf(g.ref) >= 0);
+  const marcaErrada = mao.length > 0 && maoOutraRef.length === mao.length && !maoMesmaRef.length && !!p.gdRef && refsX.indexOf(p.gdRef) >= 0;
+  // algum outro pagamento do Asaas já ligado a esta mesma cobrança (em qualquer data)?
+  const ligadosX = (B.pagsAs || []).filter(q => q.id !== p.id && q.k === x.k && q.c === x.c && (q.res === ASAAS_RES_.marcada || q.res === ASAAS_RES_.ja));
+  return { mao: mao, maoIgual: maoIgual, maoOutraRef: maoOutraRef, maoMesmaRef: maoMesmaRef, din: din, ligadosX: ligadosX, cobre: cobre, semCobertura: semCobertura, antes: ANTES, depois: DEPOIS,
+    semDinheiro: maoIgual.length > 0 && !din.length && !ligadosX.length && cobre,
+    marcaErrada: marcaErrada && !din.length && !ligadosX.length && cobre };
 }
 
 /* ===================== CLIENTES DO GDASH (versão 76) =====================
@@ -2502,15 +2513,16 @@ function asaasDiag(id) {
       ' · este pagamento foi pago em ' + p.pago.split('-').reverse().join('/') + (r0.pagaEm === p.pago ? ' (mesmo dia)' : ' (outro dia)'));
     passos.push('Outros pagamentos do Asaas ligados nessa cobrança: ' + (outros.length ? outros.map(i => i + ' · ' + String(jaD[i]['Cliente (Asaas)'] || '') + ' · R$ ' + Number(jaD[i]['Valor (R$)'] || 0).toFixed(2)).join(' | ') : 'nenhum'));
     const xC = (B.porK[r0.k] || []).find(y => y.c === r0.cPaga) || {};
-    const bm = asaasBaixaMao_(p, { k: r0.k, c: r0.cPaga, vals: xC.vals || [], paga: r0.pagaEm, pagaPor: r0.pagaPor }, B), dBR = s => String(s || '?').split('-').reverse().join('/');
+    const bm = asaasBaixaMao_(p, { k: r0.k, c: r0.cPaga, vals: xC.vals || [], refs: xC.refs || [], paga: r0.pagaEm, pagaPor: r0.pagaPor }, B), dBR = s => String(s || '?').split('-').reverse().join('/');
     if (bm) {
       passos.push('Baixa à mão no GDASH em ' + dBR(r0.pagaEm) + ': ' + (bm.mao.length ? bm.mao.map(g => brl(g.v) + ' · ref. ' + (g.ref || '?') + ' · venc. ' + dBR(g.venc) + ' · sem boleto do Asaas' +
-        (bm.maoIgual.indexOf(g) >= 0 ? ' (mesma referência e valor da cobrança do boleto)' : ' (referência ou valor diferente da cobrança do boleto)')).join(' | ') : 'não achei na aba GDASH Cobranças'));
+        (bm.maoIgual.indexOf(g) >= 0 ? ' (mesma referência e valor da cobrança do boleto)' : bm.maoOutraRef.indexOf(g) >= 0 ? ' (OUTRA referência: não é a cobrança de ' + r0.cPaga + ')' : ' (outro valor)')).join(' | ') : 'não achei na aba GDASH Cobranças'));
+      if (bm.ligadosX.length) passos.push('Outros pagamentos do Asaas ligados a ' + r0.cPaga + ': ' + bm.ligadosX.map(q => brl(q.v) + ' em ' + dBR(q.pago) + ' (' + q.id + ')').join(' | '));
       passos.push('Dinheiro no Asaas de ' + bm.antes + ' dias antes a ' + bm.depois + ' dias depois da baixa (do cliente, fora o já ligado a outra cobrança; ou Pix de outra pessoa com o mesmo valor): ' +
         (bm.din.length ? bm.din.map(q => brl(q.v) + ' em ' + dBR(q.pago) + (q.outraPessoa ? ' de ' + (q.nome || 'outra pessoa') : '') + ' (' + q.id + ')').join(' | ') : 'nenhum') +
         (bm.cobre ? '' : bm.semCobertura ? ' · ⚠️ o portal só tem os pagamentos do Asaas de ' + dBR(B.asDesde) + ' em diante: não dá para confirmar'
           : ' · ⚠️ nenhum pagamento do Asaas (de ninguém) nesse período: pode faltar leitura, não dá para confirmar'));
-      passos.push('Conferência automática: ' + (bm.semDinheiro ? 'não é duplicidade (este pagamento é o da cobrança)' : 'não dá para confirmar sozinho (veja acima)') + '. Dinheiro que entrou fora do Asaas (transferência para o banco) o portal não vê.');
+      passos.push('Conferência automática: ' + (bm.semDinheiro ? 'não é duplicidade (este pagamento é o da cobrança)' : bm.marcaErrada ? 'a marca de paga de ' + r0.cPaga + ' veio da baixa de outra cobrança: este pagamento é o dela (troca a marca do GDASH por este pagamento)' : 'não dá para confirmar sozinho (veja acima)') + '. Dinheiro que entrou fora do Asaas (transferência para o banco) o portal não vê.');
     }
   }
   if (r.k) {
@@ -2677,10 +2689,19 @@ function asaasCasar0_(p, B) {
         motivo: 'pelo GDASH é a referência ' + gdRefBR + '; o GDASH tinha duas cobranças dela de ' + brl(bm.maoIgual[0].v) + ': uma sem boleto, baixada à mão em ' +
           dBR(pg3[0].paga) + ', e a do boleto, que este pagamento pagou. Não entrou dinheiro do cliente no Asaas de ' + bm.antes + ' dias antes a ' + bm.depois +
           ' dias depois da baixa: este é o pagamento da cobrança de ' + pg3[0].c + ', não é duplicidade' };
+      // a marca de paga veio da baixa à mão de OUTRA cobrança do GDASH (outra referência): este é o pagamento desta. Troca a
+      // marca do GDASH pela deste pagamento (data e origem certas); só troca marca "GDASH (paga à mão…)", nunca a de uma pessoa.
+      if (bm && bm.marcaErrada) return { res: 'marcada', k: pg3[0].k, c: pg3[0].c, trocaGdash: true, cPaga: pg3[0].c, pagaEm: pg3[0].paga, pagaPor: pg3[0].pagaPor || '',
+        motivo: 'pelo GDASH (mesmo pagamento) e mesma referência da RGE (' + gdRefBR + '). A cobrança de ' + pg3[0].c + ' estava marcada paga por engano: a baixa à mão no GDASH em ' +
+          dBR(pg3[0].paga) + ' foi de outra cobrança (' + bm.maoOutraRef.map(g => brl(g.v) + ' ref. ' + g.ref.slice(5) + '/' + g.ref.slice(0, 4)).join(', ') +
+          '). Nenhum outro pagamento do cliente no Asaas para esta cobrança: este é o pagamento dela' };
       const r = { res: 'conferir', k: pg3[0].k, cPaga: pg3[0].c, pagaEm: pg3[0].paga, pagaPor: pg3[0].pagaPor || '', motivo: 'pelo GDASH é a referência ' + gdRefBR + ', mas essa cobrança já está paga (' + pg3[0].c + ' em ' + pg3[0].paga.split('-').reverse().join('/') + '): possível pagamento em duplicidade' };
-      if (bm) r.motivo += bm.din.length ? ' · no Asaas entrou dinheiro perto da baixa à mão: ' + bm.din.map(q => brl(q.v) + ' em ' + dBR(q.pago) + (q.outraPessoa ? ' (Pix de ' + (q.nome || 'outra pessoa') + ', mesmo valor)' : '')).join(', ')
+      if (bm) r.motivo += bm.ligadosX.length ? ' · outro pagamento do Asaas já está ligado a ela: ' + bm.ligadosX.map(q => brl(q.v) + ' em ' + dBR(q.pago)).join(', ')
+        : bm.din.length ? ' · no Asaas entrou dinheiro perto da baixa à mão: ' + bm.din.map(q => brl(q.v) + ' em ' + dBR(q.pago) + (q.outraPessoa ? ' (Pix de ' + (q.nome || 'outra pessoa') + ', mesmo valor)' : '')).join(', ')
         : !bm.mao.length ? ' · não achei na aba GDASH Cobranças a cobrança baixada à mão em ' + dBR(pg3[0].paga)
-        : !bm.maoIgual.length ? ' · a cobrança baixada à mão no GDASH em ' + dBR(pg3[0].paga) + ' é de outra referência ou outro valor (' + bm.mao.map(g => brl(g.v) + ' ref. ' + (g.ref || '?')).join(', ') + ')'
+        : bm.maoOutraRef.length === bm.mao.length && bm.maoMesmaRef.length ? ' · a baixa à mão no GDASH em ' + dBR(pg3[0].paga) + ' foi de outra cobrança (' + bm.mao.map(g => brl(g.v) + ' ref. ' + (g.ref || '?')).join(', ') +
+          '), mas há cobrança da referência ' + gdRefBR + ' baixada à mão no GDASH em ' + bm.maoMesmaRef.map(g => dBR(g.pago)).join(', ')
+        : !bm.maoIgual.length && bm.maoOutraRef.length < bm.mao.length ? ' · a cobrança baixada à mão no GDASH em ' + dBR(pg3[0].paga) + ' é de outra referência ou outro valor (' + bm.mao.map(g => brl(g.v) + ' ref. ' + (g.ref || '?')).join(', ') + ')'
         : bm.semCobertura ? ' · o portal só tem os pagamentos do Asaas de ' + dBR(B.asDesde || '?') + ' em diante: confira no Asaas se entrou dinheiro perto de ' + dBR(pg3[0].paga)
         : ' · o portal não tem nenhum pagamento do Asaas (de ninguém) perto de ' + dBR(pg3[0].paga) + ', pode faltar leitura: confira no Asaas';
       return r;
@@ -2717,7 +2738,12 @@ function asaasMarcarPagas_(lista, quem) {
   let prox = Math.max(sh.getLastRow(), 1) + 1;
   lista.forEach(x => {
     const ch = x.k + '|' + x.c; let o = linhas[ch], ln;
-    if (o) { if (o['Paga em'] instanceof Date || String(o['Paga em'] || '').trim()) return; ln = o._linha; }
+    if (o) {
+      const jaPaga = o['Paga em'] instanceof Date || String(o['Paga em'] || '').trim();
+      // x.troca: a marca era de uma baixa à mão no GDASH de OUTRA cobrança; troca por este pagamento. A de uma pessoa nunca muda.
+      if (jaPaga && !(x.troca && /^GDASH \(paga à mão/.test(String(o['Paga por'] || '').trim()))) return;
+      ln = o._linha;
+    }
     else {
       ln = prox++;
       sh.getRange(ln, col('Chave')).setValue(ch); sh.getRange(ln, col('UC (chave)')).setValue("'" + x.k);
@@ -2728,6 +2754,26 @@ function asaasMarcarPagas_(lista, quem) {
     sh.getRange(ln, col('Paga por')).setValue(quem);
     sh.getRange(ln, col('Atualizado em')).setValue(agora);
   });
+}
+
+/** Tira a marca de paga posta pelo GDASH (baixa à mão de outra cobrança). Confere de novo na linha que a marca ainda é do
+ *  GDASH; a de uma pessoa ou do Asaas não muda. Chamar com o lock. Devolve as chaves das que tirou. */
+function cobDesmarcarGdash_(lista) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_COB_AND); if (!sh || !lista.length) return 0;
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), col = n => cab.indexOf(n) + 1;
+  if (!col('Chave') || !col('Paga em') || !col('Paga por')) return 0;
+  const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+  const feitas = [];
+  lista.forEach(x => {
+    if (!(x.linha > 1)) return;
+    if (String(sh.getRange(x.linha, col('Chave')).getValue()).trim() !== x.ch) return;
+    if (!/^GDASH \(paga à mão/.test(String(sh.getRange(x.linha, col('Paga por')).getValue()).trim())) return;
+    sh.getRange(x.linha, col('Paga em')).setValue(''); sh.getRange(x.linha, col('Paga por')).setValue('');
+    if (col('Atualizado em')) sh.getRange(x.linha, col('Atualizado em')).setValue(agora + ' · ' + x.nota);
+    console.log('Cobrança ' + x.ch + ': ' + x.nota);
+    feitas.push(x.ch);
+  });
+  return feitas;
 }
 
 /** O mesmo pagamento (mesmo ID Asaas) em mais de uma linha (duas consultas ao mesmo tempo, antes da versão que relê a aba):
@@ -2808,7 +2854,7 @@ function asaasSincronizar_(simular) {
     if (p.installment || /Parcela\s+\d+\s+de\s+\d+/i.test(d.desc)) d.parc = asaasParcelamento_(p.installment, chave, memo, d);
     const r = ehEste(p.id, d, casar(d));
     res.novos++; res[r.res]++;
-    if (r.res === 'marcada') marcar.push({ id: p.id, k: r.k, c: r.c, pago: pago, nome: B.nomeDe[r.k] || cl.nome });
+    if (r.res === 'marcada') marcar.push({ id: p.id, k: r.k, c: r.c, pago: pago, nome: B.nomeDe[r.k] || cl.nome, troca: !!r.trocaGdash });
     if (r.res === 'marcada' && r.mais) r.mais.forEach(x => marcar.push({ id: p.id, k: x.k, c: x.c, pago: pago, nome: B.nomeDe[x.k] || cl.nome }));
     novas.push([p.id, cl.nome, cl.doc, d.valor, Number(p.netValue) || '', dt(d.venc), dt(pago), String(p.billingType || ''), String(p.status || ''),
       String(p.description || '').slice(0, 300), String(p.invoiceUrl || ''), ASAAS_RES_[r.res], r.k ? "'" + r.k : '', r.c ? "'" + r.c : '',
@@ -2852,7 +2898,7 @@ function asaasSincronizar_(simular) {
       return;
     }
     res.revistos++; res[r.res]++;
-    if (r.res === 'marcada') marcar.push({ id: id, k: r.k, c: r.c, pago: d.pago, nome: B.nomeDe[r.k] || d.nome });
+    if (r.res === 'marcada') marcar.push({ id: id, k: r.k, c: r.c, pago: d.pago, nome: B.nomeDe[r.k] || d.nome, troca: !!r.trocaGdash });
     if (r.res === 'marcada' && r.mais) r.mais.forEach(x => marcar.push({ id: id, k: x.k, c: x.c, pago: d.pago, nome: B.nomeDe[x.k] || d.nome }));
     revisar.push({ id: id, linha: o._linha, r: r });
   });
@@ -4319,6 +4365,13 @@ function gdashMesN_(g, dl, off) {
   const vN = nMesG_(g.venc.slice(0, 7));
   return Math.min(Math.max(nc, vN - 1), vN + 1);
 }
+/** O vencimento puxou a cobrança do GDASH para longe do mês que a referência da RGE dá (cobrança antiga reemitida com
+ *  vencimento novo: ex. ref. 05 com vencimento em 29/10 cai em setembro). O mês calculado não é confiável. */
+function gdashMesForcado_(g, dl, off) {
+  if (!/^\d{4}-\d{2}$/.test(g.ref) || !/^\d{4}-\d{2}/.test(g.venc || '')) return false;
+  const nR = nMesG_(g.ref), solto = dl != null ? nR + dl : Math.min(Math.max(nMesG_(g.venc.slice(0, 7)) + (off || 0), nR), nR + 1);
+  return solto !== gdashMesN_(g, dl, off);
+}
 function cobPortalGerar_() {
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
   const dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
@@ -4416,7 +4469,7 @@ function cobPortalGerar_() {
   // Quando a planilha ou a fatura daquele mês chegar, vale ela (a do GDASH só fica se já foi paga, emitida ou ajustada).
   const hojeN = nMesG_(Utilities.formatDate(new Date(), tz, 'yyyy-MM')), gd = {};
   let gdl = []; try { gdl = gdashLer_(); } catch (e) {}
-  const pagosGd = {};
+  const pagosGd = {}, forcGd = {};
   gdl.forEach(g => {
     if (!(g.v > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(g.venc) || /cancel|refund|estorn|delet|expir|fail/i.test(g.st)) return;
     const c = g.ucs.map(u => cli[u]).filter(Boolean)[0]; if (!c) return;
@@ -4426,8 +4479,12 @@ function cobPortalGerar_() {
     const dl = desloc[c.k] != null && desloc[c.k] >= 0 && desloc[c.k] <= 2 ? desloc[c.k] : null;
     const nc = gdashMesN_(g, dl, offV[c.k]);
     const comp = deN(nc), ch = c.k + '|' + comp;
-    // paga à mão no GDASH (só demonstrativo, sem boleto do Asaas): o Asaas nunca vai avisar, então o pagamento vem do GDASH
-    if (nMes(comp) >= hojeN - 12) (pagosGd[ch] = pagosGd[ch] || { k: c.k, c: comp, nome: c.n, l: [] }).l.push(g);
+    // paga à mão no GDASH (só demonstrativo, sem boleto do Asaas): o Asaas nunca vai avisar, então o pagamento vem do GDASH.
+    // Cobrança antiga reemitida (o vencimento a puxou para longe da referência) não marca: o mês dela aqui não é confiável.
+    if (nMes(comp) >= hojeN - 12) {
+      if (gdashMesForcado_(g, dl, offV[c.k])) (forcGd[ch] = forcGd[ch] || []).push(g);
+      else (pagosGd[ch] = pagosGd[ch] || { k: c.k, c: comp, nome: c.n, l: [] }).l.push(g);
+    }
     if (nMes(comp) < hojeN - 1 || temCob[ch] || (ultC[c.k] && comp <= ultC[c.k]) || linhas[ch]) return;
     // a mesma cobrança já está na planilha de controle num mês vizinho (mesmo valor): não cria outra (o padrão antigo do
     // cliente jogava a cobrança da ref. 09 para novembro, e ela já estava na aba de outubro)
@@ -4441,6 +4498,29 @@ function cobPortalGerar_() {
   if (pagarGd.length) {
     try { asaasMarcarPagas_(pagarGd, 'GDASH (paga à mão, sem boleto)'); pagarGd.forEach(x => { and[x.k + '|' + x.c] = Object.assign({}, and[x.k + '|' + x.c], { paga: x.pago }); }); res.pagasGdash = pagarGd.length; }
     catch (e) { console.error('Cobranças pagas no GDASH: ' + e.message); }
+  }
+  // marca errada de antes desta regra: a cobrança ficou "paga" pelo GDASH só pela baixa à mão de uma cobrança reemitida (de
+  // outra referência; ex. ref. 05 com vencimento 29/10 caiu em setembro). Tira a marca (volta a ficar em aberto; se o cliente
+  // pagou pelo Asaas, a próxima consulta liga o pagamento) quando: a data da marca é a da baixa da reemitida, nenhuma cobrança
+  // do GDASH deste mês foi baixada à mão nesse dia e as deste mês não bastam para marcar paga. Só a marca do GDASH; a de uma
+  // pessoa ou do Asaas nunca muda.
+  const desmarcar = [];
+  Object.keys(forcGd).forEach(ch => {
+    const an = and[ch]; if (!an || !an.paga || !/^GDASH \(paga à mão/.test(an.pagaPor || '')) return;
+    const doMes = (pagosGd[ch] || { l: [] }).l;
+    if (doMes.length && doMes.every(g => !g.pay && /^\d{4}-\d{2}-\d{2}$/.test(g.pago))) return;   // as do mês sustentam a marca
+    if (doMes.some(g => !g.pay && g.pago === an.paga)) return;
+    const f = forcGd[ch].filter(g => !g.pay && g.pago === an.paga); if (!f.length) return;
+    // valor igual ao da cobrança deste mês: pode ser ela mesma com a referência errada no GDASH; não mexe
+    const kM = ch.split('|')[0], cM = ch.split('|')[1];
+    const valsMes = doMes.map(g => g.v).concat((valPlan[kM] || []).filter(p => p.c === cM).map(p => p.v));
+    if (f.some(g => valsMes.some(v => Math.abs(g.v - v) <= Math.max(1, v * 0.05)))) return;
+    desmarcar.push({ ch: ch, linha: an._linha, nota: 'GDASH: tirou a marca de paga (a baixa à mão em ' + an.paga.split('-').reverse().join('/') + ' foi de outra cobrança: ' +
+      f.map(g => 'R$ ' + g.v.toFixed(2).replace('.', ',') + ' ref. ' + g.ref.slice(5) + '/' + g.ref.slice(0, 4)).join(', ') + ')' });
+  });
+  if (desmarcar.length) {
+    try { const feitas = cobDesmarcarGdash_(desmarcar); res.desmarcadasGdash = feitas.length; feitas.forEach(ch => { if (and[ch]) and[ch] = Object.assign({}, and[ch], { paga: '', pagaPor: '' }); }); }
+    catch (e) { console.error('Marcas erradas do GDASH: ' + e.message); }
   }
   Object.keys(gd).forEach(ch => {
     const x = gd[ch], c = x.c, a = antes[ch] || {}, an = and[ch];
