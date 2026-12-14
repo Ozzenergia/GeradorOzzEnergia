@@ -725,7 +725,8 @@ const COLS_PEDIDOS = ['ID', 'Aberto em', 'Vendedor', 'E-mail do vendedor', 'Nº 
   'Troca de titularidade', 'Energia injetada',   // Sim / Não, o vendedor responde ao pedir o termo
   'Proposta para assinar (Drive)',
   'Termo gerado (Drive)',
-  'Empresa no local (CNPJ)'];   // 12/2026: conta no CPF, mas no local funciona uma empresa: o contrato social é obrigatório (protesto)   // 12/2026: o PDF gerado fica guardado no pedido (para conferir e devolver depois, sem gerar de novo)   // 12/2026: a proposta (aditivo) vai como 2º documento no mesmo envelope da Asten
+  'Empresa no local (CNPJ)',
+  'Termos das UCs (Drive)'];   // 12/2026: pedido de proposta com várias UCs: o termo gerado de cada UC (uma linha "UC link" por UC)   // 12/2026: conta no CPF, mas no local funciona uma empresa: o contrato social é obrigatório (protesto)   // 12/2026: o PDF gerado fica guardado no pedido (para conferir e devolver depois, sem gerar de novo)   // 12/2026: a proposta (aditivo) vai como 2º documento no mesmo envelope da Asten
 const PASTA_PEDIDOS_NOME = 'Pedidos de Termo (portal OZZ)';
 function pastaPedidos_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_PEDIDOS');
@@ -767,7 +768,28 @@ function pedLer_() {
     troca: t(o['Troca de titularidade']), injetada: t(o['Energia injetada']),
     temPropPdf: /\/d\//.test(t(o['Proposta para assinar (Drive)'])), _propPdf: t(o['Proposta para assinar (Drive)']),
     temTermoGerado: /\/d\//.test(t(o['Termo gerado (Drive)'])), _termoGerado: t(o['Termo gerado (Drive)']),
-    empresa: t(o['Empresa no local (CNPJ)']) }));
+    empresa: t(o['Empresa no local (CNPJ)']), _termosUc: pedTermosUcLer_(t(o['Termos das UCs (Drive)'])) })).map(pedUcs_);
+}
+/* 12/2026: pedido MÚLTIPLO = proposta com várias UCs (a coluna UC tem as UCs separadas por vírgula). Um pedido só; o termo é
+ * um por UC (gerado na tela do termo, escolhendo a UC) e os termos voltam ao vendedor juntos, num PDF só. Não vai pela Asten:
+ * o cliente assina à mão (ou pelo gov.br) e o vendedor devolve em "Assinado manualmente". */
+function pedTermosUcLer_(txt) {
+  const m = {}; String(txt || '').split(/\n/).forEach(l => { const x = l.trim().match(/^(\d{5,})\s+(\S+)/); if (x && /\/d\//.test(x[2])) m[x[1]] = x[2]; });
+  return m;
+}
+function pedUcs_(o) {
+  const ucs = []; String(o.uc || '').split(/[,;]/).forEach(u => { u = u.replace(/\D/g, ''); if (u.length >= 5 && ucs.indexOf(u) < 0) ucs.push(u); });
+  o.ucs = ucs; o.multi = ucs.length > 1;
+  o.ucsGerado = o.multi ? ucs.filter(u => o._termosUc[u]) : [];
+  if (o.multi) o.temTermoGerado = o.ucsGerado.length === ucs.length;   // múltiplo: "termo gerado" = os termos de todas as UCs
+  return o;
+}
+/** UCs (só dígitos) que já têm Termo de Adesão registrado com esse nº de proposta (aba Termos). */
+function termosDoNumero_(numero) {
+  numero = String(numero || '').trim(); const sh = SpreadsheetApp.getActive().getSheetByName(ABA_TERMOS), l = [];
+  if (!numero || !sh || sh.getLastRow() < 2) return l;
+  sh.getRange(2, 2, sh.getLastRow() - 1, 5).getValues().forEach(r => { if (String(r[0]).replace(/^'/, '').trim() !== numero) return; const u = String(r[4]).replace(/\D/g, ''); if (u && l.indexOf(u) < 0) l.push(u); });
+  return l;
 }
 const podeTermo_ = u => { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('ter') >= 0); };
 
@@ -783,6 +805,9 @@ function pedAbrir(d, usuario) {
   let ja = aberto();
   if (ja) return { ok: false, erro: 'já existe um pedido aberto para essa proposta (aberto em ' + ja.em + ' por ' + ja.vend + ')' };
   if (prop.termo) return { ok: false, erro: 'essa proposta já tem termo gerado em ' + prop.termo.data };
+  // proposta com várias UCs: um pedido só para todas (pedido múltiplo, sem Asten)
+  const ucsProp = (prop.ucs || []).map(u => String(u).replace(/\D/g, '')).filter(u => u.length >= 5);
+  if (ucsProp.length > 1) { const ja = termosDoNumero_(numero); if (ja.length) return { ok: false, erro: 'essa proposta já tem termo gerado (UC ' + ja.join(', ') + ')' }; }
   // o que é obrigatório para pedir o termo: WhatsApp e documento de identificação; CNPJ também contrato social e representante legal
   const pj = String((prop.dados || {}).cnpj || '').replace(/\D/g, '').length === 14;
   const whats = String(d.whats || '').replace(/\D/g, ''), repNome = String(d.repNome || '').trim(), repCpf = String(d.repCpf || '').replace(/\D/g, '');
@@ -824,7 +849,7 @@ function pedAbrir(d, usuario) {
     pasta = pastaPedidos_().createFolder(id + ' - ' + String((prop.dados || {}).titular || numero).slice(0, 60));
     prontos.forEach(x => { urls[x.k] = pasta.createFile(x.blob).getUrl(); });
   } catch (e) { return { ok: false, erro: 'não consegui guardar os arquivos no Drive: ' + e.message }; }
-  try { pedCopiaFatura_(pasta, numero); } catch (e) { console.error('Fatura no pedido: ' + e.message); }   // nunca impede o pedido
+  (ucsProp.length > 1 ? ucsProp : ['']).forEach(u => { try { pedCopiaFatura_(pasta, numero, u); } catch (e) { console.error('Fatura no pedido: ' + e.message); } });   // nunca impede o pedido
   // a trava só para gravar a linha (rápido); espera até 2 minutos se outra tarefa estiver gravando
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(120000)) { try { pasta.setTrashed(true); } catch (e) {} return { ok: false, erro: 'a planilha está ocupada com outra tarefa (ex.: atualização do Asaas); tente de novo em 1 minuto' }; }
@@ -832,7 +857,7 @@ function pedAbrir(d, usuario) {
     ja = aberto();   // outro envio do mesmo pedido pode ter chegado enquanto os arquivos subiam
     if (ja) { try { pasta.setTrashed(true); } catch (e) {} return { ok: false, erro: 'já existe um pedido aberto para essa proposta (aberto em ' + ja.em + ' por ' + ja.vend + ')' }; }
     const sh = pedAba_();
-    sh.appendRow([id, new Date(), usuario.nome || usuario.email, usuario.email || '', "'" + numero, (prop.dados || {}).titular || '', "'" + ((prop.dados || {}).codigo_uc || ''),
+    sh.appendRow([id, new Date(), usuario.nome || usuario.email, usuario.email || '', "'" + numero, (prop.dados || {}).titular || '', "'" + (ucsProp.length > 1 ? ucsProp.join(', ') : ((prop.dados || {}).codigo_uc || '')),
       obs, 'Aberto', '', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), '',
       pj ? 'CNPJ' : 'CPF', whats, pj ? repNome : '', pj ? repCpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : '', urls.doc || '', urls.contrato || '', emailCli, urls.selfie || ''].map(limpa));
     sh.getRange(sh.getLastRow(), 2).setNumberFormat('dd/MM/yyyy HH:mm');
@@ -859,7 +884,7 @@ function propFaturasPorNumero_() {
 function pedListar(usuario) {
   const eu = normNome_(usuario.nome), meu = x => normNome_(x.vend) === eu || (usuario.email && x.email.toLowerCase() === String(usuario.email).toLowerCase());
   let fat = {}; try { fat = propFaturasPorNumero_(); } catch (e) {}
-  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { x.temFatura = !!fat[x.numero]; delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; delete x._termoPdf; delete x._assinado; delete x._propPdf; delete x._termoGerado; return x; });
+  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { x.temFatura = !!fat[x.numero]; delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; delete x._termoPdf; delete x._assinado; delete x._propPdf; delete x._termoGerado; delete x._termosUc; return x; });
   return { ok: true, pedidos: l, todos: podeTermo_(usuario) };
 }
 
@@ -958,6 +983,12 @@ function pedArquivo(d, usuario) {
   }
   let url = o ? ({ contrato: o._contrato, selfie: o._selfie, termo: o._termoPdf, proposta: o._propPdf, assinado: o._assinado, gerado: o._termoGerado }[d.qual] || (d.qual === 'doc' ? o._doc : '')) : '';
   if (o && d.qual === 'fatura') url = propFaturasPorNumero_()[o.numero] || '';   // a fatura de energia usada na proposta
+  // pedido múltiplo: o termo gerado e a fatura de uma UC
+  const ucArq = String(d && d.uc || '').replace(/\D/g, '');
+  if (o && ucArq && o.ucs.indexOf(ucArq) >= 0) {
+    if (d.qual === 'gerado') url = o._termosUc[ucArq] || '';
+    if (d.qual === 'fatura') { const p = propLinha_(o.numero, ucArq); url = p && String(p.row[6]).replace(/\D/g, '') === ucArq ? String(p.row[p.cab.indexOf('Fatura (Drive)')] || '') : ''; }
+  }
   const m = String(url || '').match(/\/d\/([\w-]{20,})/);
   if (!m) return { ok: false, erro: 'arquivo não encontrado neste pedido' };
   try { const b = DriveApp.getFileById(m[1]).getBlob(); return { ok: true, nome: b.getName(), tipo: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) }; }
@@ -1021,14 +1052,23 @@ function propApagar(d, usuario) {
   } finally { lock.releaseLock(); }
   return { ok: true, resumo, lixeira: lixo.length };
 }
-/** Copia a fatura de energia guardada com a proposta para a pasta do pedido de termo (uma vez só). */
-function pedCopiaFatura_(pasta, numero) {
-  const p = propLinha_(numero); if (!p) return false;
+/** Copia a fatura de energia guardada com a proposta para a pasta do pedido de termo (uma vez só).
+    uc: a fatura daquela UC (pedido múltiplo: uma fatura por UC, com a UC no nome do arquivo). */
+function pedCopiaFatura_(pasta, numero, uc) {
+  uc = String(uc || '').replace(/\D/g, '');
+  const p = propLinha_(numero, uc); if (!p) return false;
+  if (uc && String(p.row[6]).replace(/\D/g, '') !== uc) return false;
   const m = String(p.row[p.cab.indexOf('Fatura (Drive)')] || '').match(/\/d\/([\w-]{20,})/); if (!m) return false;
-  const it = pasta.getFiles(); while (it.hasNext()) if (/^Fatura de energia/i.test(it.next().getName())) return false;
+  const ini = uc ? 'Fatura de energia UC ' + uc : 'Fatura de energia', it = pasta.getFiles();
+  while (it.hasNext()) { const n = it.next().getName(); if (uc ? n.indexOf(ini) === 0 : /^Fatura de energia/i.test(n)) return false; }
   const f = DriveApp.getFileById(m[1]), ext = (String(f.getName()).match(/\.(\w{3,4})$/) || ['', 'pdf'])[1];
-  f.makeCopy('Fatura de energia (proposta ' + numero + ').' + ext, pasta);
+  f.makeCopy(ini + ' (proposta ' + numero + ').' + ext, pasta);
   return true;
+}
+/** Copia as faturas do pedido (pedido múltiplo: a de cada UC). Devolve quantas copiou. */
+function pedCopiaFaturas_(pasta, o) {
+  let n = 0; (o.multi ? o.ucs : ['']).forEach(u => { if (pedCopiaFatura_(pasta, o.numero, u)) n++; });
+  return n;
 }
 /** Atualização automática: a fatura que não chegou na abertura do pedido (enviada depois, ou o envio da proposta falhou)
     é copiada para a pasta dos pedidos ainda em andamento. Devolve quantas copiou. */
@@ -1038,7 +1078,7 @@ function pedFaturasPendentes_() {
   const raiz = pastaPedidos_(), pastas = {}, it = raiz.getFolders();
   while (it.hasNext()) { const f = it.next(); pastas[f.getName().split(' ')[0]] = f; }
   let n = 0;
-  abertos.forEach(o => { const p = pastas[o.id]; if (!p) return; try { if (pedCopiaFatura_(p, o.numero)) n++; } catch (e) { console.error('Fatura no pedido ' + o.id + ': ' + e.message); } });
+  abertos.forEach(o => { const p = pastas[o.id]; if (!p) return; try { n += pedCopiaFaturas_(p, o); } catch (e) { console.error('Fatura no pedido ' + o.id + ': ' + e.message); } });
   return n;
 }
 /** Menu: copia a fatura da proposta para a pasta de cada pedido de termo que ainda não tem. */
@@ -1048,7 +1088,7 @@ function pedidosJuntarFaturas() {
   let copiadas = 0, semFatura = 0, semPasta = 0;
   pedLer_().forEach(o => {
     const pasta = pastas[o.id]; if (!pasta) { semPasta++; return; }
-    try { if (pedCopiaFatura_(pasta, o.numero)) copiadas++; } catch (e) { semFatura++; }
+    try { copiadas += pedCopiaFaturas_(pasta, o); } catch (e) { semFatura++; }
   });
   const msg = 'Faturas copiadas para as pastas dos pedidos: ' + copiadas + (semPasta ? '\nPedidos sem pasta no Drive: ' + semPasta : '') + (semFatura ? '\nFaturas que não consegui abrir (já apagadas do Drive?): ' + semFatura : '');
   try { SpreadsheetApp.getUi().alert(msg); } catch (e) { console.log(msg); }
@@ -1077,10 +1117,23 @@ function pedTermoGerado(d, usuario) {
   if (Utilities.newBlob(bytes.slice(0, 5)).getDataAsString() !== '%PDF-') return { ok: false, erro: 'o arquivo não é PDF' };
   const l = pedLer_().filter(x => x.numero === numero && x.sit !== 'Recusado'), o = l[l.length - 1];
   if (!o) return { ok: true, semPedido: true };
+  const uc = String(d.uc || '').replace(/\D/g, '');
+  if (o.multi && o.ucs.indexOf(uc) < 0) return { ok: false, erro: 'a UC ' + (uc || '?') + ' não é deste pedido (UCs ' + o.ucs.join(', ') + ')' };
   const f = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, 'application/pdf', ('Termo gerado - ' + String(d.nome || numero)).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 120).replace(/\.pdf$/i, '') + '.pdf'));
-  const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), c = cab.indexOf('Termo gerado (Drive)');
-  if (c >= 0) sh.getRange(o._linha, c + 1).setValue(f.getUrl());
-  return { ok: true, id: o.id };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), c = cab.indexOf('Termo gerado (Drive)');
+    if (c >= 0) sh.getRange(o._linha, c + 1).setValue(f.getUrl());
+    if (!o.multi) return { ok: true, id: o.id };
+    // pedido múltiplo: guarda o termo desta UC (relê o pedido: outra UC pode ter sido gravada agora)
+    const atual = pedLer_().find(x => x.id === o.id) || o, m = atual._termosUc; m[uc] = f.getUrl();
+    const cU = cab.indexOf('Termos das UCs (Drive)');
+    if (cU < 0) return { ok: false, erro: 'a aba de pedidos não tem a coluna "Termos das UCs (Drive)"' };
+    sh.getRange(o._linha, cU + 1).setValue(o.ucs.filter(u => m[u]).map(u => u + ' ' + m[u]).join('\n'));
+    const gerados = o.ucs.filter(u => m[u]);
+    return { ok: true, id: o.id, multi: true, ucs: o.ucs, gerados: gerados, faltam: o.ucs.filter(u => !m[u]) };
+  } finally { lock.releaseLock(); }
 }
 /** O termo gerado em PDF vai para o pedido daquela proposta (o último que não foi recusado). d = { numero, b64, nome } */
 function pedTermoPdf(d, usuario) {
@@ -1093,6 +1146,8 @@ function pedTermoPdf(d, usuario) {
   try {
     const l = pedLer_().filter(x => x.numero === numero && x.sit !== 'Recusado'), o = l[l.length - 1];
     if (!o) return { ok: true, semPedido: true };   // termo feito sem pedido do vendedor: nada a ligar
+    if (o.sit === 'Assinado') return { ok: false, erro: 'o pedido desta proposta já está assinado' };
+    if (o.multi && o.ucsGerado.length < o.ucs.length) return { ok: false, erro: 'falta gerar o termo das UCs ' + o.ucs.filter(u => o.ucsGerado.indexOf(u) < 0).join(', ') + ' (o pedido volta com os termos de todas as UCs juntos)' };
     const f = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, 'application/pdf', String(d.nome || 'Termo de adesão para assinar').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 120).replace(/\.pdf$/i, '') + '.pdf'));
     const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => sh.getRange(o._linha, cab.indexOf(n) + 1).setValue(v);
     put('Termo para assinar (Drive)', f.getUrl()); put('Situação', 'Aguardando assinatura');
@@ -1105,12 +1160,12 @@ function pedTermoPdf(d, usuario) {
         var comProposta = true;
       }
     }
-    try { pedCopiaFatura_(pastaDoPedido_(o), o.numero); } catch (e) {}   // se a fatura ainda não estava na pasta
+    try { pedCopiaFaturas_(pastaDoPedido_(o), o); } catch (e) {}   // se a fatura ainda não estava na pasta
     put('Atendido por', usuario.nome || usuario.email || ''); put('Atualizado em', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
     var devolvido = o;
   } finally { lock.releaseLock(); }
   const wa = waAvisoTermo_('devolvido', devolvido);
-  return { ok: true, id: devolvido.id, whats: wa, proposta: !!comProposta };
+  return { ok: true, id: devolvido.id, whats: wa, proposta: !!comProposta, multi: devolvido.multi, ucs: devolvido.multi ? devolvido.ucs.length : 1 };
 }
 /** Selfie do cliente enviada depois do pedido (é opcional ao pedir, mas o termo só é liberado ao vendedor e enviado pela Asten com ela). d = { id, arquivo: { b64, tipo } } */
 function pedSelfie(d, usuario) {
@@ -1169,7 +1224,7 @@ function pedAssinado(d, usuario) {
     const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
     put('Termo assinado (Drive)', f.getUrl()); put('Assinatura conferida', conf); put('Assinado em', agora + ' · enviado por ' + (usuario.nome || usuario.email || ''));
     put('Situação', 'Assinado'); put('Atualizado em', agora);
-    let controle = ''; try { controle = controleStatus_(o.uc, 'CONTRATO ASSINADO'); } catch (e) { console.error('Planilha de controle (assinado): ' + e.message); }
+    let controle = ''; try { controle = o.multi ? o.ucs.map(u => 'UC ' + u + ': ' + controleStatus_(u, 'CONTRATO ASSINADO')).join(' · ') : controleStatus_(o.uc, 'CONTRATO ASSINADO'); } catch (e) { console.error('Planilha de controle (assinado): ' + e.message); }
     // envelope da Asten ainda aberto para este pedido: avisa para cancelar lá (o cliente não precisa assinar de novo)
     let astenAberto = ''; try { astenAberto = astenLer_().filter(x => x.pedido === o.id && /Aguardando|construção/i.test(x.sit)).map(x => x.env).join(', '); } catch (e) {}
     return Object.assign(pedListar(usuario), { conf: conf, controle: controle, astenAberto: astenAberto, faltaSelfie: !o.temSelfie });
@@ -1302,7 +1357,9 @@ function controleStatus_(uc, status) {
 function pedFecharPeloTermo_(numero, quem) {
   numero = String(numero || '').trim(); if (!numero) return 0;
   const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PEDIDOS); if (!sh) return 0;
-  const l = pedLer_().filter(x => x.numero === numero && (x.sit === 'Aberto' || x.sit === 'Em andamento')); if (!l.length) return 0;
+  let feitas = null;   // pedido múltiplo: só fecha quando todas as UCs têm o termo registrado
+  const l = pedLer_().filter(x => x.numero === numero && (x.sit === 'Aberto' || x.sit === 'Em andamento'))
+    .filter(x => !x.multi || (feitas = feitas || termosDoNumero_(numero), x.ucs.every(u => feitas.indexOf(u) >= 0))); if (!l.length) return 0;
   const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), c = n => cab.indexOf(n) + 1;
   const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
   l.forEach(x => { sh.getRange(x._linha, c('Situação')).setValue('Termo feito'); sh.getRange(x._linha, c('Atendido por')).setValue(quem || '');
@@ -1509,7 +1566,8 @@ function buscarPorUC(uc, numero) {
       }
     }
   } catch (e) {}
-  return { ok: true, encontrada: true, numero: t(1), data: dt, plano: t(14), consultor: t(2), desconto: t(15), qtd: qtd, termo: termo, ucs: varias ? ucsNum : null,
+  let ucsTermo = null; if (varias) try { ucsTermo = termosDoNumero_(t(1)); } catch (e) {}
+  return { ok: true, encontrada: true, numero: t(1), data: dt, plano: t(14), consultor: t(2), desconto: t(15), qtd: qtd, termo: termo, ucs: varias ? ucsNum : null, ucsTermo: ucsTermo,
     fatura: propFaturaInfo_(r, cP),
     dados: { titular: t(3), cpf: t(4), cnpj: t(5), codigo_uc: t(6), distribuidora: t(7), endereco: t(8), cep: t(9), cidade: t(10), uf: t(11),
       consumo: kwhLer_(r[13]), classe_uc: t(21), bairro: t(22), email: t(23), celular: t(24), inj_te: t(28), historico: t(29),   // histórico (versão 88): a média vai no termo
@@ -1553,9 +1611,11 @@ function propostasListar(usuario) {
   }
   // pedido de termo e termo já feito de cada proposta
   try { const ped = {}; pedLer_().forEach(x => { ped[x.numero] = x; }); out.forEach(p => { const x = ped[p.d['Nº proposta']]; if (x) p.pedido = { id: x.id, sit: x.sit, em: x.em, resp: x.resp, por: x.por, termo: x.temAssinado ? 'assinado' : x.temTermoPdf ? 'termo' : x.temTermoGerado ? 'gerado' : '' }; }); } catch (e) {}
-  try { const shT = SpreadsheetApp.getActive().getSheetByName(ABA_TERMOS), feitos = {};
-    if (shT && shT.getLastRow() > 1) shT.getRange(2, 2, shT.getLastRow() - 1, 1).getValues().forEach(r => { feitos[String(r[0]).trim()] = true; });
-    out.forEach(p => { if (feitos[p.d['Nº proposta']]) p.termoFeito = true; }); } catch (e) {}
+  // proposta com várias UCs (o mesmo número em várias linhas): o termo é um por UC
+  try { const shT = SpreadsheetApp.getActive().getSheetByName(ABA_TERMOS), feitos = {}, qtd = {}, dg = x => String(x || '').replace(/\D/g, '');
+    if (shT && shT.getLastRow() > 1) shT.getRange(2, 2, shT.getLastRow() - 1, 5).getValues().forEach(r => { const n = String(r[0]).replace(/^'/, '').trim(); feitos[n] = true; feitos[n + '|' + dg(r[4])] = true; });
+    out.forEach(p => { const n = p.d['Nº proposta']; qtd[n] = (qtd[n] || 0) + 1; });
+    out.forEach(p => { const n = p.d['Nº proposta']; if (qtd[n] > 1 ? feitos[n + '|' + dg(p.d['UC'])] : feitos[n]) p.termoFeito = true; }); } catch (e) {}
   return { ok: true, propostas: out, cols: cab.filter(Boolean), hoje: hoje, soMinhas: soMinhas };
 }
 
@@ -3099,6 +3159,7 @@ function astenPrevia(d) {
   if (d && d.avulso) return { ok: true, pedido: { id: '', cliente: '', uc: '' }, cli: {}, ozz: astenPadrao_(), jaEnviado: null };
   const o = pedLer_().find(x => x.id === String(d && d.id || ''));
   if (!o) return { ok: false, erro: 'pedido não encontrado' };
+  if (o.multi) return { ok: false, erro: 'pedido com várias UCs não vai pela Asten: o cliente assina o PDF dos termos (à mão ou pelo gov.br) e o vendedor devolve em 🖊️ Assinado manualmente' };
   const cnpj = /cnpj/i.test(o.tipo);
   const ja = astenLer_().filter(x => x.pedido === o.id && !/Cancelado|Expirado/.test(x.sit));
   return { ok: true, pedido: { id: o.id, cliente: o.cliente, uc: o.uc, sit: o.sit, temTermoPdf: o.temTermoPdf, numero: o.numero, temPropPdf: o.temPropPdf },
@@ -3119,6 +3180,7 @@ function astenEnviar(d, usuario) {
   } else {
     o = pedLer_().find(x => x.id === String(d.id || ''));
     if (!o) return { ok: false, erro: 'pedido não encontrado' };
+    if (o.multi) return { ok: false, erro: 'pedido com várias UCs não vai pela Asten: o cliente assina o PDF dos termos (à mão ou pelo gov.br) e o vendedor devolve em 🖊️ Assinado manualmente' };
     if (!o.temTermoPdf) return { ok: false, erro: 'o pedido ainda não tem o "Termo para assinar" em PDF (devolva o termo em PDF primeiro)' };
     if (astenLer_().some(x => x.pedido === o.id && /Aguardando|construção/.test(x.sit))) return { ok: false, erro: 'este pedido já tem um envelope aguardando assinaturas na Asten' };
   }
@@ -7002,13 +7064,14 @@ function tarefasGerar_() {
     const peds = pedLer_(), envDe = {};
     astenLer_().forEach(e => { envDe[e.pedido] = e; });   // a aba é cronológica: fica o último envelope de cada pedido
     peds.forEach(p => {
-      const det = 'proposta nº ' + p.numero + (p.uc ? ' · UC ' + p.uc : ''), e = envDe[p.id], ativo = e && /Aguardando|constru/i.test(e.sit);
+      const det = 'proposta nº ' + p.numero + (p.multi ? ' · ' + p.ucs.length + ' UCs' : p.uc ? ' · UC ' + p.uc : ''), e = envDe[p.id], ativo = e && /Aguardando|constru/i.test(e.sit);
       dica['T1:' + p.id] = p.por; dica['T2:' + p.id] = p.vend; dica['T3:' + p.id] = p.por; dica['A1:' + p.id] = p.vend; dica['A2:' + p.id] = e ? e.por : p.vend; dica['A3:' + p.id] = p.vend;
       if (p.sit === 'Aberto' || p.sit === 'Em andamento') add('T1', p.id, p.cliente, det + ' · pedido por ' + p.vend, { resp: p.sit === 'Em andamento' ? p.por : '', desde: tqData_(p.em), col: p.sit === 'Em andamento' ? 'fazendo' : '' });
       else if (p.sit === 'Alteração pedida') add('T2', p.id, p.cliente, det + (p.resp ? ' · alterar: ' + p.resp : ''), { resp: p.vend, desde: tqData_(p.atual) });
       else if (p.sit === 'Termo feito') add('T3', p.id, p.cliente, det, { resp: p.por, desde: tqData_(p.atual) });
       else if (p.sit === 'Aguardando assinatura') {
-        if (ativo) add('A3', p.id, p.cliente, det + ' · envelope nº ' + e.env + (e.sig ? ' · ' + e.sig : ''), { resp: p.vend, desde: tqData_(e.em), col: 'esperando' });
+        if (p.multi) add('A3', p.id, p.cliente, det + ' · várias UCs: assinatura sem a Asten (à mão ou gov.br)', { resp: p.vend, desde: tqData_(p.atual), col: 'esperando' });
+        else if (ativo) add('A3', p.id, p.cliente, det + ' · envelope nº ' + e.env + (e.sig ? ' · ' + e.sig : ''), { resp: p.vend, desde: tqData_(e.em), col: 'esperando' });
         else add('A2', p.id, p.cliente, det + (e ? ' · último envelope: ' + e.sit.toLowerCase() : ''), { resp: p.vend, desde: tqData_(p.atual) });
         if (!p.temSelfie) add('A1', p.id, p.cliente, det, { resp: p.vend, desde: tqData_(p.atual) });
       } else if (p.sit === 'Assinado' && !p.temSelfie) add('A1', p.id, p.cliente, det + ' · assinado manualmente, falta a selfie', { resp: p.vend, desde: tqData_(p.atual) });
