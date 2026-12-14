@@ -2477,24 +2477,26 @@ async function finishLogin(pl){
 }
 /* ===== Perfis (coluna Perfil da aba Usuários) — o mesmo quadro está no script da planilha ===== */
 const PERFIS={
-  ti:{nome:'TI',areas:['ger','ter','ped','pos','ana','cli','cad','cob','lei','rat','tix'],verComo:true},   // tix = só o TI (Asaas · UC dos clientes)   // rat = Rateio e Leitor (TI e Admin) · ter = Termo de Adesão (o vendedor não faz)
+  ti:{nome:'TI',areas:['ger','ter','ped','pos','ana','cli','cad','cob','lei','rat','tix'],verComo:['ti','admin','administrativo','vendedor']},   // tix = só o TI (Asaas · UC dos clientes)   // rat = Rateio e Leitor (TI e Admin) · ter = Termo de Adesão (o vendedor não faz)
   admin:{nome:'Admin',areas:['ger','ter','ped','pos','ana','cli','cad','cob','lei','rat']},
-  administrativo:{nome:'Administrativo',areas:['ger','ter','ped','cli','cad','cob','lei']},   // cob = Cobranças · lei = Leitor de faturas (sem o resto da Análise e sem o Rateio)
+  administrativo:{nome:'Administrativo',areas:['ger','ter','ped','cli','cad','cob','lei'],verComo:['administrativo','vendedor']},   // cob = Cobranças · lei = Leitor de faturas (sem o resto da Análise e sem o Rateio)
   vendedor:{nome:'Vendedor',areas:['ger','ped','pos']}   // sem Clientes: o vendedor não consulta a base de clientes
 };
 function normPerfil(p){const t=String(p||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z ]/g,'').trim();
   if(/^ti$|^ti |^tecnologia/.test(t))return 'ti';if(/^administrativ/.test(t))return 'administrativo';if(/^admin/.test(t))return 'admin';return 'vendedor'}
 function perfilReal(){const s=sessao();return s?normPerfil(s.perfil):null}
-// TI pode simular outro perfil (só a tela; a planilha continua conferindo o perfil verdadeiro)
-function perfilVisto(){const r=perfilReal();if(r!=='ti')return r;let v='';try{v=sessionStorage.getItem('ozz_vercomo')||''}catch(e){}return PERFIS[v]?v:r}
+// TI pode simular qualquer perfil e o Administrativo só o do vendedor (só a tela; a planilha continua conferindo o perfil verdadeiro)
+const verComoPode=r=>(r&&PERFIS[r]&&PERFIS[r].verComo)||[];
+function perfilVisto(){const r=perfilReal(),pode=verComoPode(r);if(!pode.length)return r;let v='';try{v=sessionStorage.getItem('ozz_vercomo')||''}catch(e){}return pode.includes(v)?v:r}
 function areasPermitidas(){const p=perfilVisto();return p?PERFIS[p].areas:['ger','ter','ped','pos','ana','cli','cad','cob','lei','rat']}   // sem login a tela de entrada cobre tudo; o perfil é aplicado ao entrar
 function aplicarPerfil(){
   const r=perfilReal(),v=perfilVisto();
   try{sinoIniciar()}catch(e){}
   $('perfilTag').textContent=r?PERFIS[r].nome:'';$('perfilTag').classList.toggle('hidden',!r);
   const sel=$('verComo');
-  $('verComoBox').classList.toggle('hidden',!(r&&PERFIS[r].verComo));
-  if(r&&PERFIS[r].verComo){sel.innerHTML=Object.entries(PERFIS).map(([k,o])=>`<option value="${k}">${o.nome}${k===r?' (eu)':''}</option>`).join('');sel.value=v}
+  const pode=verComoPode(r);
+  $('verComoBox').classList.toggle('hidden',!pode.length);
+  if(pode.length){sel.innerHTML=Object.entries(PERFIS).filter(([k])=>pode.includes(k)).map(([k,o])=>`<option value="${k}">${o.nome}${k===r?' (eu)':''}</option>`).join('');sel.value=v}
   const vc=$('vendoComo');
   if(r&&v!==r){vc.innerHTML=`👁 Você está vendo o portal como <b>${PERFIS[v].nome}</b>. <button type="button" id="vcVoltar">Voltar para ${PERFIS[r].nome}</button>`;vc.classList.remove('hidden');$('vcVoltar').onclick=()=>verComo(r)}
   else vc.classList.add('hidden');
