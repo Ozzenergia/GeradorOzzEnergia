@@ -5839,7 +5839,7 @@ async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;as
   const r=await sheetApi('asten_previa',{pedido:avulso?{avulso:true}:{id}},{espera:30000});
   if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'erro');return}
   const c=r.cli||{},o=r.ozz||{};$('astSub').textContent=avulso?'Termo avulso: '+avulso.titulo+' · '+avulso.nomeArq:r.pedido.cliente+' · UC '+r.pedido.uc+(c.cnpj?' · CNPJ: assina o representante legal':'')
-    +(r.pedido.temPropPdf?' · 1 envelope com 2 documentos: o termo e a proposta nº '+r.pedido.numero:' · só o termo (a proposta não foi junto quando o termo foi devolvido)');
+    +(r.pedido.temPropPdf?' · 1 envelope com 2 documentos: o termo e a proposta nº '+r.pedido.numero:(PROPOSTA_NA_ASSINATURA?' · só o termo (a proposta não foi junto quando o termo foi devolvido)':' · só o termo'));
   $('astCliNome').value=c.nome||'';$('astCliEmail').value=c.email||'';$('astCliCel').value=c.cel||'';
   $('astOzzNome').value=o.nome||'';$('astOzzEmail').value=o.email||'';$('astDias').value=o.dias||7;
   if(o.autent!=null)$('astModal').querySelectorAll('[data-aut]').forEach(k=>k.checked=String(o.autent).split(',').includes(k.dataset.aut));
@@ -7903,16 +7903,19 @@ async function pdJuntarTermos(x,passo){
   return btoa(bin);
 }
 const pdNomeTermos=x=>nomeDocOzz(x.numero,'TERMOS DE ADESAO ('+x.ucs.length+' UCs)','').replace(/\.docx$/,'.pdf');
+/* 12/2026: por enquanto só o TERMO vai para assinatura (Asten ou à mão): a proposta não é mais gerada ao devolver o termo nem
+   aparece no pedido. true = a proposta (aditivo) volta a ir junto, como 2º documento (no script, ASTEN_COM_PROPOSTA). */
+const PROPOSTA_NA_ASSINATURA=false;
 function pdAssinAcoes(x,atende){const E=anaEsc;
   // o vendedor envia pela Asten mesmo sem a selfie; só o PDF do termo fica travado para ele até a selfie
   const papelBt=`<label class="btn sec sm pd-up" title="O cliente assinou o termo impresso, à mão: envie o escaneado (PDF) ou fotos de todas as páginas (a selfie pode vir depois)">🖊️ Assinado manualmente<input type="file" accept="application/pdf,${FOTO_ACEITA}" multiple data-papel="${E(x.id)}" hidden></label>`;
   const selfieBt=`<label class="btn sec sm pd-up" title="Foto do cliente, de preferência segurando o documento">📷 Enviar selfie<input type="file" accept="${FOTO_ACEITA}" data-selfie="${E(x.id)}" hidden></label>`;
   if(x.sit==='Aguardando assinatura'&&!x.temSelfie)return atende
-    ?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 ${x.multi?'Termos para assinar ('+x.ucs.length+' UCs)':'Termo para assinar'}</button>`:''}${x.temPropPdf?`<button class="btn sec sm" type="button" data-arq="proposta" data-id="${E(x.id)}">📄 Proposta (aditivo)</button>`:''}${pdAst(x)}${papelBt}<span class="pd-esp">Falta a selfie do cliente (o vendedor envia)</span>${selfieBt}`
+    ?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 ${x.multi?'Termos para assinar ('+x.ucs.length+' UCs)':'Termo para assinar'}</button>`:''}${x.temPropPdf&&PROPOSTA_NA_ASSINATURA?`<button class="btn sec sm" type="button" data-arq="proposta" data-id="${E(x.id)}">📄 Proposta (aditivo)</button>`:''}${pdAst(x)}${papelBt}<span class="pd-esp">Falta a selfie do cliente (o vendedor envia)</span>${selfieBt}`
     :`${pdAst(x)}${papelBt}${selfieBt}<span class="pd-esp">🔒 PDF do termo: liberado depois da selfie</span>`;
   // assinado manualmente sem a selfie: o pedido está assinado, mas a selfie continua pendente
   const semSelfie=x.sit==='Assinado'&&!x.temSelfie?`<span class="pd-esp">⚠️ Falta a selfie do cliente</span>${selfieBt}`:'';
-  return (x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 ${x.multi?'Termos para assinar ('+x.ucs.length+' UCs)':'Termo para assinar'}</button>`:''}${x.temPropPdf?`<button class="btn sec sm" type="button" data-arq="proposta" data-id="${E(x.id)}">📄 Proposta (aditivo)</button>`:''}${pdAst(x)}${papelBt}`
+  return (x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 ${x.multi?'Termos para assinar ('+x.ucs.length+' UCs)':'Termo para assinar'}</button>`:''}${x.temPropPdf&&PROPOSTA_NA_ASSINATURA?`<button class="btn sec sm" type="button" data-arq="proposta" data-id="${E(x.id)}">📄 Proposta (aditivo)</button>`:''}${pdAst(x)}${papelBt}`
     :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?`<button class="btn sec sm" type="button" data-arq="assinado" data-id="${E(x.id)}">📄 Termo assinado</button>`:''}${pdAst(x)}${semSelfie}`:'');
 }
 function pdLigaArquivos(raiz,depois){
@@ -8049,7 +8052,7 @@ function pdRender(){
     const r=await sheetApi('ped_termo_pdf',{pedido:{numero:x.numero,b64:a.b64,nome:String(a.nome||'Termo de adesão').replace(/^Termo gerado - /,''),proposta:pp.b64||''}},{espera:120000});
     if(!r||!r.ok||r.semPedido){alert('⚠️ '+((r&&r.erro)||'pedido não encontrado'));pdRender();return}
     alert(x.multi?'✅ Os '+x.ucs.length+' termos foram devolvidos num PDF só (Aguardando assinatura). Pedido com várias UCs não vai pela Asten: o cliente assina à mão (ou pelo gov.br) e o vendedor devolve em 🖊️ Assinado manualmente.'+(r.proposta?' A proposta (aditivo) fica no pedido, em PDF separado.':'')
-      :'✅ Termo devolvido (Aguardando assinatura).'+(r.proposta?' A proposta vai no mesmo envelope da Asten, como 2º documento.':'\n⚠️ Sem a proposta: '+(pp.erro||'o script ainda não foi atualizado')+'.'));pdAbrir(true)});
+      :'✅ Termo devolvido (Aguardando assinatura).'+(r.proposta?' A proposta vai no mesmo envelope da Asten, como 2º documento.':pp.desligada?'':'\n⚠️ Sem a proposta: '+(pp.erro||'o script ainda não foi atualizado')+'.'));pdAbrir(true)});
   // termo feito e não devolvido (ex.: a página foi fechada): envia o PDF ao pedido
   $('pdCorpo').querySelectorAll('input[data-devolver]').forEach(inp=>inp.onchange=async()=>{
     const f=inp.files[0];inp.value='';if(!f)return;const lab=inp.closest('label');
@@ -8059,7 +8062,7 @@ function pdRender(){
     const pp=await propostaPdfParaAssinar(inp.dataset.devolver);
     const r=await sheetApi('ped_termo_pdf',{pedido:{numero:inp.dataset.devolver,b64:await lerB64(f),nome:f.name,proposta:pp.b64||''}},{espera:120000});
     if(!r||!r.ok||r.semPedido){alert('⚠️ '+((r&&r.erro)||'pedido não encontrado'));pdRender();return}
-    alert('✅ Termo devolvido ao vendedor (Aguardando assinatura).'+(r.multi?' Pedido com várias UCs: sem a Asten (o cliente assina à mão ou pelo gov.br).':r.proposta?' A proposta vai no mesmo envelope da Asten, como 2º documento.':'\n⚠️ Sem a proposta: '+(pp.erro||'o script ainda não foi atualizado')+'.'));pdAbrir(true)});
+    alert('✅ Termo devolvido ao vendedor (Aguardando assinatura).'+(r.multi?' Pedido com várias UCs: sem a Asten (o cliente assina à mão ou pelo gov.br).':r.proposta?' A proposta vai no mesmo envelope da Asten, como 2º documento.':pp.desligada?'':'\n⚠️ Sem a proposta: '+(pp.erro||'o script ainda não foi atualizado')+'.'));pdAbrir(true)});
   // recusar: o motivo é obrigatório (o vendedor recebe o aviso com ele)
   $('pdCorpo').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const id=b.dataset.rec,box=$('pdCorpo').querySelector(`[data-acoes="${CSS.escape(id)}"]`);
     box.innerHTML=`<div class="pd-recform"><label>Motivo da recusa <small>o vendedor recebe este retorno</small><textarea maxlength="500" placeholder="Ex.: o contrato social está ilegível, mande uma foto melhor"></textarea></label>
@@ -8463,8 +8466,10 @@ async function propostaDoNumero(num){
   if(!r||!r.ok)throw new Error((r&&r.erro)||'não consegui ler as propostas');
   ps.lista=r.propostas||[];ps.hoje=r.hoje;return acha()||null;
 }
-/* a proposta (aditivo) em PDF, separada do termo: vai como 2º documento no mesmo envelope da Asten. {b64} ou {erro} */
+/* a proposta (aditivo) em PDF, separada do termo: vai como 2º documento no mesmo envelope da Asten. {b64} ou {erro}
+   (desligado por enquanto: PROPOSTA_NA_ASSINATURA = false devolve {desligada:true}) */
 async function propostaPdfParaAssinar(num){
+  if(!PROPOSTA_NA_ASSINATURA)return {desligada:true};   // por enquanto só o termo vai para assinatura
   try{const p=await propostaDoNumero(num);if(!p)return {erro:'a proposta nº '+(num||'?')+' não está nas propostas salvas'};
     return {b64:await lerB64(await propostaPdfLocal({...propVSalvaGrupo(p),_asten:true}))}}
   catch(e){return {erro:'não consegui gerar o PDF da proposta ('+e.message+')'}}
@@ -8489,7 +8494,7 @@ async function termoDevolver(pdf,corrigido){
       if(!g||!g.ok||!g.multi)throw new Error((g&&g.erro)||'não consegui guardar o termo corrigido');m.faltam=g.faltam||[]}
     if(m.faltam.length){st.innerHTML='✅ Termo corrigido guardado no pedido.'+termoMultiTxt();termoMultiBotoes();up.classList.remove('disabled');$('tmRetAlt').disabled=false;return}
     const b64=await pdJuntarTermos(m,(i,n)=>{st.textContent='⏳ Juntando os termos das UCs ('+i+' de '+n+')…'});
-    st.textContent='⏳ Gerando o PDF da proposta (fica no pedido, em arquivo separado)…';
+    if(PROPOSTA_NA_ASSINATURA)st.textContent='⏳ Gerando o PDF da proposta (fica no pedido, em arquivo separado)…';
     const pp=await propostaPdfParaAssinar(termoPdf.numero);
     st.textContent='⏳ Devolvendo os termos ao vendedor…';
     const r=await sheetApi('ped_termo_pdf',{pedido:{numero:termoPdf.numero,b64,nome:pdNomeTermos(m),proposta:pp.b64||''}},{espera:120000});
@@ -8499,12 +8504,12 @@ async function termoDevolver(pdf,corrigido){
   }catch(e){st.textContent='⚠️ Não consegui devolver: '+e.message+'. Tente de novo.';termoMultiBotoes();up.classList.remove('disabled');$('tmRetAlt').disabled=false;return}
   try{
     const nome=corrigido?termoPdf.nome.replace(/\.pdf$/i,' (corrigido).pdf'):termoPdf.nome;
-    st.textContent='⏳ Gerando o PDF da proposta (vai junto, em arquivo separado)…';
+    if(PROPOSTA_NA_ASSINATURA)st.textContent='⏳ Gerando o PDF da proposta (vai junto, em arquivo separado)…';
     const pp=await propostaPdfParaAssinar(termoPdf.numero);
     st.textContent='⏳ Devolvendo o termo ao vendedor…';
     const r=await sheetApi('ped_termo_pdf',{pedido:{numero:termoPdf.numero,b64:await lerB64(pdf),nome,proposta:pp.b64||''}},{espera:120000});
     if(r&&r.ok&&!r.semPedido){st.innerHTML='✅ Termo '+(corrigido?'corrigido ':'')+'devolvido ao vendedor: o pedido está <b>Aguardando assinatura</b>. O vendedor foi avisado e envia para o cliente assinar pela <b>✍️ Asten</b>.'
-      +(r.proposta?' A <b>proposta nº '+anaEsc(termoPdf.numero)+'</b> vai no mesmo envelope, como 2º documento.':' <span style="color:var(--err)">⚠️ Sem a proposta: '+anaEsc(pp.erro||'o script ainda não foi atualizado')+'.</span>');
+      +(r.proposta?' A <b>proposta nº '+anaEsc(termoPdf.numero)+'</b> vai no mesmo envelope, como 2º documento.':pp.desligada?'':' <span style="color:var(--err)">⚠️ Sem a proposta: '+anaEsc(pp.erro||'o script ainda não foi atualizado')+'.</span>');
       $('tmRet').classList.add('hidden');try{pd.lista=null;sinoRender()}catch(e){}return}
     if(r&&r.ok){st.textContent='Não há pedido do vendedor para esta proposta. Baixe o PDF e mande ao cliente.';$('tmRet').classList.add('hidden');return}
     st.textContent='⚠️ Não consegui devolver: '+((r&&r.erro)||'sem resposta da planilha')+'. Tente de novo.';
