@@ -77,7 +77,9 @@ const COLS_PROPOSTAS = ['Data/hora', 'Nº proposta', 'Consultor', 'Cliente', 'CP
   // a partir da versão 86: os números que o vendedor usou no cálculo (JSON), para o Admin conferir sem refazer a conta
   'Cálculo (valores usados)',
   // versão 87: nome da loja/empresa (o site busca pelo CNPJ na Receita; o vendedor pode digitar)
-  'Fantasia'];
+  'Fantasia',
+  // 12/2026: proposta com várias UCs do mesmo cliente (uma linha por UC, todas com o mesmo número): "3 UCs: 1.569…, 2.262…, …"
+  'UCs da proposta'];
 /* Desconto especial (versão 85): o vendedor negocia e avisa; com a liberação da diretoria, o Admin (ou o TI) faz a proposta
    no login dele com o plano "Especial" e um % maior (até DESC_ESPECIAL_MAX), podendo deixá-la no nome do vendedor. */
 const PLANO_ESPECIAL = 'Especial';
@@ -626,21 +628,31 @@ function registrarProposta(d, usuario) {
     const numero = prefixo + String(prox);
     cfg.getRange('B1').setValue(prox + 1);
     completaCabecalho_(sh, COLS_PROPOSTAS);
-    const hist = historicoValido_(d.historico);
-    const mesFat = hist.length ? hist[hist.length - 1].mes : '';
-    const histTxt = hist.map(h => String(h.mes).slice(4) + '/' + String(h.mes).slice(0, 4) + ': ' + h.kwh).join(' · ');
     // validade: o dia em que a proposta deixa de valer (data de hoje + dias de validade da tela da proposta)
     const validadeDias = Math.max(1, Math.min(365, parseInt(d.validade_dias, 10) || 10));
     const hj = new Date(), validaAte = new Date(hj.getFullYear(), hj.getMonth(), hj.getDate() + validadeDias, 12);
-    sh.appendRow([new Date(), numero, d.consultor, d.titular, d.cpf, d.cnpj, d.codigo_uc, d.distribuidora,
-      d.endereco, d.cep, d.cidade, d.uf, d.tensao, kwhGravar_(d.consumo), d.plano, d.desconto,
-      d.custo_mensal, d.custo_anual, d.economia_mensal, d.economia_anual, d.modelo,
-      d.classe_uc, d.bairro, d.email, d.celular, d.tarifa, mesFat ? String(mesFat).slice(4) + '/' + String(mesFat).slice(0, 4) : '',
-      kwhGravar_(d.consumo_te), kwhGravar_(d.inj_te), histTxt, validadeDias, validaAte, String(d.dia_leitura || '').replace(/\D/g, '').slice(0, 2), String(d.dia_vencimento || '').replace(/\D/g, '').slice(0, 2), '', '', origem, calculoValido_(d.calculo), String(d.fantasia || '').replace(/\s+/g, ' ').trim().slice(0, 120)].map(limpa));
-    SpreadsheetApp.flush();
+    // 12/2026: proposta com várias UCs do mesmo cliente: uma linha por UC (com o consumo, o custo, a economia e o histórico
+    // dela), todas com o mesmo número; a coluna "UCs da proposta" lista todas. O Termo de Adesão continua sendo um por UC.
+    const ucs = Array.isArray(d.ucs) && d.ucs.length > 1 ? d.ucs.slice(0, 40) : null;
+    const grupo = ucs ? ucs.length + ' UCs: ' + ucs.map(u => String(u.codigo_uc || '').trim()).join(', ') : '';
     let consumo = null;
-    try { consumo = consumoDaProposta_(d.codigo_uc, hist, numero); } catch (e) { console.error('Consumo da proposta: ' + e.message); }
-    return { ok: true, numero: numero, consumo: consumo, validaAte: Utilities.formatDate(validaAte, 'America/Sao_Paulo', 'dd/MM/yyyy') };
+    (ucs || [{}]).forEach(u => {
+      const x = Object.assign({}, d, u);
+      const hist = historicoValido_(x.historico);
+      const mesFat = hist.length ? hist[hist.length - 1].mes : '';
+      const histTxt = hist.map(h => String(h.mes).slice(4) + '/' + String(h.mes).slice(0, 4) + ': ' + h.kwh).join(' · ');
+      sh.appendRow([new Date(), numero, x.consultor, x.titular, x.cpf, x.cnpj, x.codigo_uc, x.distribuidora,
+        x.endereco, x.cep, x.cidade, x.uf, x.tensao, kwhGravar_(x.consumo), x.plano, x.desconto,
+        x.custo_mensal, x.custo_anual, x.economia_mensal, x.economia_anual, x.modelo,
+        x.classe_uc, x.bairro, x.email, x.celular, x.tarifa, mesFat ? String(mesFat).slice(4) + '/' + String(mesFat).slice(0, 4) : '',
+        kwhGravar_(x.consumo_te), kwhGravar_(x.inj_te), histTxt, validadeDias, validaAte, String(x.dia_leitura || '').replace(/\D/g, '').slice(0, 2), String(x.dia_vencimento || '').replace(/\D/g, '').slice(0, 2), '', '', origem, calculoValido_(x.calculo), String(x.fantasia || '').replace(/\s+/g, ' ').trim().slice(0, 120), grupo].map(limpa));
+      SpreadsheetApp.flush();
+      try {
+        const c = consumoDaProposta_(x.codigo_uc, hist, numero);
+        if (c) { if (!consumo) consumo = c; else if (c.novos) consumo.novos = (consumo.novos || 0) + c.novos; }
+      } catch (e) { console.error('Consumo da proposta: ' + e.message); }
+    });
+    return { ok: true, numero: numero, consumo: consumo, ucs: ucs ? ucs.length : 1, validaAte: Utilities.formatDate(validaAte, 'America/Sao_Paulo', 'dd/MM/yyyy') };
   } finally {
     lock.releaseLock();
   }
@@ -1338,17 +1350,23 @@ function nomeFatProp_(uc, numero, ext) {
   const d = String(uc || '').replace(/\D/g, '');
   return (d.length >= 7 ? 'UC ' + d : 'UC não informada') + (numero ? ' (proposta ' + numero + ')' : '') + '.' + ext;
 }
-/** Linha da proposta pelo número (e o cabeçalho), ou null. */
-function propLinha_(numero) {
+/** Linha da proposta pelo número (e o cabeçalho), ou null. Proposta com várias UCs (o mesmo número em várias linhas):
+    com uc, a linha daquela UC; sem uc, a última. */
+function propLinha_(numero, uc) {
   const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PROPOSTAS);
   if (!sh || sh.getLastRow() < 2) return null;
   completaCabecalho_(sh, COLS_PROPOSTAS);
   const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
   const nums = sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues();
+  const u = String(uc || '').replace(/\D/g, ''), ucs = u.length >= 7 ? sh.getRange(2, 7, sh.getLastRow() - 1, 1).getValues() : null;
+  let ultima = null;
   for (let i = nums.length - 1; i >= 0; i--) if (String(nums[i][0]).trim() === String(numero).trim()) {
-    return { sh: sh, cab: cab, linha: i + 2, row: sh.getRange(i + 2, 1, 1, cab.length).getValues()[0] };
+    const p = { sh: sh, cab: cab, linha: i + 2 };
+    if (!ucs || String(ucs[i][0]).replace(/\D/g, '') === u) { p.row = sh.getRange(i + 2, 1, 1, cab.length).getValues()[0]; return p; }
+    if (!ultima) ultima = p;
   }
-  return null;
+  if (ultima) ultima.row = ultima.sh.getRange(ultima.linha, 1, 1, ultima.cab.length).getValues()[0];
+  return ultima;
 }
 const PROP_FAT_TIPOS_ = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 /** O site manda a fatura logo depois de registrar a proposta. d = { numero, tipo, b64 } */
@@ -1361,7 +1379,7 @@ function propFaturaSalvar(d, usuario) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo' };
   try {
-    const p = propLinha_(numero);
+    const p = propLinha_(numero, d.uc);   // várias UCs: a linha da UC desta fatura
     if (!p) return { ok: false, erro: 'proposta nº ' + numero + ' não encontrada' };
     if (usuario.perfil === 'vendedor' && normNome_(p.row[p.cab.indexOf('Consultor')]) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
     // pasta com o nome do cliente; o arquivo leva a UC no nome (coluna G = UC)
@@ -1375,7 +1393,7 @@ function propFaturaSalvar(d, usuario) {
 }
 /** O termo (ou a tela da proposta) abre a fatura guardada. d = { numero } */
 function propFaturaLer(d, usuario) {
-  const p = propLinha_(String(d && d.numero || ''));
+  const p = propLinha_(String(d && d.numero || ''), d && d.uc);   // várias UCs: a fatura daquela UC
   if (!p) return { ok: false, erro: 'proposta não encontrada' };
   if (usuario.perfil === 'vendedor' && normNome_(p.row[p.cab.indexOf('Consultor')]) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
   if (!propFaturaInfo_(p.row, n => p.cab.indexOf(n))) return { ok: false, erro: 'esta proposta não tem a fatura guardada no Drive' };
@@ -1471,6 +1489,10 @@ function buscarPorUC(uc, numero) {
   const dt = r[0] instanceof Date ? Utilities.formatDate(r[0], 'America/Sao_Paulo', 'dd/MM/yyyy') : '';
   const ucR = String(r[6]).replace(/\D/g, '');
   const qtd = ucR.length >= 5 ? v.filter(x => String(x[6]).replace(/\D/g, '') === ucR).length : 1;
+  // 12/2026: proposta com várias UCs (o mesmo número em várias linhas): o termo é um por UC; buscando pelo número, o site
+  // mostra as UCs para escolher; e o "termo já gerado" só vale para a mesma UC
+  const ucsNum = []; v.forEach(x => { if (String(x[1]).trim() === t(1)) { const u = String(x[6]).trim(); if (u && ucsNum.indexOf(u) < 0) ucsNum.push(u); } });
+  const varias = ucsNum.length > 1;
   // termo já gerado para esta UC (ou para este número de proposta)?
   let termo = null;
   try {
@@ -1478,14 +1500,14 @@ function buscarPorUC(uc, numero) {
     if (shT && shT.getLastRow() > 1) {
       const vt = shT.getRange(2, 1, shT.getLastRow() - 1, 6).getValues();
       for (let i = vt.length - 1; i >= 0; i--) {
-        if ((ucR.length >= 5 && String(vt[i][5]).replace(/\D/g, '') === ucR) || (t(1) && String(vt[i][1]).trim() === t(1))) {
+        if ((ucR.length >= 5 && String(vt[i][5]).replace(/\D/g, '') === ucR) || (!varias && t(1) && String(vt[i][1]).trim() === t(1))) {
           termo = { data: vt[i][0] instanceof Date ? Utilities.formatDate(vt[i][0], 'America/Sao_Paulo', 'dd/MM/yyyy') : '', numero: String(vt[i][1] || '').trim(), consultor: String(vt[i][2] || '').trim() };
           break;
         }
       }
     }
   } catch (e) {}
-  return { ok: true, encontrada: true, numero: t(1), data: dt, plano: t(14), consultor: t(2), desconto: t(15), qtd: qtd, termo: termo,
+  return { ok: true, encontrada: true, numero: t(1), data: dt, plano: t(14), consultor: t(2), desconto: t(15), qtd: qtd, termo: termo, ucs: varias ? ucsNum : null,
     fatura: propFaturaInfo_(r, cP),
     dados: { titular: t(3), cpf: t(4), cnpj: t(5), codigo_uc: t(6), distribuidora: t(7), endereco: t(8), cep: t(9), cidade: t(10), uf: t(11),
       consumo: kwhLer_(r[13]), classe_uc: t(21), bairro: t(22), email: t(23), celular: t(24), inj_te: t(28), historico: t(29),   // histórico (versão 88): a média vai no termo
