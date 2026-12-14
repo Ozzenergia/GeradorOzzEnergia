@@ -2354,7 +2354,12 @@ function asaasDadosCasamento_() {
   // pagamentos do Asaas já ligados (automático ou à mão): o mesmo cliente do Asaas (CPF/CNPJ ou nome) é o mesmo cliente do portal.
   // Resolve o caso do cliente cadastrado no Asaas com o CPF do sócio e no portal com o CNPJ da empresa.
   const vincDoc = {}, vincNome = {};
+  // todos os pagamentos já lidos do Asaas (para ver se entrou dinheiro do cliente quando uma cobrança foi baixada à mão no GDASH)
+  const pagsAs = []; let asDesde = '';
   try { lerAbaCob_(ss.getSheetByName(ABA_ASAAS)).forEach(o => {
+    const pg = iso(o['Pago em']);
+    if (pg) { pagsAs.push({ id: t(o['ID Asaas']), k: dig(o['UC (chave)']), doc: dig(o['CPF/CNPJ']), cid: t(o['Cliente ID (Asaas)']), pago: pg, v: Number(o['Valor (R$)']) || 0, nome: t(o['Cliente (Asaas)']) });
+      if (!asDesde || pg < asDesde) asDesde = pg; }
     if (String(o['Resultado']).trim() !== ASAAS_RES_.marcada) return;
     const k = dig(o['UC (chave)']); if (k.length < 7) return;
     const d = dig(o['CPF/CNPJ']), n = asaasNome_(o['Cliente (Asaas)']);
@@ -2371,7 +2376,25 @@ function asaasDadosCasamento_() {
     if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$|^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/.test(d)) { (docK[dig(d)] = docK[dig(d)] || {})[k] = true; (gdDoc[dig(d)] = gdDoc[dig(d)] || {})[k] = true; }
     if (!nomeDe[k]) nomeDe[k] = t(o['Nome do cliente']);
   }); } catch (e) {}
-  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome, gdNome: gdNome, docCad: docCad, gdDoc: gdDoc, ucCad: ucCad };
+  // cobranças do GDASH pagas sem boleto do Asaas (baixa à mão no GDASH), por cliente
+  const gdMao = {};
+  try { gdashLer_().forEach(g => { if (g.pay || !/^\d{4}-\d{2}-\d{2}$/.test(g.pago) || /cancel|refund|estorn|delet/i.test(g.st)) return;
+    const k = g.ucs.map(kDe).filter(Boolean)[0]; if (k) (gdMao[k] = gdMao[k] || []).push({ pago: g.pago, v: g.v, ref: g.ref, venc: g.venc }); }); } catch (e) {}
+  return { porK: porK, docK: docK, nomeK: nomeK, ucK: ucK, nomeDe: nomeDe, vincDoc: vincDoc, vincNome: vincNome, gdNome: gdNome, docCad: docCad, gdDoc: gdDoc, ucCad: ucCad,
+    pagsAs: pagsAs, asDesde: asDesde, gdMao: gdMao };
+}
+/** A cobrança x do portal foi paga por uma baixa à mão no GDASH (sem boleto): entrou dinheiro do cliente no Asaas perto dessa data?
+ *  Sem dinheiro nenhum (e com os pagamentos do Asaas lidos desde antes da baixa), o pagamento p é o de verdade, não duplicidade.
+ *  Não vê dinheiro que entrou fora do Asaas (transferência para o banco). null quando a cobrança não foi baixada à mão no GDASH. */
+function asaasBaixaMao_(p, x, B) {
+  if (!x || !/^GDASH \(paga à mão/.test(x.pagaPor || '') || !/^\d{4}-\d{2}-\d{2}$/.test(x.paga || '')) return null;
+  const dias = (a, b) => Math.abs(Date.parse(a + 'T12:00:00') - Date.parse(b + 'T12:00:00')) / 864e5, JAN = 10;
+  const mao = ((B.gdMao || {})[x.k] || []).filter(g => g.pago === x.paga);
+  const base = p.gdV > 0 ? p.gdV : (p.valorOrig > 0 ? p.valorOrig : p.valor);
+  const din = (B.pagsAs || []).filter(q => q.id !== p.id && (q.k === x.k || (p.doc && q.doc === p.doc) || (p.cid && q.cid === p.cid)) &&
+    dias(q.pago, x.paga) <= JAN && q.v >= base * 0.5);
+  const cobre = !!B.asDesde && Date.parse(B.asDesde + 'T12:00:00') <= Date.parse(x.paga + 'T12:00:00') - JAN * 864e5;
+  return { mao: mao, din: din, cobre: cobre, jan: JAN, semDinheiro: mao.length > 0 && !din.length && cobre };
 }
 
 /* ===================== CLIENTES DO GDASH (versão 76) =====================
@@ -2406,7 +2429,7 @@ function asaasDiag(id) {
   const tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone(), iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : String(x || '').trim();
   const dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
   const B = asaasDadosCasamento_(), passos = [];
-  const p = { valor: Number(o['Valor (R$)']) || 0, valorOrig: Number(o['Valor original (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']), doc: dig(o['CPF/CNPJ']), nome: String(o['Cliente (Asaas)'] || ''),
+  const p = { id: id, cid: String(o['Cliente ID (Asaas)'] || '').trim(), valor: Number(o['Valor (R$)']) || 0, valorOrig: Number(o['Valor original (R$)']) || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']), doc: dig(o['CPF/CNPJ']), nome: String(o['Cliente (Asaas)'] || ''),
     ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || '') };
   const shG = SpreadsheetApp.getActive().getSheetByName(ABA_GDASH), nG = shG ? Math.max(0, shG.getLastRow() - 1) : 0;
   passos.push('Script ' + VERSAO_SCRIPT.split(' ')[0] + ' · aba GDASH Clientes: ' + (shG ? nG + ' linhas' : 'NÃO EXISTE (importe a exportação do GDASH)'));
@@ -2419,6 +2442,7 @@ function asaasDiag(id) {
     const ch = asaasChave_(); let cid = String(o['Cliente ID (Asaas)'] || '').trim();
     if (ch && (!cid || !p.valorOrig)) { const pg = asaasGet_('/payments/' + encodeURIComponent(id), ch); if (!cid) cid = String(pg.customer || '');
       if (!p.valorOrig) p.valorOrig = Number(pg.originalValue) || 0; }
+    if (cid) p.cid = cid;
     if (ch && cid) { const cl = asaasCliente_(cid, ch, {}); p.obs = cl.obs || '';
       if (cl.nome && cl.nome !== p.nome) { passos.push('Nome no Asaas agora: "' + cl.nome + '" (era "' + p.nome + '")'); p.nome = cl.nome; }
       if (cl.doc && cl.doc !== p.doc) { passos.push('CPF/CNPJ no Asaas agora: ' + cl.doc.length + ' dígitos (mudou)'); p.doc = cl.doc; }
@@ -2460,6 +2484,13 @@ function asaasDiag(id) {
     passos.push('A cobrança de ' + r0.cPaga + ' foi marcada paga em ' + String(r0.pagaEm || '?').split('-').reverse().join('/') + ' por "' + (r0.pagaPor || '?') + '"' +
       ' · este pagamento foi pago em ' + p.pago.split('-').reverse().join('/') + (r0.pagaEm === p.pago ? ' (mesmo dia)' : ' (outro dia)'));
     passos.push('Outros pagamentos do Asaas ligados nessa cobrança: ' + (outros.length ? outros.map(i => i + ' · ' + String(jaD[i]['Cliente (Asaas)'] || '') + ' · R$ ' + Number(jaD[i]['Valor (R$)'] || 0).toFixed(2)).join(' | ') : 'nenhum'));
+    const bm = asaasBaixaMao_(p, { k: r0.k, paga: r0.pagaEm, pagaPor: r0.pagaPor }, B), dBR = s => String(s || '?').split('-').reverse().join('/');
+    if (bm) {
+      passos.push('Baixa à mão no GDASH em ' + dBR(r0.pagaEm) + ': ' + (bm.mao.length ? bm.mao.map(g => brl(g.v) + ' · ref. ' + (g.ref || '?') + ' · venc. ' + dBR(g.venc) + ' · sem boleto do Asaas').join(' | ') : 'não achei na aba GDASH Cobranças'));
+      passos.push('Dinheiro do cliente no Asaas de ' + bm.jan + ' dias antes a ' + bm.jan + ' dias depois da baixa: ' + (bm.din.length ? bm.din.map(q => brl(q.v) + ' em ' + dBR(q.pago) + ' (' + q.id + ')').join(' | ') : 'nenhum') +
+        (bm.cobre ? '' : ' · ⚠️ os pagamentos lidos do Asaas começam em ' + dBR(B.asDesde) + ': não dá para confirmar'));
+      passos.push('Conferência automática: ' + (bm.semDinheiro ? 'sem dinheiro na baixa à mão → este pagamento é o da cobrança (não é duplicidade)' : 'não dá para confirmar sozinho (veja acima)') + '. Dinheiro que entrou fora do Asaas (transferência para o banco) o portal não vê.');
+    }
   }
   if (r.k) {
     const cs = (B.porK[r.k] || []).filter(x => !x.paga).map(x => x.c + ': ' + (x.vals.length ? x.vals.map(v => 'R$ ' + v.toFixed(2)).join(' / ') : 'sem valor') + (x.vencs.length ? ' · venc. ' + x.vencs.join(' / ') : '') + (x.refs && x.refs.length ? ' · ref. RGE ' + x.refs.join(' / ') : ''));
@@ -2619,7 +2650,16 @@ function asaasCasar0_(p, B) {
       return { res: 'marcada', k: x.k, c: x.c, motivo: 'pelo GDASH (mesmo pagamento) e mesma referência da RGE (' + gdRefBR + ')' +
         (x.vals.length && !ok(x) ? '; valor diferente: GDASH cobrou ' + brl(p.gdV) + ', portal ' + brl(x.vals[0]) : '') };
     }
-    if (!c3.length && pg3.length) return { res: 'conferir', k: pg3[0].k, cPaga: pg3[0].c, pagaEm: pg3[0].paga, pagaPor: pg3[0].pagaPor || '', motivo: 'pelo GDASH é a referência ' + gdRefBR + ', mas essa cobrança já está paga (' + pg3[0].c + ' em ' + pg3[0].paga.split('-').reverse().join('/') + '): possível pagamento em duplicidade' };
+    if (!c3.length && pg3.length) {
+      const bm = asaasBaixaMao_(p, pg3[0], B), dBR = s => s.split('-').reverse().join('/');
+      if (bm && bm.semDinheiro) return { res: 'ja', k: pg3[0].k, c: pg3[0].c, cPaga: pg3[0].c, pagaEm: pg3[0].paga, pagaPor: pg3[0].pagaPor || '', motivo: 'pelo GDASH é a referência ' + gdRefBR + '; a cobrança de ' + pg3[0].c +
+        ' estava baixada à mão no GDASH em ' + dBR(pg3[0].paga) + ' sem nenhum dinheiro do cliente no Asaas ' + bm.jan + ' dias antes ou depois: este é o pagamento dela, não é duplicidade' };
+      const r = { res: 'conferir', k: pg3[0].k, cPaga: pg3[0].c, pagaEm: pg3[0].paga, pagaPor: pg3[0].pagaPor || '', motivo: 'pelo GDASH é a referência ' + gdRefBR + ', mas essa cobrança já está paga (' + pg3[0].c + ' em ' + pg3[0].paga.split('-').reverse().join('/') + '): possível pagamento em duplicidade' };
+      if (bm) r.motivo += bm.din.length ? ' · no Asaas entrou dinheiro do cliente perto da baixa à mão: ' + bm.din.map(q => brl(q.v) + ' em ' + dBR(q.pago)).join(', ')
+        : !bm.cobre ? ' · o portal só tem os pagamentos do Asaas de ' + dBR(B.asDesde) + ' em diante: confira no Asaas se entrou dinheiro perto de ' + dBR(pg3[0].paga)
+        : ' · não achei na aba GDASH Cobranças a cobrança baixada à mão em ' + dBR(pg3[0].paga);
+      return r;
+    }
     if (c3.length > 1) {   // mais de uma com essa referência: vale a de valor bem perto do que o GDASH cobrou, se só uma chega perto
       const dif = x => x.vals.length ? Math.min.apply(null, x.vals.map(v => Math.abs(v - p.gdV) / p.gdV)) : 9;
       const ord = c3.slice().sort((a, b) => dif(a) - dif(b));
@@ -2733,7 +2773,7 @@ function asaasSincronizar_(simular) {
     if (ja[p.id]) return;
     const cl = asaasCliente_(p.customer, chave, memo);
     const pago = String(p.clientPaymentDate || p.paymentDate || p.confirmedDate || '').slice(0, 10) || hoje;
-    const d = { valor: Number(p.value) || 0, valorOrig: Number(p.originalValue) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || ''), desc: String(p.description || ''), obs: cl.obs, gd: G[p.id], gdRef: (GI[p.id] || {}).ref, gdV: (GI[p.id] || {}).v };
+    const d = { id: p.id, cid: String(p.customer || ''), valor: Number(p.value) || 0, valorOrig: Number(p.originalValue) || 0, venc: String(p.originalDueDate || p.dueDate || '').slice(0, 10), pago: pago, doc: cl.doc, nome: cl.nome, ext: String(p.externalReference || cl.ext || ''), desc: String(p.description || ''), obs: cl.obs, gd: G[p.id], gdRef: (GI[p.id] || {}).ref, gdV: (GI[p.id] || {}).v };
     if (!d.venc) d.venc = pago;
     if (p.installment || /Parcela\s+\d+\s+de\s+\d+/i.test(d.desc)) d.parc = asaasParcelamento_(p.installment, chave, memo, d);
     const r = ehEste(p.id, d, casar(d));
@@ -2752,7 +2792,7 @@ function asaasSincronizar_(simular) {
   Object.keys(ja).forEach(id => {
     const o = ja[id], rp = String(o['Resolvido por'] || '').trim();
     if (String(o['Resultado']).trim() !== ASAAS_RES_.conferir || (rp && rp !== 'Asaas (automático)')) return;   // o que uma pessoa resolveu não mexe
-    const d = { valor: Number(o['Valor (R$)']) || 0, valorOrig: Number(o['Valor original (R$)']) || pagOrig[id] || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
+    const d = { id: id, valor: Number(o['Valor (R$)']) || 0, valorOrig: Number(o['Valor original (R$)']) || pagOrig[id] || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
       nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '', gd: G[id], gdRef: (GI[id] || {}).ref, gdV: (GI[id] || {}).v };
     const novo = {};
     // o cadastro do cliente no Asaas pode ter mudado (nome com a UC, UC em Empresa/Observações, CNPJ certo): lê de novo
@@ -2766,6 +2806,7 @@ function asaasSincronizar_(simular) {
     if (inst || /Parcela\s+\d+\s+de\s+\d+/i.test(d.desc)) d.parc = asaasParcelamento_(inst, chave, memo, d);
     if (inst && !String(o['Parcelamento (Asaas)'] || '').trim()) novo.inst = inst;
     if (cid) {
+      d.cid = cid;
       const cl = asaasCliente_(cid, chave, memo);
       if (cl.nome && cl.nome !== d.nome) { d.nome = novo.nome = cl.nome; }
       if (cl.doc && cl.doc !== d.doc) { d.doc = novo.doc = cl.doc; }
