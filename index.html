@@ -3762,23 +3762,24 @@ async function propostaPdfLocal(V){
     const t=`Endereço: ${val('endereco')}, CEP ${val('cep')}, município de ${val('cidade')} – ${val('uf')}.`;
     quebra(t,F.c,11,P.endereco.max-P.endereco.x).slice(0,3).forEach((l,i)=>linha(c6,[[l,F.c]],11,P.endereco.x,P.endereco.base+i*13.4,'esq'));
   }else{
-    // várias UCs: cobre "DADOS DA UNIDADE CONSUMIDORA DO CLIENTE: UC" do modelo e escreve no plural; embaixo, cada endereço
-    // com as UCs dele (UCs em negrito). A letra diminui até caber antes da data e das assinaturas.
+    // várias UCs: cobre "DADOS DA UNIDADE CONSUMIDORA DO CLIENTE: UC" do modelo e escreve no plural, com todas as UCs (em negrito);
+    // embaixo, um endereço só (o da 1ª UC). A letra diminui até caber antes da data e das assinaturas.
     const x0=P.endereco.x,larg0=P.endereco.max-x0,lim=500;
     c6.drawRectangle({x:x0-2,y:H-364,width:larg0+8,height:18,color:branco});
-    linha(c6,[['DADOS DAS UNIDADES CONSUMIDORAS DO CLIENTE ('+V._ucs.length+' UCs):',F.c]],11,x0,P.uc.base,'esq');
     // quebra em linhas que caibam, com partes de fontes diferentes
     const quebraP=(partes,sz,max)=>{const ws=[];partes.forEach(([t,f])=>limpa(t,f).split(/\s+/).filter(Boolean).forEach(x=>ws.push([x,f])));
       const ls=[];let l=[],w=0;ws.forEach(([t,f])=>{const tw=f.widthOfTextAtSize(t,sz),sp=f.widthOfTextAtSize(' ',sz);
         if(l.length&&w+sp+tw>max){ls.push(l);l=[];w=0}if(l.length){l.push([' ',f]);w+=sp}l.push([t,f]);w+=tw});if(l.length)ls.push(l);return ls};
-    const grupos=ucGrupos(V._ucs);
-    const monta=(sz,comEnd)=>{const out=[];if(comEnd)grupos.forEach(g=>quebraP([[(g.ucs.length>1?'UCs ':'UC ')+listaE(g.ucs),F.cb],[g.txt?'– '+g.txt+'.':'.',F.c]],sz,larg0-10).forEach((l,i)=>out.push({l,ind:i?10:0,novo:!i})));
-      else quebraP([['UCs '+listaE(V._ucs.map(u=>u.uc||'______'))+'.',F.cb]],sz,larg0-10).forEach(l=>out.push({l,ind:0}));return out};
-    let sz=10.5,L,gap,y0=P.uc.base+17;
-    for(const comEnd of [true,false]){let achou=false;
-      for(sz=10.5;sz>=7.5;sz-=0.5){L=monta(sz,comEnd);gap=sz*1.22;if(y0+(L.length-1)*gap+L.filter(x=>x.novo).length*2<=lim){achou=true;break}}
-      if(achou)break}
-    let y=y0;L.forEach((x,i)=>{if(i&&x.novo)y+=2;linha(c6,x.l,sz,x0+8+x.ind,y,'esq');y+=gap});
+    const end=`Endereço: ${val('endereco')}, CEP ${val('cep')}, município de ${val('cidade')} – ${val('uf')}.`;
+    let sz,L,E;
+    for(sz=11;sz>=7.5;sz-=0.5){
+      L=quebraP([['DADOS DAS UNIDADES CONSUMIDORAS DO CLIENTE: ',F.c],['UCs '+listaE(V._ucs.map(u=>u.uc||'______'))+'.',F.cb]],sz,larg0);
+      E=quebra(end,F.c,sz,larg0).slice(0,3);
+      if(P.uc.base+(L.length+E.length-1)*sz*1.22<=lim)break;
+    }
+    let y=P.uc.base;
+    L.forEach(l=>{linha(c6,l,sz,x0,y,'esq');y+=sz*1.22});
+    E.forEach(l=>{linha(c6,[[l,F.c]],sz,x0,y,'esq');y+=sz*1.22});
     baseData=Math.min(Math.max(P.data_termo.base,y+14),lim+14);
   }
   linha(c6,[['Santa Maria, '+val('data_extenso'),F.h]],12,P.data_termo.dir,baseData,'dir');
@@ -7125,45 +7126,28 @@ function propValoresVarias(o,v){
   const hm=u0.histMes,ok=hm&&L.every(u=>u.histMes&&u.histMes.join()===hm.join()&&(u.hist||[]).filter(x=>isFinite(x)&&x>0).length===12);
   o._grafico={consumo:String(Math.round(v.m)),geracao_anual:o.geracao_anual,_hist:ok?hm.map((_,i)=>L.reduce((a,u)=>a+u.hist[i],0)):[],_histMes:ok?hm:null};
 }
-/* Termo de aceite com várias UCs: as UCs do mesmo endereço juntas. [{ucs:['1.569…','2.262…'], txt:'Rua…, CEP …, município de … – RS'}] */
-function ucGrupos(ucs){
-  const g=[],por={};
-  (ucs||[]).forEach(u=>{const txt=u.end?`${u.end}${u.cep?', CEP '+u.cep:''}${u.cid?', município de '+u.cid+(u.uf?' – '+u.uf:''):''}`:'';
-    const k=txt.toUpperCase().replace(/\W+/g,'');if(k&&por[k])por[k].ucs.push(u.uc||'______');else{const x={ucs:[u.uc||'______'],txt};g.push(x);if(k)por[k]=x}});
-  return g;
-}
-/* Word (modelo padrão) com várias UCs: "DADOS DAS UNIDADES CONSUMIDORAS DO CLIENTE: UCs a, b e c." e um parágrafo por endereço */
+/* Word (modelo padrão) com várias UCs: "DADOS DAS UNIDADES CONSUMIDORAS DO CLIENTE: UCs a, b e c." e embaixo um endereço só
+   (o da 1ª UC, que já vem no {endereco} do modelo) */
 function propDocxVarias(zip,V){
-  const f='word/document.xml',esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const f='word/document.xml';
   let x=zip.file(f).asText();
   const caixa=p=>/<w:txbxContent|<w:drawing|<mc:/.test(p);   // pegou o começo de uma caixa de texto: não mexe
   /* No modelo o termo de aceite fica numa caixa de texto de altura fixa (o Word esconde o que não cabe) e a data/assinaturas
-     ficam em outras caixas logo abaixo. Então: letra menor, e a caixa cresce só até ~36pt (antes da data). Medidas aproximadas, em pt. */
-  const grupos=ucGrupos(V._ucs).filter(g=>g.txt),tG=g=>(g.ucs.length>1?'UCs ':'UC ')+listaE(g.ucs)+': '+g.txt+'.';
-  const LARG=495,lin=(t,s)=>Math.ceil(t.length*s*0.5/LARG)*s*1.22,ANTES=31,CRESCE=36;   // ANTES: UC em 14pt + 1 linha de endereço
-  const hD=lin('DADOS DAS UNIDADES CONSUMIDORAS DO CLIENTE: UCs '+listaE(V._ucs.map(u=>u.uc||'______'))+'.',11);
-  const sz=[9,8,7.5].find(s=>hD+grupos.reduce((a,g)=>a+lin(tG(g),s),0)<=ANTES+CRESCE);
-  const usado=hD+(sz?grupos.reduce((a,g)=>a+lin(tG(g),sz),0):lin('x',7.5)),mais=Math.max(0,Math.ceil(usado-ANTES));
+     ficam em outras caixas logo abaixo: as UCs vão em 10pt (no modelo a UC é 14pt; com muitas UCs, menor) e, se a lista passar
+     de uma linha, a caixa cresce um pouco (no máximo ~36pt, antes da data). Medidas aproximadas, em pt. */
+  const lst='UCs '+listaE(V._ucs.map(u=>u.uc||'______'))+'.';
+  const alt=s=>13.4+(Math.ceil((45*11+lst.length*s)*0.5/495)-1)*s*1.22;   // o rótulo (~45 letras, 11pt) + a lista em s pt
+  const szUc=[10,9,8].find(s=>alt(s)-17<=36)||7,mais=Math.min(36,Math.max(0,Math.ceil(alt(szUc)-17)));   // 17: a linha da UC do modelo
   const i1=x.indexOf('DADOS DA UNIDADE CONSUMIDORA DO CLIENTE: '),a=i1<0?-1:x.lastIndexOf('<mc:AlternateContent>',i1),t1=i1<0?-1:x.lastIndexOf('<w:txbxContent>',i1);
   if(mais&&a>=0&&t1>a){
     const fim=x.indexOf('</mc:AlternateContent>',i1),i2=x.indexOf('DADOS DA UNIDADE CONSUMIDORA DO CLIENTE: ',i1+10),emu=mais*12700;
-    let cab=x.slice(a,t1).replace(/(<wp:extent cx="\d+" cy=")(\d+)"/,(m,p,c)=>p+(+c+emu)+'"').replace(/(<a:ext cx="\d+" cy=")(\d+)"/,(m,p,c)=>p+(+c+emu)+'"');
+    const cab=x.slice(a,t1).replace(/(<wp:extent cx="\d+" cy=")(\d+)"/,(m,p,c)=>p+(+c+emu)+'"').replace(/(<a:ext cx="\d+" cy=")(\d+)"/,(m,p,c)=>p+(+c+emu)+'"');
     let resto=x.slice(t1,fim);
     if(i2>0&&i2<fim){const v=x.lastIndexOf('<v:shape ',i2)-t1;
       if(v>0)resto=resto.slice(0,v)+resto.slice(v).replace(/(height:)([\d.]+)pt/,(m,p,h)=>p+(+h+mais)+'pt')}
     x=x.slice(0,a)+cab+resto+x.slice(fim);
   }
-  const DEPOIS=/<w:(highlight|u|effect|bdr|shd|fitText|vertAlign|rtl|cs|em|lang|eastAsianLayout|specVanish|oMath)\b/;   // o Word exige esta ordem dentro do rPr
-  const tam=(rPr,s,b)=>{const h=Math.round(s*2),t=`<w:sz w:val="${h}"/><w:szCs w:val="${h}"/>`;
-    let r=(rPr||'<w:rPr></w:rPr>').replace(/<w:(b|bCs|sz|szCs)( w:val="[^"]*")?\/>/g,'');
-    if(b)r=r.replace(/^(<w:rPr>(?:<w:rStyle[^>]*\/>)?(?:<w:rFonts[^>]*\/>)?)/,'$1<w:b/><w:bCs/>');
-    return DEPOIS.test(r)?r.replace(DEPOIS,t+'<w:$1'):r.replace('</w:rPr>',t+'</w:rPr>')};
-  x=x.replace(/<w:p[ >](?:(?!<\/w:p>).)*?DADOS DA UNIDADE CONSUMIDORA DO CLIENTE: (?:(?!<\/w:p>).)*?<\/w:p>/gs,p=>caixa(p)?p:p.replace('DADOS DA UNIDADE CONSUMIDORA DO CLIENTE: ','DADOS DAS UNIDADES CONSUMIDORAS DO CLIENTE: ').replace(/(<w:t[^>]*>)UC (<\/w:t>)/,'$1UCs $2').replace(/<w:sz w:val="28"\/><w:szCs w:val="28"\/>/g,'<w:sz w:val="20"/><w:szCs w:val="20"/>'));
-  x=x.replace(/<w:p[ >](?:(?!<\/w:p>).)*?>Endereço: <\/w:t>(?:(?!<\/w:p>).)*?<\/w:p>/gs,p=>{if(caixa(p))return p;
-    const pPr=(p.match(/<w:pPr>.*?<\/w:pPr>/s)||[''])[0],rPr=(p.match(/<w:r>\s*(<w:rPr>(?:(?!<\/w:rPr>).)*<\/w:rPr>)/s)||['',''])[1],s=sz||7.5;
-    const run=(t,b)=>`<w:r>${tam(rPr,s,b)}<w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
-    if(!sz)return `<w:p>${pPr}${run('Endereços: ',true)}${run('conforme a fatura de energia de cada UC.')}</w:p>`;
-    return grupos.map(g=>`<w:p>${pPr}${run((g.ucs.length>1?'UCs ':'UC ')+listaE(g.ucs)+': ',true)}${run(g.txt+'.')}</w:p>`).join('')||p});
+  x=x.replace(/<w:p[ >](?:(?!<\/w:p>).)*?DADOS DA UNIDADE CONSUMIDORA DO CLIENTE: (?:(?!<\/w:p>).)*?<\/w:p>/gs,p=>caixa(p)?p:p.replace('DADOS DA UNIDADE CONSUMIDORA DO CLIENTE: ','DADOS DAS UNIDADES CONSUMIDORAS DO CLIENTE: ').replace(/(<w:t[^>]*>)UC (<\/w:t>)/,'$1UCs $2').replace(/<w:sz w:val="28"\/><w:szCs w:val="28"\/>/g,`<w:sz w:val="${szUc*2}"/><w:szCs w:val="${szUc*2}"/>`));
   zip.file(f,x);
 }
 
