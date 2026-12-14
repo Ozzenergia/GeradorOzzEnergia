@@ -1483,7 +1483,9 @@ function buscarPorUC(uc, numero) {
   const larg = sh.getLastColumn(), v = sh.getRange(2, 1, sh.getLastRow() - 1, larg).getValues();
   const cabP = sh.getRange(1, 1, 1, larg).getValues()[0].map(x => String(x).trim()), cP = n => cabP.indexOf(n);
   const achar = f => { for (let i = v.length - 1; i >= 0; i--) if (f(v[i])) return v[i]; return null; };
-  const r = (numero && achar(x => String(x[1]).trim() === numero)) || (uc.length >= 5 && achar(x => String(x[6]).replace(/\D/g, '') === uc));
+  // número + UC: a linha daquela UC na proposta (proposta com várias UCs); senão pelo número; senão a mais nova da UC
+  const r = (numero && uc.length >= 5 && achar(x => String(x[1]).trim() === numero && String(x[6]).replace(/\D/g, '') === uc)) ||
+    (numero && achar(x => String(x[1]).trim() === numero)) || (uc.length >= 5 && achar(x => String(x[6]).replace(/\D/g, '') === uc));
   if (!r) return { ok: true, encontrada: false };
   const t = i => i < r.length && r[i] != null ? String(r[i]).trim() : '';
   const dt = r[0] instanceof Date ? Utilities.formatDate(r[0], 'America/Sao_Paulo', 'dd/MM/yyyy') : '';
@@ -7377,7 +7379,9 @@ function tqProducao_() {
     const out = []; for (let i = 0; i < n; i++) out.push(vals.map(v => v ? v[i][0] : ''));
     return out;
   };
-  cols(ABA_PROPOSTAS, ['Data/hora', 'Consultor']).forEach(r => conta(r[0], r[1], 'proposta'));
+  // proposta com várias UCs = várias linhas com o mesmo número: conta uma vez
+  const propVistas = {};
+  cols(ABA_PROPOSTAS, ['Data/hora', 'Consultor', 'Nº proposta']).forEach(r => { const n = t(r[2]); if (n && propVistas[n]) return; if (n) propVistas[n] = true; conta(r[0], r[1], 'proposta'); });
   cols(ABA_TERMOS, ['Data/hora', 'Consultor']).forEach(r => conta(r[0], r[1], 'termo'));
   cols(ABA_PEDIDOS, ['Aberto em', 'Vendedor', 'Assinado em']).forEach(r => { conta(r[0], r[1], 'pedido'); conta(r[2], r[1], 'assinado'); });
   cols(ABA_ASTEN, ['Enviado em', 'Enviado por']).forEach(r => conta(r[0], r[1], 'asten'));
