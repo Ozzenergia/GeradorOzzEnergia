@@ -5889,6 +5889,10 @@ async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;as
   $('astOzzNome').value=o.nome||'';$('astOzzEmail').value=o.email||'';$('astDias').value=o.dias||7;
   if(o.autent!=null)$('astModal').querySelectorAll('[data-aut]').forEach(k=>k.checked=String(o.autent).split(',').includes(k.dataset.aut));
   if(o.ident!=null)$('astIdent').checked=!!o.ident;
+  /* vendedor (quem não faz o termo): só "Pedir o número do CPF", sempre marcado; SMS, selfie e Pix ficam para quem faz o termo (o script confere) */
+  const soCpf=!avulso&&!areasPermitidas().includes('ter');
+  $('astModal').querySelectorAll('[data-aut]').forEach(k=>{if(soCpf)k.checked=false;k.closest('label').style.display=soCpf?'none':'flex'});
+  if(soCpf)$('astIdent').checked=true;$('astIdent').onclick=soCpf?e=>e.preventDefault():null;   // fica marcado (azul, sem desmarcar)
   if(o.campos!=null)$("astPosic").checked=!!o.campos;if(o.leitura!=null)$('astLeitura').checked=!!o.leitura;if(o.msg)$('astMsgCli').value=o.msg;
   /* documentos: o que ficou salvo da última vez; contrato social vem marcado só para empresa (CNPJ) */
   const dk=(o.docs||['foto']).filter(k=>k!=='social').concat(c.cnpj?['social']:[]);$('astModal').querySelectorAll('[data-doc]').forEach(k=>k.checked=dk.includes(k.dataset.doc));

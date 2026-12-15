@@ -3356,7 +3356,10 @@ function astenEnviar(d, usuario) {
   if (ozzAssina && (String(ozz.nome || '').trim().length < 3 || !em(ozz.email))) return { ok: false, erro: 'informe o nome e um e-mail válido de quem assina pela OZZ' };
   if (ozzAssina && String(cli.email).trim().toLowerCase() === String(ozz.email).trim().toLowerCase()) return { ok: false, erro: 'o cliente e a OZZ não podem ter o mesmo e-mail' };
   // 7 (código por WhatsApp) e o envio do link por WhatsApp só existem nos "ambientes exclusivos" da Asten: o plano da OZZ não tem
-  const autent = String(d.autent || '').split(',').filter(a => /^[1-6]$/.test(a)).join(',');
+  // vendedor (quem não faz o termo): o cliente só informa o CPF digitado, com nome e nascimento; SMS, selfie e Pix só quem faz o termo escolhe
+  const soCpf = !avulso && !podeTermo_(usuario);
+  const autent = soCpf ? '' : String(d.autent || '').split(',').filter(a => /^[1-6]$/.test(a)).join(',');
+  const ident = soCpf || !!d.ident;
   if (/(^|,)(4|7)(,|$)/.test(autent) && !cel(cli.cel)) return { ok: false, erro: 'para o código por SMS, informe o celular do cliente com DDD' };
   const dias = Math.min(30, Math.max(1, Number(d.dias) || 7));
   let pdf;
@@ -3396,7 +3399,7 @@ function astenEnviar(d, usuario) {
       usarOrdem: 'S', ConfigAuxiliar: { documentosComXMLs: 'N' },
       listaDocumentos: { Documento: [docPdf(pdf, 'Termo.pdf')].concat(propPdf ? [docPdf(propPdf, 'Proposta.pdf')] : []) },
       listaSignatariosEnvelope: { SignatarioEnvelope: [
-        sig(cli, 1, 15, autent, !!d.ident, !!d.whats, d.campos !== false ? 'cliente' : null),
+        sig(cli, 1, 15, autent, ident, !!d.whats, d.campos !== false ? 'cliente' : null),
         sig(ozz, 2, 16, null, false, false, avulso && d.ancoraOzz && d.campos !== false ? 'ozz' : null)].slice(0, ozzAssina ? 2 : 1) },
       incluirHashTodasPaginas: 'S', permitirDespachos: 'N', exigirLeitura: d.leitura ? 'S' : 'N', ignorarNotificacoes: 'N', ignorarNotificacoesPendentes: 'N', confidencial: 'N',
       bloquearDesenhoPaginas: 'S', idioma: 'pt'
@@ -3461,7 +3464,8 @@ function astenEnviar(d, usuario) {
   astenAba_().appendRow([o.id, idEnv, o.cliente, agora, usuario.nome || usuario.email || '', naoEnc ? 'Em construção' : 'Aguardando assinaturas',
     '1. ' + cli.nome + ' (pendente)' + (ozzAssina ? ' · 2. ' + ozz.nome + ' (pendente)' : ''), linkDe(cli.email), ozzAssina ? linkDe(ozz.email) : '', agora, '', ['Expira em ' + Utilities.formatDate(exp, 'America/Sao_Paulo', 'dd/MM/yyyy')].concat(docs.length ? ['Documentos: ' + docs.map(x => x[0]).join(', ')] : [], obs.length ? ['Acompanham: ' + obs.join(', ')] : []).join(' · ')].map(limpa));
   try {
-    const ant = astenPadrao_(), novo = { autent: autent, ident: !!d.ident, whats: !!d.whats, dias: dias, campos: d.campos !== false, leitura: !!d.leitura, msg: String(d.msg || '').slice(0, 1000),
+    // o envio do vendedor não muda a escolha padrão de autenticação de quem faz o termo
+    const ant = astenPadrao_(), novo = { autent: soCpf ? ant.autent : autent, ident: soCpf ? ant.ident : ident, whats: !!d.whats, dias: dias, campos: d.campos !== false, leitura: !!d.leitura, msg: String(d.msg || '').slice(0, 1000),
       docs: [].concat(d.docs || []), obsVendedor: d.obsVendedor !== false, obsEmails: String(d.obsEmails || '').slice(0, 300),
       ozzAssina: avulso ? ant.ozzAssina : ozzAssina };   // o termo avulso não muda a escolha padrão
     if (ozzAssina) Object.assign(novo, { nome: ozz.nome, email: ozz.email, cel: cel(ozz.cel) }); else Object.assign(novo, { nome: ant.nome, email: ant.email, cel: ant.cel });
