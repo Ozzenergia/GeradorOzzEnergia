@@ -6753,7 +6753,7 @@ $('histGrid').innerHTML=Array.from({length:12},(_,i)=>`<div class="f"><label>Mê
 
 let propData={},planSel=-1;
 /* A fatura da proposta vai para o Drive (uma pasta por UC, sem prazo para apagar; o Termo de Adesão puxa de lá). Não trava a proposta: se falhar, só avisa. */
-let propFatArq=null;
+let propFatArq=null,propFatFalhou=null;   // propFatFalhou = {f,t}: a fatura que não deu para ler (vai para o Drive mesmo assim se preencher à mão)
 async function propFaturaEnviar(numero){
   if(!numero)return;
   const st=$('propSheetSt'),diz=t=>{if(st)st.textContent=(st.textContent||'').replace(/\s*$/,'')+' '+t};
@@ -6765,15 +6765,16 @@ async function propFaturaEnviar(numero){
   for(const x of l){const e=await propFaturaEnviar1(x.f,numero,x.uc);if(e)erros.push('UC '+x.uc+': '+e.replace(/^⚠️ /,''));else ok++}
   diz((ok?ok+' de '+l.length+' faturas guardadas no Drive para os termos.':'')+(erros.length?' ⚠️ '+erros.join(' · '):''));
 }
-async function propFaturaEnviar1(f,numero,uc){   // '' = guardou; senão o aviso
+async function propFaturaEnviar1(f,numero,uc,seFaltar){   // '' = guardou; senão o aviso. seFaltar: só se a proposta ainda não tem fatura no Drive
   try{
     f=await fotoJpg(f);   // foto do iPhone (HEIC) vira JPG: o Drive do portal só guarda PDF, JPG e PNG
     if(f.size>10*1024*1024)return '⚠️ A fatura passa de 10 MB e não foi guardada no Drive (o pedido de termo vai sem ela).';
     const b64=await new Promise((ok,erro)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=erro;r.readAsDataURL(f)});
     const tipo=f.type||(/\.pdf$/i.test(f.name)?'application/pdf':/\.png$/i.test(f.name)?'image/png':/\.jpe?g$/i.test(f.name)?'image/jpeg':'');
     let r=null;
-    for(let i=0;i<2&&!(r&&r.ok);i++){if(i)await new Promise(ok=>setTimeout(ok,4000));r=await sheetApi('prop_fatura',{fatura:{numero,uc,tipo,b64}},{espera:120000})}
-    return r&&r.ok?'':'⚠️ Não consegui guardar a fatura no Drive ('+((r&&r.erro)||'sem resposta')+'): o pedido de termo vai sem ela.';
+    for(let i=0;i<2&&!(r&&r.ok);i++){if(i)await new Promise(ok=>setTimeout(ok,4000));r=await sheetApi('prop_fatura',{fatura:{numero,uc,tipo,b64,seFaltar:!!seFaltar}},{espera:120000})}
+    if(r&&r.ok&&r.ja)return 'ja';
+    return r&&r.ok?'':'⚠️ Não consegui guardar a fatura no Drive ('+((r&&r.erro)||'sem resposta')+')'+(seFaltar?'.':': o pedido de termo vai sem ela.');
   }catch(e){return '⚠️ Não consegui guardar a fatura no Drive ('+e.message+').'}
 }
 async function propLerFatura(file){   // devolve true se a fatura foi lida
@@ -6781,13 +6782,15 @@ async function propLerFatura(file){   // devolve true se a fatura foi lida
   $('fatName').textContent=file.name;$('fatOk').style.display='flex';$('fatLoad').style.display='block';
   try{
     const r=await lerFatura(file,t=>$('fatProg').textContent=t);
-    propFatArq=file;   // vai para o Drive junto com a proposta (até ela vencer), para o Termo de Adesão puxar
+    propFatArq=file;propFatFalhou=null;   // vai para o Drive junto com a proposta (até ela vencer), para o Termo de Adesão puxar
     openReview(r.d,r.aviso,r);return true;
-  }catch(err){e.textContent='⚠️ Não foi possível ler a fatura: '+err.message;e.style.display='block';return false}
+  }catch(err){propFatFalhou={f:file,t:Date.now()};e.textContent='⚠️ Não foi possível ler a fatura: '+err.message+'. Tente outra foto ou o PDF; se preferir, clique em "Preencher sem fatura" e digite os dados: esta fatura ('+file.name+') vai ser guardada no Drive com a proposta mesmo assim.';e.style.display='block';return false}
   finally{$('fatLoad').style.display='none';$('fatProg').textContent='Extraindo dados do cliente, da UC e do consumo';$('fatFile').value=''}
 }
 setupDrop($('fatDrop'),$('fatFile'),propLerFatura);
-$('skipFat').onclick=()=>{propFatArq=null;openReview({},'')};
+$('skipFat').onclick=()=>{   // a fatura que deu erro na leitura (nos últimos 30 min) vai para o Drive com a proposta mesmo assim
+  const fl=propFatFalhou&&Date.now()-propFatFalhou.t<30*60000?propFatFalhou.f:null;propFatFalhou=null;propFatArq=fl;
+  openReview({},fl?'A fatura '+fl.name+' não deu para ler: digite os dados olhando a conta. Ela vai ser guardada no Drive com a proposta mesmo assim.':'')};
 
 /* Leitor específico: fatura DANF3E do grupo CPFL (RGE Sul, CPFL Paulista, Piratininga, Santa Cruz) */
 /* Nome do TITULAR da UC: o 2º bloco da fatura (junto do CPF/CNPJ e da UC). O 1º bloco, no topo, é só o endereço de ENTREGA
@@ -8561,7 +8564,16 @@ $('compBtn').onclick=()=>$('compFile').click();
 $('compFile').addEventListener('change',async()=>{
   const file=$('compFile').files[0];if(!file)return;
   await termoAplicarFatura(file);$('compFile').value='';
+  termoGuardarFatura(file);
 });
+/* A fatura anexada no termo fica guardada no Drive com a proposta, se a proposta ainda não tinha (mesmo que a leitura dê erro) */
+async function termoGuardarFatura(file){
+  const num=tv('num_proposta'),uc=soDig(tv('codigo_uc'));
+  if(!num||!/^\d+$/.test(num)||!sheetReady()||isVisitor())return;
+  const e=await propFaturaEnviar1(file,num,uc,true);
+  if(e==='ja')return;
+  const t=$('compTxt');if(t)t.textContent=(t.textContent||'').replace(/\s*$/,'')+' '+(e||'📁 Guardada no Drive com a proposta nº '+num+'.');
+}
 async function termoAplicarFatura(file,guardada){
   $('compLoad').style.display='block';
   try{

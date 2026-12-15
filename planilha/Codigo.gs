@@ -1559,6 +1559,8 @@ function propFaturaSalvar(d, usuario) {
     const p = propLinha_(numero, d.uc);   // várias UCs: a linha da UC desta fatura
     if (!p) return { ok: false, erro: 'proposta nº ' + numero + ' não encontrada' };
     if (usuario.perfil === 'vendedor' && normNome_(p.row[p.cab.indexOf('Consultor')]) !== normNome_(usuario.nome)) return { ok: false, erro: 'essa proposta não é sua' };
+    // anexada no termo: só guarda se a proposta ainda não tem fatura no Drive (não troca a que veio com a proposta)
+    if (d.seFaltar && propFaturaInfo_(p.row, n => p.cab.indexOf(n))) return { ok: true, ja: true };
     // pasta com o nome do cliente; o arquivo leva a UC no nome (coluna G = UC)
     const f = pastaFatPropCli_(p.row[p.cab.indexOf('Cliente')]).createFile(Utilities.newBlob(bytes, tipo, nomeFatProp_(p.row[6], numero, ext)));
     try { f.setDescription('Fatura da proposta nº ' + numero + ' (portal OZZ).'); } catch (e) {}
