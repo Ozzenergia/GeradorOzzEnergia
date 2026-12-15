@@ -2650,24 +2650,30 @@ function asaasDiag(id) {
     const gDe = i => G.find(y => y.pay === i);
     const descPag = (i, x) => { const g = gDe(i), st = tt(x['Situação no Asaas']), fm = tt(x['Forma']), ds = tt(x['Descrição']);
       return i + ' · ' + tt(x['Cliente (Asaas)']) + ' · ' + brl(Number(x['Valor (R$)']) || 0) + ' · venc. ' + dBRo(iso(x['Vencimento'])) + ' · pago em ' + dBRo(iso(x['Pago em'])) +
-        (fm ? ' · ' + (FORMA_AS[fm] || fm) : '') + (st ? ' · ' + (ST_AS[st] || st) + ' (quando o portal leu)' : '') + (ds ? ' · descrição "' + ds.slice(0, 60) + '"' : '') +
+        (fm ? ' · ' + (FORMA_AS[fm] || fm) : '') + (st ? ' · ' + (ST_AS[st] || st) + ' (quando o portal leu)' : '') + (ds ? ' · descrição "' + ds + '"' : '') +
         (tt(x['Resolvido por']) ? ' · ligado por ' + tt(x['Resolvido por']) : '') +
         ' · GDASH: ' + (g ? 'cobrança ' + brl(g.v) + ' ref. ' + (g.ref || '?') + ' venc. ' + dBRo(g.venc) + ' UC ' + g.ucs.join(' / ') : 'nenhuma cobrança com esse pagamento'); };
     passos.push('Outros pagamentos do Asaas ligados nessa cobrança: ' + (outros.length ? outros.map(i => descPag(i, jaD[i])).join(' | ') : 'nenhum'));
     if (outros.length) {
       passos.push('Este pagamento: ' + descPag(id, o));
       const gE = gDe(id), emDin = x => tt(x['Situação no Asaas']) === 'RECEIVED_IN_CASH';
+      const autoDup = x => /gerada e recebida automaticamente/i.test(tt(x['Descrição']));
       outros.forEach(i => {
         const x = jaD[i], gO = gDe(i), mesmoV = Math.abs((Number(x['Valor (R$)']) || 0) - p.valor) <= 0.05, mesmoDia = iso(x['Pago em']) === p.pago;
-        const c = gE && !gO ? 'este pagamento é o boleto do GDASH e o ' + i + ' não tem cobrança no GDASH (criado à mão no Asaas?)'
-          : !gE && gO ? 'o ' + i + ' é o boleto do GDASH e este pagamento não tem cobrança no GDASH (criado à mão no Asaas?)'
+        const c = gE && !gO ? 'este pagamento é o boleto do GDASH e o ' + i + ' não tem cobrança no GDASH' + (autoDup(x) ? '' : ' (criado à mão no Asaas?)')
+          : !gE && gO ? 'o ' + i + ' é o boleto do GDASH e este pagamento não tem cobrança no GDASH' + (autoDup(o) ? '' : ' (criado à mão no Asaas?)')
           : gE && gO ? (gE.ref === gO.ref ? 'os dois são boletos do GDASH da mesma referência (' + (gE.ref || '?') + '): o GDASH tinha duas cobranças iguais'
             : 'os dois são boletos do GDASH, de referências diferentes (este ' + (gE.ref || '?') + ', o outro ' + (gO.ref || '?') + '): um deles pode ser de outro mês')
           : 'nenhum dos dois tem cobrança no GDASH';
         const din = [emDin(o) ? 'este pagamento' : '', emDin(x) ? 'o ' + i : ''].filter(Boolean);
         passos.push('Comparação com ' + i + ': ' + (mesmoV ? 'mesmo valor' : 'valores diferentes') + (mesmoDia ? ', pagos no mesmo dia' : ', pagos em dias diferentes') + '; ' + c + '.' +
           (din.length ? ' ⚠️ ' + din.join(' e ') + (din.length > 1 ? ' foram marcados' : ' foi marcado') + ' "recebido em dinheiro" à mão no Asaas: confira se entrou dinheiro de verdade.'
-            : mesmoV ? ' Se os dois estão como recebidos no Asaas, com o dinheiro na conta, o cliente pagou duas vezes.' : ''));
+            : mesmoV ? ' Se os dois estão como recebidos no Asaas, com o dinheiro na conta, o cliente pagou duas vezes.' : '') +
+          (autoDup(x) || autoDup(o) ? ' 👉 ' + (autoDup(x) ? 'O ' + i : 'Este pagamento') + ' não é uma cobrança feita por nós: é um registro que o próprio Asaas cria'
+            + ' sozinho quando entra um segundo pagamento de uma cobrança que já estava paga (ex.: o cliente pagou o Pix e também o boleto da mesma fatura).'
+            + ' Ou seja, o cliente pagou a mesma fatura duas vezes e ' + (autoDup(x) ? 'este pagamento' : 'o ' + i) + ' é o original.'
+            + ' O que fazer: confira no extrato do Asaas se entraram os dois valores; depois devolva o valor a mais (estorno) ou abata na próxima cobrança,'
+            + ' e use "Ignorar" no pagamento a mais, escrevendo o motivo.' : ''));
       });
     }
     const xC = (B.porK[r0.k] || []).find(y => y.c === r0.cPaga) || {};
