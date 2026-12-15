@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -261,6 +261,12 @@ function doPost(e) {
     if (req.acao === 'ped_assinado') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(pedAssinado(req.pedido || {}, usuario));
+    }
+    if (/^esp_(pedir|resolver|dados)$/.test(req.acao)) {   // desconto especial pedido pelo vendedor
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      if (req.acao === 'esp_pedir') return json(espPedir(req.pedido || {}, usuario));
+      if (req.acao === 'esp_resolver') return json(espResolver(req.pedido || {}, usuario));
+      return json(espDados(req.pedido || {}, usuario));
     }
     if (req.acao === 'ped_abrir' || req.acao === 'ped_listar' || req.acao === 'ped_atualizar' || req.acao === 'ped_corrigir' || req.acao === 'ped_alteracao') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -600,12 +606,17 @@ function buscarUsuario_(email) {
 
 /** Reserva o próximo número (sem repetir, mesmo com dois consultores ao mesmo tempo) e grava a proposta. */
 function registrarProposta(d, usuario) {
-  // desconto especial: só Admin e TI, e no máximo DESC_ESPECIAL_MAX %
-  let origem = '';
+  // desconto especial: Admin, Administrativo e TI fazem direto; o vendedor, com a liberação deles (no máximo DESC_ESPECIAL_MAX %)
+  let origem = '', espLib = null;
   if (String(d.plano || '').trim().toLowerCase() === PLANO_ESPECIAL.toLowerCase()) {
-    if (usuario && usuario.email && !podeDescEspecial_(usuario)) return { ok: false, erro: 'só Admin, Administrativo e TI fazem proposta com desconto especial' };
     const pct = Number(String(d.desconto || '').replace(',', '.'));
     if (!(pct > 0 && pct <= DESC_ESPECIAL_MAX)) return { ok: false, erro: 'o desconto especial precisa ser de 0 a ' + DESC_ESPECIAL_MAX + '%' };
+    // o vendedor só gera com a liberação (12/2026): o mesmo vendedor, a mesma UC e o % liberado
+    if (usuario && usuario.email && !podeDescEspecial_(usuario)) {
+      const c = espConferir_(d, usuario);
+      if (c.erro) return { ok: false, erro: c.erro };
+      espLib = c.o; d.consultor_para = '';
+    }
     const quem = (usuario && (usuario.nome || usuario.email)) || d.consultor || '';
     // no nome do vendedor que negociou (precisa estar ativo na aba Usuários)
     const para = String(d.consultor_para || '').trim();
@@ -614,7 +625,8 @@ function registrarProposta(d, usuario) {
       if (!u) return { ok: false, erro: '"' + para + '" não está na aba Usuários' };
       d.consultor = u.nome;
     }
-    origem = 'Desconto especial de ' + String(d.desconto).replace('.', ',') + '% feito por ' + quem;
+    origem = espLib ? 'Desconto especial de ' + String(d.desconto).replace('.', ',') + '% pedido por ' + quem + ' e liberado por ' + (espLib.por || '?') + ' em ' + String(espLib.atual).slice(0, 10) + ' (' + espLib.id + ')'
+      : 'Desconto especial de ' + String(d.desconto).replace('.', ',') + '% feito por ' + quem;
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -652,6 +664,7 @@ function registrarProposta(d, usuario) {
         if (c) { if (!consumo) consumo = c; else if (c.novos) consumo.novos = (consumo.novos || 0) + c.novos; }
       } catch (e) { console.error('Consumo da proposta: ' + e.message); }
     });
+    if (espLib) espUsado_(espLib, numero);
     return { ok: true, numero: numero, consumo: consumo, ucs: ucs ? ucs.length : 1, validaAte: Utilities.formatDate(validaAte, 'America/Sao_Paulo', 'dd/MM/yyyy') };
   } finally {
     lock.releaseLock();
@@ -880,12 +893,111 @@ function propFaturasPorNumero_() {
   n.forEach((r, i) => { const url = String(u[i][0] || ''); if (/\/d\//.test(url)) m[String(r[0]).trim()] = url; });
   return m;
 }
+/* ===== Desconto especial pedido pelo vendedor (12/2026) =====
+ * O vendedor simula no Gerador com o plano "Especial" e pede a liberação; quem pode dar desconto especial (Admin, Administrativo, TI)
+ * confere com a diretoria e libera (podendo mudar o %) ou recusa com o motivo. Liberado, o vendedor gera a proposta no login dele
+ * (o script confere a liberação: o mesmo vendedor, a mesma UC e o % liberado) e o pedido fica "Usado" com o nº da proposta.
+ * A aba guarda também a simulação (coluna Dados) para o vendedor reabrir no Gerador se fechar a página. */
+const ABA_ESP = 'Descontos Especiais';
+const COLS_ESP = ['ID', 'Pedido em', 'Vendedor', 'E-mail do vendedor', 'Cliente', 'UC', 'Consumo (kWh)', 'Desconto pedido (%)', 'Economia mensal',
+  'Observação do vendedor', 'Situação', 'Desconto liberado (%)', 'Resolvido por', 'Resolvido em', 'Resposta', 'Proposta', 'Dados'];
+const ESP_SIT_ = ['Aguardando liberação', 'Liberado', 'Recusado', 'Usado', 'Cancelado'];
+function espAba_() { return abaCob_(ABA_ESP, COLS_ESP); }
+function espLer_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_ESP), tz = 'America/Sao_Paulo';
+  const t = x => x instanceof Date ? Utilities.formatDate(x, tz, 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x).trim();
+  const n = x => Number(String(x == null ? '' : x).replace('%', '').replace(',', '.').trim()) || 0;
+  return lerAbaCob_(sh).filter(o => t(o['ID'])).map(o => ({ id: t(o['ID']), em: t(o['Pedido em']), vend: t(o['Vendedor']), email: t(o['E-mail do vendedor']),
+    cliente: t(o['Cliente']), uc: t(o['UC']).replace(/^'/, ''), consumo: t(o['Consumo (kWh)']), pct: n(o['Desconto pedido (%)']), eco: t(o['Economia mensal']),
+    obs: t(o['Observação do vendedor']), sit: t(o['Situação']) || 'Aguardando liberação', pctLib: n(o['Desconto liberado (%)']), por: t(o['Resolvido por']),
+    atual: t(o['Resolvido em']), resp: t(o['Resposta']), numero: t(o['Proposta']).replace(/^'/, ''), _dados: t(o['Dados']), _linha: o._linha }));
+}
+const espMeu_ = (x, usuario) => normNome_(x.vend) === normNome_(usuario.nome) || (!!usuario.email && x.email.toLowerCase() === String(usuario.email).toLowerCase());
+const espUcs_ = s => String(s || '').split(/[,;\s]+/).map(u => u.replace(/\D/g, '')).filter(u => u.length >= 7);
+const espPct_ = x => { const n = Number(String(x == null ? '' : x).replace('%', '').replace(',', '.').trim()); return n > 0 && n <= DESC_ESPECIAL_MAX ? Math.round(n * 100) / 100 : 0; };
+/** O vendedor pede a liberação. d = { cliente, uc, consumo, pct, eco, obs, dados } (um pedido aguardando por UC: pedir de novo troca o anterior) */
+function espPedir(d, usuario) {
+  d = d || {};
+  if (!usuario || !usuario.email) return { ok: false, erro: 'faça login com Google', auth: true };
+  const pct = espPct_(d.pct), ucs = espUcs_(d.uc), cliente = String(d.cliente || '').trim().slice(0, 150), dados = String(d.dados || '');
+  if (!pct) return { ok: false, erro: 'o desconto especial precisa ser de 0 a ' + DESC_ESPECIAL_MAX + '%' };
+  if (!ucs.length) return { ok: false, erro: 'falta o nº da UC' };
+  if (cliente.length < 3) return { ok: false, erro: 'falta o nome do cliente' };
+  if (dados.length > 45000) return { ok: false, erro: 'a simulação ficou grande demais para guardar (' + dados.length + ' letras); tire UCs ou campos extras' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const sh = espAba_(), agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+    // o mesmo vendedor pedindo de novo para a mesma UC (ainda aguardando): o pedido antigo vira "Cancelado"
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), cS = cab.indexOf('Situação') + 1, cR = cab.indexOf('Resposta') + 1;
+    espLer_().filter(x => x.sit === 'Aguardando liberação' && espMeu_(x, usuario) && espUcs_(x.uc).some(u => ucs.indexOf(u) >= 0))
+      .forEach(x => { sh.getRange(x._linha, cS).setValue('Cancelado'); if (cR) sh.getRange(x._linha, cR).setValue('trocado por um pedido novo em ' + agora); });
+    const id = 'DE-' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyMMddHHmmss') + '-' + Math.floor(Math.random() * 90 + 10);
+    sh.appendRow([id, new Date(), usuario.nome || usuario.email, usuario.email, cliente, "'" + ucs.join(', '), String(d.consumo || '').slice(0, 30),
+      pct, String(d.eco || '').slice(0, 30), String(d.obs || '').trim().slice(0, 500), 'Aguardando liberação', '', '', '', '', '', dados].map(limpa));
+    sh.getRange(sh.getLastRow(), 2).setNumberFormat('dd/MM/yyyy HH:mm');
+    var novo = id;
+  } finally { lock.releaseLock(); }
+  return Object.assign(pedListar(usuario), { espId: novo });
+}
+/** Quem pode dar desconto especial libera (com o %, que pode mudar) ou recusa (com o motivo). d = { id, acao: 'liberar'|'recusar', pct, resp } */
+function espResolver(d, usuario) {
+  d = d || {};
+  if (!podeDescEspecial_(usuario)) return { ok: false, erro: 'só Admin, Administrativo e TI liberam desconto especial' };
+  const acao = String(d.acao || ''), resp = String(d.resp || '').trim().slice(0, 500);
+  if (['liberar', 'recusar'].indexOf(acao) < 0) return { ok: false, erro: 'ação inválida' };
+  const pct = acao === 'liberar' ? espPct_(d.pct) : 0;
+  if (acao === 'liberar' && !pct) return { ok: false, erro: 'o desconto liberado precisa ser de 0 a ' + DESC_ESPECIAL_MAX + '%' };
+  if (acao === 'recusar' && resp.length < 10) return { ok: false, erro: 'escreva o motivo da recusa (pelo menos 10 letras): o vendedor vai receber esse retorno' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const sh = espAba_(), o = espLer_().find(x => x.id === String(d.id || ''));
+    if (!o) return { ok: false, erro: 'pedido de desconto especial não encontrado' };
+    if (o.sit !== 'Aguardando liberação') return { ok: false, erro: 'este pedido já foi resolvido (' + o.sit + (o.por ? ' por ' + o.por : '') + ')' };
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(o._linha, c + 1).setValue(v); };
+    put('Situação', acao === 'liberar' ? 'Liberado' : 'Recusado'); put('Desconto liberado (%)', acao === 'liberar' ? pct : '');
+    put('Resolvido por', limpa(usuario.nome || usuario.email || '')); put('Resolvido em', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
+    put('Resposta', limpa(resp));
+  } finally { lock.releaseLock(); }
+  return pedListar(usuario);
+}
+/** A simulação guardada no pedido (para reabrir no Gerador). Só o vendedor do pedido ou quem libera. */
+function espDados(d, usuario) {
+  const o = espLer_().find(x => x.id === String(d && d.id || ''));
+  if (!o) return { ok: false, erro: 'pedido de desconto especial não encontrado' };
+  if (!espMeu_(o, usuario) && !podeDescEspecial_(usuario)) return { ok: false, erro: 'esse pedido não é seu' };
+  let dados = null; try { dados = o._dados ? JSON.parse(o._dados) : null; } catch (e) {}
+  const x = Object.assign({}, o); delete x._dados; delete x._linha;
+  return { ok: true, pedido: x, dados: dados };
+}
+/** registrarProposta: confere a liberação do vendedor (devolve o pedido ou o erro). */
+function espConferir_(d, usuario) {
+  const o = espLer_().find(x => x.id === String(d.liberacao || ''));
+  if (!o) return { erro: 'só Admin, Administrativo e TI fazem proposta com desconto especial: peça a liberação do desconto' };
+  if (!espMeu_(o, usuario)) return { erro: 'essa liberação de desconto especial é de outro vendedor' };
+  if (o.sit !== 'Liberado') return { erro: o.sit === 'Usado' ? 'essa liberação já foi usada na proposta nº ' + o.numero + ': peça outra liberação' : 'o desconto especial ainda não foi liberado (situação: ' + o.sit + ')' };
+  if (Math.abs(espPct_(d.desconto) - o.pctLib) > 0.001) return { erro: 'o desconto liberado foi de ' + String(o.pctLib).replace('.', ',') + '%, não ' + String(d.desconto).replace('.', ',') + '%' };
+  const lib = espUcs_(o.uc), ucs = (Array.isArray(d.ucs) && d.ucs.length > 1 ? d.ucs : [d]).map(u => String(u.codigo_uc || '').replace(/\D/g, ''));
+  if (!ucs.every(u => lib.indexOf(u) >= 0)) return { erro: 'a liberação é para a UC ' + o.uc + ': a proposta não pode ter outra UC' };
+  return { o: o };
+}
+function espUsado_(o, numero) {
+  try {
+    const sh = espAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+    const put = (n, v) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(o._linha, c + 1).setValue(v); };
+    put('Situação', 'Usado'); put('Proposta', "'" + numero);
+  } catch (e) { console.error('Desconto especial usado: ' + e.message); }
+}
+
 /** Pedidos: o vendedor vê os dele; quem faz o termo vê todos. */
 function pedListar(usuario) {
   const eu = normNome_(usuario.nome), meu = x => normNome_(x.vend) === eu || (usuario.email && x.email.toLowerCase() === String(usuario.email).toLowerCase());
   let fat = {}; try { fat = propFaturasPorNumero_(); } catch (e) {}
   const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { x.temFatura = !!fat[x.numero]; delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; delete x._termoPdf; delete x._assinado; delete x._propPdf; delete x._termoGerado; delete x._termosUc; return x; });
-  return { ok: true, pedidos: l, todos: podeTermo_(usuario) };
+  // desconto especial: quem libera vê todos; o vendedor, os dele (sem a simulação guardada)
+  let esp = []; try { esp = espLer_().filter(x => podeDescEspecial_(usuario) || espMeu_(x, usuario)).reverse().slice(0, 200).map(x => { const y = Object.assign({}, x); delete y._dados; delete y._linha; return y; }); } catch (e) {}
+  return { ok: true, pedidos: l, todos: podeTermo_(usuario), esp: esp, liberaEsp: podeDescEspecial_(usuario) };
 }
 
 /** A administradora muda a situação. d = { id, sit: 'Em andamento' | 'Recusado' | 'Aberto' | 'Termo feito', resp } */
