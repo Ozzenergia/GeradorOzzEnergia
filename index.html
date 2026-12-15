@@ -711,7 +711,11 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .plan i{font-style:normal;font-size:11.5px;color:var(--muted)}
 .plan.sel{background:var(--p2);border-color:var(--p2);color:#fff}
 .plan.sel small,.plan.sel i{color:rgba(255,255,255,.8)}
-.plan.plan-esp{border-style:dashed}.esp-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;margin-top:10px;padding:12px 14px;border:1px dashed var(--primary-line,var(--line));border-radius:12px}
+.plan.plan-esp{border-style:dashed}.esp-lib{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}.esp-lib textarea{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:vertical}
+.esp-lib-acao{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.esp-lib-acao span{font-size:13.5px;line-height:1.4}.esp-lib-acao span.ok{color:var(--ok)}.esp-lib-acao span.rec{color:var(--err)}
+.pd-esp-bloco{margin:0 0 14px;border:1px dashed var(--primary-line,var(--line));border-radius:12px;padding:10px 14px;background:var(--card)}.pd-esp-bloco h3{margin:0 0 6px;font-size:15px}
+.pd-esp-l{display:flex;flex-direction:column}.pd-esp-i{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}.pd-esp-i:first-child{border-top:0}
+.pd-esp-i>div:first-child{min-width:220px;flex:1}.pd-esp-i small{display:block;color:var(--muted)}.esp-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;margin-top:10px;padding:12px 14px;border:1px dashed var(--primary-line,var(--line));border-radius:12px}
 .esp-box label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.esp-box input,.esp-box select{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 
 .plan-warn{min-height:20px;text-align:center;font-size:12.5px;color:var(--err);margin-top:8px}
@@ -1168,6 +1172,10 @@ body.locked{overflow:hidden}
         <div class="esp-box hidden" id="espBox">
           <label>Desconto especial (%)<input id="espPct" type="text" inputmode="decimal" maxlength="5" placeholder="ex.: 20"></label>
           <label>Proposta no nome de (recebe a venda)<select id="espVend"><option value=""></option></select></label>
+          <div class="esp-lib hidden" id="espLibBox">   <!-- vendedor: pede a liberação; gera depois de liberado -->
+            <label>Observação para quem libera (opcional)<textarea id="espObs" rows="2" maxlength="500" placeholder="ex.: o cliente fecha hoje com 20%; o concorrente ofereceu 18%"></textarea></label>
+            <div class="esp-lib-acao"><button class="btn sm" type="button" id="espPedirBt">📨 Pedir liberação do desconto especial</button><span id="espLibSt" role="status"></span></div>
+          </div>
         </div>
 
         <div class="sec-t dark">Valores que irão para a proposta</div>
@@ -1295,6 +1303,7 @@ body.locked{overflow:hidden}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="pdAtualizar" type="button">↻ Atualizar</button></div>
   </div>
   <div class="alert" id="pdErro"></div>
+  <div class="pd-esp-bloco hidden" id="pdEsp"></div>
   <div class="fx-tipos" id="pdTipos"></div>
   <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
     <thead><tr><th>Pedido</th><th>Proposta</th><th>Cliente</th><th>Observação</th><th>Situação</th><th>O que fazer</th></tr></thead>
@@ -1579,6 +1588,16 @@ body.locked{overflow:hidden}
   </div>
 </div>
 <!-- Asten Assinatura (só TI): enviar o termo do pedido para assinatura -->
+<div class="modal hidden" id="espModal">
+  <div class="card cb-ac" role="dialog" aria-modal="true" aria-labelledby="espMTit" style="max-width:520px">
+    <h3 id="espMTit">✨ Liberar desconto especial</h3><p id="espMSub"></p>
+    <div id="espMDet" style="font-size:14px;line-height:1.55;margin-bottom:10px"></div>
+    <label>Desconto liberado (%) <small>pode mudar o que o vendedor pediu (até 22%)</small><input id="espMPct" type="text" inputmode="decimal" maxlength="5"></label>
+    <label>Resposta ao vendedor <small>obrigatória para recusar</small><textarea id="espMResp" rows="2" maxlength="500" style="font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px" placeholder="ex.: a diretoria libera até 18%"></textarea></label>
+    <div class="alert" id="espMMsg"></div>
+    <div class="cb-ac-bts" style="flex-wrap:wrap"><button class="btn sec sm" type="button" id="espMFechar">Fechar</button><button class="btn sec sm" type="button" id="espMVer">👁️ Ver a simulação no Gerador</button><button class="btn sec sm" type="button" id="espMRec">❌ Recusar</button><button class="btn sm" type="button" id="espMLib">✅ Liberar</button></div>
+  </div>
+</div>
 <div class="modal hidden" id="astModal">
   <div class="card cb-ac" role="dialog" aria-modal="true" aria-labelledby="astTit" style="max-width:560px">
     <h3 id="astTit">Enviar pela Asten</h3><p id="astSub"></p>
@@ -2621,6 +2640,7 @@ async function sheetApi(acao,payload,opts){
     // "senha inválida" só existe na 1ª versão do script: a implantação não foi atualizada
     if(j.erro==='senha inválida')j.erro='a planilha está com o script antigo publicado. No Apps Script: Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar';
     if(j.sessao)sessGuardar(j.sessao);
+    if(Array.isArray(j.esp)&&j.pedidos)try{espRecebe(j)}catch(e){}   // descontos especiais vêm junto com os pedidos de termo
     // passe recusado (vencido, ou "desconectar todos"): esquece e tenta uma vez com o login do Google
     if(j.auth&&body.sessao&&!(opts&&opts.semRepetir)){sessLimpar();clearTimeout(t);return sheetApi(acao,payload,{...(opts||{}),semRepetir:true})}
     return j;
@@ -6873,6 +6893,7 @@ function bindMark(el,cb){const mk=()=>el.classList.toggle('empty',!el.value.trim
   el.addEventListener('input',()=>{mk();cb&&cb()});el.addEventListener('change',()=>{mk();cb&&cb()})}
 
 function openReview(d,warn,leitura){
+  try{esp.atual=null;$('espObs').value=''}catch(e){}   // simulação nova: sem pedido de desconto especial
   try{pickProp.limpar();document.querySelectorAll('#pp2 .do-cadastro').forEach(e=>e.classList.remove('do-cadastro'))}catch(e){}
   propUCs=[];propUcAt=0;$('ppUcSt').textContent='';   // começa com uma UC; "Adicionar outra UC" junta as outras
   propData={...d};
@@ -7076,7 +7097,9 @@ $('propGrid').addEventListener('input',e=>{if(CALC_DEPS.includes(e.target.datase
 
 /* Plano Especial (versão 85): só Admin e TI; % digitado (até 22%), liberado pela diretoria na negociação */
 const PLANO_ESP=99,ESP_MAX=22;
-const podeEspecial=()=>['admin','administrativo','ti'].includes(perfilVisto())&&!isVisitor();
+const espLibera=()=>['admin','administrativo','ti'].includes(perfilVisto())&&!isVisitor();   // fazem direto e liberam o dos vendedores
+const espVendedor=()=>perfilVisto()==='vendedor'&&!isVisitor();   // 12/2026: o vendedor simula e pede a liberação
+const podeEspecial=()=>espLibera()||espVendedor();
 const espPct=()=>{const n=Number($('espPct').value.replace('%','').replace(',','.').trim());return n>0&&n<=ESP_MAX?n:0};
 let espVendCarregado=false;
 // a primeira opção é a própria pessoa logada (valor vazio = o nome do login)
@@ -7100,9 +7123,9 @@ function renderPlans(){
   if(!esp&&planSel===PLANO_ESP)planSel=-1;
   if(box.children.length!==cfg.planos.length+(esp?1:0))
     box.innerHTML=cfg.planos.map((p,i)=>`<button type="button" class="plan" data-i="${i}"><small></small><b></b><i></i></button>`).join('')
-      +(esp?`<button type="button" class="plan plan-esp" data-i="${PLANO_ESP}"><small>✨ Especial</small><b></b><i>liberado pela diretoria · até ${ESP_MAX}%</i></button>`:'');
+      +(esp?`<button type="button" class="plan plan-esp" data-i="${PLANO_ESP}"><small>✨ Especial</small><b></b><i>${espLibera()?'liberado pela diretoria':'precisa de liberação'} · até ${ESP_MAX}%</i></button>`:'');
   if(esp){const el=box.children[cfg.planos.length],v=espPct();el.classList.toggle('sel',planSel===PLANO_ESP);el.querySelector('b').textContent=v?fmtBR(v,v%1?1:0)+'%':'—'}
-  $('espBox').classList.toggle('hidden',!(esp&&planSel===PLANO_ESP));
+  $('espBox').classList.toggle('hidden',!(esp&&planSel===PLANO_ESP));try{espLibRender()}catch(e){}
   cfg.planos.forEach((p,i)=>{
     const el=box.children[i],low=isFinite(m)&&m<p.min;
     el.classList.toggle('sel',i===planSel);
@@ -7116,7 +7139,135 @@ function renderPlans(){
 $('plans').addEventListener('click',e=>{const b=e.target.closest('.plan');if(!b)return;planSel=+b.dataset.i;renderPlans();renderVals();
   if(planSel===PLANO_ESP){if(!espVendCarregado&&$('espVend').options.length<2)$('espVend').innerHTML=espEu();espVendedores();if(!espPct())$('espPct').focus()}});
 $('espPct').addEventListener('input',()=>{const n=Number($('espPct').value.replace(',','.'));$('planWarn').textContent=$('espPct').value.trim()&&!espPct()?'⚠️ O desconto especial vai de 0 a '+ESP_MAX+'%'+(n>ESP_MAX?' (máximo '+ESP_MAX+'%)':''):'';
-  const el=$('plans').children[cfg.planos.length];if(el){const v=espPct();el.querySelector('b').textContent=v?fmtBR(v,v%1?1:0)+'%':'—'}renderVals()});
+  const el=$('plans').children[cfg.planos.length];if(el){const v=espPct();el.querySelector('b').textContent=v?fmtBR(v,v%1?1:0)+'%':'—'}renderVals();espLibRender()});
+
+/* ===== Desconto especial pedido pelo vendedor (12/2026) =====
+   O vendedor simula com o plano Especial e pede a liberação; Admin, Administrativo ou TI confere com a diretoria e libera (pode mudar
+   o %) ou recusa com o motivo. Liberado, o vendedor gera a proposta no login dele (o script confere: o vendedor, a UC e o % liberado).
+   Os pedidos vêm junto com a lista de pedidos de termo (sino 🔔 e página Pedidos). A simulação fica guardada no pedido para reabrir. */
+const esp={lista:[],libera:false,atual:null};   // atual = o pedido da simulação que está no Gerador
+const espF=n=>fmtBR(Number(n)||0,(Number(n)||0)%1?1:0)+'%';
+function espRecebe(r){
+  esp.lista=r.esp||[];esp.libera=!!r.liberaEsp;
+  if(esp.atual){const x=esp.lista.find(o=>o.id===esp.atual.id);
+    if(x){const virou=x.sit==='Liberado'&&esp.atual.sit!=='Liberado';esp.atual=x;
+      if(virou&&planSel===PLANO_ESP){$('espPct').value=String(x.pctLib).replace('.',',');renderPlans();renderVals()}}}   // liberado: já põe o % liberado
+  espLibRender();
+}
+function espLibRender(){
+  const box=$('espLibBox');if(!box)return;const vend=!espLibera()&&espVendedor();
+  $('espVend').closest('label').style.display=vend?'none':'';   // o vendedor gera no nome dele
+  box.classList.toggle('hidden',!(vend&&planSel===PLANO_ESP));if(!vend||planSel!==PLANO_ESP)return;
+  const a=esp.atual,st=$('espLibSt'),bt=$('espPedirBt'),pct=espPct();let txt='',cl='';
+  if(!a)txt='Simule com o % que o cliente pediu e peça a liberação: a OZZ confere com a diretoria. O sino 🔔 avisa a resposta e você gera a proposta aqui.';
+  else if(a.sit==='Aguardando liberação')txt='⏳ Pedido de '+espF(a.pct)+' enviado: aguardando a liberação. O sino 🔔 avisa (pode sair desta tela: o pedido guarda a simulação).';
+  else if(a.sit==='Liberado'){cl='ok';txt=Math.abs(pct-a.pctLib)<0.001?'✅ Liberado '+espF(a.pctLib)+(a.por?' por '+a.por:'')+(a.resp?' ('+a.resp+')':'')+': clique em Gerar proposta.'
+    :'⚠️ Foi liberado '+espF(a.pctLib)+(a.por?' por '+a.por:'')+': gere com '+espF(a.pctLib)+' ou peça de novo.'}
+  else if(a.sit==='Recusado'){cl='rec';txt='❌ Recusado'+(a.por?' por '+a.por:'')+': '+(a.resp||'—')+'. Se for o caso, ajuste e peça de novo.'}
+  else if(a.sit==='Usado'){cl='ok';txt='✅ Usado na proposta nº '+a.numero+'. Para outra proposta especial, peça de novo.'}
+  st.textContent=txt;st.className=cl;
+  bt.textContent=a&&a.sit==='Aguardando liberação'?'📨 Pedir de novo (troca o pedido)':'📨 Pedir liberação do desconto especial';
+  bt.hidden=!!(a&&a.sit==='Liberado'&&Math.abs(pct-a.pctLib)<0.001);
+}
+// vendedor no Gerar: só com o pedido liberado e o % liberado (senão explica no quadro do desconto)
+function espPodeGerar(){
+  const a=esp.atual,pct=espPct();let erro='';
+  if(!a||a.sit==='Recusado'||a.sit==='Usado'||a.sit==='Cancelado')erro='Para gerar com desconto especial, peça a liberação primeiro (botão 📨 aqui embaixo).';
+  else if(a.sit==='Aguardando liberação')erro='O desconto especial ainda não foi liberado: o sino 🔔 avisa quando a OZZ responder.';
+  else if(Math.abs(pct-a.pctLib)>0.001)erro='Foi liberado '+espF(a.pctLib)+': use esse % para gerar (ou peça de novo).';
+  if(!erro)return true;
+  espLibRender();$('espLibSt').textContent='⚠️ '+erro;$('espLibSt').className='rec';
+  $('espBox').scrollIntoView({block:'center',behavior:'smooth'});return false;
+}
+// as UCs da simulação (com uma UC só, a lista de UCs fica vazia: vale a do formulário)
+const espUcsTela=()=>propUCs.length?propUcLista():[propUcFoto()];
+// a simulação que vai no pedido (sem a fatura e as imagens, que são grandes)
+function espFoto(){
+  const limpa=u=>{const o={};Object.entries(u||{}).forEach(([k,v])=>{if(k==='_img'||k==='_arq'||(typeof Blob!=='undefined'&&v instanceof Blob))return;if(typeof v==='string'&&v.length>3000)return;o[k]=v});return o};
+  return {v:1,ucs:espUcsTela().map(limpa),pct:espPct(),extra:extraValues()};
+}
+$('espPedirBt').onclick=async()=>{
+  const st=$('espLibSt'),bt=$('espPedirBt'),pct=espPct(),erro=t=>{st.textContent='⚠️ '+t;st.className='rec'};
+  if(!pct){$('espPct').focus();return erro('digite o desconto especial (de 0 a '+ESP_MAX+'%).')}
+  const L=espUcsTela(),ucs=L.map(u=>soDig(u.codigo_uc)).filter(u=>u.length>=7),cli=String(propData.titular||$('fx_titular').value||'').trim();
+  if(ucs.length<L.length)return erro('falta o nº da UC'+(L.length>1?' em alguma das UCs':'')+'.');
+  if(cli.length<3)return erro('falta o nome do cliente (titular).');
+  const v=values();bt.disabled=true;const rot=bt.textContent;bt.textContent='Enviando…';
+  const r=await sheetApi('esp_pedir',{pedido:{cliente:cli,uc:ucs.join(', '),consumo:isFinite(v.m)?fmtBR(Math.round(v.m)):'',pct,eco:brl(v.em)||'',obs:$('espObs').value.trim(),dados:JSON.stringify(espFoto())}},{espera:40000});
+  bt.disabled=false;bt.textContent=rot;
+  if(!r||!r.ok)return erro((r&&r.erro)||'não consegui enviar o pedido agora. Tente de novo.');
+  esp.atual=(r.esp||[]).find(x=>x.id===r.espId)||{id:r.espId,sit:'Aguardando liberação',pct};
+  espRecebe(r);pd.lista=r.pedidos||pd.lista;try{sinoRender()}catch(e){}
+};
+// reabre no Gerador a simulação guardada no pedido (o vendedor que fechou a página; ou quem libera, para conferir)
+async function espAbrirNoGerador(id){
+  const r=await sheetApi('esp_dados',{pedido:{id}},{espera:40000});
+  if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não consegui abrir o pedido agora'));return false}
+  const s=r.dados,x=r.pedido;
+  if(!s||!Array.isArray(s.ucs)||!s.ucs.length){alert('⚠️ Este pedido não tem a simulação guardada.');return false}
+  const L=s.ucs.map(u=>{const o={...u};['_media','_comp'].forEach(k=>{if(o[k]==null)o[k]=NaN});return o});
+  abrir('ger','prop');propFatArq=null;
+  openReview(L[0],'Simulação reaberta do pedido de desconto especial ('+x.cliente+'). A fatura não fica guardada no pedido: confira os dados antes de gerar.',null);
+  if(L.length>1){propUCs=L;propUcAt=0;propUcMostrar(0);propUcRender(true)}
+  Object.entries(s.extra||{}).forEach(([k,v])=>{const el=[...$('propGrid').querySelectorAll('[data-key]')].find(e=>e.dataset.key===k);if(el&&v)el.value=v});
+  planSel=PLANO_ESP;$('espPct').value=String(x.sit==='Liberado'?x.pctLib:x.pct).replace('.',',');
+  esp.atual=x;$('espObs').value=x.obs||'';renderPlans();renderVals();espLibRender();
+  setTimeout(()=>$('espBox').scrollIntoView({block:'center',behavior:'smooth'}),300);
+  return true;
+}
+/* quem libera: janela com o pedido, o % (pode mudar), a resposta e Liberar / Recusar */
+let espMId='';
+function espModalAbrir(id){
+  const x=esp.lista.find(o=>o.id===id);if(!x)return;espMId=id;const E=anaEsc;
+  $('espMSub').textContent=x.vend+' pediu em '+x.em;
+  $('espMDet').innerHTML=`<b>${E(x.cliente)}</b><br>UC ${E(x.uc)}${x.consumo?' · consumo '+E(x.consumo)+' kWh':''}<br>Desconto pedido: <b>${E(espF(x.pct))}</b>${x.eco?' · economia mensal '+E(x.eco):''}${x.obs?'<br>Observação do vendedor: <i>'+E(x.obs)+'</i>':''}`
+    +(x.sit!=='Aguardando liberação'?`<br><span class="ps-st ${x.sit==='Recusado'?'venc':'val'}">${E(x.sit)}</span> ${x.por?'por '+E(x.por)+' · '+E(x.atual):''}${x.pctLib?' · liberado '+E(espF(x.pctLib)):''}${x.resp?' · '+E(x.resp):''}`:'');
+  const aberto=x.sit==='Aguardando liberação';
+  $('espMPct').value=String(x.pct).replace('.',',');$('espMResp').value='';$('espMMsg').className='alert';$('espMMsg').textContent='';
+  ['espMPct','espMResp'].forEach(i=>$(i).closest('label').style.display=aberto?'':'none');$('espMLib').hidden=$('espMRec').hidden=!aberto;
+  $('espModal').classList.remove('hidden');if(aberto)setTimeout(()=>$('espMPct').focus(),0);
+}
+async function espResolver(acao){
+  const msg=$('espMMsg'),diz=t=>{msg.className='alert show';msg.textContent=t};
+  const pct=Number($('espMPct').value.replace('%','').replace(',','.').trim()),resp=$('espMResp').value.trim();
+  if(acao==='liberar'&&!(pct>0&&pct<=ESP_MAX))return diz('⚠️ O desconto liberado vai de 0 a '+ESP_MAX+'%.');
+  if(acao==='recusar'&&resp.length<10)return diz('⚠️ Escreva o motivo da recusa (pelo menos 10 letras): o vendedor recebe esse retorno.');
+  const x=esp.lista.find(o=>o.id===espMId)||{};
+  if(!confirm(acao==='liberar'?'Liberar '+espF(pct)+' para '+x.vend+' ('+x.cliente+')?':'Recusar o pedido de '+x.vend+' ('+x.cliente+')?'))return;
+  ['espMLib','espMRec'].forEach(i=>$(i).disabled=true);
+  const r=await sheetApi('esp_resolver',{pedido:{id:espMId,acao,pct,resp}},{espera:40000});
+  ['espMLib','espMRec'].forEach(i=>$(i).disabled=false);
+  if(!r||!r.ok)return diz('⚠️ '+((r&&r.erro)||'não consegui salvar agora. Tente de novo.'));
+  pd.lista=r.pedidos||pd.lista;$('espModal').classList.add('hidden');try{sinoRender()}catch(e){}
+  if(!$('tab-ped').classList.contains('hidden'))pdRender();
+}
+$('espMLib').onclick=()=>espResolver('liberar');$('espMRec').onclick=()=>espResolver('recusar');
+$('espMFechar').onclick=()=>$('espModal').classList.add('hidden');
+$('espModal').addEventListener('click',e=>{if(e.target.id==='espModal')$('espModal').classList.add('hidden')});
+$('espMVer').onclick=async()=>{const id=espMId;$('espModal').classList.add('hidden');await espAbrirNoGerador(id)};
+// vendedor clicou num pedido dele (sino ou página): liberado → abre no Gerador; o resto → página de pedidos
+async function espVendAbrir(id){
+  const x=esp.lista.find(o=>o.id===id);if(!x)return;
+  if(x.sit==='Liberado'){
+    if(esp.atual&&esp.atual.id===id&&planSel===PLANO_ESP&&propUCs.length){abrir('ger','prop');propStep(2);espLibRender();setTimeout(()=>$('espBox').scrollIntoView({block:'center',behavior:'smooth'}),300);return}
+    await espAbrirNoGerador(id);return}
+  abrir('ger','pedidos');
+}
+// página de pedidos: o bloco dos descontos especiais
+function pdEspRender(){
+  const box=$('pdEsp');if(!box)return;const E=anaEsc,libera=esp.libera,L=esp.lista.filter(x=>x.sit!=='Cancelado');
+  const abertos=L.filter(x=>x.sit==='Aguardando liberação'),resto=L.filter(x=>x.sit!=='Aguardando liberação').slice(0,libera?8:15);
+  box.classList.toggle('hidden',!L.length);if(!L.length)return;
+  const cls={'Aguardando liberação':'hoje','Liberado':'val','Recusado':'venc','Usado':'val'};
+  const linha=x=>`<div class="pd-esp-i"><div><b>${E(x.cliente)}</b> <span class="ps-st ${cls[x.sit]||''}">${E(x.sit)}</span><small>${libera?E(x.vend)+' · ':''}UC ${E(x.uc)} · pedido ${E(espF(x.pct))}${x.pctLib&&x.sit!=='Recusado'?' · liberado '+E(espF(x.pctLib)):''} · ${E(x.em)}${x.por?' · '+E(x.por):''}${x.numero?' · proposta nº '+E(x.numero):''}</small>${x.resp?`<small>${x.sit==='Recusado'?'Motivo: ':'Resposta: '}${E(x.resp)}</small>`:''}</div>
+    <div class="cb-as-acao">${libera?(x.sit==='Aguardando liberação'?`<button class="btn pri sm" type="button" data-espm="${E(x.id)}">Liberar ou recusar →</button>`:`<button class="btn sec sm" type="button" data-espm="${E(x.id)}">Ver</button>`)
+      :x.sit==='Liberado'?`<button class="btn pri sm" type="button" data-espv="${E(x.id)}">Abrir no Gerador e gerar →</button>`:x.sit==='Recusado'?`<button class="btn sec sm" type="button" data-espv2="${E(x.id)}">Abrir a simulação</button>`:''}</div></div>`;
+  box.innerHTML=`<h3>✨ Descontos especiais${abertos.length?' · '+abertos.length+(libera?' esperando liberação':' aguardando'):''}</h3>
+    <div class="pd-esp-l">${abertos.concat(resto).map(linha).join('')}</div>`;
+  box.querySelectorAll('[data-espm]').forEach(b=>b.onclick=()=>espModalAbrir(b.dataset.espm));
+  box.querySelectorAll('[data-espv]').forEach(b=>b.onclick=()=>espVendAbrir(b.dataset.espv));
+  box.querySelectorAll('[data-espv2]').forEach(b=>b.onclick=()=>espAbrirNoGerador(b.dataset.espv2));
+}
 
 function values(){
   const p=planSel===PLANO_ESP?{nome:'Especial',desc:espPct(),min:0}:cfg.planos[planSel]||{nome:'',desc:0},tar=Number(cfg.tarifa)||0;
@@ -7262,6 +7413,7 @@ $('propGen').onclick=async()=>{
     if(!buf)throw new Error(propDefaultErr?'o modelo padrão não carregou ('+propDefaultErr+'). Importe um modelo pelo ícone ao lado de "Modelo".':'o modelo ainda está carregando, tente de novo em alguns segundos.');
     if(!tplTags.length)throw new Error('o modelo não tem campos {…} para preencher.');
     if(planSel===PLANO_ESP&&!espPct()){$('espPct').focus();throw new Error('digite o desconto especial (de 0 a '+ESP_MAX+'%).')}
+    if(planSel===PLANO_ESP&&!espLibera()&&!espPodeGerar())return;   // vendedor: só com a liberação (a mensagem fica no quadro do desconto)
     if(propMulti()){   // várias UCs: todas precisam do nº e do consumo
       const L=propUcLista(),i=L.findIndex(u=>soDig(u.codigo_uc).length<7||!isFinite(propUcCons(u)));
       if(i>=0){   // fica na revisão, com a UC que falta no formulário
@@ -7283,8 +7435,9 @@ $('propGen').onclick=async()=>{
         // o que mais a fatura trouxe: guardado na planilha (o histórico também alimenta o Rateio)
         classe_uc:propData.classe_uc||'',bairro:propData.bairro||'',email:V.email||'',celular:V.celular||'',tarifa:V.tarifa||'',fantasia:propData.fantasia||'',
         consumo_te:propData.consumo_te||'',inj_te:propData.inj_te||'',historico:historicoParaPlanilha(),validade_dias:parseInt(V.validade_dias)||15,dia_leitura:propData.dia_leitura||'',dia_vencimento:propData.dia_vencimento||'',calculo:calcRegistro(),
-        ucs:propMulti()?propUcRegistro():undefined}});   // o mesmo prazo que vai no documento; várias UCs: uma linha por UC, com o mesmo número
+        ucs:propMulti()?propUcRegistro():undefined,liberacao:planSel===PLANO_ESP&&esp.atual?esp.atual.id:undefined}});   // o mesmo prazo que vai no documento; várias UCs: uma linha por UC, com o mesmo número
       btn.disabled=false;btn.textContent='Gerar proposta ✨';
+      if(reg.ok&&reg.numero&&planSel===PLANO_ESP&&esp.atual&&!espLibera()){esp.atual={...esp.atual,sit:'Usado',numero:String(reg.numero)};espLibRender()}
       if(reg.ok&&reg.numero){V.numero_proposta=propData.numero_proposta=String(reg.numero);if(reg.validaAte)V.validade=reg.validaAte;propFaturaEnviar(String(reg.numero))}
       else if(!confirm('Não foi possível registrar na planilha ('+reg.erro+').\n\nGerar mesmo assim com o número '+V.numero_proposta+' do contador deste computador? Confira o número depois.'))return;
     }
@@ -8067,7 +8220,7 @@ $('asAtualizar').onclick=()=>asAbrir(true);
 const PD_F={abertos:'Abertos',alterar:'Alteração pedida',assinar:'Aguardando assinatura',feitos:'Termo feito / assinado',recusados:'Recusados',todos:'Todos'};
 const pdNoF=(x,f)=>f==='todos'||(f==='abertos'?x.sit==='Aberto'||x.sit==='Em andamento':f==='alterar'?x.sit==='Alteração pedida':f==='assinar'?x.sit==='Aguardando assinatura':f==='feitos'?x.sit==='Termo feito'||x.sit==='Assinado':x.sit==='Recusado');
 function pdRender(){
-  if(!pd.lista)return;try{sinoRender()}catch(e){}const E=anaEsc;
+  if(!pd.lista)return;try{sinoRender()}catch(e){}const E=anaEsc;try{pdEspRender()}catch(e){}
   const atende=areasPermitidas().includes('ter');   // TI, Admin e Administrativo atendem; o vendedor só acompanha as dele
   $('pdTit').textContent=atende?'Pedidos de termo':'Minhas solicitações de termo';
   $('pdSub').textContent=atende?'Os vendedores escolhem a proposta e pedem o Termo de Adesão. Faça o termo e o pedido fecha sozinho. Se faltar algo ou tiver erro, peça alteração: o pedido continua salvo e o vendedor corrige. Recuse só quando o pedido não vale.'
@@ -8219,35 +8372,48 @@ function sinoVistos(){let v=null;try{v=JSON.parse(localStorage.getItem(sinoChave
   if(!Array.isArray(v)){v=(pd.lista||[]).filter(x=>Date.now()-sinoDataBR(x.atual||x.em)>7*864e5).map(sinoK);try{localStorage.setItem(sinoChaveVistos(),JSON.stringify(v))}catch(e){}}
   return v}
 function sinoMarcarVistos(){if(sinoAtende()||!pd.lista)return;const v=new Set(sinoVistos());pd.lista.filter(x=>x.sit==='Recusado'||x.sit==='Alteração pedida'||x.sit==='Termo feito'||x.sit==='Aguardando assinatura').forEach(x=>v.add(sinoK(x)));
+  esp.lista.filter(x=>x.sit==='Recusado'||x.sit==='Usado').forEach(x=>v.add(sinoK(x)));   // o liberado só sai do sino quando o vendedor abre (ou gera)
   try{localStorage.setItem(sinoChaveVistos(),JSON.stringify([...v].slice(-300)))}catch(e){}sinoRender()}
 function sinoRender(){
   if(!sinoPode()||!pd.lista)return;const E=anaEsc,atende=sinoAtende();
   // quem atende: pedidos "Aberto"; vendedor: respostas (recusado / termo feito) que ele ainda não viu
   const vistos=atende?null:new Set(sinoVistos());
   const itens=atende?pd.lista.filter(x=>x.sit==='Aberto'):pd.lista.filter(x=>(x.sit==='Recusado'||x.sit==='Alteração pedida'||x.sit==='Termo feito'||x.sit==='Aguardando assinatura')&&!vistos.has(sinoK(x)));
-  const n=itens.length,b=$('sinoBtn'),rot=atende?['pedido de termo esperando','pedidos de termo esperando']:['resposta de pedido de termo','respostas de pedidos de termo'];
+  // desconto especial: quem libera vê os que esperam; o vendedor, as respostas (liberado / recusado) que ainda não viu
+  const espItens=atende?(esp.libera?esp.lista.filter(x=>x.sit==='Aguardando liberação'):[]):esp.lista.filter(x=>(x.sit==='Liberado'||x.sit==='Recusado')&&!vistos.has(sinoK(x)));
+  const n=itens.length+espItens.length,b=$('sinoBtn'),rot=atende?['pedido de termo esperando','pedidos de termo esperando']:['resposta de pedido de termo','respostas de pedidos de termo'];
   $('sinoN').textContent=n>9?'9+':String(n);$('sinoN').classList.toggle('hidden',!n);
   b.setAttribute('aria-label',n?n+' '+rot[n===1?0:1]:'Pedidos de termo: nada novo');b.title=n?n+' '+rot[n===1?0:1]:'Nada novo nos pedidos de termo';
   // novidade desde a última olhada: balança o sino e, se a pessoa deixou, avisa no computador
-  const ids=itens.map(sinoK),novos=sino.ultimos?ids.filter(i=>!sino.ultimos.includes(i)):[];
+  const ids=itens.map(sinoK).concat(espItens.map(sinoK)),novos=sino.ultimos?ids.filter(i=>!sino.ultimos.includes(i)):[];
   if(novos.length){b.classList.remove('tem');void b.offsetWidth;b.classList.add('tem');
-    try{if('Notification' in window&&Notification.permission==='granted'){const x=itens.find(o=>sinoK(o)===novos[0]);
+    try{const xe=espItens.find(o=>sinoK(o)===novos[0]);
+      if(xe&&'Notification' in window&&Notification.permission==='granted')new Notification(atende?'Desconto especial para liberar':xe.sit==='Liberado'?'Desconto especial liberado':'Desconto especial recusado',
+        {body:atende?xe.vend+' pede '+espF(xe.pct)+' para '+xe.cliente:xe.cliente+' — '+(xe.sit==='Liberado'?'liberado '+espF(xe.pctLib):'motivo: '+(xe.resp||'')),icon:'img/favicon.png',tag:'ozz-desconto-especial'});
+      else if('Notification' in window&&Notification.permission==='granted'){const x=itens.find(o=>sinoK(o)===novos[0]);
       const tit=atende?(novos.length===1?'Novo pedido de termo':novos.length+' novos pedidos de termo'):(x&&x.sit==='Recusado'?'Pedido de termo recusado':x&&x.sit==='Alteração pedida'?'Termo precisa de alteração':'Termo de Adesão pronto');
       const corpo=!x?'':atende?x.vend+' pediu o termo de '+x.cliente+' (proposta nº '+x.numero+')':x.sit==='Recusado'||x.sit==='Alteração pedida'?x.cliente+' — '+(x.sit==='Recusado'?'motivo: ':'alterar: ')+(x.resp||''):'O termo de '+x.cliente+' foi feito por '+(x.por||'a administradora');
       new Notification(tit,{body:corpo,icon:'img/favicon.png',tag:'ozz-pedido-termo'})}}catch(e){}}
   sino.ultimos=ids;
   try{const base=document.title.replace(/^\(\d+\+?\)\s*/,'');document.title=(n?'('+(n>9?'9+':n)+') ':'')+base}catch(e){}
   const podeAvisar='Notification' in window&&Notification.permission==='default';
+  const espLinha=x=>atende?`<b>✨ ${E(x.vend)} pede desconto especial de ${E(espF(x.pct))}</b>${E(x.cliente)} · UC ${E(x.uc)}<br><small>${E(x.em)}${x.obs?' · '+E(x.obs):''}</small>`
+    :x.sit==='Liberado'?`<b class="sino-ok">✨ Desconto especial liberado: ${E(espF(x.pctLib))}</b>${E(x.cliente)}<br><small>${x.por?'por '+E(x.por)+' · ':''}clique para gerar a proposta</small>`
+    :`<b class="sino-rec">✨ Desconto especial recusado${x.por?' por '+E(x.por):''}</b>${E(x.cliente)}<br><small>Motivo: ${E(x.resp||'—')}</small>`;
   const linha=x=>atende?`<b>${E(x.vend)} pediu o termo</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>${E(x.em)}${x.tipo?' · '+E(x.tipo):''}${x.troca==='Sim'?' · 🔁 troca de titularidade':''}${x.injetada==='Sim'?' · ☀️ tem energia injetada':''}</small>`
     :x.sit==='Alteração pedida'?`<b class="sino-rec">✏️ Alteração pedida${x.por?' por '+E(x.por):''}</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>Alterar: ${E(x.resp||'—')}</small>`
     :x.sit==='Recusado'?`<b class="sino-rec">❌ Pedido recusado${x.por?' por '+E(x.por):''}</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>Motivo: ${E(x.resp||'—')}</small>`
     :`<b class="sino-ok">✅ Termo pronto</b>${E(x.cliente)} · proposta nº ${E(x.numero)}<br><small>${x.por?'feito por '+E(x.por)+' · ':''}${E(x.atual||'')}</small>`;
   $('sinoMenu').innerHTML=`<h4>${atende?'Pedidos de termo':'Minhas solicitações de termo'}<span>${n?n+(atende?' esperando':' nova'+(n===1?'':'s')):'nada novo'}</span></h4>
-    <div class="sino-l">${n?itens.map(x=>`<button type="button" class="sino-i" data-id="${E(x.id)}">${linha(x)}</button>`).join('')
+    <div class="sino-l">${n?espItens.map(x=>`<button type="button" class="sino-i" data-esp="${E(x.id)}">${espLinha(x)}</button>`).join('')+itens.map(x=>`<button type="button" class="sino-i" data-id="${E(x.id)}">${linha(x)}</button>`).join('')
       :`<div class="sino-vazio">${atende?'Nenhum pedido esperando 🎉':'Nenhuma resposta nova.'}</div>`}</div>
     <div class="sino-pe"><button type="button" id="sinoTodos">${atende?'Ver todos os pedidos →':'Ver minhas solicitações →'}</button>${!atende&&n?'<button type="button" id="sinoVisto">Marcar como visto</button>':''}${podeAvisar?'<button type="button" id="sinoAvisar">🔔 Avisar também no computador</button>':''}</div>`;
   const ir=f=>{sinoFechar();pd.f=f;abrir('ger','pedidos')};
-  $('sinoMenu').querySelectorAll('.sino-i').forEach(el=>el.onclick=()=>{const x=itens.find(o=>o.id===el.dataset.id);ir(atende?'abertos':x&&x.sit==='Alteração pedida'?'alterar':x&&x.sit==='Recusado'?'recusados':x&&x.sit==='Aguardando assinatura'?'assinar':'feitos')});
+  $('sinoMenu').querySelectorAll('.sino-i[data-esp]').forEach(el=>el.onclick=()=>{sinoFechar();const id=el.dataset.esp;
+    if(atende){abrir('ger','pedidos');espModalAbrir(id);return}
+    const x=esp.lista.find(o=>o.id===id);if(x){const v=new Set(sinoVistos());v.add(sinoK(x));try{localStorage.setItem(sinoChaveVistos(),JSON.stringify([...v].slice(-300)))}catch(e){}}
+    espVendAbrir(id);sinoRender()});
+  $('sinoMenu').querySelectorAll('.sino-i[data-id]').forEach(el=>el.onclick=()=>{const x=itens.find(o=>o.id===el.dataset.id);ir(atende?'abertos':x&&x.sit==='Alteração pedida'?'alterar':x&&x.sit==='Recusado'?'recusados':x&&x.sit==='Aguardando assinatura'?'assinar':'feitos')});
   $('sinoTodos').onclick=()=>ir(atende?'abertos':'todos');
   if($('sinoVisto'))$('sinoVisto').onclick=()=>sinoMarcarVistos();
   if($('sinoAvisar'))$('sinoAvisar').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}sinoRender()};
