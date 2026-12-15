@@ -3383,8 +3383,9 @@ function astenEnviar(d, usuario) {
   const DOCS = { foto: ['Documento com foto (RG ou CNH)', 'Envie uma foto legível da frente e do verso, ou o PDF da CNH digital.'],
     social: ['Contrato social ou última alteração', 'Envie o PDF do contrato social (ou da última alteração consolidada) da empresa.'],
     endereco: ['Comprovante de endereço', 'Envie uma conta recente (água, luz, telefone) em nome do titular.'] };
-  const docs = [].concat(d.docs || []).filter(k => DOCS[k]).map(k => DOCS[k]);
-  if (String(d.docOutro || '').trim()) docs.push([String(d.docOutro).trim().slice(0, 100), 'Documento pedido pela OZZ Energia.']);
+  // vendedor: o cliente não envia documentos na assinatura (eles já vêm no pedido)
+  const docs = soCpf ? [] : [].concat(d.docs || []).filter(k => DOCS[k]).map(k => DOCS[k]);
+  if (!soCpf && String(d.docOutro || '').trim()) docs.push([String(d.docOutro).trim().slice(0, 100), 'Documento pedido pela OZZ Energia.']);
   const sig = (p, ordem, tipo, aut, ident, whats, ancora) => ({ ordem: ordem, tagAncoraCampos: ancora || null, urlCallback: null, ConfigAssinatura: {
     emailSignatario: String(p.email).trim(), nomeSignatario: String(p.nome).trim().slice(0, 120), celularSignatario: cel(p.cel) || null,
     opcaoAutenticacao: aut || null, tipoAssinatura: tipo, permitirDelegar: 'N', apenasCelular: 'N', exigirLogin: 'N', exigirCodigo: 'N',
@@ -3466,7 +3467,7 @@ function astenEnviar(d, usuario) {
   try {
     // o envio do vendedor não muda a escolha padrão de autenticação de quem faz o termo
     const ant = astenPadrao_(), novo = { autent: soCpf ? ant.autent : autent, ident: soCpf ? ant.ident : ident, whats: !!d.whats, dias: dias, campos: d.campos !== false, leitura: !!d.leitura, msg: String(d.msg || '').slice(0, 1000),
-      docs: [].concat(d.docs || []), obsVendedor: d.obsVendedor !== false, obsEmails: String(d.obsEmails || '').slice(0, 300),
+      docs: soCpf ? (ant.docs || []) : [].concat(d.docs || []), obsVendedor: d.obsVendedor !== false, obsEmails: String(d.obsEmails || '').slice(0, 300),
       ozzAssina: avulso ? ant.ozzAssina : ozzAssina };   // o termo avulso não muda a escolha padrão
     if (ozzAssina) Object.assign(novo, { nome: ozz.nome, email: ozz.email, cel: cel(ozz.cel) }); else Object.assign(novo, { nome: ant.nome, email: ant.email, cel: ant.cel });
     PropertiesService.getScriptProperties().setProperty('ASTEN_PADRAO', JSON.stringify(novo));
