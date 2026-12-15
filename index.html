@@ -1622,7 +1622,6 @@ body.locked{overflow:hidden}
       <b style="display:block;margin:4px 0 8px">Documentos que o cliente envia ao assinar</b>
       <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:8px;font-size:14px">
         <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-doc="foto" data-nome="RG ou CNH" style="padding:0;margin-top:3px">RG ou CNH</label>
-        <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-doc="social" data-nome="contrato social" style="padding:0;margin-top:3px">Contrato social</label>
         <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-doc="endereco" data-nome="comprovante de endereço" style="padding:0;margin-top:3px">Comprovante de endereço</label>
       </div>
       <label>Outro documento (opcional)<input id="astDocOutro" maxlength="100" placeholder="ex.: Cartão CNPJ"></label>
@@ -5918,8 +5917,8 @@ async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;as
   $('astDocsBox').hidden=soCpf;
   if(soCpf)$('astIdent').checked=true;$('astIdent').onclick=soCpf?e=>e.preventDefault():null;   // fica marcado (azul, sem desmarcar)
   if(o.campos!=null)$("astPosic").checked=!!o.campos;if(o.leitura!=null)$('astLeitura').checked=!!o.leitura;if(o.msg)$('astMsgCli').value=o.msg;
-  /* documentos: o que ficou salvo da última vez; contrato social vem marcado só para empresa (CNPJ) */
-  const dk=(o.docs||['foto']).filter(k=>k!=='social').concat(c.cnpj?['social']:[]);$('astModal').querySelectorAll('[data-doc]').forEach(k=>k.checked=dk.includes(k.dataset.doc));
+  /* documentos: o que ficou salvo da última vez. O contrato social não é pedido na assinatura (ele já vem no pedido do vendedor) */
+  const dk=(o.docs||['foto']).filter(k=>k!=='social');$('astModal').querySelectorAll('[data-doc]').forEach(k=>k.checked=dk.includes(k.dataset.doc));
   $('astDocOutro').value='';$('astObsEmails').value=o.obsEmails||'';const v=r.vend||{};
   if(soCpf)$('astModal').querySelectorAll('[data-doc]').forEach(k=>k.checked=false);   // vendedor: nenhum documento
   $('astObsVend').checked=o.obsVendedor!==false&&!!v.email;$('astObsVend').disabled=!v.email;
