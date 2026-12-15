@@ -715,6 +715,14 @@ function registrarTermo(d) {
   const sh = SpreadsheetApp.getActive().getSheetByName(ABA_TERMOS);
   if (!sh) throw new Error('planilha não configurada (rode a função "configurar")');
   completaCabecalho_(sh, COLS_TERMOS);
+  // o mesmo termo (nº da proposta + UC) registrado há menos de 15 minutos: é o "tentar de novo" de quem não recebeu a resposta
+  // (a planilha gravou, mas demorou): não grava outra linha
+  const n = sh.getLastRow(), ini = Math.max(2, n - 49), uc = String(d.codigo_uc || '').replace(/\D/g, ''), num = String(d.num_proposta || '').trim();
+  if (n >= 2 && num) {
+    const ja = sh.getRange(ini, 1, n - ini + 1, 6).getValues().some(r => r[0] instanceof Date && Date.now() - r[0].getTime() < 15 * 60000
+      && String(r[1]).replace(/^'/, '').trim() === num && String(r[5]).replace(/\D/g, '') === uc);
+    if (ja) { let pedidos = 0; try { pedidos = pedFecharPeloTermo_(d.num_proposta, d.consultor); } catch (e) {} return { ok: true, pedidos: pedidos, jaRegistrado: true }; }
+  }
   sh.appendRow([new Date(), d.num_proposta, d.consultor, d.titular, d.documento, d.codigo_uc, d.distribuidora,
     d.classe_uc, d.endereco, d.cidade, d.consumo, d.modalidade, d.data_assinatura, d.rep_nome, d.celular, d.email,
     d.serasa ? 'Sim · ' + (d.consultor || '') + ' · ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : ''].map(limpa));

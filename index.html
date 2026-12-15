@@ -8645,16 +8645,35 @@ $('btnGen').onclick=async()=>{
       distribuidora:V.distribuidora,classe_uc:V.classe_uc,endereco:V.endereco,cidade:V.cidade,consumo:V.consumo,modalidade:V.modalidade,
       data_assinatura:dataBR(V.data_assinatura),rep_nome:V.rep_nome,celular:V.celular||'',email:V.email||'',cep:V.cep||'',bairro:V.bairro||'',serasa:true};
     const refazendo=tmRefazer&&tmRefazer===String(V.num_proposta||'').trim();tmRefazer='';
-    const reg=refazendo?{ok:true,refeito:true}:await sheetApi('termo',{dados:termoDadosReg});
+    const reg=refazendo?{ok:true,refeito:true}:await sheetApi('termo',{dados:termoDadosReg},{espera:90000});   // grava o termo, fecha o pedido e mexe no cadastro: pode demorar
     try{pd.lista=null;ps.lista=null}catch(e){}   // pedidos e propostas mudaram (o pedido daquela proposta fecha sozinho)
     if(refazendo)$('termoSheetSt').textContent='PDF gerado de novo: o termo já estava registrado na planilha (não foi registrado outra vez).';
-    else sheetStatus('termoSheetSt',reg,'✅ Registrado na planilha.'+(reg&&reg.pedidos?' Pedido de termo do vendedor fechado.':'')+({criado:' Cliente adicionado ao cadastro, com o desconto da proposta.',completado:' Cadastro do cliente completado (desconto da proposta e consumo onde estavam vazios).',igual:' Cliente já estava no cadastro.'}[reg&&reg.cadastro]||''));
+    else{sheetStatus('termoSheetSt',reg,termoRegMsg(reg));termoRegTentar(reg,termoDadosReg,blob,V,pedAntes)}
     tmCtl.dados=reg&&reg.ok&&!refazendo?termoDadosReg:null;tmCtlReset();
     if(reg&&(reg.cadastro==='criado'||reg.cadastro==='completado'))cli.lista=null;   // a Tabela de clientes relê na próxima vez
     $('load3').style.display='none';$('done').classList.remove('hidden');
     termoPdfPreparar(blob,V,pedAntes||!!(reg&&reg.pedidos));
   }catch(e){$('load3').style.display='none';$('err3').textContent='⚠️ Erro ao gerar o documento: '+e.message;$('err3').style.display='block'}
 };
+/* registro do termo na planilha: a mensagem de sucesso e, se falhou (demorou, sem conexão), o botão para tentar de novo.
+   O script ignora o mesmo termo registrado há pouco (a planilha pode ter gravado e só a resposta não ter chegado). */
+const termoRegMsg=reg=>'✅ Registrado na planilha.'+(reg&&reg.jaRegistrado?' (Já tinha sido registrado agora há pouco: não duplicou.)':'')+(reg&&reg.pedidos?' Pedido de termo do vendedor fechado.':'')
+  +({criado:' Cliente adicionado ao cadastro, com o desconto da proposta.',completado:' Cadastro do cliente completado (desconto da proposta e consumo onde estavam vazios).',igual:' Cliente já estava no cadastro.'}[reg&&reg.cadastro]||'');
+function termoRegTentar(reg,dados,blob,V,pedAntes){
+  if(!reg||reg.ok||reg.off||reg.visitante)return;
+  const el=$('termoSheetSt'),bt=document.createElement('button');
+  bt.type='button';bt.className='btn sec sm';bt.style.marginLeft='8px';bt.textContent='🔁 Tentar registrar de novo';el.appendChild(bt);
+  bt.onclick=async()=>{
+    bt.disabled=true;bt.textContent='Registrando…';
+    const r=await sheetApi('termo',{dados},{espera:90000});
+    try{pd.lista=null;ps.lista=null}catch(e){}
+    sheetStatus('termoSheetSt',r,termoRegMsg(r));
+    if(!r||!r.ok){termoRegTentar(r,dados,blob,V,pedAntes);return}
+    tmCtl.dados=dados;tmCtlReset();
+    if(r.cadastro==='criado'||r.cadastro==='completado')cli.lista=null;
+    if(r.pedidos&&!pedAntes&&$('tmRet').classList.contains('hidden'))termoPdfPreparar(blob,V,true);   // agora achou o pedido do vendedor: mostra as opções de devolver
+  };
+}
 /* ===== Termo em PDF para assinar (enviado pela Asten) =====
    O Word vira PDF pelo Google Drive (ação docx_pdf; o termo é texto e tabela, sem caixas soltas). Se o termo veio de um pedido do
    vendedor, o PDF vai para o pedido ("Aguardando assinatura"): o vendedor manda ao cliente e devolve o PDF assinado pelo portal. */
