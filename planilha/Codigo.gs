@@ -1447,6 +1447,13 @@ function controleDoTermo_(d, salvar, campos) {
     if (!vend) vend = txt(d.consultor);
     const vals = { 'CLIENTE': nome, 'RESPONSAVEL': txt(d.rep_nome).toUpperCase(), 'CONTATO': contato, 'FANTASIA': fantasia.toUpperCase(), 'CIDADE': cidade, 'ENDERECO': endereco,
       'NOVA UC': ucFmt, 'CPF/CNPJ': doc, 'MEDIA': consumo > 0 ? Math.round(consumo) : '', 'VENDEDOR': vend.toUpperCase(), 'STATUS': STATUS_EM_ASSINATURA };
+    // observações do pedido do termo (do vendedor e a resposta de quem fez o termo): a aba CLIENTES não tem coluna para isso,
+    // então vão como nota na célula do cliente (não muda as colunas da planilha)
+    let ped = null;
+    try { ped = pedLer_().filter(x => x.numero === txt(d.num_proposta) && x.sit !== 'Recusado').pop() || null; } catch (e) {}
+    const semObs = x => !txt(x) || /^[—–-]+$/.test(txt(x));
+    let obs = ped ? [semObs(ped.obs) ? '' : 'Observação do vendedor: ' + txt(ped.obs), semObs(ped.resp) ? '' : 'Resposta: ' + txt(ped.resp)].filter(Boolean).join('\n') : '';
+    if (campos && typeof campos === 'object' && 'OBS' in campos) obs = String(campos.OBS == null ? '' : campos.OBS).trim().slice(0, 2000);
     // o que a administradora corrigiu na tela
     if (campos && typeof campos === 'object') CTL_CAMPOS_TERMO.forEach(([n]) => {
       if (!(n in campos)) return;
@@ -1458,7 +1465,8 @@ function controleDoTermo_(d, salvar, campos) {
     let ult = t.h;
     for (let i = t.v.length - 1; i > t.h; i--) if (String(t.v[i][t.C['CLIENTE']] || '').trim()) { ult = i; break; }
     const linha = ult + 2;
-    const lista = CTL_CAMPOS_TERMO.map(([n, rot]) => ({ n: n, rot: rot, v: vals[n], tem: t.C[n] >= 0 }));
+    const lista = CTL_CAMPOS_TERMO.map(([n, rot]) => ({ n: n, rot: rot, v: vals[n], tem: t.C[n] >= 0 }))
+      .concat([{ n: 'OBS', rot: 'Observações (vão como nota na célula do cliente)', v: obs, tem: true, nota: true }]);
     if (!salvar) return { ok: true, linha: linha, ja: ja, campos: lista };
     if (ja) return { ok: false, erro: 'a UC já está na aba CLIENTES (linha ' + ja.linha + ': ' + ja.cliente + '); não criei outra linha', ja: ja };
     if (!String(vals['CLIENTE'] || '').trim()) return { ok: false, erro: 'preencha o nome do cliente' };
@@ -1470,8 +1478,8 @@ function controleDoTermo_(d, salvar, campos) {
     });
     // energia injetada (o vendedor informa no pedido do termo): vira uma nota na célula de consumo (MEDIA)
     let nota = '';
+    if (obs) try { t.sh.getRange(linha, t.C['CLIENTE'] + 1).setNote(obs); } catch (e) { console.error('Nota das observações: ' + e.message); }
     try {
-      const ped = pedLer_().filter(x => x.numero === txt(d.num_proposta)).pop();
       if (ped && ped.injetada === 'Sim' && t.C['MEDIA'] >= 0) {
         nota = 'Tem energia injetada (informado pelo vendedor no pedido do termo' + (ped.vend ? ', ' + ped.vend : '') + ').';
         t.sh.getRange(linha, t.C['MEDIA'] + 1).setNote(nota);
@@ -1479,7 +1487,7 @@ function controleDoTermo_(d, salvar, campos) {
     } catch (e) { console.error('Nota de energia injetada: ' + e.message); }
     SpreadsheetApp.flush();
     try { CacheService.getScriptCache().remove('cli_ext_' + idPlanilhaControle_()); } catch (e) {}
-    return { ok: true, salvo: true, linha: linha, nota: nota };
+    return { ok: true, salvo: true, linha: linha, nota: nota, obs: !!obs };
   } finally { if (salvar) lock.releaseLock(); }
 }
 /** Nome fantasia do CNPJ na Receita Federal (BrasilAPI, pública e sem chave); '' se não tiver ou não responder. Guarda 6 h. */
