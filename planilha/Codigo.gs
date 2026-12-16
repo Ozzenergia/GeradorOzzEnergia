@@ -4979,6 +4979,20 @@ function diagnosticoPixRge() {
       (r.data || []).forEach(x => { n++; if (Number(x.value) < 0) cnt(tp, x.type); }); if (!r.hasMore || !(r.data || []).length) break; off += r.data.length; }
     log('Extrato desde ' + desde + ': ' + n + ' lançamento(s) · saídas por tipo: ' + JSON.stringify(tp));
   } catch (e) { log('Extrato: ERRO ' + e.message); }
+  // Pague Contas (boletos pagos pelo Asaas): as contas da RGE pagas por código de barras não aparecem nas transferências
+  try { const st = {}, seg = {}, campos = {}; let n = 0, recentes = 0, valor = 0, valorVenc = 0, valorVencUm = 0, comVenc = 0;
+    for (let off = 0, v = 0; v < 10; v++) { const r = asaasGet_('/bill?limit=100&offset=' + off, chave);
+      (r.data || []).forEach(x => { n++; Object.keys(x || {}).forEach(k => { campos[k] = 1; }); cnt(st, x.status);
+        const lin = String(x.identificationField || x.barCode || '').replace(/\D/g, ''); cnt(seg, lin ? (lin[0] === '8' ? 'arrecadação segmento ' + lin[1] : 'boleto bancário') : '(sem linha)');
+        const d = String(x.paymentDate || x.scheduleDate || x.dateCreated || '').slice(0, 10); if (d >= desde) recentes++;
+        const ven = String(x.dueDate || '').slice(0, 10); if (ven) comVenc++;
+        if (B) { const vv = Number(x.value), cs = B.contas.filter(c => c.valor != null && Math.abs(c.valor - vv) < 0.005); if (cs.length) valor++;
+          const cv = cs.filter(c => c.venc === ven); if (cv.length) valorVenc++; if (cv.length === 1) valorVencUm++; } });
+      if (!r.hasMore || !(r.data || []).length) break; off += r.data.length; }
+    log('Pague Contas (boletos): ' + n + ' · desde ' + desde + ': ' + recentes + ' · status ' + JSON.stringify(st) + ' · tipo ' + JSON.stringify(seg));
+    log('  com vencimento: ' + comVenc + ' · valor igual ao de uma conta: ' + valor + ' · valor E vencimento iguais: ' + valorVenc + ' (com uma só conta: ' + valorVencUm + ')');
+    log('  campos que o Asaas manda: ' + Object.keys(campos).sort().join(', '));
+  } catch (e) { log('Pague Contas: ERRO ' + e.message); }
   let nao = {}; try { nao = JSON.parse(props.getProperty('RGEPIX_NAO') || '{}') || {}; } catch (e) {}
   let ult = null; try { ult = JSON.parse(props.getProperty('RGEPIX_ULTIMA') || 'null'); } catch (e) {}
   log('Guardados como "não é da RGE": ' + Object.keys(nao).length + ' · última consulta: ' + (ult ? ult.em + ', lidos ' + ult.lidos + ', ' + JSON.stringify(ult.res) : 'nenhuma'));
