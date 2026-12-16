@@ -9433,6 +9433,28 @@ function termoAssinaturaJunto(xml){
     +m[0]+tbl+'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:tc></w:tr></w:tbl>';
   return antes.slice(0,antes.length-m[0].length)+moldura+xml.slice(t1+8);
 }
+/* Linhas de assinatura sempre na mesma altura: no modelo, OZZ e Consorciado ficam na mesma linha da tabela, presas por baixo; quando o
+   nome do cliente quebra em 2 linhas, a coluna dele fica mais alta e a linha de assinatura sobe. Aqui a linha da tabela vira duas:
+   em cima o espaço da assinatura (imagem da OZZ / espaço do cliente com a marca da Asten), preso por baixo; embaixo a linha + nome,
+   CNPJ e papel, presos por cima. Roda depois das marcas da Asten (a marca fica no espaço de cima, logo acima da linha). */
+function termoAssinaturaAlinhada(xml){
+  const iCons=xml.indexOf('(Consorciado)');if(iCons<0)return xml;
+  let t0=-1;xml.slice(0,iCons).replace(/<w:tr[ >]/g,(m,i)=>{t0=i;return m});
+  const t1=xml.indexOf('</w:tr>',iCons);if(t0<0||t1<0)return xml;
+  const tr=xml.slice(t0,t1+7);if(/<w:tbl[ >]/.test(tr)||!/<w:drawing/.test(tr))return xml;   // estrutura diferente: não mexe
+  const trPr=(tr.match(/<w:trPr>(?:(?!<\/w:trPr>).)*<\/w:trPr>/s)||[''])[0],abre=tr.match(/^<w:tr[^>]*>/)[0];
+  const cel=tr.match(/<w:tc>(?:(?!<\/w:tc>).)*<\/w:tc>/gs)||[];if(cel.length<2)return xml;
+  const cima=[],baixo=[];
+  for(const c of cel){
+    const pr=(c.match(/^<w:tc>(<w:tcPr>(?:(?!<\/w:tcPr>).)*<\/w:tcPr>)?/s)||['',''])[1]||'';
+    const ps=c.match(/<w:p[ >](?:(?!<\/w:p>).)*?<\/w:p>|<w:p\/>/gs)||[];if(!ps.length)return xml;
+    const v=a=>pr?(/<w:vAlign /.test(pr)?pr.replace(/<w:vAlign w:val="\w+"\/>/,'<w:vAlign w:val="'+a+'"/>'):pr.replace('</w:tcPr>','<w:vAlign w:val="'+a+'"/></w:tcPr>')):'<w:tcPr><w:vAlign w:val="'+a+'"/></w:tcPr>';
+    cima.push('<w:tc>'+v('bottom')+ps[0]+'</w:tc>');
+    baixo.push('<w:tc>'+v('top')+(ps.slice(1).join('')||'<w:p/>')+'</w:tc>');
+  }
+  const prC=trPr?(/<w:cantSplit\/>/.test(trPr)?trPr:trPr.replace('<w:trPr>','<w:trPr><w:cantSplit/>')):'<w:trPr><w:cantSplit/></w:trPr>';
+  return xml.slice(0,t0)+abre+prC+cima.join('')+'</w:tr>'+abre+prC+baixo.join('')+'</w:tr>'+xml.slice(t1+7);
+}
 async function buildTermo(){
   const custom=store.get('ozz_termo_tpl',null)||termoMem;
   const zip=new PizZip(b64ToBuf(custom?custom.b64:TERMO_B64));
@@ -9450,6 +9472,7 @@ async function buildTermo(){
   xml=xml.replace(/<w:tc>((?:<w:tcPr>(?:(?!<\/w:tcPr>).)*<\/w:tcPr>)?)<\/w:tc>/gs,'<w:tc>$1<w:p/></w:tc>');   // célula não pode ficar sem parágrafo
   xml=termoAssinaturaJunto(xml);
   xml=termoAncorasAsten(xml);
+  xml=termoAssinaturaAlinhada(xml);
   z.file('word/document.xml',xml);
   return z.generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
