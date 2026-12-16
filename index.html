@@ -4808,7 +4808,10 @@ function hjCartoes(){
     const as=cb.dados.asaas;
     if(as&&as.ligado){const l=as.pags.filter(p=>p.res==='Conferir').sort((x,y)=>(y.pago||'')<(x.pago||'')?-1:1)
       .map(p=>it(p.n||'(sem nome)',(p.pago?'pago em '+anaDataBR(p.pago)+' · ':'')+E(p.motivo),p.v!=null?brl(p.v):'',()=>{cb.vista='asaas';cb.asF='conf';abrir('cli','cobrancas')}));
-      C.push({k:'asaas',cls:'av',tit:'💳 Pagamentos do Asaas para conferir',itens:l,sub:'o portal não conseguiu ligar à cobrança sozinho',ir:['Abrir',()=>{cb.vista='asaas';cb.asF='conf';abrir('cli','cobrancas')}]})}
+      C.push({k:'asaas',cls:'av',tit:'💳 Pagamentos do Asaas para conferir',itens:l,sub:'o portal não conseguiu ligar à cobrança sozinho',ir:['Abrir',()=>{cb.vista='asaas';cb.asF='conf';abrir('cli','cobrancas')}]});
+      const am=as.pags.filter(cbAsAmaisPend).sort((x,y)=>(y.pago||'')<(x.pago||'')?-1:1)
+        .map(p=>it(p.n||'(sem nome)',(p.pago?'pago em '+anaDataBR(p.pago)+' · ':'')+'pagou duas vezes: devolver ou abater',p.v!=null?brl(p.v):'',()=>{cb.vista='asaas';cb.asF='amais';abrir('cli','cobrancas')}));
+      C.push({k:'amais',cls:'av',tit:'💸 Clientes que pagaram a mais',itens:am,sub:'dinheiro do cliente: devolver ou abater numa próxima cobrança',ir:['Abrir',()=>{cb.vista='asaas';cb.asF='amais';abrir('cli','cobrancas')}]})}
   }
   if(ana.dados){
     const ct=ana.dados.contas.filter(c=>!/^PAGO/i.test(c.situacao||'')&&c.dias!=null&&c.dias<=3).sort((a,b)=>a.dias-b.dias);
@@ -5043,9 +5046,10 @@ function cbRenderCmp(){
   $('cbCmpCorpo').querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=()=>{if(cb.cli[tr.dataset.k])cbDetalhe(tr.dataset.k,tr)});
 }
 /* ===== Asaas: pagamentos recebidos (o script consulta o Asaas e liga cada pagamento à cobrança do portal) ===== */
-const CB_AS={conf:'Para conferir',marc:'Marcadas pagas',outr:'Ignoradas e já pagas'};
-const cbAsGrupo=p=>p.res==='Conferir'?'conf':p.res==='Marcada'?'marc':'outr';
-function cbAsBotao(){const a=cb.dados&&cb.dados.asaas,b=$('cbAsBtn');if(!b)return;const n=a?a.pags.filter(p=>p.res==='Conferir').length:0;
+const CB_AS={conf:'Para conferir',amais:'Pagou a mais',marc:'Marcadas pagas',outr:'Ignoradas e já pagas'};
+const cbAsGrupo=p=>p.res==='Conferir'?'conf':p.res==='Pagou a mais'?'amais':p.res==='Marcada'?'marc':'outr';
+const cbAsAmaisPend=p=>p.res==='Pagou a mais'&&!p.amaisFeito;   // dinheiro a mais do cliente que ainda não foi devolvido nem abatido
+function cbAsBotao(){const a=cb.dados&&cb.dados.asaas,b=$('cbAsBtn');if(!b)return;const n=a?a.pags.filter(p=>p.res==='Conferir'||cbAsAmaisPend(p)).length:0;
   b.textContent='Asaas'+(n?' ('+n+')':'')}   // sempre visível: sem o script 54 a vista explica o que falta
 /* cobranças que podem receber este pagamento: do mesmo cliente primeiro, depois as de valor igual, depois as do mês */
 function cbAsOpcoes(p){
@@ -5111,18 +5115,21 @@ function cbRenderAsaas(){
   else st.innerHTML='✅ <b>Asaas ligado.</b> '+(a.ultima?'Última consulta em '+E(a.ultima.em)+'. ':'Ainda não consultou. ')+(a.erro?'<span class="fx-neg">⚠️ Erro em '+E(a.erro.em||'')+': '+E(a.erro.erro)+'</span> ':'')+
     'O portal marca <b>Paga</b> quando o CPF/CNPJ (ou o nome), o valor e o vencimento batem com uma cobrança; o resto fica para conferir.';
   $('cbAsAgora').classList.toggle('hidden',!a.ligado);
-  if(!cb.asF||!CB_AS[cb.asF])cb.asF=a.pags.some(p=>p.res==='Conferir')?'conf':'marc';
+  if(!cb.asF||!CB_AS[cb.asF])cb.asF=a.pags.some(p=>p.res==='Conferir')?'conf':a.pags.some(cbAsAmaisPend)?'amais':'marc';
   const n=g=>a.pags.filter(p=>cbAsGrupo(p)===g).length;
-  $('cbAsTipos').innerHTML=Object.keys(CB_AS).map(g=>`<button type="button" data-f="${g}" class="${cb.asF===g?'on':''}" aria-pressed="${cb.asF===g}">${CB_AS[g]} (${n(g)})</button>`).join('');
+  const nAm=a.pags.filter(cbAsAmaisPend).length;
+  $('cbAsTipos').innerHTML=Object.keys(CB_AS).map(g=>`<button type="button" data-f="${g}" class="${cb.asF===g?'on':''}" aria-pressed="${cb.asF===g}">${CB_AS[g]} (${g==='amais'&&nAm?nAm+' a resolver':n(g)})</button>`).join('');
   $('cbAsTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{cb.asF=b.dataset.f;cbRenderAsaas()});
   const l=a.pags.filter(p=>cbAsGrupo(p)===cb.asF).sort((x,y)=>(y.pago||y.venc||'')<(x.pago||x.venc||'')?-1:1);
   const cliP=p=>{const c=p.k&&(cb.cli[p.k]||Object.values(cb.cli).find(c=>[c.k,c.uc,c.ucA].some(u=>String(u||'').replace(/\D/g,'')===p.k)));return c?c.n:p.cliP};
   $('cbAsCorpo').innerHTML=l.length?l.slice(0,400).map(p=>{const g=cbAsGrupo(p);
     const mesesP=[p.c].concat((p.mais||[]).map(ch=>ch.split('|')[1])).filter(Boolean).map(fxMesNome).join(' + ');
     const res=g==='marc'?`<span class="cb-st pago">Paga</span><small>${E(cliP(p)||'')} · ${mesesP}${p.mais&&p.mais.length?' (acordo)':''}</small><small>${E(p.motivo)}</small>`
-      :g==='conf'?`<span class="cb-st atrasado">Conferir</span><small>${E(p.motivo)}</small>`:`<span class="cb-st nao_emitiu">${E(p.res)}</span><small>${E(p.motivo)}</small>`;
-    const acao=g==='conf'?`<div class="cb-as-acao"><select data-sel="${E(p.id)}" aria-label="Cobrança do portal">${cbAsOpcoes(p)}</select><button class="btn pri sm" type="button" data-ligar="${E(p.id)}">Ligar</button><button class="btn sec sm" type="button" data-acordo="${E(p.id)}" title="Acordo: um pagamento que quita mais de uma cobrança do cliente">Vários meses</button><button class="btn sec sm" type="button" data-ign="${E(p.id)}">Ignorar</button><button class="btn sec sm" type="button" data-diag="${E(p.id)}" title="Mostra o que o portal procurou para achar o cliente">🔍 Por quê?</button></div>`
-      :g==='marc'?`<button class="btn sec sm" type="button" data-desf="${E(p.id)}">Desfazer</button>`:'';
+      :g==='conf'?`<span class="cb-st atrasado">Conferir</span><small>${E(p.motivo)}</small>`
+      :g==='amais'?`<span class="cb-st ${p.amaisFeito?'pago':'atrasado'}">Pagou a mais</span><small>${p.amaisFeito?'✔️ resolvido':'⏳ falta devolver ou abater'}${cliP(p)?' · '+E(cliP(p)):''}</small><small>${E(p.motivo)}</small>`:`<span class="cb-st nao_emitiu">${E(p.res)}</span><small>${E(p.motivo)}</small>`;
+    const acao=g==='conf'?`<div class="cb-as-acao"><select data-sel="${E(p.id)}" aria-label="Cobrança do portal">${cbAsOpcoes(p)}</select><button class="btn pri sm" type="button" data-ligar="${E(p.id)}">Ligar</button><button class="btn sec sm" type="button" data-acordo="${E(p.id)}" title="Acordo: um pagamento que quita mais de uma cobrança do cliente">Vários meses</button><button class="btn sec sm" type="button" data-amais="${E(p.id)}" title="Dinheiro a mais do cliente (pagou duas vezes): não liga em cobrança, fica para devolver ou abater">Pagou a mais</button><button class="btn sec sm" type="button" data-ign="${E(p.id)}">Ignorar</button><button class="btn sec sm" type="button" data-diag="${E(p.id)}" title="Mostra o que o portal procurou para achar o cliente">🔍 Por quê?</button></div>`
+      :g==='marc'?`<button class="btn sec sm" type="button" data-desf="${E(p.id)}">Desfazer</button>`
+      :g==='amais'&&!p.amaisFeito?`<div class="cb-as-acao"><button class="btn pri sm" type="button" data-amok="${E(p.id)}">✔️ Já resolvi</button><button class="btn sec sm" type="button" data-amdesf="${E(p.id)}" title="Volta para Para conferir">Não é a mais</button></div>`:'';
     return `<tr><td><b>${E(p.n||'(sem nome)')}</b><small>${E(p.doc||'')}${p.forma?' · '+E(p.forma):''}${p.link?` · <a href="${E(p.link)}" target="_blank" rel="noopener">ver no Asaas</a>`:''}</small>${p.desc?`<small>${E(p.desc)}</small>`:''}</td>
       <td class="num" data-l="Valor">${p.v!=null?brl(p.v):'—'}</td><td data-l="Vencimento">${p.venc?anaDataBR(p.venc):'—'}</td><td data-l="Pago em">${p.pago?anaDataBR(p.pago):'—'}</td>
       <td data-l="Resultado">${res}</td><td data-l="O que fazer">${acao}</td></tr>`}).join('')
@@ -5137,6 +5144,11 @@ function cbRenderAsaas(){
     if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível verificar';if(/ação desconhecida/.test(e))e='o script publicado é anterior à versão 78 — publique a versão mais nova do planilha/Codigo.gs';alert('⚠️ '+e);return}
     const tr=b.closest('tr');let d=tr.nextElementSibling;if(!d||!d.classList.contains('cb-as-diag')){d=document.createElement('tr');d.className='cb-as-diag';tr.after(d)}
     d.innerHTML='<td colspan="6"><pre>'+anaEsc(r.passos.join('\n'))+'</pre></td>'});
+  corpo.querySelectorAll('[data-amais]').forEach(b=>b.onclick=()=>{const m=prompt('Este pagamento é dinheiro a mais do cliente (ele pagou duas vezes)?\nNão vai ligar em nenhuma cobrança: fica em "Pagou a mais" até ser devolvido ou abatido.\n\nObservação (opcional):','pagou duas vezes a mesma fatura');if(m==null)return;cbAsResolver(b,{id:b.dataset.amais,acao:'amais',motivo:m})});
+  corpo.querySelectorAll('[data-amok]').forEach(b=>b.onclick=()=>{const p=a.pags.find(x=>x.id===b.dataset.amok);
+    const m=prompt('O que foi feito com os '+(p&&p.v!=null?brl(p.v):'')+' a mais?\nEx.: abatido no boleto de dez/26 · devolvido por Pix em 18/12','');if(m==null)return;
+    if(m.trim().length<5){alert('Escreva o que foi feito (ex.: abatido no boleto de dez/26).');return}cbAsResolver(b,{id:b.dataset.amok,acao:'amais_ok',motivo:m.trim()})});
+  corpo.querySelectorAll('[data-amdesf]').forEach(b=>b.onclick=()=>{if(!confirm('Não é pagamento a mais? Ele volta para "Para conferir" (lá você liga na cobrança ou ignora).'))return;cbAsResolver(b,{id:b.dataset.amdesf,acao:'desfazer'})});
   corpo.querySelectorAll('[data-ign]').forEach(b=>b.onclick=()=>{const m=prompt('Por que ignorar este pagamento? (ex.: não é cobrança de energia)','não é cobrança de energia');if(m==null)return;cbAsResolver(b,{id:b.dataset.ign,acao:'ignorar',motivo:m})});
   corpo.querySelectorAll('[data-desf]').forEach(b=>b.onclick=()=>{const p=a.pags.find(x=>x.id===b.dataset.desf),n=p&&p.mais?p.mais.length+1:1;
     if(!confirm(n>1?'Desfazer o acordo de '+n+' cobranças? As que ele marcou pagas voltam a ficar em aberto (a que já estava paga antes continua paga) e o pagamento vai para "Para conferir".':'Desfazer? A cobrança volta a ficar em aberto e o pagamento vai para "Para conferir".'))return;cbAsResolver(b,{id:b.dataset.desf,acao:'desfazer'})});

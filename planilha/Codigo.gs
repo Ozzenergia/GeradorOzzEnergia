@@ -2341,7 +2341,13 @@ const ABA_ASAAS = 'Asaas Pagamentos';
 const COLS_ASAAS = ['ID Asaas', 'Cliente (Asaas)', 'CPF/CNPJ', 'Valor (R$)', 'Valor pago (R$)', 'Vencimento', 'Pago em', 'Forma', 'Situação no Asaas',
   'Descrição', 'Link da cobrança', 'Resultado', 'UC (chave)', 'Mês', 'Cliente (portal)', 'Motivo', 'Lido em', 'Resolvido por', 'Ref. externa', 'Cliente ID (Asaas)',
   'Valor original (R$)', 'Parcelamento (Asaas)', 'Outras cobranças (acordo)'];   // acordo (versão 89): um pagamento ligado à mão a várias cobranças; aqui ficam as outras além da do Mês (UC|mês, separadas por vírgula). parcelamento: id do parcelamento no Asaas (as parcelas somadas pagam UMA cobrança). versão 88: pago com juros/multa (ou desconto), o Asaas troca o valor; o original é o da cobrança do portal
-const ASAAS_RES_ = { marcada: 'Marcada', conferir: 'Conferir', ignorada: 'Ignorada', ja: 'Já estava paga' };
+const ASAAS_RES_ = { marcada: 'Marcada', conferir: 'Conferir', ignorada: 'Ignorada', ja: 'Já estava paga', amais: 'Pagou a mais' };
+/** Registro que o próprio Asaas cria quando o cliente paga duas vezes a mesma cobrança (ex.: Pix e boleto da mesma fatura):
+ *  "Cobrança gerada e recebida automaticamente devido ao pagamento em duplicidade da cobrança Nr. 937430495". Não paga
+ *  cobrança nenhuma: é dinheiro a mais do cliente (resultado "Pagou a mais"), para devolver ou abater. */
+function asaasAutoDup_(desc) { return /gerada e recebida automaticamente/i.test(String(desc || '')); }
+/** O que foi feito com um "Pagou a mais" (devolvido, abatido…) fica no Motivo depois deste marcador. */
+const ASAAS_AMAIS_FEITO_ = ' · Resolvido: ';
 /** Cobranças (UC|mês) que uma linha da aba Asaas Pagamentos paga: a das colunas UC (chave)/Mês e, num acordo ligado à mão
  *  (versão 89), as da coluna "Outras cobranças (acordo)". */
 function asaasCobrePag_(o) {
@@ -2705,7 +2711,7 @@ function asaasDiag(id) {
   if (kO) (B.porK[kO] || []).filter(x => x.c === r.c || x.c === mD || !x.paga).sort((a, b) => a.c < b.c ? -1 : 1).forEach(x => {
     passos.push('De onde vem o valor de ' + x.c + (x.c === mD ? ' (mês da descrição)' : '') + ': ' + ((x.fontes || []).join(' · ') || 'nenhuma aba tem valor'));
   });
-  passos.push('Resultado agora: ' + r.res + ' · ' + r.motivo + (r.k ? ' (UC ' + r.k + (r.c ? ', ' + r.c : '') + ')' : ''));
+  passos.push('Resultado agora: ' + (r.res === 'amais' ? ASAAS_RES_.amais : r.res) + ' · ' + r.motivo + (r.k ? ' (UC ' + r.k + (r.c ? ', ' + r.c : '') + ')' : ''));
   return { ok: true, passos: passos, r: r };
 }
 
@@ -2723,6 +2729,11 @@ function asaasUcsDoTexto_(t) {
 }
 /** Liga um pagamento (p = { valor, venc, pago, doc, nome, ext, desc }) a uma cobrança. Devolve { res, k, c, motivo }. */
 function asaasCasar_(p, B) {
+  if (asaasAutoDup_(p.desc)) {   // registro automático de duplicidade do Asaas: nunca liga em cobrança; só acha o cliente
+    const r0 = asaasCasar0_(p, B), nr = (/\bNr\.?\s*(\d+)/i.exec(String(p.desc || '')) || [])[1];
+    return { res: 'amais', k: r0.k || '', motivo: 'registro automático do Asaas: o cliente pagou duas vezes a mesma cobrança' + (nr ? ' (Nr. ' + nr + ' no Asaas)' : '') +
+      ', por exemplo o Pix e o boleto. Esse dinheiro é do cliente: devolva ou abata numa próxima cobrança e marque aqui o que foi feito' };
+  }
   const r = asaasCasar0_(p, B);
   if (r.res === 'marcada' && p.valorOrig > 0 && Math.abs(p.valorOrig - p.valor) > 0.009)
     r.motivo += ' · pago R$ ' + p.valor.toFixed(2).replace('.', ',') + (p.valor > p.valorOrig ? ' com juros/multa' : ' com desconto') + ' sobre R$ ' + p.valorOrig.toFixed(2).replace('.', ',');
@@ -2974,7 +2985,7 @@ function asaasTirarRepetidas_(sh) {
 function asaasEhEste_(id, d, r, ja) {
   if (r.res !== 'conferir' || !r.cPaga || !r.pagaEm || r.pagaEm !== d.pago) return r;
   const quem = String(r.pagaPor || ''), dia = d.pago.split('-').reverse().join('/');
-  const outro = Object.keys(ja || {}).some(i => i !== id && String(ja[i]['Resultado']).trim() === ASAAS_RES_.marcada &&
+  const outro = Object.keys(ja || {}).some(i => i !== id && String(ja[i]['Resultado']).trim() === ASAAS_RES_.marcada && !asaasAutoDup_(ja[i]['Descrição']) &&
     asaasCobrePag_(ja[i]).indexOf(r.k + '|' + r.cPaga) >= 0);
   if (outro) return r;
   if (/^Asaas/.test(quem)) return { res: 'marcada', k: r.k, c: r.cPaga, motivo: 'a cobrança de ' + r.cPaga + ' já estava marcada paga por este mesmo pagamento (' + dia + ')' };
@@ -3008,7 +3019,7 @@ function asaasSincronizar_(simular) {
       if (!naAba[p.id] && /^\d{4}-\d{2}-\d{2}$/.test(pg)) B.pagsAs.push({ id: p.id, k: '', c: '', res: '', doc: '', cid: String(p.customer || ''), pago: pg, v: Number(p.value) || 0, nome: '' }); });
   }
   let novas = [];
-  const marcar = [], res = { marcada: 0, conferir: 0, ja: 0, novos: 0, revistos: 0 };
+  const marcar = [], res = { marcada: 0, conferir: 0, ja: 0, amais: 0, novos: 0, revistos: 0 };
   const sTz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
   const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, sTz, 'yyyy-MM-dd') : String(x || '').trim();
   const dt = s => s ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)), 12) : '';
@@ -3037,8 +3048,15 @@ function asaasSincronizar_(simular) {
   const pagOrig = {}, pagParc = {};   // pagamento → valor original e parcelamento (linhas antigas não guardavam)
   pags.forEach(p => { pagCli[p.id] = p.customer; pagOrig[p.id] = Number(p.originalValue) || Number(p.value) || 0; if (p.installment) pagParc[p.id] = p.installment; });
   Object.keys(ja).forEach(id => {
-    const o = ja[id], rp = String(o['Resolvido por'] || '').trim();
-    if (String(o['Resultado']).trim() !== ASAAS_RES_.conferir || (rp && rp !== 'Asaas (automático)')) return;   // o que uma pessoa resolveu não mexe
+    const o = ja[id], rp = String(o['Resolvido por'] || '').trim(), resO = String(o['Resultado']).trim();
+    if (rp && rp !== 'Asaas (automático)') return;   // o que uma pessoa resolveu não mexe
+    if (asaasAutoDup_(o['Descrição']) && resO === ASAAS_RES_.marcada) {   // ligado sozinho antes desta versão: vira "Pagou a mais" (a cobrança continua paga, pelo pagamento original)
+      const r = asaasCasar_({ desc: String(o['Descrição'] || ''), id: id, valor: Number(o['Valor (R$)']) || 0, venc: iso(o['Vencimento']) || iso(o['Pago em']) || hoje, pago: iso(o['Pago em']) || hoje,
+        doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''), nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || ''), obs: '', gd: G[id] }, B);
+      if (!r.k) r.k = String(o['UC (chave)'] || '').replace(/\D/g, '');
+      res.revistos++; res.amais++; revisar.push({ id: id, linha: o._linha, r: r, era: resO }); return;
+    }
+    if (resO !== ASAAS_RES_.conferir) return;
     const d = { id: id, valor: Number(o['Valor (R$)']) || 0, valorOrig: Number(o['Valor original (R$)']) || pagOrig[id] || 0, venc: iso(o['Vencimento']), pago: iso(o['Pago em']) || hoje, doc: String(o['CPF/CNPJ'] || '').replace(/\D/g, ''),
       nome: String(o['Cliente (Asaas)'] || ''), ext: String(o['Ref. externa'] || ''), desc: String(o['Descrição'] || ''), obs: '', gd: G[id], gdRef: (GI[id] || {}).ref, gdV: (GI[id] || {}).v };
     const novo = {};
@@ -3081,7 +3099,7 @@ function asaasSincronizar_(simular) {
     const agoraJa = {}; lerAbaCob_(sh).forEach(o => { const i = String(o['ID Asaas'] || '').trim(); if (i) agoraJa[i] = o; });
     novas = novas.filter(L => !agoraJa[L[0]]);
     revisar = revisar.filter(x => { const o = agoraJa[x.id], rp = o ? String(o['Resolvido por'] || '').trim() : '';
-      return o && o._linha === x.linha && String(o['Resultado']).trim() === ASAAS_RES_.conferir && (!rp || rp === 'Asaas (automático)'); });
+      return o && o._linha === x.linha && String(o['Resultado']).trim() === (x.era || ASAAS_RES_.conferir) && (!rp || rp === 'Asaas (automático)'); });
     atualizarCli = atualizarCli.filter(x => Object.keys(agoraJa).some(i => agoraJa[i]._linha === x.linha));
     const vale = {}; novas.forEach(L => { vale[L[0]] = true; }); revisar.forEach(x => { vale[x.id] = true; });
     asaasMarcarPagas_(marcar.filter(m => vale[m.id]), 'Asaas');
@@ -4168,7 +4186,8 @@ function asaasDados_() {
     id: t(o['ID Asaas']), n: t(o['Cliente (Asaas)']), doc: doc(o['CPF/CNPJ']), v: typeof o['Valor (R$)'] === 'number' ? o['Valor (R$)'] : null,
     venc: iso(o['Vencimento']), pago: iso(o['Pago em']), forma: t(o['Forma']), desc: t(o['Descrição']), link: /^https:\/\//.test(t(o['Link da cobrança'])) ? t(o['Link da cobrança']) : '',
     res: t(o['Resultado']), k: t(o['UC (chave)']).replace(/\D/g, ''), c: mesTxt_(o['Mês']), mais: asaasCobrePag_(o).slice(1), cliP: t(o['Cliente (portal)']), motivo: t(o['Motivo']), por: t(o['Resolvido por']) }))
-    .filter(p => p.res === ASAAS_RES_.conferir || (p.pago || p.venc) >= lim);
+    .map(p => { if (p.res === ASAAS_RES_.amais) p.amaisFeito = p.motivo.indexOf(ASAAS_AMAIS_FEITO_) >= 0; return p; })
+    .filter(p => p.res === ASAAS_RES_.conferir || (p.res === ASAAS_RES_.amais && !p.amaisFeito) || (p.pago || p.venc) >= lim);   // "Pagou a mais" sem resolver aparece sempre
   return { ligado: ligado, ultima: ult, erro: err, pags: pags };
 }
 
@@ -4177,7 +4196,9 @@ function asaasDados_() {
  *  desfazer = { id } volta para Conferir (num acordo, tira a marca de todas as cobranças dele). */
 function asaasResolver(d, usuario) {
   const id = String(d && d.id || '').trim(), acao = String(d && d.acao || ''), quem = usuario.nome || usuario.email || '';
-  if (!id || ['ligar', 'ignorar', 'desfazer'].indexOf(acao) < 0) return { ok: false, erro: 'pedido inválido' };
+  if (!id || ['ligar', 'ignorar', 'desfazer', 'amais', 'amais_ok'].indexOf(acao) < 0) return { ok: false, erro: 'pedido inválido' };
+  const txt = String(d && d.motivo || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (acao === 'amais_ok' && txt.length < 5) return { ok: false, erro: 'escreva o que foi feito (ex.: abatido no boleto de dez/26)' };
   const cs = [], visto = {};
   (Array.isArray(d.cs) && d.cs.length ? d.cs : [{ k: d.k, c: d.c }]).forEach(x => {
     const k = String(x && x.k || '').replace(/\D/g, ''), c = String(x && x.c || '').trim();
@@ -4204,6 +4225,19 @@ function asaasResolver(d, usuario) {
       put('Resultado', ASAAS_RES_.marcada); put('UC (chave)', "'" + cs[0].k); put('Mês', "'" + cs[0].c); put('Cliente (portal)', nomeDe(cs[0].k));
       putAc(cs.slice(1).map(x => x.k + '|' + x.c).join(', '));
       put('Motivo', acordo ? 'acordo ligado à mão em ' + agora + ': ' + asaasAcordoTxt_(cs, Number(o['Valor (R$)']) || 0) : 'ligado à mão em ' + agora); put('Resolvido por', quem);
+    }
+    // pagou a mais (versão 90): amais = uma pessoa marca, em Conferir, um pagamento que é dinheiro a mais do cliente (não liga em cobrança);
+    // amais_ok = o que foi feito com ele (devolvido, abatido…), que fica no Motivo
+    if (acao === 'amais') {
+      if (String(o['Resultado']).trim() !== ASAAS_RES_.conferir) return { ok: false, erro: 'só um pagamento em Conferir pode virar "Pagou a mais"' };
+      put('Resultado', ASAAS_RES_.amais); put('Mês', ''); putAc('');
+      put('Motivo', 'marcado como pago a mais por ' + quem + ' em ' + agora + (txt ? ': ' + txt : '')); put('Resolvido por', quem);
+    }
+    if (acao === 'amais_ok') {
+      const mot = String(o['Motivo'] || '');
+      if (String(o['Resultado']).trim() !== ASAAS_RES_.amais) return { ok: false, erro: 'este pagamento não está em "Pagou a mais"' };
+      if (mot.indexOf(ASAAS_AMAIS_FEITO_) >= 0) return { ok: false, erro: 'este pagamento a mais já foi resolvido' };
+      put('Motivo', mot.replace(/ \(revisto em [^)]*\)$/, '') + ASAAS_AMAIS_FEITO_ + txt + ' (' + quem + ', ' + agora + ')'); put('Resolvido por', quem);
     }
     if (acao === 'ignorar') { put('Resultado', ASAAS_RES_.ignorada); put('Motivo', String(d.motivo || 'não é cobrança de energia').slice(0, 200) + ' (' + agora + ')'); put('Resolvido por', quem); }
     if (acao === 'desfazer') {
