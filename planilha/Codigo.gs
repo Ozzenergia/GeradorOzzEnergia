@@ -2367,6 +2367,10 @@ function asaasCobrePag_(o) {
 }
 
 function asaasChave_() { return String(PropertiesService.getScriptProperties().getProperty('ASAAS_API_KEY') || '').trim(); }
+/** Chave só para LER os Pix enviados (Pix para a RGE). O Asaas só deixa ler as transferências com uma chave que tem a
+ *  permissão de saque; por isso ela fica separada (ASAAS_TRANSF_KEY) e o portal só faz GET com ela (asaasGet_), nunca paga
+ *  nada. Sem ela, usa a ASAAS_API_KEY (e, se o Asaas negar, lê pelo extrato). */
+function asaasChaveTransf_() { return String(PropertiesService.getScriptProperties().getProperty('ASAAS_TRANSF_KEY') || '').trim() || asaasChave_(); }
 function asaasBase_(chave) { return /^\$?aact_hmlg_/.test(chave) ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3'; }
 
 /** GET na API do Asaas. Erro de chave / acesso vira exceção com texto em português. */
@@ -4734,7 +4738,7 @@ const RGE_PIX_RESULT_COLS_ = ['Resultado', 'UC', 'Vencimento da conta', 'Valor d
 /** Lê os Pix novos para a RGE no Asaas, liga às contas e grava. lim = { buscas, ms } (no botão: menos, para responder rápido). */
 function rgePixSincronizar_(simular, lim) {
   lim = lim || { buscas: 60, ms: 100000 };
-  const chave = asaasChave_();
+  const chave = asaasChaveTransf_();
   if (!chave) return { ok: false, semChave: true, erro: 'falta a chave de API do Asaas (Propriedades do script: ASAAS_API_KEY)' };
   const props = PropertiesService.getScriptProperties(), tz = 'America/Sao_Paulo', t0 = Date.now();
   const hoje = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), lerEm = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm');
@@ -4881,7 +4885,7 @@ function rgePixSincronizar_(simular, lim) {
 
 /** Os Pix para a RGE para a tela (os em Conferir sempre; os outros dos últimos 120 dias). */
 function rgePixDados_() {
-  const props = PropertiesService.getScriptProperties(), ligado = !!asaasChave_();
+  const props = PropertiesService.getScriptProperties(), ligado = !!asaasChaveTransf_();
   let ult = null, err = null; try { ult = JSON.parse(props.getProperty('RGEPIX_ULTIMA') || 'null'); } catch (e) {}
   try { err = JSON.parse(props.getProperty('RGEPIX_ERRO') || 'null'); } catch (e) {}
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
@@ -6893,7 +6897,7 @@ function atualizarCacheProgramacao(e) {
     // Asaas: pagamentos novos dos clientes (rápido: só os dos últimos dias)
     if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
     // Pix para a RGE feitos no Asaas: a conta paga fica PAGO na PROGRAMAÇÃO e "RGE paga" na cobrança do cliente
-    if (asaasChave_() && Date.now() - t0 < 3 * 60000) { try { const r = rgePixSincronizar_(false); Logger.log('Pix para a RGE: ' + (r.ok ? JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Pix para a RGE: ' + err.message); } }
+    if (asaasChaveTransf_() && Date.now() - t0 < 3 * 60000) { try { const r = rgePixSincronizar_(false); Logger.log('Pix para a RGE: ' + (r.ok ? JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Pix para a RGE: ' + err.message); } }
     // Asten: envelopes esperando assinatura → se concluiu, guarda o PDF assinado no Drive e marca o pedido (sem precisar do botão ↻ Asten)
     try { const r = astenConferirPendentes_(); if (r) Logger.log('Asten: ' + r); } catch (err) { Logger.log('Asten: ' + err.message); }
     // GDASH: faturas novas da distribuidora entram sozinhas na Faturas Lidas (no máximo a cada 3 h; leva 1 a 2 min)
