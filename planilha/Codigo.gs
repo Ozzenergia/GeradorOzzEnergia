@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], rge_pix_resolver: 'ana', asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger' };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -394,7 +394,9 @@ function doPost(e) {
     }
     if (req.acao === 'cobrancas') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google para ver as cobranças', auth: true });
-      return json(cobrancasComCache_(!!req.forcar));
+      const r = cobrancasComCache_(!!req.forcar);
+      if (r && r.ok && r.clientes) rgeAnexar_(r, usuario);   // fluxo "cliente pagou → pagar a RGE"
+      return json(r);
     }
     if (req.acao === 'cob_portal_gerar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -414,7 +416,9 @@ function doPost(e) {
     }
     if (req.acao === 'asaas_agora') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
-      return json(asaasAgora(usuario));
+      const r = asaasAgora(usuario);
+      if (r && r.ok) rgeAnexar_(r, usuario);
+      return json(r);
     }
     if (/^leit_/.test(req.acao)) {   // avisos de leitura das usinas (por enquanto só o TI)
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -456,6 +460,12 @@ function doPost(e) {
     if (req.acao === 'asaas_resolver') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(asaasResolver(req.asaas || {}, usuario));
+    }
+    if (req.acao === 'rge_pix_resolver') {   // Pix para a RGE: ligar à conta, ignorar ou desfazer (área Análise, igual ao Contas a pagar)
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      const r = rgePixResolver(req.rge || {}, usuario);
+      if (r && r.ok) rgeAnexar_(r, usuario);
+      return json(r);
     }
     if (req.acao === 'ctl_marcar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -2583,7 +2593,7 @@ function gdashImportar(linhas, usuario) {
   } finally { lock.releaseLock(); }
   // os pagamentos em "Conferir" são tentados de novo com os clientes do GDASH
   let asaas = null;
-  try { if (asaasChave_()) asaas = asaasAgora(usuario); } catch (e) {}
+  try { if (asaasChave_()) { asaas = asaasAgora(usuario); if (asaas && asaas.ok) rgeAnexar_(asaas, usuario); } } catch (e) {}   // os Pix para a RGE só para a área Análise
   return { ok: true, importadas: Math.min(ok.length, 5000), asaas: asaas };
 }
 
@@ -4278,11 +4288,669 @@ function asaasAcordoTxt_(cs, valor) {
 function asaasDadosSeguro_() { try { return asaasDados_(); } catch (e) { return { ligado: false, erro: { erro: e.message }, pags: [] }; } }
 function lerAndamentoLimpo_() { const a = lerAndamento_(); Object.keys(a).forEach(ch => { delete a[ch]._linha; }); return a; }
 
+/* ===================== PIX PARA A RGE (12/2026): o cliente pagou → a OZZ paga a conta da RGE =====================
+ * A OZZ paga as contas da RGE por Pix no Asaas (o Pix copia e cola da PROGRAMAÇÃO). Na atualização automática e no botão
+ * "Consultar o Asaas agora" o script LÊ as transferências feitas no Asaas (só leitura: nunca cria, altera nem cancela nada lá)
+ * e guarda na aba "RGE Pix (Asaas)" SÓ as que foram para a RGE (CNPJ da RGE SUL ou a chave Pix dos códigos da PROGRAMAÇÃO).
+ * Cada Pix é ligado à conta da RGE na PROGRAMAÇÃO quando:
+ *   1. o código do Pix (txid) que o Asaas devolve é o do Pix copia e cola da conta e o valor é igual; ou
+ *   2. o valor é igual ao da conta (no centavo), a descrição do Pix tem o nome do titular (ou a UC) e só uma conta bate.
+ * Ligou → a conta fica PAGO na PROGRAMAÇÃO (com a DATA DE PAGAMENTO do Pix e uma nota com o Pix) e a cobrança do cliente
+ * fica com "RGE paga" (aba Cobranças Andamento). Só marca conta AGENDADO (ou sem situação) e nunca mexe no que uma pessoa marcou.
+ * O resto fica em "Conferir" (Cobranças → Pix para a RGE), onde a equipe liga, ignora ou desfaz. NÃO em Config!B12 deixa tudo para conferir. */
+const ABA_RGE_PIX = 'RGE Pix (Asaas)';
+const COLS_RGE_PIX = ['ID Asaas', 'Pix em', 'Valor (R$)', 'Taxa (R$)', 'Descrição', 'Destinatário', 'CNPJ destinatário', 'Chave Pix',
+  'Código do Pix (txid)', 'Resultado', 'UC', 'Vencimento da conta', 'Valor da conta (R$)', 'Titular (PROGRAMAÇÃO)', 'Mês da conta',
+  'Linha PROGRAMAÇÃO', 'Motivo', 'Lido em', 'Resolvido por', 'Situação antes', 'Data de pagamento posta', 'Cobrança (chave)', 'Comprovante'];
+const RGE_PIX_RES_ = { marcada: 'Marcada', conferir: 'Conferir', ignorada: 'Ignorada', ja: 'Já estava paga' };
+const RGE_PIX_AUTO_ = 'Pix Asaas (automático)';
+const RGE_PIX_CNPJS_ = ['02016440000162'];   // RGE SUL DISTRIBUIDORA DE ENERGIA S.A. (outro CNPJ: propriedade do script RGE_PIX_CNPJS, separados por vírgula)
+const RGE_PIX_JANELA_ = 40;   // dias de transferências lidas a cada consulta (pega também o Pix agendado que saiu depois)
+const RGE_PIX_MESES_ = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+// palavras que não identificam ninguém (tiradas do nome e da descrição) e nomes comuns demais (valem meio ponto)
+const RGE_PIX_FORA_ = {}; ('LTDA ME EPP EIRELI SA CIA DE DA DO DAS DOS EM COM PARA POR MEI SOCIEDADE EMPRESA FATURA FATURAS MINIMA MINIMO ' +
+  'CONTA CONTAS RGE SUL PIX PAGAMENTO PGTO REF REFERENTE ENERGIA LUZ UC MES ' + RGE_PIX_MESES_.join(' ') + ' JAN FEV MAR ABR MAI JUN JUL AGO SET OUT NOV DEZ')
+  .split(' ').forEach(w => { RGE_PIX_FORA_[w] = 1; });
+const RGE_PIX_COMUM_ = {}; ('SANTA SANTO SAO MARIA JOSE JOAO ANA PAULO SILVA SANTOS SOUZA SOUSA OLIVEIRA PEREIRA COSTA LIMA FERREIRA RODRIGUES ALVES ' +
+  'GOMES MARTINS COMERCIO SERVICOS INDUSTRIA TRANSPORTES ADMINISTRACAO PARTICIPACOES CENTRO CENTER BRASIL RIO GRANDE NOVA NOVO AUTO AGRO')
+  .split(' ').forEach(w => { RGE_PIX_COMUM_[w] = 1; });
+const rgePixNorm_ = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+const rgePixBR_ = iso => /^\d{4}-\d{2}-\d{2}/.test(iso || '') ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
+const rgePixRS_ = v => v == null || v === '' ? '—' : 'R$ ' + Number(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const rgePixDig_ = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
+const rgePixDt_ = s => s ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)), 12) : '';
+const rgePixData_ = t => String((t && (t.effectiveDate || t.transferDate || t.scheduleDate || t.dateCreated)) || '').slice(0, 10);
+
+/** Campos de um código Pix copia e cola (EMV: 2 dígitos de id + 2 de tamanho + valor). */
+function emvCampos_(s) {
+  const o = {}; s = String(s == null ? '' : s).trim(); let i = 0;
+  while (i + 4 <= s.length) {
+    const id = s.substr(i, 2), tam = s.substr(i + 2, 2);
+    if (!/^\d{2}$/.test(id) || !/^\d{2}$/.test(tam) || i + 4 + Number(tam) > s.length) break;
+    o[id] = s.substr(i + 4, Number(tam)); i += 4 + Number(tam);
+  }
+  return o;
+}
+/** Código da conta (txid, campo 62/05) e chave Pix (campo 26/01) de um Pix copia e cola. */
+function pixTxid_(payload) { const e = emvCampos_(payload); return e['62'] ? String(emvCampos_(e['62'])['05'] || '').trim() : ''; }
+function pixChave_(payload) { const e = emvCampos_(payload); return e['26'] ? String(emvCampos_(e['26'])['01'] || '').trim().toLowerCase() : ''; }
+
+/** Config!B12: SIM (padrão) = o Pix que bate com uma conta deixa a conta PAGO sozinho; NÃO = tudo fica para conferir. */
+function rgePixAutoLigado_(soLer) {
+  const cfg = SpreadsheetApp.getActive().getSheetByName(ABA_CONFIG);
+  if (!cfg) return true;
+  if (!String(cfg.getRange('A12').getValue())) {
+    if (soLer) return true;
+    cfg.getRange('A12').setValue('Pix para a RGE: marcar sozinho').setFontWeight('bold');
+    cfg.getRange('B12').setValue('SIM');
+    cfg.getRange('C12').setValue('← SIM: o Pix feito no Asaas para a RGE que bate com uma conta da PROGRAMAÇÃO (código do Pix, ou valor e nome do titular) deixa a conta PAGO sozinho. NÃO: todos ficam para conferir em Cobranças → Pix para a RGE');
+  }
+  return !/^N/i.test(String(cfg.getRange('B12').getValue()).trim());
+}
+
+/** Transferências feitas no Asaas criadas desde "desde" (AAAA-MM-DD). Só leitura. */
+function asaasTransferencias_(chave, desde) {
+  const out = [], vistos = {};
+  for (let off = 0, voltas = 0; voltas < 40; voltas++) {
+    let r;
+    try { r = asaasGet_('/transfers?dateCreated%5Bge%5D=' + desde + '&limit=100&offset=' + off, chave); }
+    catch (e) { if (/negou o acesso/.test(e.message)) throw new Error('o Asaas negou o acesso às transferências (a chave de API não tem permissão para ler transferências)'); throw e; }
+    (r.data || []).forEach(t => { if (t && t.id && !vistos[t.id]) { vistos[t.id] = true; out.push(t); } });
+    if (!r.hasMore || !(r.data || []).length) break;
+    off += (r.data || []).length;
+  }
+  return out;
+}
+/** O Pix (transação) de uma transferência, pelo identificador fim a fim. null = o Asaas não achou; erro de rede vira exceção. */
+function asaasPixTx_(t, chave) {
+  const e2e = String(t && t.endToEndIdentifier || '').trim();
+  if (!e2e) return null;
+  const r = asaasGet_('/pix/transactions?endToEndIdentifier=' + encodeURIComponent(e2e), chave);
+  // confere o identificador: se o Asaas ignorar o filtro, a lista traz outros Pix
+  return (r.data || []).find(x => x && (String(x.endToEndIdentifier || '') === e2e || (x.transferId && String(x.transferId) === String(t.id)))) || null;
+}
+/** Códigos de conta (txid) que o Asaas devolve no Pix: o identificador de conciliação, o campo 62/05 do copia e cola e
+ *  qualquer número de 25 dígitos (o formato do código das contas da RGE). Só serve para achar a conta pelo código exato. */
+function rgePixTxids_(t, tx) {
+  const out = {}, add = x => { x = String(x == null ? '' : x).trim(); if (/^[A-Za-z0-9]{10,35}$/.test(x)) out[x] = 1; };
+  if (tx) {
+    add(tx.conciliationIdentifier); add(pixTxid_(tx.payload));
+    if (tx.qrCode) { add(tx.qrCode.conciliationIdentifier); add(pixTxid_(tx.qrCode.payload)); }
+  }
+  (JSON.stringify([t || {}, tx || {}]).match(/(^|[^0-9])[0-9]{25}(?=[^0-9]|$)/g) || []).forEach(m => add(m.replace(/^[^0-9]/, '')));
+  return Object.keys(out);
+}
+function rgePixCnpjs_() {
+  const l = RGE_PIX_CNPJS_.slice();
+  String(PropertiesService.getScriptProperties().getProperty('RGE_PIX_CNPJS') || '').split(/[,;\s]+/).forEach(x => {
+    x = x.replace(/\D/g, ''); if (x.length === 14 && l.indexOf(x) < 0) l.push(x); });
+  return l;
+}
+/** Foi para a RGE? 'cnpj' (CNPJ da RGE), 'chave' (a chave Pix dos códigos da PROGRAMAÇÃO), 'nome' (só o nome diz RGE: vai para conferir) ou ''. */
+function rgePixTipo_(doc, chave, nome, B) {
+  doc = String(doc || '').replace(/\D/g, '');
+  if (doc && B.cnpjs.indexOf(doc) >= 0) return 'cnpj';
+  const k = String(chave || '').trim().toLowerCase();
+  if (k && B.chaves[k]) return 'chave';
+  if (/(^| )RGE( |$)/.test(rgePixNorm_(nome))) return 'nome';
+  return '';
+}
+/** Pix (transferência do Asaas + transação Pix, se houver) no formato do casamento. */
+function rgePixDe_(t, tx, tipo, hoje) {
+  const ba = t.bankAccount || {}, ea = (tx && tx.externalAccount) || {}, data = rgePixData_(t);
+  return { id: String(t.id), valor: Number(t.value) || 0, taxa: Number(t.transferFee) || 0,
+    desc: String(t.description || (tx && tx.description) || '').replace(/\s+/g, ' ').trim().slice(0, 300),
+    data: /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : hoje,
+    dest: String(ba.ownerName || ba.accountName || ea.name || '').trim(), banco: String((ba.bank && ba.bank.name) || ea.ispbName || '').trim(),
+    doc: String(ba.cpfCnpj || ea.cpfCnpj || '').replace(/\D/g, ''), chave: String(ba.pixAddressKey || ea.addressKey || (tx && tx.addressKey) || '').trim(),
+    txids: rgePixTxids_(t, tx), rge: tipo, rec: /^https:\/\//.test(String(t.transactionReceiptUrl || '')) ? String(t.transactionReceiptUrl) : '' };
+}
+/** Pix guardado na aba (para conferir de novo): o mesmo formato de rgePixDe_. */
+function rgePixDaLinha_(o, B, tz) {
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : String(x == null ? '' : x).trim();
+  const t = x => String(x == null ? '' : x).trim();
+  return { id: t(o['ID Asaas']), valor: Number(o['Valor (R$)']) || 0, desc: t(o['Descrição']), data: iso(o['Pix em']),
+    txids: t(o['Código do Pix (txid)']).split(/[\s,]+/).filter(Boolean),
+    rge: rgePixTipo_(o['CNPJ destinatário'], o['Chave Pix'], t(o['Destinatário']).split(' · ')[0], B) || 'nome' };
+}
+
+/** Base do casamento: as contas da PROGRAMAÇÃO (leitura guardada), os códigos e chaves dos Pix copia e cola, e as contas que já
+ *  têm um Pix ligado (aba RGE Pix). */
+function rgePixBase_(contas, ja, tz) {
+  const B = { contas: [], porTxid: {}, chaves: {}, ligadas: {}, cnpjs: rgePixCnpjs_() };
+  (contas || []).forEach(c => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.venc || '')) return;
+    const x = { linha: c.linha, nome: String(c.nome || ''), uc: String(c.uc || ''), ucA: String(c.ucAntiga || ''), u: rgePixDig_(c.uc), a: rgePixDig_(c.ucAntiga),
+      venc: c.venc, valor: typeof c.valor === 'number' ? Math.round(c.valor * 100) / 100 : null, mes: String(c.mes || ''),
+      sit: String(c.situacao || '').toUpperCase().trim(), toks: rgePixToks_(c.nome) };
+    if (x.u.length < 7) x.u = ''; if (x.a.length < 7) x.a = '';
+    if (!x.u && !x.a) return;
+    x.pago = /^PAGO/.test(x.sit);
+    const tx = pixTxid_(c.pix), ch = pixChave_(c.pix);
+    if (tx && tx.length >= 10) { if (B.porTxid[tx]) B.porTxid[tx].dup = true; else B.porTxid[tx] = x; }
+    if (ch) B.chaves[ch] = 1;
+    B.contas.push(x);
+  });
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : '';
+  Object.keys(ja || {}).forEach(id => {
+    const o = ja[id], r = String(o['Resultado']).trim();
+    if (r !== RGE_PIX_RES_.marcada && r !== RGE_PIX_RES_.ja) return;
+    const vc = o['Valor da conta (R$)'];
+    rgePixLigar_(B, [rgePixDig_(o['UC'])], iso(o['Vencimento da conta']), id, typeof vc === 'number' ? vc : null, Number(o['Linha PROGRAMAÇÃO']) || 0);
+  });
+  return B;
+}
+/** Guarda que a conta (UC + vencimento, com o valor e a linha) já tem o Pix id. A mesma UC pode ter duas contas da RGE
+ *  com o mesmo vencimento (conta refeita, ou de dois meses): o valor (ou a linha da PROGRAMAÇÃO) diz qual. */
+function rgePixLigar_(B, ucs, venc, id, valor, linha) {
+  if (!venc) return;
+  ucs.filter(Boolean).forEach(u => { const l = B.ligadas[u + '|' + venc] = B.ligadas[u + '|' + venc] || []; l.push({ id: id, valor: valor, linha: linha || 0 }); });
+}
+/** O Pix (outro que não "menos") já ligado a esta conta, ou ''. */
+function rgePixLigadaA_(B, c, menos) {
+  const igual = (a, b) => a != null && b != null && Math.abs(a - b) < 0.005;
+  for (const u of [c.u, c.a]) {
+    if (!u) continue;
+    for (const e of (B.ligadas[u + '|' + c.venc] || [])) {
+      if (e.id === menos) continue;
+      if (igual(e.valor, c.valor) || (e.linha && e.linha === c.linha) || (e.valor == null && c.valor == null)) return e.id;
+    }
+  }
+  return '';
+}
+/** Palavras do nome que identificam o titular (sem LTDA, DE, FATURA, meses, números…). */
+function rgePixToks_(s) {
+  const out = [];
+  rgePixNorm_(s).split(' ').forEach(w => { if (w.length >= 3 && !RGE_PIX_FORA_[w] && !/^\d+$/.test(w) && out.indexOf(w) < 0) out.push(w); });
+  return out;
+}
+/** O que a descrição do Pix diz: palavras, números longos (UC, com ou sem pontos) e meses (pelo nome ou MM/AAAA). */
+function rgePixDescInfo_(desc) {
+  const N = rgePixNorm_(desc), toks = {}, meses = [];
+  N.split(' ').forEach(w => {
+    if (w) toks[w] = 1;
+    const i = RGE_PIX_MESES_.indexOf(w), j = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'].indexOf(w);
+    if (i >= 0 && meses.indexOf(i + 1) < 0) meses.push(i + 1); if (j >= 0 && meses.indexOf(j + 1) < 0) meses.push(j + 1);
+  });
+  const s = String(desc == null ? '' : desc);
+  (s.match(/(^|[^\d])(\d{1,2})\/(\d{2}|\d{4})(?!\d)/g) || []).forEach(m => { const n = Number(m.replace(/^[^\d]/, '').split('/')[0]); if (n >= 1 && n <= 12 && meses.indexOf(n) < 0) meses.push(n); });
+  const nums = s.replace(/(\d)[.\-\/](?=\d)/g, '$1').match(/\d{7,}/g) || [];
+  return { toks: toks, nums: nums, meses: meses };
+}
+/** Quanto a descrição identifica o titular da conta: 1 por palavra do nome (0,5 se for comum), 2 se tem a UC. Liga com 1 ou mais. */
+function rgePixPontos_(c, D) {
+  let n = 0;
+  c.toks.forEach(w => { if (D.toks[w]) n += RGE_PIX_COMUM_[w] ? 0.5 : 1; });
+  if ((c.u && D.nums.indexOf(c.u) >= 0) || (c.a && D.nums.indexOf(c.a) >= 0)) n += 2;
+  return n;
+}
+
+/** Liga um Pix a uma conta da PROGRAMAÇÃO. Devolve { res: 'marcada' | 'ja' | 'conferir', conta, motivo, como }. */
+function rgePixCasar_(p, B) {
+  const igual = (a, b) => a != null && b != null && Math.abs(a - b) < 0.005;
+  const perto = c => { const d = (Date.parse(c.venc + 'T12:00:00') - Date.parse(p.data + 'T12:00:00')) / 864e5; return d >= -120 && d <= 35; };
+  const outro = c => rgePixLigadaA_(B, c, p.id);
+  const desc = c => c.nome + ' (venc. ' + rgePixBR_(c.venc) + (c.valor != null ? ', ' + rgePixRS_(c.valor) : '') + ')';
+  const fim = (c, como) => ({ res: c.pago ? 'ja' : 'marcada', conta: c, como: como, motivo: como + (c.pago ? ' · a conta já estava PAGO na PROGRAMAÇÃO' : '') });
+  // 1. o código do Pix (txid) é o do Pix copia e cola de uma conta
+  for (const tx of (p.txids || [])) {
+    const c = B.porTxid[tx];
+    if (!c) continue;
+    if (c.dup) return { res: 'conferir', conta: c, motivo: 'o código do Pix aparece em mais de uma conta da PROGRAMAÇÃO' };
+    const o = outro(c);
+    if (o) return { res: 'conferir', conta: c, motivo: 'o código do Pix é da conta de ' + desc(c) + ', que já tem o Pix ' + o + ' ligado: pagou duas vezes?' };
+    if (!igual(p.valor, c.valor)) return { res: 'conferir', conta: c, motivo: 'o código do Pix é da conta de ' + desc(c) + ', mas o valor pago (' + rgePixRS_(p.valor) + ') é diferente' };
+    return fim(c, 'código do Pix e valor iguais aos da conta');
+  }
+  // 2. valor igual (no centavo) e o nome do titular (ou a UC) na descrição do Pix; só uma conta
+  const D = rgePixDescInfo_(p.desc);
+  const mesmoValor = B.contas.filter(c => igual(p.valor, c.valor) && perto(c));
+  const livres = mesmoValor.filter(c => !outro(c));
+  const comNome = livres.filter(c => rgePixPontos_(c, D) >= 1);
+  let esc = comNome.length === 1 ? comNome[0] : null;
+  if (!esc && comNome.length > 1 && D.meses.length) {   // o mesmo cliente com duas contas de mesmo valor: o mês escrito na descrição desempata
+    const m = comNome.filter(c => D.meses.indexOf(Number(String(c.mes).slice(0, 2))) >= 0);
+    if (m.length === 1) esc = m[0];
+  }
+  if (esc) {
+    const uc = (esc.u && D.nums.indexOf(esc.u) >= 0) || (esc.a && D.nums.indexOf(esc.a) >= 0);
+    return fim(esc, 'valor igual ao da conta e a descrição do Pix tem ' + (uc ? 'a UC' : 'o nome do titular') + (mesmoValor.length > 1 ? ' (' + mesmoValor.length + ' contas com esse valor)' : ''));
+  }
+  if (comNome.length > 1) return { res: 'conferir', motivo: comNome.length + ' contas com esse valor e esse nome (' + comNome.map(c => c.mes || rgePixBR_(c.venc)).join(', ') + '): escolha qual' };
+  if (mesmoValor.length && !livres.length) { const c = mesmoValor[0]; return { res: 'conferir', conta: c, motivo: 'a conta de mesmo valor, ' + desc(c) + ', já tem o Pix ' + outro(c) + ' ligado: pagou duas vezes?' }; }
+  if (livres.length === 1) return { res: 'conferir', conta: livres[0], motivo: 'o valor é o da conta de ' + desc(livres[0]) + ', mas a descrição do Pix não tem o nome do titular nem a UC: confira' };
+  if (livres.length > 1) return { res: 'conferir', motivo: livres.length + ' contas com esse valor e a descrição do Pix não diz de quem é: escolha qual' };
+  const porNome = B.contas.filter(c => perto(c) && !c.pago && !outro(c) && rgePixPontos_(c, D) >= 1);
+  if (porNome.length === 1) return { res: 'conferir', conta: porNome[0], motivo: 'a descrição tem o nome de ' + desc(porNome[0]) + ', mas o valor do Pix (' + rgePixRS_(p.valor) + ') é diferente' };
+  if (porNome.length > 1) return { res: 'conferir', motivo: 'a descrição tem o nome de ' + porNome.length + ' contas em aberto, mas nenhuma com esse valor' };
+  return { res: 'conferir', motivo: 'nenhuma conta da PROGRAMAÇÃO com esse valor e vencimento perto do Pix (até 120 dias antes ou 35 depois)' };
+}
+/** Depois do casamento: destinatário só pelo nome, conta fora de AGENDADO e marcação sozinha desligada vão para conferir. */
+function rgePixAjusta_(r, p, auto) {
+  if (r.res !== 'marcada' && r.res !== 'ja') return r;
+  if (p.rge === 'nome') return { res: 'conferir', conta: r.conta, motivo: r.motivo + ' · mas o destinatário só parece a RGE pelo nome (o CNPJ e a chave Pix não são os das contas): confira' };
+  if (r.res === 'ja') return r;
+  const s = r.conta.sit;
+  if (s && s !== 'AGENDADO') return { res: 'conferir', conta: r.conta, motivo: r.motivo + ' · a conta está como "' + s + '" na PROGRAMAÇÃO: confira' };
+  if (!auto) return { res: 'conferir', conta: r.conta, motivo: r.motivo + ' · marcar sozinho está desligado (Config!B12): confira e ligue' };
+  return r;
+}
+
+/** Marca PAGO na PROGRAMAÇÃO as contas dos Pix. marcas = [{ id, c: conta, data: AAAA-MM-DD do Pix, nota, forcar }].
+ *  Acha a linha de novo (UC nova ou antiga + vencimento + valor); conta já PAGO fica como está; sem forcar, só mexe em AGENDADO
+ *  ou vazio. DATA DE PAGAMENTO = dia do Pix, só se estiver vazia. Devolve { id: { ok, ja, linha, antes, dataPosta, motivo } }. */
+function rgePixAplicarProg_(marcas) {
+  const out = {}, falha = m => { marcas.forEach(x => { if (!out[x.id]) out[x.id] = { ok: false, motivo: m }; }); return out; };
+  let ss; try { ss = SpreadsheetApp.openById(idPlanilhaControle_()); } catch (e) { return falha('não consegui abrir a planilha de controle'); }
+  const sh = ss.getSheetByName(ABA_PROGRAMACAO_EXT);
+  if (!sh || sh.getLastRow() < 2) return falha('aba ' + ABA_PROGRAMACAO_EXT + ' não encontrada na planilha de controle');
+  const tz = ss.getSpreadsheetTimeZone();
+  const up = x => String(x == null ? '' : x).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : String(x == null ? '' : x).trim().replace(/^(\d{2})\/(\d{2})\/(\d{4}).*/, '$3-$2-$1');
+  const larg = sh.getLastColumn(), cab = sh.getRange(1, 1, 1, larg).getValues()[0].map(up);
+  const C = { uc: cab.indexOf('NUMERO DA UC'), ant: cab.indexOf('UC ANTIGA'), venc: cab.indexOf('DATA DE VENCIMENTO'), valor: cab.indexOf('VALOR DA CONTA'),
+    sit: cab.indexOf('SITUACAO'), pago: cab.indexOf('DATA DE PAGAMENTO') };
+  if (C.sit < 0 || C.venc < 0 || C.uc < 0) return falha('não achei as colunas NÚMERO DA UC, DATA DE VENCIMENTO e SITUAÇÃO na PROGRAMAÇÃO');
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, larg).getValues();
+  const quando = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+  try {
+    marcas.forEach(m => {
+      const c = m.c, bate = r => [r[C.uc], C.ant >= 0 ? r[C.ant] : ''].map(rgePixDig_).some(u => u.length >= 7 && (u === c.u || u === c.a)) && iso(r[C.venc]) === c.venc &&
+        (c.valor == null || C.valor < 0 || typeof r[C.valor] !== 'number' || Math.abs(r[C.valor] - c.valor) < 0.005);
+      let i = c.linha >= 2 && c.linha - 2 < v.length && bate(v[c.linha - 2]) ? c.linha - 2 : -1;
+      if (i < 0) {
+        const l = []; v.forEach((r, j) => { if (bate(r)) l.push(j); });
+        if (l.length !== 1) { out[m.id] = { ok: false, motivo: l.length ? 'há ' + l.length + ' contas com essa UC, vencimento e valor na PROGRAMAÇÃO' : 'a conta não está mais na PROGRAMAÇÃO com essa UC, vencimento e valor' }; return; }
+        i = l[0];
+      }
+      const r = v[i], antes = String(r[C.sit] == null ? '' : r[C.sit]).trim(), s = up(antes);
+      if (s === 'PAGO') { out[m.id] = { ok: true, ja: true, linha: i + 2 }; return; }
+      if (s && s !== 'AGENDADO' && !m.forcar) { out[m.id] = { ok: false, motivo: 'a conta está como "' + antes + '" na PROGRAMAÇÃO' }; return; }
+      const cel = sh.getRange(i + 2, C.sit + 1);
+      cel.setValue('PAGO');
+      cel.setNote(m.nota + ' em ' + quando + (antes ? ' (antes: ' + antes + ')' : ''));
+      if (C.pago < 0) {   // primeira vez: cria a coluna no fim, sem mexer nas outras (igual ao Contas a pagar)
+        C.pago = sh.getLastColumn();
+        sh.getRange(1, C.pago + 1).setValue('DATA DE PAGAMENTO').setFontWeight('bold');
+        sh.getRange(2, C.pago + 1, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat('dd/MM/yyyy');
+      }
+      let posta = false;
+      if (!(r[C.pago] instanceof Date) && !String(r[C.pago] == null ? '' : r[C.pago]).trim()) {
+        sh.getRange(i + 2, C.pago + 1).setValue(rgePixDt_(m.data)).setNumberFormat('dd/MM/yyyy'); posta = true; r[C.pago] = rgePixDt_(m.data);
+      }
+      r[C.sit] = 'PAGO';
+      out[m.id] = { ok: true, linha: i + 2, antes: antes, dataPosta: posta };
+    });
+  } catch (e) { return falha('não consegui gravar na planilha de controle (a conta que implantou o script precisa ser Editor dela): ' + e.message); }
+  return out;
+}
+/** Desfaz a marca de um Pix na PROGRAMAÇÃO: só se a conta ainda está PAGO com a nota deste Pix (senão alguém mexeu: fica como está). */
+function rgePixDesfazerProg_(o, quem, tzPortal) {
+  const t = x => String(x == null ? '' : x).trim(), id = t(o['ID Asaas']), antes = t(o['Situação antes']);
+  if (!antes || antes === 'PAGO') return { ok: true, nada: true };
+  const isoP = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tzPortal, 'yyyy-MM-dd') : '';
+  const u = rgePixDig_(o['UC']), venc = isoP(o['Vencimento da conta']), linha = Number(o['Linha PROGRAMAÇÃO']) || 0, data = isoP(o['Pix em']);
+  let ss; try { ss = SpreadsheetApp.openById(idPlanilhaControle_()); } catch (e) { return { ok: false, msg: 'não consegui abrir a planilha de controle: a PROGRAMAÇÃO não foi alterada' }; }
+  const sh = ss.getSheetByName(ABA_PROGRAMACAO_EXT);
+  if (!sh || sh.getLastRow() < 2) return { ok: false, msg: 'aba ' + ABA_PROGRAMACAO_EXT + ' não encontrada: nada foi alterado lá' };
+  const tz = ss.getSpreadsheetTimeZone();
+  const up = x => String(x == null ? '' : x).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : String(x == null ? '' : x).trim().replace(/^(\d{2})\/(\d{2})\/(\d{4}).*/, '$3-$2-$1');
+  const larg = sh.getLastColumn(), cab = sh.getRange(1, 1, 1, larg).getValues()[0].map(up);
+  const C = { uc: cab.indexOf('NUMERO DA UC'), ant: cab.indexOf('UC ANTIGA'), venc: cab.indexOf('DATA DE VENCIMENTO'), sit: cab.indexOf('SITUACAO'), pago: cab.indexOf('DATA DE PAGAMENTO') };
+  if (C.sit < 0 || C.venc < 0 || C.uc < 0) return { ok: false, msg: 'não achei as colunas da PROGRAMAÇÃO: nada foi alterado lá' };
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, larg).getValues();
+  const bate = r => [r[C.uc], C.ant >= 0 ? r[C.ant] : ''].map(rgePixDig_).indexOf(u) >= 0 && iso(r[C.venc]) === venc;
+  let i = linha >= 2 && linha - 2 < v.length && bate(v[linha - 2]) ? linha - 2 : -1;
+  if (i < 0) { const l = []; v.forEach((r, j) => { if (bate(r)) l.push(j); }); if (l.length === 1) i = l[0]; }
+  if (i < 0) return { ok: false, msg: 'a conta não está mais na PROGRAMAÇÃO: nada foi alterado lá' };
+  const cel = sh.getRange(i + 2, C.sit + 1);
+  if (up(v[i][C.sit]) !== 'PAGO' || String(cel.getNote() || '').indexOf(id) < 0)
+    return { ok: false, msg: 'a conta não está mais com a marca deste Pix na PROGRAMAÇÃO (alguém mexeu nela): ficou como está' };
+  const volta = antes === '(vazio)' ? '' : antes;
+  try {
+    cel.setValue(volta);
+    cel.setNote('Voltou para ' + (volta || 'vazio') + ': o Pix ' + id + ' foi desfeito no portal por ' + quem + ' em ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
+    if (t(o['Data de pagamento posta']) === 'SIM' && C.pago >= 0 && iso(v[i][C.pago]) === data) sh.getRange(i + 2, C.pago + 1).clearContent();
+  } catch (e) { return { ok: false, msg: 'não consegui gravar na planilha de controle: ' + e.message }; }
+  return { ok: true, linha: i + 2, u: u, venc: venc, sit: volta || 'AGENDADO' };
+}
+/** Atualiza a leitura guardada da PROGRAMAÇÃO (sem ler a planilha toda de novo). mud = [{ linha, u, a, venc, situacao, pagoEm }]. */
+function rgePixCacheProg_(mud) {
+  try {
+    const c = lerCacheGrande_(CACHE_PROG_);
+    if (!c || !c.contas) return;
+    mud.forEach(m => {
+      const da = x => [x.uc, x.ucAntiga].map(rgePixDig_).some(d => d && (d === m.u || d === m.a));
+      const it = c.contas.find(x => x.linha === m.linha && x.venc === m.venc && da(x)) || c.contas.find(x => x.venc === m.venc && da(x));
+      if (it) { it.situacao = m.situacao; if (m.pagoEm !== undefined) it.pagoEm = m.pagoEm; }
+    });
+    delete c.doCache; gravarCacheGrande_(CACHE_PROG_, c);
+  } catch (e) {}
+}
+
+/** Cobranças Andamento: o contexto para marcar "RGE paga" (a aba, as linhas por chave e a cobrança de cada conta da RGE:
+ *  'UC|vencimento da conta' → 'UC (chave)|mês', pela UC nova ou antiga do cliente e o Vencimento RGE da cobrança). */
+function rgePixAndCtx_() {
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), sh = abaCob_(ABA_COB_AND, COLS_COB_AND);
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), linhas = {};
+  lerAbaCob_(sh).forEach(o => { const ch = String(o['Chave'] || '').trim(); if (ch) linhas[ch] = o; });
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : '';
+  const ucsDe = {}, nome = {};
+  lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).forEach(o => { const k = rgePixDig_(o['UC (chave)']); if (!k) return;
+    ucsDe[k] = [k, rgePixDig_(o['UC']), rgePixDig_(o['UC antiga'])].filter(u => u.length >= 7); nome[k] = String(o['Cliente'] || ''); });
+  // UC + vencimento RGE → as cobranças (com o mês de referência da conta: duas contas de meses diferentes podem vencer no mesmo dia)
+  const idx = {}, add = (k, c, vr, ref) => {
+    if (!k || !/^\d{4}-\d{2}$/.test(c) || !/^\d{4}-\d{2}-\d{2}$/.test(vr)) return;
+    (ucsDe[k] || [k]).forEach(u => { const l = idx[u + '|' + vr] = idx[u + '|' + vr] || []; if (!l.some(x => x.ch === k + '|' + c)) l.push({ ch: k + '|' + c, ref: /^\d{4}-\d{2}$/.test(ref) ? ref : '' }); });
+  };
+  lerAbaCob_(ss.getSheetByName(ABA_COB)).forEach(o => { if (String(o['Aba'] || '').trim() !== '(fora das abas)') add(rgePixDig_(o['UC (chave)']), mesTxt_(o['Mês']), iso(o['Vencimento RGE']), mesTxt_(o['Mês ref. RGE'])); });
+  lerAbaCob_(ss.getSheetByName(ABA_COB_PORTAL)).forEach(o => add(rgePixDig_(o['UC (chave)']), mesTxt_(o['Mês']), iso(o['Vencimento RGE']), mesTxt_(o['Mês ref. RGE'])));
+  return { sh: sh, cab: cab, linhas: linhas, idx: idx, nome: nome };
+}
+/** A cobrança desta conta: mesma UC e vencimento RGE. Se mais de uma cobrança tem esse vencimento, vale a do mesmo
+ *  mês de referência (REF* da aba = MÊS DE REFERÊNCIA da PROGRAMAÇÃO); sem ele, a primeira. */
+function rgePixChCob_(A, c) {
+  const l = [].concat((c.u && A.idx[c.u + '|' + c.venc]) || [], (c.a && A.idx[c.a + '|' + c.venc]) || []);
+  if (!l.length) return '';
+  const m = /^(\d{1,2})\/(\d{4})$/.exec(String(c.mes || '').trim()), ref = m ? m[2] + '-' + m[1].padStart(2, '0') : '';
+  return ((ref && l.find(x => x.ref === ref)) || l[0]).ch;
+}
+/** Marca "RGE paga" na cobrança (só se ainda está vazio: o que alguém marcou fica). Devolve a chave da cobrança ou ''. */
+function rgePixAndamento_(A, ch, data, quem) {
+  const col = n => A.cab.indexOf(n) + 1;
+  if (!ch || col('RGE paga em') < 1 || col('RGE paga por') < 1) return '';
+  let o = A.linhas[ch], linha;
+  if (o && (o['RGE paga em'] instanceof Date || String(o['RGE paga em'] == null ? '' : o['RGE paga em']).trim())) return ch;
+  const k = ch.split('|')[0], c = ch.split('|')[1];
+  if (o) linha = o._linha;
+  else {
+    linha = Math.max(A.sh.getLastRow(), 1) + 1;
+    A.sh.getRange(linha, col('Chave')).setValue(ch); A.sh.getRange(linha, col('UC (chave)')).setValue("'" + k);
+    A.sh.getRange(linha, col('Mês')).setValue("'" + c); A.sh.getRange(linha, col('Cliente')).setValue(limpa(A.nome[k] || ''));
+    o = A.linhas[ch] = { _linha: linha, 'Chave': ch };
+  }
+  A.sh.getRange(linha, col('RGE paga em')).setValue(rgePixDt_(data)).setNumberFormat('dd/MM/yyyy');
+  A.sh.getRange(linha, col('RGE paga por')).setValue(quem);
+  if (col('Atualizado em')) A.sh.getRange(linha, col('Atualizado em')).setValue(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + ' · ' + quem);
+  o['RGE paga em'] = rgePixDt_(data); o['RGE paga por'] = quem;
+  return ch;
+}
+/** Tira o "RGE paga" que um Pix pôs (só se foi um Pix: "Pix Asaas …"). */
+function rgePixAndDesfazer_(A, ch, quem) {
+  const o = ch ? A.linhas[ch] : null, col = n => A.cab.indexOf(n) + 1;
+  if (!o || !/^Pix Asaas/.test(String(o['RGE paga por'] || ''))) return false;
+  A.sh.getRange(o._linha, col('RGE paga em')).setValue(''); A.sh.getRange(o._linha, col('RGE paga por')).setValue('');
+  if (col('Atualizado em')) A.sh.getRange(o._linha, col('Atualizado em')).setValue(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + ' · ' + quem + ' (desfez o Pix da RGE)');
+  o['RGE paga em'] = ''; o['RGE paga por'] = '';
+  return true;
+}
+/** Valores de uma linha da aba RGE Pix (por nome de coluna). */
+function rgePixValores_(p, r, lerEm) {
+  const c = r.conta, liga = r.res === 'marcada' || r.res === 'ja';
+  return { 'ID Asaas': p.id, 'Pix em': rgePixDt_(p.data), 'Valor (R$)': p.valor, 'Taxa (R$)': p.taxa || '', 'Descrição': limpa(p.desc),
+    'Destinatário': limpa([p.dest, p.banco].filter(Boolean).join(' · ')), 'CNPJ destinatário': p.doc ? "'" + p.doc : '', 'Chave Pix': p.chave ? "'" + p.chave : '',
+    'Código do Pix (txid)': (p.txids || []).length ? "'" + p.txids.join(' ') : '',
+    'Resultado': RGE_PIX_RES_[r.res], 'UC': c ? "'" + (c.uc || c.ucA) : '', 'Vencimento da conta': c ? rgePixDt_(c.venc) : '',
+    'Valor da conta (R$)': c && c.valor != null ? c.valor : '', 'Titular (PROGRAMAÇÃO)': c ? limpa(c.nome) : '', 'Mês da conta': c && c.mes ? "'" + c.mes : '',
+    'Linha PROGRAMAÇÃO': c ? (r.linha || c.linha || '') : '', 'Motivo': limpa(r.motivo || ''), 'Lido em': lerEm,
+    'Resolvido por': liga ? (r.por || RGE_PIX_AUTO_) : (r.por || ''), 'Situação antes': r.res === 'marcada' ? (r.antes || '') : r.res === 'ja' ? 'PAGO' : '',
+    'Data de pagamento posta': r.dataPosta ? 'SIM' : '', 'Cobrança (chave)': r.ch ? "'" + r.ch : '', 'Comprovante': p.rec || '' };
+}
+const RGE_PIX_RESULT_COLS_ = ['Resultado', 'UC', 'Vencimento da conta', 'Valor da conta (R$)', 'Titular (PROGRAMAÇÃO)', 'Mês da conta', 'Linha PROGRAMAÇÃO',
+  'Motivo', 'Resolvido por', 'Situação antes', 'Data de pagamento posta', 'Cobrança (chave)'];
+
+/** Lê os Pix novos para a RGE no Asaas, liga às contas e grava. lim = { buscas, ms } (no botão: menos, para responder rápido). */
+function rgePixSincronizar_(simular, lim) {
+  lim = lim || { buscas: 60, ms: 100000 };
+  const chave = asaasChave_();
+  if (!chave) return { ok: false, semChave: true, erro: 'falta a chave de API do Asaas (Propriedades do script: ASAAS_API_KEY)' };
+  const props = PropertiesService.getScriptProperties(), tz = 'America/Sao_Paulo', t0 = Date.now();
+  const hoje = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), lerEm = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm');
+  const erro = m => { if (!simular) props.setProperty('RGEPIX_ERRO', JSON.stringify({ em: lerEm, erro: m })); return { ok: false, erro: m }; };
+  let trs;
+  try { trs = asaasTransferencias_(chave, Utilities.formatDate(new Date(Date.now() - RGE_PIX_JANELA_ * 864e5), tz, 'yyyy-MM-dd')); }
+  catch (e) { return erro(e.message); }
+  const pr = programacaoComCache_(false);
+  if (!pr || !pr.ok) return erro('não consegui ler a PROGRAMAÇÃO: ' + ((pr && pr.erro) || 'sem resposta'));
+  const ss = SpreadsheetApp.getActive(), sTz = ss.getSpreadsheetTimeZone();
+  const sh = simular ? ss.getSheetByName(ABA_RGE_PIX) : abaCob_(ABA_RGE_PIX, COLS_RGE_PIX);
+  const ja = {}; lerAbaCob_(sh).forEach(o => { const id = String(o['ID Asaas'] || '').trim(); if (id) ja[id] = o; });
+  const B = rgePixBase_(pr.contas, ja, sTz), auto = rgePixAutoLigado_(simular);
+  let nao = {}; try { nao = JSON.parse(props.getProperty('RGEPIX_NAO') || '{}') || {}; } catch (e) {}
+  const conta = { lidos: trs.length, pendentes: 0, faltam: 0 };
+  let buscas = 0, semPixTx = false;
+  const pode = () => buscas < lim.buscas && Date.now() - t0 < lim.ms;
+  let itens = [];
+  trs.forEach(t => {
+    const id = String(t.id || '');
+    if (!id || ja[id]) return;
+    const st = String(t.status || '').toUpperCase();
+    if (st !== 'DONE') { if (st === 'PENDING' || st === 'BANK_PROCESSING') conta.pendentes++; return; }
+    const ba = t.bankAccount || {}, temDest = !!(ba.cpfCnpj || ba.pixAddressKey || ba.ownerName || ba.accountName);
+    let tipo = rgePixTipo_(ba.cpfCnpj, ba.pixAddressKey, ba.ownerName || ba.accountName, B), tx = null;
+    if (!tipo && (temDest || nao[id])) return;   // foi para outro destinatário: não guarda nada dela
+    if (tipo && (!t.endToEndIdentifier || semPixTx)) { itens.push({ novo: true, p: rgePixDe_(t, null, tipo, hoje) }); return; }
+    if (!tipo && (!t.endToEndIdentifier || semPixTx)) return;   // sem destinatário e sem como consultar o Pix
+    // o Pix (transação) traz o código da conta (txid) e, se a transferência veio sem destinatário, quem recebeu
+    if (!pode()) { conta.faltam++; return; }   // fica para a próxima consulta
+    buscas++;
+    try { tx = asaasPixTx_(t, chave); }
+    catch (e) {
+      // a chave não pode ler os Pix: segue sem o código da conta (liga só por valor e nome)
+      if (/negou|recusou/.test(e.message)) { semPixTx = true; if (tipo) itens.push({ novo: true, p: rgePixDe_(t, null, tipo, hoje) }); return; }
+      conta.faltam++; return;
+    }
+    if (!tipo) {
+      const ea = (tx && tx.externalAccount) || {};
+      tipo = rgePixTipo_(ea.cpfCnpj, ea.addressKey || (tx && tx.addressKey), ea.name, B);
+      if (!tipo) { nao[id] = rgePixData_(t) || hoje; return; }
+    }
+    itens.push({ novo: true, p: rgePixDe_(t, tx, tipo, hoje) });
+  });
+  // os que estavam em Conferir e ninguém resolveu: a conta pode ter entrado na PROGRAMAÇÃO (ou mudado) depois
+  Object.keys(ja).forEach(id => {
+    const o = ja[id];
+    if (String(o['Resultado']).trim() !== RGE_PIX_RES_.conferir || String(o['Resolvido por'] || '').trim()) return;
+    itens.push({ novo: false, o: o, p: rgePixDaLinha_(o, B, sTz) });
+  });
+  // em ordem de data: o Pix mais antigo liga primeiro (o segundo Pix da mesma conta vai para conferir)
+  itens.sort((a, b) => a.p.data < b.p.data ? -1 : a.p.data > b.p.data ? 1 : a.p.id < b.p.id ? -1 : 1);
+  itens.forEach(x => {
+    x.r = rgePixAjusta_(rgePixCasar_(x.p, B), x.p, auto);
+    if (x.r.res === 'marcada' || x.r.res === 'ja') { const c = x.r.conta; rgePixLigar_(B, [c.u, c.a], c.venc, x.p.id, c.valor, c.linha); }
+  });
+  // revisão que continua igual não regrava
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, sTz, 'yyyy-MM-dd') : '';
+  itens = itens.filter(x => {
+    if (x.novo || x.r.res !== 'conferir') return true;
+    const o = x.o, c = x.r.conta;
+    return String(o['Motivo'] || '').replace(/ \(revisto em [^)]*\)$/, '') !== x.r.motivo || rgePixDig_(o['UC']) !== (c ? (c.u || c.a) : '') || iso(o['Vencimento da conta']) !== (c ? c.venc : '');
+  });
+  const resumo = () => { const r = { lidos: conta.lidos, novos: 0, revistos: 0, marcada: 0, conferir: 0, ja: 0, pendentes: conta.pendentes, faltam: conta.faltam };
+    if (semPixTx) r.semPixTx = true;
+    itens.forEach(x => { if (x.novo) r.novos++; else if (x.r.res !== 'conferir') r.revistos++; if (x.novo || x.r.res !== 'conferir') r[x.r.res]++; }); return r; };
+  if (simular) return { ok: true, simulado: true, res: resumo(), itens: itens.map(x => ({ id: x.p.id, novo: x.novo, data: x.p.data, valor: x.p.valor, desc: x.p.desc,
+    res: x.r.res, motivo: x.r.motivo, conta: x.r.conta ? { nome: x.r.conta.nome, venc: x.r.conta.venc, valor: x.r.conta.valor, linha: x.r.conta.linha } : null })) };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, erro: 'a planilha está gravando agora; tenta de novo em 1 minuto' };
+  try {
+    // outra consulta pode ter rodado ao mesmo tempo (acionador + botão): relê a aba e não grava por cima do que ela fez
+    const agora = {}; lerAbaCob_(sh).forEach(o => { const i = String(o['ID Asaas'] || '').trim(); if (i) agora[i] = o; });
+    itens = itens.filter(x => {
+      const o = agora[x.p.id];
+      if (x.novo) return !o;
+      return o && o._linha === x.o._linha && String(o['Resultado']).trim() === RGE_PIX_RES_.conferir && !String(o['Resolvido por'] || '').trim();
+    });
+    const B2 = rgePixBase_([], agora, sTz);   // contas ligadas por Pix de fora desta rodada
+    itens.forEach(x => {
+      if (x.r.res !== 'marcada' && x.r.res !== 'ja') return;
+      const c = x.r.conta, i = rgePixLigadaA_(B2, c, x.p.id);
+      if (i) x.r = { res: 'conferir', conta: c, motivo: 'a conta de ' + c.nome + ' (venc. ' + rgePixBR_(c.venc) + ') já tem o Pix ' + i + ' ligado: pagou duas vezes?' };
+    });
+    const marcar = itens.filter(x => x.r.res === 'marcada');
+    if (marcar.length) {
+      const f = rgePixAplicarProg_(marcar.map(x => ({ id: x.p.id, c: x.r.conta, data: x.p.data,
+        nota: 'Marcado PAGO pelo Pix para a RGE feito no Asaas em ' + rgePixBR_(x.p.data) + ' (' + rgePixRS_(x.p.valor) + ', ' + x.p.id + '): ' + (x.r.como || 'bateu com a conta') })));
+      marcar.forEach(x => {
+        const g = f[x.p.id];
+        if (!g || !g.ok) { x.r = { res: 'conferir', conta: x.r.conta, motivo: x.r.motivo + ' · não marquei na PROGRAMAÇÃO: ' + ((g && g.motivo) || 'erro ao gravar') }; return; }
+        x.r.linha = g.linha;
+        if (g.ja) { x.r.res = 'ja'; x.r.motivo += ' · a conta já estava PAGO na PROGRAMAÇÃO'; }
+        else { x.r.antes = g.antes || '(vazio)'; x.r.dataPosta = !!g.dataPosta; }
+      });
+    }
+    // a cobrança do cliente com essa conta fica com "RGE paga" (Cobranças Andamento)
+    const ligar = itens.filter(x => x.r.res === 'marcada' || x.r.res === 'ja');
+    if (ligar.length) { const A = rgePixAndCtx_(); ligar.forEach(x => { x.r.ch = rgePixAndamento_(A, rgePixChCob_(A, x.r.conta), x.p.data, RGE_PIX_AUTO_); }); }
+    // aba RGE Pix (Asaas): as colunas são achadas pelo título (alguém pode ter mudado a ordem)
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), col = n => cab.indexOf(n) + 1;
+    const novas = itens.filter(x => x.novo).map(x => { const o = rgePixValores_(x.p, x.r, lerEm), L = cab.map(() => ''); Object.keys(o).forEach(n => { if (col(n)) L[col(n) - 1] = o[n]; }); return L; });
+    if (novas.length) {
+      const ini = sh.getLastRow() + 1;
+      sh.getRange(ini, 1, novas.length, cab.length).setValues(novas);
+      ['Pix em', 'Vencimento da conta'].forEach(n => { if (col(n)) sh.getRange(ini, col(n), novas.length, 1).setNumberFormat('dd/MM/yyyy'); });
+    }
+    itens.filter(x => !x.novo).forEach(x => {
+      const o = rgePixValores_(x.p, x.r, lerEm);
+      o['Motivo'] = limpa(x.r.motivo + ' (revisto em ' + lerEm + ')');
+      RGE_PIX_RESULT_COLS_.forEach(n => { if (col(n)) sh.getRange(x.o._linha, col(n)).setValue(o[n]); });
+    });
+  } finally { lock.releaseLock(); }
+  const mud = itens.filter(x => x.r.res === 'marcada').map(x => ({ linha: x.r.linha, u: x.r.conta.u, a: x.r.conta.a, venc: x.r.conta.venc, situacao: 'PAGO',
+    pagoEm: x.r.dataPosta ? rgePixBR_(x.p.data) : undefined }));
+  if (mud.length) rgePixCacheProg_(mud);
+  // as transferências que não foram para a RGE (consultadas uma vez) ficam só pelo id, enquanto estão na janela de leitura
+  const limNao = Utilities.formatDate(new Date(Date.now() - (RGE_PIX_JANELA_ + 5) * 864e5), tz, 'yyyy-MM-dd');
+  let ids = Object.keys(nao).filter(i => String(nao[i]) >= limNao).sort((a, b) => String(nao[a]) < String(nao[b]) ? 1 : -1);
+  while (ids.length && JSON.stringify(ids.reduce((o, i) => { o[i] = nao[i]; return o; }, {})).length > 8000) ids = ids.slice(0, Math.floor(ids.length * 0.8));
+  props.setProperty('RGEPIX_NAO', JSON.stringify(ids.reduce((o, i) => { o[i] = nao[i]; return o; }, {})));
+  const res = resumo();
+  props.setProperty('RGEPIX_ULTIMA', JSON.stringify({ em: lerEm, lidos: trs.length, res: res }));
+  props.deleteProperty('RGEPIX_ERRO');
+  return { ok: true, lidos: trs.length, res: res };
+}
+
+/** Os Pix para a RGE para a tela (os em Conferir sempre; os outros dos últimos 120 dias). */
+function rgePixDados_() {
+  const props = PropertiesService.getScriptProperties(), ligado = !!asaasChave_();
+  let ult = null, err = null; try { ult = JSON.parse(props.getProperty('RGEPIX_ULTIMA') || 'null'); } catch (e) {}
+  try { err = JSON.parse(props.getProperty('RGEPIX_ERRO') || 'null'); } catch (e) {}
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : '', t = x => String(x == null ? '' : x).trim();
+  const num = x => typeof x === 'number' && isFinite(x) ? x : null;
+  const lim = Utilities.formatDate(new Date(Date.now() - 120 * 864e5), tz, 'yyyy-MM-dd');
+  const l = lerAbaCob_(ss.getSheetByName(ABA_RGE_PIX)).filter(o => t(o['ID Asaas'])).map(o => ({
+    id: t(o['ID Asaas']), em: iso(o['Pix em']), v: num(o['Valor (R$)']), taxa: num(o['Taxa (R$)']), desc: t(o['Descrição']), dest: t(o['Destinatário']),
+    res: t(o['Resultado']), uc: t(o['UC']), u: rgePixDig_(o['UC']), venc: iso(o['Vencimento da conta']), vc: num(o['Valor da conta (R$)']),
+    tit: t(o['Titular (PROGRAMAÇÃO)']), mes: o['Mês da conta'] instanceof Date ? Utilities.formatDate(o['Mês da conta'], tz, 'MM/yyyy') : t(o['Mês da conta']),
+    linha: Number(o['Linha PROGRAMAÇÃO']) || 0, motivo: t(o['Motivo']), por: t(o['Resolvido por']), ch: t(o['Cobrança (chave)']),
+    rec: /^https:\/\//.test(t(o['Comprovante'])) ? t(o['Comprovante']) : '' }))
+    .filter(x => x.res === RGE_PIX_RES_.conferir || x.em >= lim);
+  return { ligado: ligado, ultima: ult, erro: err, auto: rgePixAutoLigado_(true), l: l };
+}
+function rgePixDadosSeguro_() { try { return rgePixDados_(); } catch (e) { return { ligado: false, erro: { erro: e.message }, l: [] }; } }
+
+/** As contas da RGE (PROGRAMAÇÃO, leitura guardada) para o fluxo das Cobranças: dos últimos 150 dias. O código Pix copia e cola
+ *  (para pagar) e o link da conta só das que não estão PAGO; o código só para quem tem a área Análise (Contas a pagar). */
+function rgeContasSite_(comPix) {
+  const pr = programacaoComCache_(false);
+  if (!pr || !pr.ok) return null;
+  const lim = Utilities.formatDate(new Date(Date.now() - 150 * 864e5), 'America/Sao_Paulo', 'yyyy-MM-dd');
+  return { em: pr.lidoEm || '', l: (pr.contas || []).filter(c => c.venc && c.venc >= lim && (rgePixDig_(c.uc).length >= 7 || rgePixDig_(c.ucAntiga).length >= 7)).map(c => {
+    const pago = /^PAGO/i.test(c.situacao || ''), o = { l: c.linha, n: c.nome, uc: c.uc || c.ucAntiga || '', u: rgePixDig_(c.uc), a: rgePixDig_(c.ucAntiga), venc: c.venc,
+      valor: typeof c.valor === 'number' ? c.valor : null, sit: c.situacao || 'AGENDADO', mes: c.mes || '' };
+    if (c.pagoEm) o.pago = c.pagoEm;
+    if (!pago && c.link) o.link = c.link;
+    if (!pago && comPix && /^000201/.test(String(c.pix || ''))) o.pix = c.pix;
+    return o;
+  }) };
+}
+/** Junta na resposta do site as contas da RGE e os Pix para a RGE (os Pix e os códigos só para quem tem a área Análise). */
+function rgeAnexar_(r, usuario) {
+  const ana = !!(PERFIS_[usuario.perfil] && PERFIS_[usuario.perfil].areas.indexOf('ana') >= 0);
+  try { r.rgeContas = rgeContasSite_(ana); } catch (e) { r.rgeContas = null; }
+  if (ana) { if (r.rgePix === undefined) r.rgePix = rgePixDadosSeguro_(); }
+  else delete r.rgePix;
+  return r;
+}
+
+/** A equipe resolve um Pix para a RGE: ligar = { id, linha, uc, venc } liga à conta (marca PAGO se ainda não estava);
+ *  ignorar = { id, motivo }; desfazer = { id } volta para Conferir (tira o PAGO e o "RGE paga" que este Pix pôs). */
+function rgePixResolver(d, usuario) {
+  const id = String(d && d.id || '').trim(), acao = String(d && d.acao || ''), quem = usuario.nome || usuario.email || '';
+  if (!id || ['ligar', 'ignorar', 'desfazer'].indexOf(acao) < 0) return { ok: false, erro: 'pedido inválido' };
+  const motivo = String(d && d.motivo || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (acao === 'ignorar' && motivo.length < 3) return { ok: false, erro: 'escreva por que ignorar este Pix' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  let aviso = '';
+  try {
+    const sh = abaCob_(ABA_RGE_PIX, COLS_RGE_PIX), todas = lerAbaCob_(sh), o = todas.find(x => String(x['ID Asaas']).trim() === id);
+    if (!o) return { ok: false, erro: 'Pix não encontrado na aba ' + ABA_RGE_PIX };
+    const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+    const put = (n, v) => { const c = cab.indexOf(n) + 1; if (c) sh.getRange(o._linha, c).setValue(v); };
+    const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : '';
+    const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), res = String(o['Resultado']).trim();
+    if (acao === 'ignorar') {
+      if (res !== RGE_PIX_RES_.conferir) return { ok: false, erro: 'só um Pix em Conferir pode ser ignorado' };
+      put('Resultado', RGE_PIX_RES_.ignorada); put('Motivo', limpa(motivo + ' (ignorado por ' + quem + ' em ' + agora + ')')); put('Resolvido por', quem);
+    }
+    if (acao === 'ligar') {
+      if (res !== RGE_PIX_RES_.conferir) return { ok: false, erro: 'só um Pix em Conferir pode ser ligado (desfaça antes)' };
+      const u = rgePixDig_(d.uc), venc = String(d.venc || ''), linha = Number(d.linha) || 0;
+      if (u.length < 7 || !/^\d{4}-\d{2}-\d{2}$/.test(venc)) return { ok: false, erro: 'escolha a conta da RGE' };
+      const pr = programacaoComCache_(false);
+      const da = x => [x.uc, x.ucAntiga].map(rgePixDig_).indexOf(u) >= 0 && x.venc === venc;
+      // a mesma UC pode ter duas contas com esse vencimento: vale a linha escolhida; sem ela, o valor (se só uma tem esse valor)
+      const cands = pr && pr.ok ? (pr.contas || []).filter(da) : [], vD = typeof d.valor === 'number' ? d.valor : null;
+      const doValor = vD == null ? [] : cands.filter(x => typeof x.valor === 'number' && Math.abs(x.valor - vD) < 0.005);
+      const ct = cands.find(x => x.linha === linha) || (cands.length === 1 ? cands[0] : doValor.length === 1 ? doValor[0] : null);
+      if (!ct) return { ok: false, erro: cands.length > 1 ? 'esta UC tem ' + cands.length + ' contas com esse vencimento na PROGRAMAÇÃO e não sei qual: clique em Atualizar e escolha de novo' : 'não achei esta conta na PROGRAMAÇÃO (UC e vencimento). Clique em Atualizar.' };
+      const c = { linha: ct.linha, nome: ct.nome, uc: ct.uc, ucA: ct.ucAntiga, u: rgePixDig_(ct.uc), a: rgePixDig_(ct.ucAntiga), venc: venc,
+        valor: typeof ct.valor === 'number' ? ct.valor : null, mes: ct.mes || '' };
+      if (c.u.length < 7) c.u = ''; if (c.a.length < 7) c.a = '';
+      const igualV = (a, b) => typeof a === 'number' && b != null && Math.abs(a - b) < 0.005;
+      const outro = todas.find(x => x !== o && [RGE_PIX_RES_.marcada, RGE_PIX_RES_.ja].indexOf(String(x['Resultado']).trim()) >= 0 &&
+        [c.u, c.a].filter(Boolean).indexOf(rgePixDig_(x['UC'])) >= 0 && iso(x['Vencimento da conta']) === venc &&
+        (igualV(x['Valor da conta (R$)'], c.valor) || (Number(x['Linha PROGRAMAÇÃO']) || 0) === c.linha || (typeof x['Valor da conta (R$)'] !== 'number' && c.valor == null)));
+      if (outro) return { ok: false, erro: 'esta conta já tem o Pix ' + String(outro['ID Asaas']).trim() + ' ligado. Se pagou duas vezes, ignore este Pix (com o motivo) ou desfaça o outro antes.' };
+      const data = iso(o['Pix em']) || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), valor = Number(o['Valor (R$)']) || 0;
+      const g = rgePixAplicarProg_([{ id: id, c: c, data: data, forcar: true,
+        nota: 'Marcado PAGO pelo Pix para a RGE feito no Asaas em ' + rgePixBR_(data) + ' (' + rgePixRS_(valor) + ', ' + id + '), ligado no portal por ' + quem }])[id];
+      if (!g || !g.ok) return { ok: false, erro: (g && g.motivo) || 'não consegui marcar na PROGRAMAÇÃO' };
+      const A = rgePixAndCtx_(), ch = rgePixAndamento_(A, rgePixChCob_(A, c), data, 'Pix Asaas (ligado por ' + quem + ')');
+      const r = { res: g.ja ? 'ja' : 'marcada', conta: c, linha: g.linha, antes: g.ja ? 'PAGO' : (g.antes || '(vazio)'), dataPosta: !!g.dataPosta, ch: ch, por: quem,
+        motivo: 'ligado à mão por ' + quem + ' em ' + agora + (c.valor != null && Math.abs(c.valor - valor) >= 0.005 ? ' · valor do Pix ' + rgePixRS_(valor) + ', conta ' + rgePixRS_(c.valor) : '') +
+          (g.ja ? ' · a conta já estava PAGO na PROGRAMAÇÃO' : '') };
+      const vals = rgePixValores_({ id: id, data: data, valor: valor, txids: [] }, r, '');
+      RGE_PIX_RESULT_COLS_.forEach(n => put(n, vals[n]));
+      if (!g.ja) rgePixCacheProg_([{ linha: g.linha, u: c.u, a: c.a, venc: venc, situacao: 'PAGO', pagoEm: g.dataPosta ? rgePixBR_(data) : undefined }]);
+      if (g.ja) aviso = 'a conta já estava PAGO na PROGRAMAÇÃO: este Pix só ficou ligado a ela';
+    }
+    if (acao === 'desfazer') {
+      if (res === RGE_PIX_RES_.conferir) return { ok: false, erro: 'este Pix já está em Conferir' };
+      if (res === RGE_PIX_RES_.marcada) {
+        const q = rgePixDesfazerProg_(o, quem, tz);
+        if (!q.ok) aviso = q.msg;
+        else if (!q.nada) rgePixCacheProg_([{ linha: q.linha, u: q.u, a: '', venc: q.venc, situacao: q.sit, pagoEm: String(o['Data de pagamento posta'] || '').trim() === 'SIM' ? '' : undefined }]);
+      }
+      if (res === RGE_PIX_RES_.marcada || res === RGE_PIX_RES_.ja) rgePixAndDesfazer_(rgePixAndCtx_(), String(o['Cobrança (chave)'] || '').trim(), quem);
+      put('Resultado', RGE_PIX_RES_.conferir); put('Situação antes', ''); put('Data de pagamento posta', ''); put('Cobrança (chave)', '');
+      put('Motivo', limpa('desfeito por ' + quem + ' em ' + agora + (aviso ? ' · ' + aviso : ''))); put('Resolvido por', quem + ' (desfez)');
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: true, aviso: aviso, rgePix: rgePixDados_(), and: lerAndamentoLimpo_() };
+}
+
 /** Botão "Consultar o Asaas agora" do site. */
 function asaasAgora(usuario) {
   const r = asaasSincronizar_(false);
   if (!r.ok) return r;
-  return { ok: true, res: r.res, lidos: r.lidos, asaas: asaasDados_(), and: lerAndamentoLimpo_() };
+  let rp; try { rp = rgePixSincronizar_(false, { buscas: 25, ms: 45000 }); } catch (e) { rp = { ok: false, erro: e.message }; }   // Pix para a RGE
+  return { ok: true, res: r.res, lidos: r.lidos, asaas: asaasDados_(), and: lerAndamentoLimpo_(), rgePix: rgePixDadosSeguro_(),
+    rgeRes: rp && rp.ok ? rp.res : null, rgeErro: rp && !rp.ok ? rp.erro : '' };
 }
 
 function abaCob_(nome, cols) {
@@ -6176,6 +6844,8 @@ function atualizarCacheProgramacao(e) {
     try { const n = propFaturasLimpar_(); if (n) Logger.log('Faturas das propostas: ' + n + ' fatura(s) organizada(s) na pasta do cliente'); } catch (err) { Logger.log('Faturas das propostas: ' + err.message); }
     // Asaas: pagamentos novos dos clientes (rápido: só os dos últimos dias)
     if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
+    // Pix para a RGE feitos no Asaas: a conta paga fica PAGO na PROGRAMAÇÃO e "RGE paga" na cobrança do cliente
+    if (asaasChave_() && Date.now() - t0 < 3 * 60000) { try { const r = rgePixSincronizar_(false); Logger.log('Pix para a RGE: ' + (r.ok ? JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Pix para a RGE: ' + err.message); } }
     // Asten: envelopes esperando assinatura → se concluiu, guarda o PDF assinado no Drive e marca o pedido (sem precisar do botão ↻ Asten)
     try { const r = astenConferirPendentes_(); if (r) Logger.log('Asten: ' + r); } catch (err) { Logger.log('Asten: ' + err.message); }
     // GDASH: faturas novas da distribuidora entram sozinhas na Faturas Lidas (no máximo a cada 3 h; leva 1 a 2 min)
