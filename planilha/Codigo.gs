@@ -4304,6 +4304,7 @@ const COLS_RGE_PIX = ['ID Asaas', 'Pix em', 'Valor (R$)', 'Taxa (R$)', 'Descriç
   'Linha PROGRAMAÇÃO', 'Motivo', 'Lido em', 'Resolvido por', 'Situação antes', 'Data de pagamento posta', 'Cobrança (chave)', 'Comprovante'];
 const RGE_PIX_RES_ = { marcada: 'Marcada', conferir: 'Conferir', ignorada: 'Ignorada', ja: 'Já estava paga' };
 const RGE_PIX_AUTO_ = 'Pix Asaas (automático)';
+const RGE_PIX_EXTRATO_ = '(lido pelo extrato do Asaas: sem o destinatário)';
 const RGE_PIX_CNPJS_ = ['02016440000162'];   // RGE SUL DISTRIBUIDORA DE ENERGIA S.A. (outro CNPJ: propriedade do script RGE_PIX_CNPJS, separados por vírgula)
 const RGE_PIX_JANELA_ = 40;   // dias de transferências lidas a cada consulta (pega também o Pix agendado que saiu depois)
 const RGE_PIX_MESES_ = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
@@ -4361,6 +4362,31 @@ function asaasTransferencias_(chave, desde) {
   }
   return out;
 }
+/** Plano B quando a chave não pode ler transferências (só a chave com permissão de saque lê): o extrato do Asaas
+ *  (/financialTransactions, só leitura). Cada saída do tipo TRANSFER vira uma "transferência" sem destinatário
+ *  (o extrato não diz para quem foi); a tarifa (TRANSFER_FEE) entra pelo transferId. O id é o da transferência,
+ *  o mesmo que /transfers usaria: se um dia a chave puder ler transferências, nada se repete. */
+function asaasExtratoTransf_(chave, desde, ate) {
+  const saidas = [], taxas = {};
+  for (let off = 0, voltas = 0; voltas < 60; voltas++) {
+    let r;
+    try { r = asaasGet_('/financialTransactions?startDate=' + desde + '&finishDate=' + ate + '&limit=100&offset=' + off, chave); }
+    catch (e) { if (/negou o acesso/.test(e.message)) throw new Error('o Asaas negou o acesso às transferências e ao extrato (a chave de API não tem permissão para ler o extrato)'); throw e; }
+    (r.data || []).forEach(x => {
+      const tipo = String(x && x.type || '').toUpperCase(), v = Number(x && x.value);
+      if (tipo === 'TRANSFER_FEE' && x.transferId) taxas[x.transferId] = (taxas[x.transferId] || 0) + Math.abs(v || 0);
+      if (tipo === 'TRANSFER' && v < 0) saidas.push(x);
+    });
+    if (!r.hasMore || !(r.data || []).length) break;
+    off += (r.data || []).length;
+  }
+  const vistos = {};
+  return saidas.map(x => {
+    const id = x.transferId ? String(x.transferId) : 'ext_' + String(x.id);
+    return { id: id, value: Math.round(Math.abs(Number(x.value)) * 100) / 100, transferFee: taxas[x.transferId] || 0, status: 'DONE', viaExtrato: true,
+      effectiveDate: String(x.date || '').slice(0, 10), dateCreated: String(x.date || '').slice(0, 10), description: String(x.description || '') };
+  }).filter(t => !vistos[t.id] && (vistos[t.id] = true));
+}
 /** O Pix (transação) de uma transferência, pelo identificador fim a fim. null = o Asaas não achou; erro de rede vira exceção. */
 function asaasPixTx_(t, chave) {
   const e2e = String(t && t.endToEndIdentifier || '').trim();
@@ -4401,7 +4427,7 @@ function rgePixDe_(t, tx, tipo, hoje) {
   return { id: String(t.id), valor: Number(t.value) || 0, taxa: Number(t.transferFee) || 0,
     desc: String(t.description || (tx && tx.description) || '').replace(/\s+/g, ' ').trim().slice(0, 300),
     data: /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : hoje,
-    dest: String(ba.ownerName || ba.accountName || ea.name || '').trim(), banco: String((ba.bank && ba.bank.name) || ea.ispbName || '').trim(),
+    dest: t.viaExtrato ? RGE_PIX_EXTRATO_ : String(ba.ownerName || ba.accountName || ea.name || '').trim(), banco: String((ba.bank && ba.bank.name) || ea.ispbName || '').trim(),
     doc: String(ba.cpfCnpj || ea.cpfCnpj || '').replace(/\D/g, ''), chave: String(ba.pixAddressKey || ea.addressKey || (tx && tx.addressKey) || '').trim(),
     txids: rgePixTxids_(t, tx), rge: tipo, rec: /^https:\/\//.test(String(t.transactionReceiptUrl || '')) ? String(t.transactionReceiptUrl) : '' };
 }
@@ -4411,7 +4437,7 @@ function rgePixDaLinha_(o, B, tz) {
   const t = x => String(x == null ? '' : x).trim();
   return { id: t(o['ID Asaas']), valor: Number(o['Valor (R$)']) || 0, desc: t(o['Descrição']), data: iso(o['Pix em']),
     txids: t(o['Código do Pix (txid)']).split(/[\s,]+/).filter(Boolean),
-    rge: rgePixTipo_(o['CNPJ destinatário'], o['Chave Pix'], t(o['Destinatário']).split(' · ')[0], B) || 'nome' };
+    rge: t(o['Destinatário']) === RGE_PIX_EXTRATO_ ? 'extrato' : rgePixTipo_(o['CNPJ destinatário'], o['Chave Pix'], t(o['Destinatário']).split(' · ')[0], B) || 'nome' };
 }
 
 /** Base do casamento: as contas da PROGRAMAÇÃO (leitura guardada), os códigos e chaves dos Pix copia e cola, e as contas que já
@@ -4527,6 +4553,11 @@ function rgePixCasar_(p, B) {
 }
 /** Depois do casamento: destinatário só pelo nome, conta fora de AGENDADO e marcação sozinha desligada vão para conferir. */
 function rgePixAjusta_(r, p, auto) {
+  // o extrato não diz para quem foi o Pix: nunca marca sozinho
+  if (p.rge === 'extrato') {
+    const m = (r.motivo ? r.motivo + ' · ' : '') + 'lido pelo extrato do Asaas, que não diz para quem foi o Pix: confira e clique em Ligar';
+    return r.res === 'marcada' || r.res === 'ja' ? { res: 'conferir', conta: r.conta, motivo: m } : Object.assign({}, r, { motivo: m });
+  }
   if (r.res !== 'marcada' && r.res !== 'ja') return r;
   if (p.rge === 'nome') return { res: 'conferir', conta: r.conta, motivo: r.motivo + ' · mas o destinatário só parece a RGE pelo nome (o CNPJ e a chave Pix não são os das contas): confira' };
   if (r.res === 'ja') return r;
@@ -4708,9 +4739,14 @@ function rgePixSincronizar_(simular, lim) {
   const props = PropertiesService.getScriptProperties(), tz = 'America/Sao_Paulo', t0 = Date.now();
   const hoje = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), lerEm = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm');
   const erro = m => { if (!simular) props.setProperty('RGEPIX_ERRO', JSON.stringify({ em: lerEm, erro: m })); return { ok: false, erro: m }; };
-  let trs;
-  try { trs = asaasTransferencias_(chave, Utilities.formatDate(new Date(Date.now() - RGE_PIX_JANELA_ * 864e5), tz, 'yyyy-MM-dd')); }
-  catch (e) { return erro(e.message); }
+  let trs, extrato = false;
+  const desde = Utilities.formatDate(new Date(Date.now() - RGE_PIX_JANELA_ * 864e5), tz, 'yyyy-MM-dd');
+  try { trs = asaasTransferencias_(chave, desde); }
+  catch (e) {
+    if (!/negou o acesso/.test(e.message)) return erro(e.message);
+    // a chave sem permissão de saque não lê transferências (e não deve ter essa permissão): lê o extrato
+    try { trs = asaasExtratoTransf_(chave, desde, hoje); extrato = true; } catch (e2) { return erro(e2.message); }
+  }
   const pr = programacaoComCache_(false);
   if (!pr || !pr.ok) return erro('não consegui ler a PROGRAMAÇÃO: ' + ((pr && pr.erro) || 'sem resposta'));
   const ss = SpreadsheetApp.getActive(), sTz = ss.getSpreadsheetTimeZone();
@@ -4727,6 +4763,17 @@ function rgePixSincronizar_(simular, lim) {
     if (!id || ja[id]) return;
     const st = String(t.status || '').toUpperCase();
     if (st !== 'DONE') { if (st === 'PENDING' || st === 'BANK_PROCESSING') conta.pendentes++; return; }
+    if (t.viaExtrato) {
+      // o extrato não diz o destinatário: entra se a descrição fala da RGE ou se o valor é o de uma conta da PROGRAMAÇÃO
+      // perto da data; nunca marca sozinho (fica para conferir)
+      const data = rgePixData_(t) || hoje, dP = Date.parse(data + 'T12:00:00'), v = Number(t.value) || 0;
+      const temConta = B.contas.some(c => c.valor != null && Math.abs(c.valor - v) < 0.005 && (d => d >= -120 && d <= 35)((Date.parse(c.venc + 'T12:00:00') - dP) / 864e5));
+      const tipoX = rgePixTipo_('', '', t.description, B) || temConta ? 'extrato' : '';
+      if (!tipoX) { nao[id] = data; return; }
+      if (nao[id]) delete nao[id];
+      itens.push({ novo: true, p: rgePixDe_(t, null, tipoX, hoje) });
+      return;
+    }
     const ba = t.bankAccount || {}, temDest = !!(ba.cpfCnpj || ba.pixAddressKey || ba.ownerName || ba.accountName);
     let tipo = rgePixTipo_(ba.cpfCnpj, ba.pixAddressKey, ba.ownerName || ba.accountName, B), tx = null;
     if (!tipo && (temDest || nao[id])) return;   // foi para outro destinatário: não guarda nada dela
@@ -4769,6 +4816,7 @@ function rgePixSincronizar_(simular, lim) {
   });
   const resumo = () => { const r = { lidos: conta.lidos, novos: 0, revistos: 0, marcada: 0, conferir: 0, ja: 0, pendentes: conta.pendentes, faltam: conta.faltam };
     if (semPixTx) r.semPixTx = true;
+    if (extrato) r.extrato = true;
     itens.forEach(x => { if (x.novo) r.novos++; else if (x.r.res !== 'conferir') r.revistos++; if (x.novo || x.r.res !== 'conferir') r[x.r.res]++; }); return r; };
   if (simular) return { ok: true, simulado: true, res: resumo(), itens: itens.map(x => ({ id: x.p.id, novo: x.novo, data: x.p.data, valor: x.p.valor, desc: x.p.desc,
     res: x.r.res, motivo: x.r.motivo, conta: x.r.conta ? { nome: x.r.conta.nome, venc: x.r.conta.venc, valor: x.r.conta.valor, linha: x.r.conta.linha } : null })) };

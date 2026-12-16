@@ -5461,7 +5461,7 @@ function cbRenderRgePix(){
   $('cbRpSt').innerHTML=!P.ligado?'⚙️ <b>Asaas ainda não ligado.</b> Falta colar a chave de API do Asaas nas propriedades do script da planilha do portal (nome <code>ASAAS_API_KEY</code>).'
     :'✅ <b>Pix para a RGE.</b> '+(u?'Última consulta em '+E(u.em)+(res?': '+(res.marcada||0)+' conta(s) marcada(s) paga(s), '+(res.conferir||0)+' para conferir'+(res.pendentes?', '+res.pendentes+' Pix ainda processando no Asaas':''):'')+'. ':'Ainda não consultou. ')+
       (er?'<span class="fx-neg">⚠️ '+E(er.erro)+(er.em?' ('+E(er.em)+')':'')+'</span> ':'')+
-      (res&&res.semPixTx?'<span class="fx-neg">A chave do Asaas não deixa ler os detalhes do Pix: o portal liga só pelo valor e pelo nome.</span> ':'')+
+      (res&&res.extrato?'<span class="fx-neg">Lido pelo extrato do Asaas (a chave não lê as transferências). O extrato não diz para quem foi o Pix, então o portal não marca nada sozinho: tudo fica em Para conferir.</span> ':'')+(res&&res.semPixTx?'<span class="fx-neg">A chave do Asaas não deixa ler os detalhes do Pix: o portal liga só pelo valor e pelo nome.</span> ':'')+
       (P.auto===false?'<b>Marcar sozinho está desligado</b> (aba Config da planilha do portal, linha 12 = NÃO): todo Pix fica para conferir.'
         :'O portal marca a conta PAGO na PROGRAMAÇÃO quando o código do Pix copia e cola é o da conta, ou quando o valor e o nome do titular batem com uma só conta. O resto fica para conferir.');
   $('cbRpAgora').classList.toggle('hidden',!P.ligado);
