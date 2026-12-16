@@ -302,7 +302,12 @@ function doPost(e) {
     // a administradora confere (prévia) e salva o cliente do termo na aba CLIENTES da planilha geral
     if (req.acao === 'ctl_cli_termo') {
       if (!usuario.email || !podeTermo_(usuario)) return json({ ok: false, erro: 'só quem faz o termo salva na planilha geral', perfil: true });
-      try { return json(controleDoTermo_(req.dados || {}, req.modo === 'salvar', req.campos || null)); }
+      try {
+        let d = req.dados || {};
+        // depois (pelo pedido): a página do termo fechou antes de salvar → usa o termo registrado na aba Termos
+        if (!d.titular && req.numero) { d = termoRegistrado_(req.numero, req.uc); if (!d) return json({ ok: false, erro: 'não achei o termo da proposta nº ' + String(req.numero) + ' na aba Termos (gere o termo pelo portal primeiro)' }); }
+        return json(controleDoTermo_(d, req.modo === 'salvar', req.campos || null));
+      }
       catch (e) { return json({ ok: false, erro: e.message }); }
     }
     if (req.acao === 'buscar') return json(buscarPorUC(req.uc, req.numero));
@@ -1393,6 +1398,23 @@ function controleAchaUc_(t, uc) {
     if (dg(r[t.C['NOVA UC']]) === d || (t.C['ANTIGA UC'] >= 0 && dg(r[t.C['ANTIGA UC']]) === d)) return i;
   }
   return -1;
+}
+/** O último termo registrado na aba Termos com este nº de proposta (e esta UC, se vier), no formato dos dados do termo. null = não achou. */
+function termoRegistrado_(numero, uc) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_TERMOS);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues(), cab = v[0].map(x => String(x).trim()), c = n => cab.indexOf(n);
+  const num = String(numero == null ? '' : numero).replace(/^'/, '').trim(), u = String(uc == null ? '' : uc).replace(/\D/g, '');
+  const t = (r, n) => c(n) < 0 ? '' : String(r[c(n)] == null ? '' : r[c(n)]).replace(/^'/, '').trim();
+  for (let i = v.length - 1; i >= 1; i--) {
+    const r = v[i];
+    if (!num || t(r, 'Nº proposta') !== num) continue;
+    if (u && t(r, 'UC').replace(/\D/g, '') !== u) continue;
+    return { num_proposta: num, consultor: t(r, 'Consultor'), titular: t(r, 'Titular'), documento: t(r, 'CPF/CNPJ'), codigo_uc: t(r, 'UC'),
+      endereco: t(r, 'Endereço'), cidade: t(r, 'Cidade/UF'), consumo: t(r, 'Consumo médio (kWh)'), rep_nome: t(r, 'Representante'),
+      celular: t(r, 'Celular'), email: t(r, 'E-mail'), bairro: '' };
+  }
+  return null;
 }
 /** Campos que o termo preenche na aba CLIENTES (na ordem da tela). */
 const CTL_CAMPOS_TERMO = [['CLIENTE', 'Cliente'], ['RESPONSAVEL', 'Responsável'], ['CONTATO', 'Contato'], ['FANTASIA', 'Fantasia'], ['CIDADE', 'Cidade'],

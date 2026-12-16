@@ -1655,6 +1655,13 @@ body.locked{overflow:hidden}
   </div>
 </div>
 <!-- Pagar a conta da RGE: o cliente pagou a cobrança → a OZZ paga a conta da RGE (Pix copia e cola, no Asaas) -->
+<div class="modal hidden" id="pdCtlModal">
+  <div class="card cb-ac" role="dialog" aria-modal="true" aria-labelledby="pdCtlTit">
+    <h3 id="pdCtlTit">📋 Salvar na planilha geral</h3><p id="pdCtlSub"></p>
+    <div id="pdCtlCorpo"></div>
+    <div class="cb-ac-bts"><button class="btn sec sm" type="button" id="pdCtlFechar">Fechar</button></div>
+  </div>
+</div>
 <div class="modal hidden" id="cbRgeModal">
   <div class="card cb-ac" role="dialog" aria-modal="true" aria-labelledby="cbRgeTit">
     <h3 id="cbRgeTit">💡 Pagar a conta da RGE</h3><p id="cbRgeSub"></p>
@@ -8632,7 +8639,19 @@ const pdNomeTermos=x=>nomeDocOzz(x.numero,'TERMOS DE ADESAO ('+x.ucs.length+' UC
 /* 12/2026: por enquanto só o TERMO vai para assinatura (Asten ou à mão): a proposta não é mais gerada ao devolver o termo nem
    aparece no pedido. true = a proposta (aditivo) volta a ir junto, como 2º documento (no script, ASTEN_COM_PROPOSTA). */
 const PROPOSTA_NA_ASSINATURA=false;
-function pdAssinAcoes(x,atende){const E=anaEsc;
+/* Salvar na planilha geral pelo pedido (quando a página do termo fechou antes): mesma prévia da tela do termo */
+async function pdCtlAbrir(x){
+  const m=$('pdCtlModal'),c=$('pdCtlCorpo'),fechar=()=>m.classList.add('hidden');
+  $('pdCtlSub').textContent=(x.cliente||'Cliente')+' · proposta nº '+x.numero+(x.uc?' · UC '+x.uc:'');
+  c.innerHTML='<p class="tm-ctl-msg">Montando a prévia com os dados do termo…</p>';m.classList.remove('hidden');$('pdCtlFechar').onclick=fechar;
+  await ctlPrevia(c,{numero:String(x.numero||''),uc:String(x.uc||'').replace(/\D/g,'')},fechar);
+}
+/* + "Salvar na planilha geral" para quem faz o termo (a página do termo pode ter fechado antes de salvar): usa o termo registrado */
+function pdAssinAcoes(x,atende){
+  const b=pdAssinAcoes0(x,atende),pode=atende&&!x.multi&&(x.sit==='Aguardando assinatura'||x.sit==='Assinado');
+  return b+(pode?`<button class="btn sec sm" type="button" data-ctlped="${anaEsc(x.id)}" title="Conferir e salvar o cliente deste termo na aba CLIENTES da planilha geral (se a página do termo fechou antes de salvar)">📋 Salvar na planilha geral</button>`:'');
+}
+function pdAssinAcoes0(x,atende){const E=anaEsc;
   // o vendedor envia pela Asten mesmo sem a selfie; só o PDF do termo fica travado para ele até a selfie
   const papelBt=`<label class="btn sec sm pd-up" title="O cliente assinou o termo impresso, à mão: envie o escaneado (PDF) ou fotos de todas as páginas (a selfie pode vir depois)">🖊️ Assinado manualmente<input type="file" accept="application/pdf,${FOTO_ACEITA}" multiple data-papel="${E(x.id)}" hidden></label>`;
   const selfieBt=`<label class="btn sec sm pd-up" title="Foto do cliente, de preferência segurando o documento">📷 Enviar selfie<input type="file" accept="${FOTO_ACEITA}" data-selfie="${E(x.id)}" hidden></label>`;
@@ -8649,6 +8668,7 @@ function pdAssinAcoes(x,atende){const E=anaEsc;
 }
 function pdLigaArquivos(raiz,depois){
   astLiga(raiz,depois);
+  raiz.querySelectorAll('[data-ctlped]').forEach(b=>b.onclick=()=>{const x=(pd.lista||[]).find(p=>p.id===b.dataset.ctlped);if(x)pdCtlAbrir(x)});
   raiz.querySelectorAll('[data-arq]').forEach(b=>b.onclick=async()=>{
     const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Abrindo o arquivo…</p>');
     b.disabled=true;const r=await sheetApi('ped_arquivo',{pedido:{id:b.dataset.id,qual:b.dataset.arq,uc:b.dataset.uc||''}},{espera:60000});b.disabled=false;
@@ -9139,25 +9159,31 @@ const tmCtl={dados:null,campos:null};
 function tmCtlReset(){$('tmCtl').classList.toggle('hidden',!tmCtl.dados);$('tmCtlBtn').classList.remove('hidden');$('tmCtlBtn').disabled=false;$('tmCtlBox').innerHTML=''}
 $('tmCtlBtn').onclick=async()=>{
   const b=$('tmCtlBtn');b.disabled=true;b.textContent='Montando a prévia…';
-  const r=await sheetApi('ctl_cli_termo',{modo:'previa',dados:tmCtl.dados},{espera:60000}).catch(e=>({ok:false,erro:e.message}));
-  b.disabled=false;b.textContent='📋 Salvar na planilha geral (aba CLIENTES)';
-  if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha geral';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';$('tmCtlBox').innerHTML=`<p class="tm-ctl-msg err">⚠️ ${anaEsc(e)}</p>`;return}
-  b.classList.add('hidden');const E=anaEsc;
-  const largos=['CLIENTE','ENDERECO','CONTATO','STATUS'];
-  $('tmCtlBox').innerHTML=`<div class="tm-ctl-box"><h4>Conferir antes de salvar na aba CLIENTES</h4>
+  const ok=await ctlPrevia($('tmCtlBox'),{dados:tmCtl.dados},tmCtlReset);
+  b.disabled=false;b.textContent='📋 Salvar na planilha geral (aba CLIENTES)';if(ok)b.classList.add('hidden');
+};
+/* Prévia + gravação do cliente do termo na aba CLIENTES da planilha geral, dentro de "box". params = {dados} (termo que acabou de ser
+   gerado) ou {numero,uc} (depois, pelo pedido: o script pega os dados do termo registrado na aba Termos). Devolve false se não abriu. */
+async function ctlPrevia(box,params,aoCancelar){
+  const r=await sheetApi('ctl_cli_termo',{modo:'previa',...params},{espera:60000}).catch(e=>({ok:false,erro:e.message}));
+  if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha geral';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';box.innerHTML=`<p class="tm-ctl-msg err">⚠️ ${anaEsc(e)}</p>`;return false}
+  const E=anaEsc,largos=['CLIENTE','ENDERECO','CONTATO','STATUS'];
+  box.innerHTML=`<div class="tm-ctl-box"><h4>Conferir antes de salvar na aba CLIENTES</h4>
     <p>${r.ja?`⚠️ Esta UC já está na aba CLIENTES, na <b>linha ${r.ja.linha}</b> (${E(r.ja.cliente)}${r.ja.status?' · '+E(r.ja.status):''}). Não vou criar outra linha.`:`Vai entrar na <b>linha ${r.linha}</b>, logo abaixo do último cliente. Corrija o que precisar; o resto da linha (antiga UC, 12 meses, investidor, Anexo G, rateio) continua com você.`}</p>
     <div class="tm-ctl-g">${r.campos.filter(c=>c.tem).map(c=>`<label class="${largos.includes(c.n)?'largo':''}">${E(c.rot)}<input data-n="${E(c.n)}" value="${E(c.v==null?'':String(c.v))}"${r.ja?' disabled':''}></label>`).join('')}</div>
-    <div class="tm-ctl-bts"><button class="btn sec sm" type="button" id="tmCtlCanc">Cancelar</button>${r.ja?'':'<button class="btn pri sm" type="button" id="tmCtlOk">✅ Confirmar e salvar</button>'}</div>
-    <p class="tm-ctl-msg" id="tmCtlMsg" aria-live="polite"></p></div>`;
-  $('tmCtlCanc').onclick=tmCtlReset;
-  if($('tmCtlOk'))$('tmCtlOk').onclick=async()=>{
-    const campos={};$('tmCtlBox').querySelectorAll('input[data-n]').forEach(i=>campos[i.dataset.n]=i.value);
-    const ok=$('tmCtlOk');ok.disabled=true;ok.textContent='Salvando…';
-    const s=await sheetApi('ctl_cli_termo',{modo:'salvar',dados:tmCtl.dados,campos},{espera:60000}).catch(e=>({ok:false,erro:e.message}));
-    if(!s||!s.ok){ok.disabled=false;ok.textContent='✅ Confirmar e salvar';$('tmCtlMsg').className='tm-ctl-msg err';$('tmCtlMsg').textContent='⚠️ '+((s&&s.erro)||'não consegui salvar');return}
-    $('tmCtlBox').innerHTML=`<p class="tm-ctl-msg ok">✅ Salvo na aba CLIENTES da planilha geral, linha ${s.linha}, como ${anaEsc(campos.STATUS||'EM ASSINATURA DE CONTRATO')}. Quando o termo assinado voltar pelo portal, o status vira CONTRATO ASSINADO sozinho.${s.nota?' ☀️ Pus uma nota na célula do consumo: '+anaEsc(s.nota):''}</p>`;
+    <div class="tm-ctl-bts"><button class="btn sec sm" type="button" data-ctl="canc">${r.ja?'Fechar':'Cancelar'}</button>${r.ja?'':'<button class="btn pri sm" type="button" data-ctl="ok">✅ Confirmar e salvar</button>'}</div>
+    <p class="tm-ctl-msg" data-ctl="msg" aria-live="polite"></p></div>`;
+  box.querySelector('[data-ctl="canc"]').onclick=()=>aoCancelar&&aoCancelar();
+  const ok=box.querySelector('[data-ctl="ok"]');
+  if(ok)ok.onclick=async()=>{
+    const campos={};box.querySelectorAll('input[data-n]').forEach(i=>campos[i.dataset.n]=i.value);
+    ok.disabled=true;ok.textContent='Salvando…';
+    const s=await sheetApi('ctl_cli_termo',{modo:'salvar',...params,campos},{espera:60000}).catch(e=>({ok:false,erro:e.message}));
+    if(!s||!s.ok){ok.disabled=false;ok.textContent='✅ Confirmar e salvar';const m=box.querySelector('[data-ctl="msg"]');m.className='tm-ctl-msg err';m.textContent='⚠️ '+((s&&s.erro)||'não consegui salvar');return}
+    box.innerHTML=`<p class="tm-ctl-msg ok">✅ Salvo na aba CLIENTES da planilha geral, linha ${s.linha}, como ${anaEsc(campos.STATUS||'EM ASSINATURA DE CONTRATO')}. Quando o termo assinado voltar pelo portal, o status vira CONTRATO ASSINADO sozinho.${s.nota?' ☀️ Pus uma nota na célula do consumo: '+anaEsc(s.nota):''}</p>`;
   };
-};
+  return true;
+}
 $('btnNew').onclick=()=>{tmCtl.dados=null;tmCtlReset();$('fileOk').style.display='none';dual={p:null,f:null,pn:'',fn:''};dualUI();ALL.forEach(f=>{const el=$(tid(f.id));el.value='';el.classList.add('empty')});goStep(1)};
 $('btnGen').onclick=async()=>{
   // a consulta no SERASA é obrigatória antes de gerar o termo (fica registrada na aba Termos)
