@@ -8248,7 +8248,12 @@ function psSelects(){
   $('psMes').innerHTML='<option value="">Todos</option>'+PS_MESES.map((m,k)=>`<option value="${k+1}">${m}</option>`).join('');
   $('psAno').value=ps.ano;$('psMes').value=ps.mes;
   // TI e Admin separam por vendedor (consultor da proposta)
-  const nomes=[...new Set((ps.lista||[]).map(p=>String(p.d['Consultor']||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  // + os vendedores ativos da aba Usuários (mesmo quem ainda não fez proposta), sem repetir o mesmo nome escrito diferente
+  const chv=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(),vistos={};
+  const nomes=(ps.lista||[]).map(p=>String(p.d['Consultor']||'').trim()).concat((cliUsuarios||[]).filter(u=>u.perfil==='vendedor').map(u=>String(u.nome||'').trim()))
+    .filter(n=>n&&!vistos[chv(n)]&&(vistos[chv(n)]=1)).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  if(!cliUsuarios&&!psSelects.pedindo&&['ti','admin'].includes(perfilVisto())){psSelects.pedindo=true;
+    sheetApi('usuarios_nomes',{}).then(r=>{if(r&&r.ok){cliUsuarios=r.usuarios||[];psSelects()}}).catch(()=>{}).finally(()=>{psSelects.pedindo=false})}
   if(ps.vend&&!nomes.includes(ps.vend))ps.vend='';
   $('psVend').innerHTML='<option value="">Todos</option>'+nomes.map(n=>`<option>${anaEsc(n)}</option>`).join('');$('psVend').value=ps.vend;
 }
@@ -8260,7 +8265,7 @@ function psRender(){
   // com pesquisa, procura em todos os meses (o mês e o ano ficam só para a lista sem pesquisa)
   const l=ps.lista.filter(p=>{const d=p.d;
     if(ps.f==='val'&&(p.vencida||!p.ate))return false;if(ps.f==='venc'&&!p.vencida)return false;
-    if(ps.vend&&String(d['Consultor']||'').trim()!==ps.vend)return false;
+    if(ps.vend&&sem(String(d['Consultor']||'').trim())!==sem(ps.vend))return false;
     if(!q){const e=psEmit(p);if(ps.ano&&e.slice(0,4)!==ps.ano)return false;if(ps.mes&&+e.slice(5,7)!==+ps.mes)return false;return true}
     return sem([d['Nº proposta'],d['Cliente'],d['Consultor'],d['Cidade'],d['Plano']].join(' ')).includes(q)||(qd.length>=3&&[d['UC'],d['CPF'],d['CNPJ'],d['Nº proposta']].some(v=>String(v||'').replace(/\D/g,'').includes(qd)));
   });
