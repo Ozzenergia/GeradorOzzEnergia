@@ -543,6 +543,25 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .cb-ac input{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 .cb-ac-msg{min-height:1em;font-size:13px!important;color:var(--err)!important}
 .cb-ac-bts{display:flex;justify-content:flex-end;gap:8px}
+/* Pagar a RGE (12/2026): o cliente pagou → a OZZ paga a conta da RGE (fluxo nas Cobranças) */
+#cbKpis.com-rge{grid-template-columns:repeat(4,1fr)}#cbKpis .k-rge{border-left-color:var(--warn)}#cbKpis.com-rge .k-rge{grid-column:span 2}
+.cb-passo.cb-rge{color:var(--warn);background:var(--warn-soft)}
+.cb-rge-st{display:block;margin-top:3px;font-size:12.5px;line-height:1.4}.cb-rge-st.ok{color:var(--ok)}.cb-rge-st.ap{color:var(--warn);font-weight:600}
+#cbRgeModal{z-index:20}#cbRgeModal .card{max-width:560px}#cbRgeMsg{min-height:1em;font-size:13px;color:var(--err);margin:0 0 12px}
+.cb-rge-fluxo{display:flex;gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.cb-rge-fluxo li{flex:1;min-width:0;font-size:12px;line-height:1.3;color:var(--muted);border-top:3px solid var(--line);padding-top:6px}
+.cb-rge-fluxo li b{display:block;color:var(--ink);font-size:12.5px}
+.cb-rge-fluxo li.ok{border-top-color:var(--ok)}.cb-rge-fluxo li.ok b::before{content:'✓ ';color:var(--ok)}.cb-rge-fluxo li.agora{border-top-color:var(--warn)}
+.cb-rge-conta{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--bg)}
+.cb-rge-conta .l1{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px}.cb-rge-conta .l1 b{font-size:17px;font-variant-numeric:tabular-nums}
+.cb-rge-conta>small{display:block;color:var(--muted);font-size:12.5px;margin:3px 0 8px;line-height:1.45}
+.cb-rge-conta .cb-as-acao a{font-size:13px;font-weight:600;color:var(--primary)}
+.cb-rge-pix{display:block;width:100%;box-sizing:border-box;font:11.5px/1.35 ui-monospace,Menlo,monospace;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;resize:none;margin-top:8px;word-break:break-all}
+.cb-rge-dica{font-size:13px;color:var(--muted);line-height:1.45;margin:6px 0 10px}
+.cb-rge-aviso{font-size:13px;color:var(--warn);background:var(--warn-soft);border-radius:10px;padding:8px 10px;margin:0 0 10px;line-height:1.45}
+.cb-rge-sec{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 6px}
+.cb-rge-pixl{font-size:13px;border-top:1px dashed var(--line);padding:8px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.cb-rge-pixl small{display:block;color:var(--muted)}
 .modal .card.rg-card{max-width:640px}
 #calcModal{z-index:30}   /* abre por cima da ficha de cobranças */
 .modal .card.calc-card{max-width:980px}
@@ -582,6 +601,7 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
   .cb-grade .ana-tabela td.fixa{max-width:150px}
   #tab-cob .ana-filtros select{flex:1 1 100%;max-width:none}
   .cb-vistas{flex:1 1 100%}.cb-vistas button{flex:1}
+  #tab-cob .cb-vistas{flex-wrap:wrap}#tab-cob .cb-vistas button{flex:1 1 30%}   /* 6 vistas: 2 linhas de 3 (o "Pix para a RGE" não some) */
   .cb-hist thead{display:none}
 }
 @media(max-width:760px){
@@ -594,7 +614,7 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 }
 @media(max-width:760px){
   .ana-kpis{grid-template-columns:repeat(2,1fr)}.ana-kpi b{font-size:18px}
-  #cbKpis{grid-template-columns:repeat(2,1fr)}
+  #cbKpis{grid-template-columns:repeat(2,1fr)}#cbKpis.com-rge{grid-template-columns:repeat(2,1fr)}
   .ana-filtros input{flex-basis:100%}.ana-filtros select{flex:1;min-width:0}
   .ana-tabela thead{display:none}
   .ana-tabela table,.ana-tabela tbody,.ana-tabela tr,.ana-tabela td{display:block;width:100%}
@@ -1587,6 +1607,15 @@ body.locked{overflow:hidden}
     <div class="cb-ac-bts"><button class="btn sec sm" type="button" id="cbAcCancelar">Cancelar</button><button class="btn sm" type="button" id="cbAcOk">Confirmar</button></div>
   </div>
 </div>
+<!-- Pagar a conta da RGE: o cliente pagou a cobrança → a OZZ paga a conta da RGE (Pix copia e cola, no Asaas) -->
+<div class="modal hidden" id="cbRgeModal">
+  <div class="card cb-ac" role="dialog" aria-modal="true" aria-labelledby="cbRgeTit">
+    <h3 id="cbRgeTit">💡 Pagar a conta da RGE</h3><p id="cbRgeSub"></p>
+    <div id="cbRgeCorpo"></div>
+    <p id="cbRgeMsg" aria-live="polite"></p>
+    <div class="cb-ac-bts"><button class="btn sec sm" type="button" id="cbRgeFechar">Fechar</button></div>
+  </div>
+</div>
 <!-- Asten Assinatura (só TI): enviar o termo do pedido para assinatura -->
 <div class="modal hidden" id="espModal">
   <div class="card cb-ac" role="dialog" aria-modal="true" aria-labelledby="espMTit" style="max-width:520px">
@@ -2061,6 +2090,7 @@ body.locked{overflow:hidden}
       <button type="button" data-v="faturas" aria-pressed="false">Faturas da RGE</button>
       <button type="button" data-v="cmp" aria-pressed="false">Planilha × GDASH</button>
       <button type="button" data-v="asaas" aria-pressed="false" id="cbAsBtn">Asaas</button>
+      <button type="button" data-v="rgepix" aria-pressed="false" id="cbRpBtn" class="hidden" title="Os Pix que a OZZ fez no Asaas para pagar as contas da RGE">Pix para a RGE</button>
     </div>
   </div>
   <div class="fx-tipos" id="cbTipos"></div>
@@ -2093,6 +2123,17 @@ body.locked{overflow:hidden}
       <thead><tr><th>Cliente no Asaas</th><th class="num">Valor</th><th>Vencimento</th><th>Pago em</th><th>Resultado</th><th>O que fazer</th></tr></thead>
       <tbody id="cbAsCorpo"></tbody>
     </table></div><div class="ana-rodape" id="cbAsRodape"></div></div>
+  </div>
+  <div class="hidden" id="cbRpBox">
+    <div class="cb-cmp-top">
+      <p id="cbRpSt">Os Pix que a OZZ fez no Asaas para pagar as contas da RGE.</p>
+      <button class="btn sec sm" type="button" id="cbRpAgora">↻ Consultar o Asaas agora</button>
+    </div>
+    <div class="fx-tipos" id="cbRpTipos"></div>
+    <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
+      <thead><tr><th>Pix no Asaas</th><th class="num">Valor</th><th>Conta da RGE</th><th>Resultado</th><th>O que fazer</th></tr></thead>
+      <tbody id="cbRpCorpo"></tbody>
+    </table></div><div class="ana-rodape" id="cbRpRodape"></div></div>
   </div>
   <div class="hidden" id="cbFatBox">
     <div class="cb-fat-top">
@@ -4532,7 +4573,7 @@ const CB_ST={pago:'Pago',atrasado:'Atrasado',vencida:'Vencida',aguardando:'Aguar
 const CB_CURTO={pago:'Pago',atrasado:'Atras.',vencida:'Venc.',aguardando:'Aguard.',enviar:'Upload',tem_fatura:'Enviar',pendente:'Pend.',nao_emitiu:'Não emit.',sem_fatura:'Sem fat.',sem_status:'S/ status',outro:'?',aguarda_1a:'1ª fat.'};
 const CB_GRUPOS={pend:{nome:'Em aberto',e:['atrasado','vencida','pendente','nao_emitiu','sem_fatura','tem_fatura','enviar','aguardando','sem_status','outro']},
   nemit:{nome:'Não emitidas',e:['nao_emitiu','sem_fatura']},pdt:{nome:'Pendentes',e:['pendente']},env:{nome:'Disponível upload da fatura',e:['enviar']},tf:{nome:'Enviar cobrança',e:['tem_fatura']},agu:{nome:'Aguardando pagamento',e:['aguardando','sem_status','outro']},
-  atr:{nome:'Atrasadas',e:['atrasado','vencida']},novo:{nome:'Aguardando 1ª fatura',e:['aguarda_1a']},pago:{nome:'Pagas',e:['pago']},todas:{nome:'Todas',e:null}};
+  atr:{nome:'Atrasadas',e:['atrasado','vencida']},rge:{nome:'💡 Pagar a RGE',fn:x=>cbRgeAPagar(x)},novo:{nome:'Aguardando 1ª fatura',e:['aguarda_1a']},pago:{nome:'Pagas',e:['pago']},todas:{nome:'Todas',e:null}};
 const CB_PRI={atrasado:0,vencida:0,pendente:1,enviar:1,tem_fatura:2,aguardando:3,sem_status:3,outro:3,nao_emitiu:4,sem_fatura:4,aguarda_1a:6,pago:9};
 const cbRef=r=>r?r.slice(5,7)+'/'+r.slice(0,4):'';
 const cbMaisUm=r=>{let y=+r.slice(0,4),m=+r.slice(5,7)+1;if(m>12){m=1;y++}return y+'-'+String(m).padStart(2,'0')};
@@ -4564,13 +4605,13 @@ function cbSubCache(){
 // leitura nova chegou com a ficha ou a janela de marcar aberta: aplica quando fechar (para não perder o que está sendo digitado)
 function cbAplicarNovo(r){
   const digitando=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#ctlCorpo')&&/INPUT|SELECT/.test(document.activeElement.tagName);
-  if(!$('cbModal').classList.contains('hidden')||!$('cbAcModal').classList.contains('hidden')||digitando){cb.pendente=r;return}
+  if(!$('cbModal').classList.contains('hidden')||!$('cbAcModal').classList.contains('hidden')||!$('cbRgeModal').classList.contains('hidden')||digitando){cb.pendente=r;return}
   cb.pendente=null;cb.doCache=null;cbPreparar(r);
   if(r.avisos&&r.avisos.length){$('cbErro').textContent='⚠️ '+r.avisos.join(' · ');$('cbErro').style.display='block'}
   cbRender();
   try{if(!$('tab-hoje').classList.contains('hidden'))hjRender()}catch(e){}
 }
-function cbAplicarPendente(){if(cb.pendente&&$('cbModal').classList.contains('hidden')&&$('cbAcModal').classList.contains('hidden'))cbAplicarNovo(cb.pendente)}
+function cbAplicarPendente(){if(cb.pendente&&$('cbModal').classList.contains('hidden')&&$('cbAcModal').classList.contains('hidden')&&$('cbRgeModal').classList.contains('hidden'))cbAplicarNovo(cb.pendente)}
 async function cbCarregar(forcar){
   if(cb.carregando)return;
   if(!cb.dados)await cbDoCache();
@@ -4631,6 +4672,7 @@ function cbPreparar(r){
   ult=meses[meses.length-1];
   cb.dados=r;cb.L=L;cb.cli=cli;cb.meses=meses;cb.hoje=hoje;cb.prazo=r.prazoDias||90;cb.pcs=pcs;
   Object.values(cli).forEach(c=>{c.lista.sort((a,b)=>a.c<b.c?-1:a.c>b.c?1:a.l-b.l);cbCalcCliente(c)});
+  cbRgeIndexar();   // a conta da RGE de cada cobrança (PROGRAMAÇÃO)
   if(!cb.mes||(cb.mes!=='*'&&!meses.includes(cb.mes)))cb.mes=ult||'*';
   const op=(l,sel,nome)=>`<option value="">${nome}</option>`+l.map(v=>`<option${v===sel?' selected':''}>${anaEsc(v)}</option>`).join('');
   const uniq=f=>[...new Set(Object.values(cli).map(f).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
@@ -4812,6 +4854,22 @@ function hjCartoes(){
       const am=as.pags.filter(cbAsAmaisPend).sort((x,y)=>(y.pago||'')<(x.pago||'')?-1:1)
         .map(p=>it(p.n||'(sem nome)',(p.pago?'pago em '+anaDataBR(p.pago)+' · ':'')+'pagou duas vezes: devolver ou abater',p.v!=null?brl(p.v):'',()=>{cb.vista='asaas';cb.asF='amais';abrir('cli','cobrancas')}));
       C.push({k:'amais',cls:'av',tit:'💸 Clientes que pagaram a mais',itens:am,sub:'dinheiro do cliente: devolver ou abater numa próxima cobrança',ir:['Abrir',()=>{cb.vista='asaas';cb.asF='amais';abrir('cli','cobrancas')}]})}
+    // o cliente pagou → falta pagar a conta da RGE dele (a que vence primeiro em cima)
+    if(cb.rgeOk){
+      const rg=cb.L.filter(x=>!/CANCEL/i.test(x.cli.stCli||'')&&cbRgeAPagar(x)).sort((a,b)=>a.vr<b.vr?-1:a.vr>b.vr?1:0),vis=new Set();
+      rg.forEach(x=>cbRgeSt(x).ab.forEach(o=>vis.add(o)));const tot=[...vis].reduce((t,o)=>t+(o.valor||0),0);
+      C.push({k:'pagarge',cls:rg.some(x=>x.vr<hoje)?'urg':'av',tit:'⚡ Clientes pagaram: pagar a conta da RGE',
+        itens:rg.map(x=>{const st=cbRgeSt(x),v=st.ab.reduce((t,o)=>t+(o.valor||0),0);
+          return it(x.cli.n,fxMesNome(x.c)+' · conta da RGE '+cbVenceRel(x.vr)+' ('+cbDM(x.vr)+')'+(st.cs.length?'':' · não está na PROGRAMAÇÃO'),v?brl(v):'',()=>cbRgeAbrir(x))}),
+        sub:rg.length?(tot?brl(tot)+' em contas da RGE · ':'')+'o cliente já pagou a cobrança':'todo cliente que pagou já tem a conta da RGE paga',
+        ir:['Abrir Cobranças',()=>{cb.grupo='rge';cb.vista='lista';abrir('cli','cobrancas')}]});
+      const P=cb.dados.rgePix;
+      if(P&&P.ligado&&P.l&&hjPode('ana')){
+        const l=P.l.filter(p=>p.res==='Conferir').sort((x,y)=>(y.em||'')<(x.em||'')?-1:1)
+          .map(p=>it(p.desc||p.dest||'Pix para a RGE',(p.em?anaDataBR(p.em)+' · ':'')+E(p.motivo),p.v!=null?brl(p.v):'',()=>{cb.vista='rgepix';cb.rpF='conf';abrir('cli','cobrancas')}));
+        C.push({k:'rgepix',cls:'av',tit:'🔁 Pix para a RGE para conferir',itens:l,sub:'Pix feitos no Asaas que o portal não ligou sozinho a uma conta da RGE',ir:['Abrir',()=>{cb.vista='rgepix';cb.rpF='conf';abrir('cli','cobrancas')}]});
+      }
+    }
   }
   if(ana.dados){
     const ct=ana.dados.contas.filter(c=>!/^PAGO/i.test(c.situacao||'')&&c.dias!=null&&c.dias<=3).sort((a,b)=>a.dias-b.dias);
@@ -4924,13 +4982,16 @@ function cbFiltroBase(x){
     if(!(t.includes(qn)||(d.length>=4&&(String(c.uc).replace(/\D/g,'')+' '+String(c.ucA).replace(/\D/g,'')).includes(d))))return false}
   return true;
 }
-const cbNoGrupo=(x,g)=>!CB_GRUPOS[g].e||CB_GRUPOS[g].e.includes(x.f||x.e);
+const cbNoGrupo=(x,g)=>{const G=CB_GRUPOS[g];return G.fn?G.fn(x):!G.e||G.e.includes(x.f||x.e)};
 function cbRender(){
   try{if(!$('tab-ctl').classList.contains('hidden'))ctlRender()}catch(e){}
   if(!cb.dados)return;
+  if(cb.grupo==='rge'&&!cb.rgeOk)cb.grupo='pend';
+  if(cb.vista==='rgepix'&&!hjPode('ana'))cb.vista='lista';
   const noMes=x=>cb.mes==='*'||x.c===cb.mes;
   const base=cb.L.filter(x=>noMes(x)&&cbFiltroBase(x));
-  const de=g=>base.filter(x=>cbNoGrupo(x,g));
+  // "Pagar a RGE" olha todos os meses: a conta de uma cobrança de outro mês também precisa ser paga
+  const de=g=>g==='rge'?cb.L.filter(x=>cbFiltroBase(x)&&cbRgeAPagar(x)):base.filter(x=>cbNoGrupo(x,g));
   const soma=l=>l.reduce((a,x)=>a+(x.v>0?x.v:0),0);
   const ne=de('nemit'),pdt=de('pdt'),tf=de('tf'),env=de('env'),agu=de('agu'),atr=de('atr'),nov=de('novo');
   const k=(g,cls,tit,l,sub)=>`<button type="button" class="ana-kpi ${cls}${cb.grupo===g?' on':''}" data-g="${g}"><small>${tit}</small><b>${l.length}</b><span>${sub}</span></button>`;
@@ -4939,21 +5000,28 @@ function cbRender(){
     k('env','k-env','Disponível upload da fatura',env,env.length?brl(soma(env))+' em faturas prontas':'nenhuma')+   // 1º a fatura fica disponível, depois envia a cobrança
     k('tf','k-env','Enviar cobrança',tf,tf.length?'já têm a fatura da RGE':'nenhuma')+
     k('agu','k-agu','Aguardando pagamento',agu,brl(soma(agu)))+
-    k('atr','k-atr','Atrasadas',atr,brl(soma(atr)));
+    k('atr','k-atr','Atrasadas',atr,brl(soma(atr)))+
+    (cb.rgeOk?(()=>{const rg=de('rge'),vis=new Set();rg.forEach(x=>cbRgeSt(x).ab.forEach(o=>vis.add(o)));const t=[...vis].reduce((a,o)=>a+(o.valor||0),0);
+      return k('rge','k-rge','💡 Pagar a RGE',rg,rg.length?'o cliente pagou e a conta da RGE não'+(t?' · '+brl(t)+' em contas':''):'nenhuma: todo cliente que pagou já tem a conta da RGE paga')})():'');
+  $('cbKpis').classList.toggle('com-rge',!!cb.rgeOk);
   $('cbKpis').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{cb.grupo=cb.grupo===b.dataset.g?'pend':b.dataset.g;cbRender()});
-  $('cbTipos').innerHTML=Object.entries(CB_GRUPOS).map(([g,o])=>`<button type="button" data-g="${g}" class="${cb.grupo===g?'on':''}" aria-pressed="${cb.grupo===g}">${o.nome} (${de(g).length})</button>`).join('');
+  $('cbTipos').innerHTML=Object.entries(CB_GRUPOS).filter(([g])=>g!=='rge'||cb.rgeOk).map(([g,o])=>`<button type="button" data-g="${g}" class="${cb.grupo===g?'on':''}" aria-pressed="${cb.grupo===g}">${o.nome} (${de(g).length})</button>`).join('');
   $('cbTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{cb.grupo=b.dataset.g;cbRender()});
   document.querySelectorAll('.cb-vistas button').forEach(b=>{const on=b.dataset.v===cb.vista;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('cbListaBox').classList.toggle('hidden',cb.vista!=='lista');$('cbGradeBox').classList.toggle('hidden',cb.vista!=='grade');
-  $('cbFatBox').classList.toggle('hidden',cb.vista!=='faturas');$('cbTipos').classList.toggle('hidden',cb.vista==='faturas'||cb.vista==='cmp'||cb.vista==='asaas');$('cbMes').classList.toggle('hidden',cb.vista==='faturas'||cb.vista==='asaas');
-  $('cbCmpBox').classList.toggle('hidden',cb.vista!=='cmp');$('cbAsBox').classList.toggle('hidden',cb.vista!=='asaas');cbAsBotao();
+  const fora=['faturas','cmp','asaas','rgepix'].includes(cb.vista);
+  $('cbFatBox').classList.toggle('hidden',cb.vista!=='faturas');$('cbTipos').classList.toggle('hidden',fora);$('cbMes').classList.toggle('hidden',cb.vista==='faturas'||cb.vista==='asaas'||cb.vista==='rgepix'||(cb.vista==='lista'&&cb.grupo==='rge'));
+  $('cbCmpBox').classList.toggle('hidden',cb.vista!=='cmp');$('cbAsBox').classList.toggle('hidden',cb.vista!=='asaas');$('cbRpBox').classList.toggle('hidden',cb.vista!=='rgepix');cbAsBotao();cbRpBotao();
+  if(cb.vista==='rgepix'){$('cbDica').textContent='Os Pix que a OZZ fez no Asaas para pagar as contas da RGE. Os que o portal não ligou sozinho a uma conta ficam em "Para conferir": escolha a conta e clique em Ligar.';cbRenderRgePix();return}
   if(cb.vista==='asaas'){$('cbDica').textContent='Pagamentos recebidos no Asaas. Os que o portal não conseguiu ligar sozinho ficam em "Para conferir": escolha a cobrança e clique em Ligar.';cbRenderAsaas();return}
   if(cb.vista==='cmp'){$('cbDica').textContent='Compare o valor da planilha de controle com o que o GDASH cobrou. Clique num cliente para ver a ficha.';cbRenderCmp();return}
   if(cb.vista==='faturas'){$('cbDica').textContent='Para cada cliente ativo: a fatura da RGE do mês de referência já foi lida no portal? Clique num cliente para ver os detalhes.';cbRenderFaturas();return}
-  $('cbDica').textContent=cb.vista==='lista'?'Clique num cliente para ver todos os meses dele.':'Cada coluna é uma aba da planilha (mês da cobrança). Clique num cliente para ver os detalhes.';
+  $('cbDica').textContent=cb.grupo==='rge'?'O cliente já pagou a cobrança e a conta da RGE dele ainda não foi paga (todos os meses, a que vence primeiro em cima). Clique em "💡 Pagar a RGE" para ver a conta, copiar o Pix e marcar paga.'
+    :cb.vista==='lista'?'Clique num cliente para ver todos os meses dele.':'Cada coluna é uma aba da planilha (mês da cobrança). Clique num cliente para ver os detalhes.';
   const pill=(e,curto)=>`<span class="cb-st ${e}">${(curto?CB_CURTO:CB_ST)[e]||e}</span>`;
   if(cb.vista==='lista'){
-    const lista=de(cb.grupo).sort((a,b)=>a.pri-b.pri||(a.c<b.c?1:a.c>b.c?-1:0)||a.cli.n.localeCompare(b.cli.n,'pt-BR'));
+    const lista=de(cb.grupo).sort(cb.grupo==='rge'?(a,b)=>(a.vr<b.vr?-1:a.vr>b.vr?1:0)||a.cli.n.localeCompare(b.cli.n,'pt-BR')
+      :(a,b)=>a.pri-b.pri||(a.c<b.c?1:a.c>b.c?-1:0)||a.cli.n.localeCompare(b.cli.n,'pt-BR'));
     const MAX=500,E=anaEsc;
     $('cbCorpo').innerHTML=lista.length?lista.slice(0,MAX).map(x=>{const c=x.cli;
       return `<tr data-k="${E(x.k)}"${x.e==='pago'?' class="r-pago"':''}><td><b>${E(c.n)}</b><small>${E(c.uc)}${c.vend?' · '+E(c.vend):''}</small></td>
@@ -4961,8 +5029,8 @@ function cbRender(){
       <td class="num" data-l="Fatura">${x.v>0?brl(x.v):'—'}${cbPortalTag(x)}</td>
       <td data-l="Cobrança">${x.cob?anaDataBR(x.cob):'—'}${x.vr?'<small>venc. RGE '+cbDM(x.vr)+'</small>':''}</td>
       <td>${pill(x.f||x.e)}${x.st&&CB_ST[x.e]&&x.e!=='outro'&&x.st.toUpperCase()!==CB_ST[x.e].toUpperCase()?'<small>'+E(x.st)+'</small>':''}</td>
-      <td class="cb-motivo">${x.mot||''}</td><td>${cbBotoes(x)}</td></tr>`}).join('')
-      :'<tr><td colspan="7" class="ana-vazio">Nenhuma cobrança com esses filtros.</td></tr>';
+      <td class="cb-motivo">${x.mot||''}${cbRgeTxt(x)}</td><td>${cbBotoes(x)}</td></tr>`}).join('')
+      :`<tr><td colspan="7" class="ana-vazio">${cb.grupo==='rge'?'Nenhuma conta da RGE para pagar: todo cliente que pagou já tem a conta da RGE paga ✓':'Nenhuma cobrança com esses filtros.'}</td></tr>`;
     const tot=soma(lista),cl=new Set(lista.map(x=>x.k)).size;
     $('cbRodape').innerHTML=`<span>${lista.length} cobrança${lista.length===1?'':'s'} de ${cl} cliente${cl===1?'':'s'}${lista.length>MAX?' (mostrando as '+MAX+' primeiras)':''}</span><span>Faturas <b>${brl(tot)}</b></span>`;
     $('cbCorpo').querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=()=>cbDetalhe(tr.dataset.k,tr));
@@ -4970,7 +5038,7 @@ function cbRender(){
   }else{
     // grade: um cliente por linha, uma coluna por aba
     const ms=cb.meses,E=anaEsc;
-    const cls=Object.values(cb.cli).filter(c=>c.lista.length&&cbFiltroBase(c.lista[0])&&(cb.grupo==='todas'||c.lista.some(x=>noMes(x)&&cbNoGrupo(x,cb.grupo))))
+    const cls=Object.values(cb.cli).filter(c=>c.lista.length&&cbFiltroBase(c.lista[0])&&(cb.grupo==='todas'||c.lista.some(x=>(cb.grupo==='rge'||noMes(x))&&cbNoGrupo(x,cb.grupo))))
       .sort((a,b)=>b.abertos.length-a.abertos.length||a.n.localeCompare(b.n,'pt-BR'));
     $('cbGradeCab').innerHTML='<tr><th class="fixa">Cliente</th>'+ms.map(m=>`<th class="m${m===cb.mes?' on':''}">${MESES_NOME[+m.slice(5,7)-1]}<small style="display:block;font-weight:500">${m.slice(2,4)}</small></th>`).join('')+'<th class="num">Em aberto</th></tr>';
     const pior=l=>l.slice().sort((a,b)=>(CB_PRI[a.f||a.e]??5)-(CB_PRI[b.f||b.e]??5))[0];
@@ -5156,8 +5224,11 @@ function cbRenderAsaas(){
 /* resposta do script: novos pagamentos do Asaas e o andamento das cobranças (o que ficou pago) */
 function cbAsAplicar(r){
   if(r.asaas)cb.dados.asaas=r.asaas;
+  if(r.rgeContas!==undefined)cb.dados.rgeContas=r.rgeContas;   // as contas da RGE e os Pix para a RGE (script 12/2026)
+  if(r.rgePix!==undefined)cb.dados.rgePix=r.rgePix;
   if(r.and){cb.L.forEach(x=>{x.and=r.and[x.k+'|'+x.c]||null;cbAplicaAnd(x)});Object.values(cb.cli).forEach(cbCalcCliente)}
-  cbRender();
+  cbRgeIndexar();cbRender();
+  if(cbRge.x){cbRge.mudou=true;cbRgeRender()}
 }
 async function cbAsResolver(btn,d){
   btn.disabled=true;const t=btn.textContent;btn.textContent='…';
@@ -5189,10 +5260,250 @@ $('cbGdashFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';
     alert('✅ '+r.importadas+' clientes do GDASH importados.'+(r.asaas&&r.asaas.ok?' Asaas consultado de novo: '+(s.marcada||0)+' pagamento(s) marcado(s) pago(s), '+(s.conferir||0)+' ainda para conferir.':''));
   }catch(err){alert('⚠️ '+err.message)}
   finally{lab.firstChild.textContent=txt}};
+/* "Consultar o Asaas agora": o script lê os pagamentos recebidos e os Pix para a RGE (os dois botões e a janela da RGE usam esta) */
+async function cbAsaasAgora(){
+  const r=await sheetApi('asaas_agora',{},{espera:180000});
+  if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível consultar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 54';alert('⚠️ '+e);return null}
+  cbAsAplicar(r);return r;
+}
+function cbAsaasResumo(r){
+  const s=r.res||{},g=r.rgeRes;
+  return 'Asaas: '+(s.novos||0)+' pagamento(s) novo(s). '+(s.marcada||0)+' marcado(s) pago(s), '+(s.conferir||0)+' para conferir.'+
+    (g?'\nPix para a RGE: '+(g.novos||0)+' novo(s), '+(g.marcada||0)+' conta(s) marcada(s) paga(s), '+(g.conferir||0)+' para conferir.':r.rgeErro?'\nPix para a RGE: ⚠️ '+r.rgeErro:'');
+}
 $('cbAsAgora').onclick=async()=>{const b=$('cbAsAgora');b.disabled=true;b.textContent='Consultando o Asaas…';
-  const r=await sheetApi('asaas_agora',{},{espera:120000});b.disabled=false;b.textContent='↻ Consultar o Asaas agora';
-  if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível consultar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 54';alert('⚠️ '+e);return}
-  cbAsAplicar(r);const s=r.res||{};alert('Asaas: '+(s.novos||0)+' pagamento(s) novo(s). '+(s.marcada||0)+' marcado(s) pago(s), '+(s.conferir||0)+' para conferir.')};
+  const r=await cbAsaasAgora();b.disabled=false;b.textContent='↻ Consultar o Asaas agora';if(r)alert(cbAsaasResumo(r))};
+/* ===== Pagar a RGE (12/2026): o cliente pagou a cobrança → a OZZ paga a conta da RGE dele =====
+   A conta de cada cobrança é a da PROGRAMAÇÃO com a mesma UC (nova ou antiga) e o mesmo vencimento da coluna VENCIMENTO RGE da aba
+   (a mesma ligação do Controle do mês). A UC pode ter duas contas com esse vencimento (contas de dois meses, ou a RGE refez a conta):
+   o REF* da aba (mês de referência) escolhe a do mês; se ainda sobrar mais de uma, aparecem todas e cada uma é paga e marcada separada.
+   A conta da RGE está paga quando o portal marcou "RGE paga" (Controle do mês ou o Pix do Asaas), a coluna RGE da aba diz PAGO
+   ou a PROGRAMAÇÃO diz PAGO. Pagar = Pix copia e cola da conta no Asaas; o portal acha o Pix e marca sozinho (ou "Já paguei"). */
+const cbRge={x:null,marcadas:new Set(),mudou:false};
+function cbRgeIndexar(){
+  const R=cb.dados&&cb.dados.rgeContas,idx={};
+  cb.rgeOk=!!(R&&Array.isArray(R.l));
+  if(cb.rgeOk)R.l.forEach(o=>[o.u,o.a].forEach(u=>{if(u&&u.length>=7){const l=idx[u+'|'+o.venc]=idx[u+'|'+o.venc]||[];if(!l.includes(o))l.push(o)}}));
+  cb.rgeIdx=idx;
+  // conta que não está na PROGRAMAÇÃO só entra no "Pagar a RGE" se venceu há até 45 dias (as antigas já saíram da PROGRAMAÇÃO)
+  const d=new Date((cb.hoje||new Date().toISOString().slice(0,10))+'T12:00:00');d.setDate(d.getDate()-45);cb.rgeRecente=d.toISOString().slice(0,10);
+  cb.L.forEach(x=>{x.rc=cbRgeContasDe(x)});
+}
+const cbMesConta=m=>{const r=/^(\d{1,2})\/(\d{4})$/.exec(String(m||'').trim());return r?r[2]+'-'+r[1].padStart(2,'0'):''};
+function cbRgeContasDe(x){
+  if(!x.vr||!cb.rgeIdx)return [];
+  let l=[];[x.k,x.cli.uc,x.cli.ucA].map(soDig).forEach(u=>{if(u.length>=7)(cb.rgeIdx[u+'|'+x.vr]||[]).forEach(o=>{if(!l.includes(o))l.push(o)})});
+  if(l.length>1&&x.ref){const m=l.filter(o=>cbMesConta(o.mes)===x.ref);if(m.length)l=m}
+  return l.sort((a,b)=>a.l-b.l);
+}
+const cbRgePaga=o=>/^PAGO/i.test(o.sit||'');
+const cbHttps=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||''));   // só abre link https (o script já filtra; aqui é a 2ª trava)
+const cbDataIso=t=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(String(t||''));return m?m[3]+'-'+m[2]+'-'+m[1]:''};
+const cbVenceRel=v=>{const d=cbDias(cb.hoje,v);return d<0?'venceu há '+(-d)+' d':d===0?'vence hoje':'vence em '+d+' d'};
+/* Pix para a RGE ligados a esta conta (Marcada ou Já estava paga) */
+function cbRgePixDe(o){
+  const P=cb.dados&&cb.dados.rgePix;if(!P||!P.l)return [];
+  return P.l.filter(p=>(p.res==='Marcada'||p.res==='Já estava paga')&&p.venc===o.venc&&p.u&&(p.u===o.u||p.u===o.a)&&
+    (p.linha===o.l||(p.vc!=null&&o.valor!=null&&Math.abs(p.vc-o.valor)<0.005)));
+}
+function cbRgeSt(x){
+  const a=x.and||{},cs=x.rc||[],ab=cs.filter(o=>!cbRgePaga(o)),st={cs,ab,paga:false};
+  st.refeita=cs.length>1&&new Set(cs.map(o=>o.mes)).size===1;   // a RGE mandou a conta do mesmo mês duas vezes: vale a que foi paga
+  if(a.rgePaga){st.paga=true;st.como=/^Pix Asaas/i.test(a.rgePor||'')?'pix':'portal';st.em=a.rgePaga;st.por=a.rgePor||''}
+  else if(/^PAGO/i.test(String(x.rge||'').trim())){st.paga=true;st.como='planilha'}
+  else if(cs.length&&(!ab.length||(st.refeita&&ab.length<cs.length))){st.paga=true;st.como='prog';st.em=cs.filter(cbRgePaga).map(o=>cbDataIso(o.pago)).filter(Boolean).sort().pop()||''}
+  // o fluxo: o cliente pagou e a conta da RGE desta cobrança ainda não
+  st.aPagar=!st.paga&&x.e==='pago'&&!x.fora&&!!cb.rgeOk&&!!x.vr&&(cs.length>0||x.vr>=cb.rgeRecente);
+  return st;
+}
+const cbRgeAPagar=x=>x.e==='pago'&&!!cb.rgeOk&&cbRgeSt(x).aPagar;
+/* o que aconteceu com a conta da RGE (linha curta, com HTML), para as cobranças pagas pelo cliente */
+function cbRgeTxt(x){
+  if(!cb.rgeOk||x.e!=='pago'||x.fora)return '';
+  const st=cbRgeSt(x),E=anaEsc;
+  if(st.paga){
+    const q=st.como==='pix'?'Pix do Asaas'+(st.em?' em '+cbDM(st.em):''):st.como==='portal'?'marcada por '+E(st.por)+(st.em?' em '+cbDM(st.em):'')
+      :st.como==='prog'?'PAGO na PROGRAMAÇÃO'+(st.em?' em '+cbDM(st.em):''):'coluna RGE da aba: PAGO';
+    return `<span class="cb-rge-st ok">✓ Conta da RGE paga (${q})</span>`;
+  }
+  if(!st.aPagar)return '';
+  if(!st.cs.length)return `<span class="cb-rge-st ap">💡 Falta pagar a conta da RGE (vence ${anaDataBR(x.vr)}; não achei a conta na PROGRAMAÇÃO)</span>`;
+  const v=st.ab.reduce((t,o)=>t+(o.valor||0),0),o=st.ab[0];
+  return `<span class="cb-rge-st ap">💡 Falta pagar a conta da RGE: ${st.ab.length>1?st.ab.length+' contas, ':''}${brl(v)}, ${cbVenceRel(o.venc)} (${cbDM(o.venc)})</span>`;
+}
+/* ----- janela "Pagar a conta da RGE" ----- */
+function cbRgeAbrir(x){
+  if(!x)return;cbRge.x=x;const m=$('cbRgeMsg');m.textContent='';m.style.color='';
+  cbRgeRender();$('cbRgeModal').classList.remove('hidden');
+  setTimeout(()=>{const b=$('cbRgeCorpo').querySelector('button:not([disabled])');(b||$('cbRgeFechar')).focus()},0);
+}
+function cbRgeFechar(){const x=cbRge.x,mudou=cbRge.mudou;$('cbRgeModal').classList.add('hidden');cbRge.x=null;cbRge.mudou=false;
+  if(x&&mudou&&!$('cbModal').classList.contains('hidden'))cbDetalhe(x.k,cb.volta);   // a ficha do cliente atrás da janela mostra o que mudou
+  setTimeout(cbAplicarPendente,0)}
+$('cbRgeFechar').onclick=cbRgeFechar;
+$('cbRgeModal').addEventListener('click',e=>{if(e.target===$('cbRgeModal'))cbRgeFechar()});
+function cbRgeRender(){
+  const x=cbRge.x;if(!x)return;
+  const E=anaEsc,c=x.cli,st=cbRgeSt(x),a=x.and||{},pode=hjPode('ana'),P=cb.dados.rgePix,R=cb.dados.rgeContas;
+  const aba=(cb.dados.meses.find(m=>m.comp===x.c)||{}).aba||fxMesNome(x.c);
+  $('cbRgeSub').textContent=c.n+' · cobrança de '+fxMesNome(x.c)+(x.v>0?' · '+brl(x.v):'')+(x.ref?' · conta da RGE de '+cbRef(x.ref):'');
+  const pixL=st.cs.reduce((l,o)=>l.concat(cbRgePixDe(o)),[]);
+  const fl=[[x.e==='pago','Cliente pagou',x.e!=='pago'?'ainda não':a.paga?anaDataBR(a.paga)+(/^Asaas/.test(a.pagaPor||'')?' · Asaas':''):'aba da planilha: PAGO'],
+    [st.paga,'Conta da RGE paga',st.paga?(st.como==='pix'?'Pix do Asaas':st.como==='portal'?'marcada no portal':st.como==='prog'?'PAGO na PROGRAMAÇÃO':'coluna RGE: PAGO')+(st.em?' · '+anaDataBR(st.em):''):'falta pagar']];
+  if(P&&P.ligado)fl.push([pixL.length>0,'Pix achado no Asaas',pixL.length?brl(pixL[0].v)+' em '+anaDataBR(pixL[0].em):st.paga?'nenhum Pix ligado':'o portal procura a cada hora']);
+  const at=fl.findIndex((f,i)=>!f[0]&&!(i===2&&st.paga));   // conta paga sem Pix ligado ("Já paguei"): não falta nada
+  let h=`<ol class="cb-rge-fluxo" aria-label="Fluxo">${fl.map((f,i)=>`<li class="${f[0]?'ok':i===at?'agora':''}"><b>${f[1]}</b>${E(f[2])}</li>`).join('')}</ol>`;
+  if(!x.vr)h+=`<p class="cb-rge-aviso">Esta cobrança não tem o vencimento da conta da RGE (coluna VENCIMENTO RGE da aba ${E(aba)}), então não sei qual é a conta. Preencha na planilha de controle ou veja a conta no Contas a pagar.</p>`;
+  else if(!cb.rgeOk)h+=`<p class="cb-rge-aviso">${R===null?'Não consegui ler a PROGRAMAÇÃO agora: feche e clique em ↻ Atualizar.':'O script da planilha do portal ainda não manda as contas da RGE: cole o planilha/Codigo.gs novo no Apps Script e publique uma nova versão.'}</p>`;
+  else if(!st.cs.length)h+=`<p class="cb-rge-aviso">Não achei na PROGRAMAÇÃO uma conta da UC ${E(c.uc||x.k)}${c.ucA?' (antiga '+E(c.ucA)+')':''} que vence em ${anaDataBR(x.vr)}. Confira a UC e o VENCIMENTO RGE da aba ${E(aba)}.${st.paga?'':' Se a conta já foi paga, marque "RGE paga" no Controle do mês.'}</p>`;
+  else{
+    if(st.cs.length>1)h+=`<p class="cb-rge-aviso">${st.refeita?'A RGE mandou '+st.cs.length+' contas deste mês com o mesmo vencimento (conta refeita?). Pague só a que vale: abra cada conta para conferir.'
+      :'Esta UC tem '+st.cs.length+' contas da RGE que vencem em '+anaDataBR(x.vr)+(x.ref?'':' e a aba não tem o REF* (mês de referência) para saber qual é desta cobrança')+'.'}</p>`;
+    else if(st.paga&&st.ab.length)h+=`<p class="cb-rge-aviso">A conta está marcada paga, mas a PROGRAMAÇÃO ainda diz ${E(st.ab[0].sit)}.</p>`;
+    h+=st.cs.map(o=>cbRgeContaHtml(o,pode)).join('');
+  }
+  // Pix para conferir que podem ser destas contas (sugeridos pelo portal ou com o mesmo valor)
+  const igual=(u,v)=>u!=null&&v!=null&&Math.abs(u-v)<0.005;
+  const daConta=(p,o)=>(p.u&&(p.u===o.u||p.u===o.a)&&p.venc===o.venc&&(!p.linha||p.linha===o.l||igual(p.vc,o.valor)))||(!cbRgePaga(o)&&igual(p.v,o.valor));
+  const conf=pode&&P&&P.l?P.l.filter(p=>p.res==='Conferir'&&st.cs.some(o=>daConta(p,o))):[];
+  if(conf.length){
+    h+=`<div class="cb-rge-sec">Pix para conferir que podem ser desta conta</div>`+conf.map(p=>{const o=st.cs.find(o=>daConta(p,o));
+      return `<div class="cb-rge-pixl"><span><b>${brl(p.v)}</b> em ${anaDataBR(p.em)}${p.desc?' · '+E(p.desc):''}<small>${E(p.motivo)}</small></span>
+        <button class="btn sec sm" type="button" data-rgelig="${E(p.id)}" data-conta="${R.l.indexOf(o)}">Ligar à conta de ${o.valor!=null?brl(o.valor):E(o.n)}</button></div>`}).join('');
+  }
+  if(!st.paga&&st.cs.length){
+    h+=`<p class="cb-rge-dica">${P&&P.ligado?'Pague com o Pix copia e cola da conta no Asaas. O portal confere os Pix feitos no Asaas a cada hora: quando achar o desta conta, marca PAGO na PROGRAMAÇÃO e "RGE paga" aqui sozinho.':'Depois de pagar, clique em "Já paguei" para marcar PAGO na PROGRAMAÇÃO.'}</p>`+
+      (P&&P.ligado?`<div class="cb-as-acao"><button class="btn sec sm" type="button" id="cbRgeProcurar">↻ Já paguei no Asaas: procurar o Pix agora</button></div>`:'');
+  }
+  $('cbRgeCorpo').innerHTML=h;
+  const corpo=$('cbRgeCorpo'),contaDe=b=>R&&R.l?R.l[+b.dataset.conta]:null;
+  corpo.querySelectorAll('[data-rgecp]').forEach(b=>b.onclick=()=>{const o=contaDe(b);if(o)cbRgeCopiar(b,o)});
+  corpo.querySelectorAll('[data-rgepg]').forEach(b=>b.onclick=()=>{const o=contaDe(b);if(o)cbRgeMarcar(b,o,b.dataset.rgepg)});
+  corpo.querySelectorAll('[data-rgelig]').forEach(b=>b.onclick=()=>{const o=contaDe(b),p=P.l.find(q=>q.id===b.dataset.rgelig);if(o&&p)cbRgeLigar(b,p,o)});
+  const pr=$('cbRgeProcurar');if(pr)pr.onclick=()=>cbRgeProcurar(pr);
+}
+function cbRgeContaHtml(o,pode){
+  const E=anaEsc,pg=cbRgePaga(o),px=cbRgePixDe(o),i=cb.dados.rgeContas.l.indexOf(o),ch=o.l+'|'+o.venc;
+  const sit=`<span class="cb-st ${pg?'pago':/AGENDADO/i.test(o.sit)?'aguardando':'pendente'}">${E(o.sit)}</span>`;
+  let h=`<div class="cb-rge-conta"><div class="l1"><b>${o.valor!=null?brl(o.valor):'sem valor'}</b><span>vence ${anaDataBR(o.venc)}${pg?'':' · '+cbVenceRel(o.venc)}</span>${sit}</div>
+    <small>${o.mes?'ref. '+E(o.mes)+' · ':''}UC ${E(o.uc)} · ${E(o.n)}${pg&&o.pago?' · paga em '+E(o.pago):''}${px.map(p=>' · Pix de '+brl(p.v)+' em '+anaDataBR(p.em)+(cbHttps(p.rec)?` · <a href="${E(p.rec)}" target="_blank" rel="noopener">comprovante ↗</a>`:'')).join('')}</small>`;
+  if(!pg){
+    h+='<div class="cb-as-acao">'+(o.pix?`<button class="btn pri sm" type="button" data-rgecp="1" data-conta="${i}">📋 Copiar o Pix copia e cola</button>`:'')+
+      (cbHttps(o.link)?`<a href="${E(o.link)}" target="_blank" rel="noopener">Abrir a conta ↗</a>`:'')+
+      (pode?`<button class="btn sec sm" type="button" data-rgepg="PAGO" data-conta="${i}">✓ Já paguei: marcar paga</button>`:'')+'</div>'+
+      (o.pix?`<details><summary class="cb-rge-dica" style="cursor:pointer;margin:6px 0 0">ver o código Pix</summary><textarea class="cb-rge-pix" rows="3" readonly aria-label="Pix copia e cola da conta">${E(o.pix)}</textarea></details>`:'')+
+      (!pode?'<p class="cb-rge-dica">Quem paga as contas (TI e Admin) vê aqui o código Pix e marca a conta paga.</p>':'');
+  }else if(pode&&cbRge.marcadas.has(ch))h+=`<div class="cb-as-acao"><button class="btn sec sm" type="button" data-rgepg="AGENDADO" data-conta="${i}" title="Marcou sem querer? Volta a conta para AGENDADO na PROGRAMAÇÃO">Desfazer</button></div>`;
+  return h+'</div>';
+}
+async function cbRgeCopiar(b,o){
+  const t='📋 Copiar o Pix copia e cola';
+  try{await navigator.clipboard.writeText(o.pix);b.textContent='✓ Copiado: cole no Asaas (Pix copia e cola)'}
+  catch(e){const d=b.closest('.cb-rge-conta').querySelector('details');if(d){d.open=true;d.querySelector('textarea').select()}b.textContent='Não deu para copiar: copie o código abaixo'}
+  setTimeout(()=>{b.textContent=t},3000);
+}
+/* "Já paguei": marca esta conta PAGO na PROGRAMAÇÃO (a mesma gravação do Contas a pagar: só esta linha, com a data de hoje) */
+async function cbRgeMarcar(b,o,sit){
+  const pago=sit==='PAGO',msg=$('cbRgeMsg');
+  if(!confirm(pago?'Marcar como PAGA a conta da RGE de '+o.n+' (vence '+anaDataBR(o.venc)+(o.valor!=null?', '+brl(o.valor):'')+')?\n\nGrava PAGO na PROGRAMAÇÃO da planilha de controle, com a data de hoje.'
+    :'Voltar a conta de '+o.n+' (vence '+anaDataBR(o.venc)+') para AGENDADO na PROGRAMAÇÃO?'))return;
+  b.disabled=true;const t=b.textContent;b.textContent='Salvando…';msg.style.color='var(--muted)';msg.textContent='Gravando na PROGRAMAÇÃO…';
+  const r=await sheetApi('prog_situacao',{linha:o.l,situacao:sit,conta:{nome:o.n,venc:o.venc,link:o.link||'',pix:o.pix||''}},{espera:45000});
+  b.disabled=false;b.textContent=t;msg.style.color='';
+  if(!r||!r.ok){msg.textContent='⚠️ '+((r&&r.erro)||'não foi possível gravar na planilha');return}
+  const l0=o.l;o.sit=r.situacao;o.pago=r.pagoEm||'';if(r.linha)o.l=r.linha;cbRge.mudou=true;
+  if(pago)cbRge.marcadas.add(o.l+'|'+o.venc);else cbRge.marcadas.delete(o.l+'|'+o.venc);
+  // a mesma conta no Contas a pagar, se já foi aberto
+  if(ana.dados)ana.dados.contas.filter(k=>k.nome===o.n&&k.venc===o.venc&&(k.linha===l0||k.linha===o.l||(o.link&&k.link===o.link))).forEach(k=>{k.situacao=r.situacao;k.pagoEm=r.pagoEm||'';if(r.linha)k.linha=r.linha});
+  msg.style.color=pago?'var(--ok)':'';msg.textContent=pago?'✓ Conta marcada PAGO na PROGRAMAÇÃO.':'✓ A conta voltou para AGENDADO.';
+  cbRgeRender();cbRender();try{if(!$('tab-hoje').classList.contains('hidden'))hjRender()}catch(e){}
+}
+async function cbRgeLigar(b,p,o){
+  if(!confirm('Ligar o Pix de '+brl(p.v)+' ('+anaDataBR(p.em)+') à conta da RGE de '+o.n+' (vence '+anaDataBR(o.venc)+(o.valor!=null?', '+brl(o.valor):'')+')?\n\nA conta fica PAGO na PROGRAMAÇÃO.'))return;
+  const r=await cbRpResolver(b,{id:p.id,acao:'ligar',linha:o.l,uc:o.u||o.a,venc:o.venc,valor:o.valor});
+  if(r){const m=$('cbRgeMsg');m.style.color=r.aviso?'':'var(--ok)';m.textContent=r.aviso?'⚠️ '+r.aviso:'✓ Pix ligado: a conta está paga.'}
+}
+async function cbRgeProcurar(b){
+  const t=b.textContent,m=$('cbRgeMsg');b.disabled=true;b.textContent='Procurando o Pix no Asaas… (até 1 min)';m.textContent='';m.style.color='';
+  const r=await cbAsaasAgora();
+  b.disabled=false;b.textContent=t;if(!r||!cbRge.x)return;
+  const st=cbRgeSt(cbRge.x);
+  if(r.rgeErro){m.textContent='⚠️ Não consegui ler os Pix no Asaas: '+r.rgeErro;return}
+  m.style.color=st.paga?'var(--ok)':'';
+  m.textContent=st.paga?'✓ Achei o Pix: a conta da RGE está paga.':'Ainda não achei o Pix desta conta no Asaas. Se pagou agora (ou agendou), o Pix aparece quando o Asaas terminar de enviar: tente de novo em alguns minutos.';
+}
+/* ----- vista "Pix para a RGE": os Pix que a OZZ fez no Asaas para a RGE e a conta de cada um ----- */
+const CB_RP={conf:'Para conferir',lig:'Ligados à conta',ign:'Ignorados'};
+const cbRpGrupo=p=>p.res==='Conferir'?'conf':p.res==='Ignorada'?'ign':'lig';
+function cbRpBotao(){
+  const b=$('cbRpBtn');if(!b)return;const P=cb.dados&&cb.dados.rgePix,mostra=hjPode('ana')&&!!cb.dados;
+  b.classList.toggle('hidden',!mostra);const n=P&&P.l?P.l.filter(p=>p.res==='Conferir').length:0;b.textContent='Pix para a RGE'+(n?' ('+n+')':'');
+}
+/* contas que podem receber este Pix: a sugerida pelo portal, as de mesmo valor e as em aberto perto da data do Pix */
+function cbRpOpcoes(p){
+  const R=(cb.dados.rgeContas||{}).l||[],E=anaEsc,igual=(a,b)=>a!=null&&b!=null&&Math.abs(a-b)<0.005;
+  const dP=Date.parse((p.em||cb.hoje)+'T12:00:00'),perto=o=>{const d=(Date.parse(o.venc+'T12:00:00')-dP)/864e5;return d>=-120&&d<=35};
+  const vis=new Set(),lin=o=>`<option value="${R.indexOf(o)}">${E(o.n)} · venc. ${anaDataBR(o.venc)} · ${o.valor!=null?brl(o.valor):'sem valor'}${o.mes?' · ref. '+E(o.mes):''}${cbRgePaga(o)?' · já PAGO':''}</option>`;
+  const grp=(t,l)=>{l=l.filter(o=>!vis.has(o));l.forEach(o=>vis.add(o));return l.length?`<optgroup label="${t}">${l.map(lin).join('')}</optgroup>`:''};
+  const nome=(a,b)=>String(a.n).localeCompare(String(b.n),'pt-BR');
+  const sug=p.u?R.filter(o=>(o.u===p.u||o.a===p.u)&&o.venc===p.venc):[],sug1=sug.filter(o=>o.l===p.linha);
+  return '<option value="">Escolha a conta da RGE…</option>'+grp('Sugerida pelo portal',sug1.length?sug1:sug)+
+    grp('Com o mesmo valor do Pix',R.filter(o=>igual(o.valor,p.v)&&perto(o)).sort(nome))+
+    grp('Em aberto, vencendo perto da data do Pix',R.filter(o=>!cbRgePaga(o)&&perto(o)).sort(nome));
+}
+function cbRenderRgePix(){
+  const E=anaEsc,P=cb.dados.rgePix;
+  if(!P){
+    $('cbRpSt').innerHTML=cb.dados.rgeContas!==undefined?'Sem os dados dos Pix para a RGE agora: clique em ↻ Atualizar.'
+      :'⚙️ <b>O script da planilha do portal ainda não lê os Pix para a RGE.</b> Cole o planilha/Codigo.gs novo no Apps Script e publique uma <b>nova versão</b> (Implantar → Gerenciar implantações → editar → Nova versão). Depois clique em ↻ Atualizar aqui em cima.';
+    $('cbRpAgora').classList.add('hidden');$('cbRpTipos').innerHTML='';$('cbRpRodape').innerHTML='';$('cbRpCorpo').innerHTML='<tr><td colspan="5" class="ana-vazio">Sem dados ainda.</td></tr>';return}
+  const u=P.ultima,er=P.erro,res=u&&u.res;
+  $('cbRpSt').innerHTML=!P.ligado?'⚙️ <b>Asaas ainda não ligado.</b> Falta colar a chave de API do Asaas nas propriedades do script da planilha do portal (nome <code>ASAAS_API_KEY</code>).'
+    :'✅ <b>Pix para a RGE.</b> '+(u?'Última consulta em '+E(u.em)+(res?': '+(res.marcada||0)+' conta(s) marcada(s) paga(s), '+(res.conferir||0)+' para conferir'+(res.pendentes?', '+res.pendentes+' Pix ainda processando no Asaas':''):'')+'. ':'Ainda não consultou. ')+
+      (er?'<span class="fx-neg">⚠️ '+E(er.erro)+(er.em?' ('+E(er.em)+')':'')+'</span> ':'')+
+      (res&&res.semPixTx?'<span class="fx-neg">A chave do Asaas não deixa ler os detalhes do Pix: o portal liga só pelo valor e pelo nome.</span> ':'')+
+      (P.auto===false?'<b>Marcar sozinho está desligado</b> (aba Config da planilha do portal, linha 12 = NÃO): todo Pix fica para conferir.'
+        :'O portal marca a conta PAGO na PROGRAMAÇÃO quando o código do Pix copia e cola é o da conta, ou quando o valor e o nome do titular batem com uma só conta. O resto fica para conferir.');
+  $('cbRpAgora').classList.toggle('hidden',!P.ligado);
+  if(!cb.rpF||!CB_RP[cb.rpF])cb.rpF=P.l.some(p=>p.res==='Conferir')?'conf':'lig';
+  const n=g=>P.l.filter(p=>cbRpGrupo(p)===g).length;
+  $('cbRpTipos').innerHTML=Object.keys(CB_RP).map(g=>`<button type="button" data-f="${g}" class="${cb.rpF===g?'on':''}" aria-pressed="${cb.rpF===g}">${CB_RP[g]} (${n(g)})</button>`).join('');
+  $('cbRpTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{cb.rpF=b.dataset.f;cbRenderRgePix()});
+  const l=P.l.filter(p=>cbRpGrupo(p)===cb.rpF).sort((x,y)=>(y.em||'')<(x.em||'')?-1:(y.em||'')>(x.em||'')?1:0);
+  const q=(cb.busca||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  const l2=q?l.filter(p=>(p.desc+' '+p.tit+' '+p.uc+' '+p.dest).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q)):l;
+  $('cbRpCorpo').innerHTML=l2.length?l2.slice(0,400).map(p=>{const g=cbRpGrupo(p);
+    const conta=p.uc?`<b>${E(p.tit||'')}</b><small>UC ${E(p.uc)}${p.venc?' · venc. '+anaDataBR(p.venc):''}${p.vc!=null?' · '+brl(p.vc):''}${p.mes?' · ref. '+E(p.mes):''}</small>`:'<small>—</small>';
+    const pill=g==='lig'?`<span class="cb-st pago">${E(p.res==='Marcada'?'Marcada paga':p.res)}</span>`:g==='conf'?'<span class="cb-st atrasado">Conferir</span>':'<span class="cb-st nao_emitiu">Ignorado</span>';
+    const acao=g==='conf'?`<div class="cb-as-acao"><select data-rpsel="${E(p.id)}" aria-label="Conta da RGE">${cbRpOpcoes(p)}</select><button class="btn pri sm" type="button" data-rplig="${E(p.id)}">Ligar</button><button class="btn sec sm" type="button" data-rpign="${E(p.id)}">Ignorar</button></div>`
+      :`<button class="btn sec sm" type="button" data-rpdesf="${E(p.id)}" title="${g==='lig'?'Volta para Para conferir e tira o PAGO que este Pix pôs na PROGRAMAÇÃO':'Volta para Para conferir'}">Desfazer</button>`;
+    return `<tr><td><b>${anaDataBR(p.em)}</b>${p.desc?`<small>${E(p.desc)}</small>`:''}<small>${E(p.dest||'')}${cbHttps(p.rec)?` · <a href="${E(p.rec)}" target="_blank" rel="noopener">comprovante ↗</a>`:''}</small></td>
+      <td class="num" data-l="Valor">${p.v!=null?brl(p.v):'—'}${p.taxa?`<small>taxa ${brl(p.taxa)}</small>`:''}</td>
+      <td data-l="Conta da RGE">${conta}</td><td data-l="Resultado">${pill}<small>${E(p.motivo)}</small>${p.por?`<small>por ${E(p.por)}</small>`:''}</td><td data-l="O que fazer">${acao}</td></tr>`}).join('')
+    :`<tr><td colspan="5" class="ana-vazio">${P.ligado?'Nada aqui.':'Nenhum Pix lido ainda.'}</td></tr>`;
+  $('cbRpRodape').innerHTML=`<span>${l2.length} Pix${l2.length>400?' (mostrando 400)':''}</span><span>últimos 120 dias (os para conferir, todos) · ficam na aba "RGE Pix (Asaas)" da planilha do portal</span>`;
+  const corpo=$('cbRpCorpo'),R=(cb.dados.rgeContas||{}).l||[];
+  corpo.querySelectorAll('[data-rplig]').forEach(b=>b.onclick=()=>{const v=corpo.querySelector(`select[data-rpsel="${CSS.escape(b.dataset.rplig)}"]`).value,o=R[+v],p=P.l.find(q=>q.id===b.dataset.rplig);
+    if(v===''||!o){alert('Escolha a conta da RGE que este Pix pagou.');return}
+    if(!confirm('Ligar o Pix de '+(p&&p.v!=null?brl(p.v):'')+' à conta de '+o.n+' (vence '+anaDataBR(o.venc)+(o.valor!=null?', '+brl(o.valor):'')+')?'+(cbRgePaga(o)?'\n\nA conta já está PAGO: o Pix só fica ligado a ela.':'\n\nA conta fica PAGO na PROGRAMAÇÃO.')))return;
+    cbRpResolver(b,{id:b.dataset.rplig,acao:'ligar',linha:o.l,uc:o.u||o.a,venc:o.venc,valor:o.valor})});
+  corpo.querySelectorAll('[data-rpign]').forEach(b=>b.onclick=()=>{const m=prompt('Por que ignorar este Pix? (ex.: não é conta de cliente, é da usina)','');if(m==null)return;
+    if(m.trim().length<3){alert('Escreva o motivo (pelo menos 3 letras).');return}cbRpResolver(b,{id:b.dataset.rpign,acao:'ignorar',motivo:m.trim()})});
+  corpo.querySelectorAll('[data-rpdesf]').forEach(b=>b.onclick=()=>{const p=P.l.find(q=>q.id===b.dataset.rpdesf);
+    if(!confirm(p&&p.res==='Marcada'?'Desfazer? O Pix volta para "Para conferir" e a conta volta para a situação de antes na PROGRAMAÇÃO (se ninguém mexeu nela depois).':'Desfazer? O Pix volta para "Para conferir".'))return;
+    cbRpResolver(b,{id:b.dataset.rpdesf,acao:'desfazer'})});
+}
+async function cbRpResolver(btn,d){
+  btn.disabled=true;const t=btn.textContent;btn.textContent='…';
+  const r=await sheetApi('rge_pix_resolver',{rge:d},{espera:60000});
+  btn.disabled=false;btn.textContent=t;
+  if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='o script publicado ainda não tem os Pix para a RGE: cole o planilha/Codigo.gs novo no Apps Script e publique uma nova versão';alert('⚠️ '+e);return null}
+  cbAsAplicar(r);
+  if(r.aviso&&!cbRge.x)alert('⚠️ '+r.aviso);
+  return r;
+}
+$('cbRpAgora').onclick=async()=>{const b=$('cbRpAgora');b.disabled=true;b.textContent='Consultando o Asaas…';
+  const r=await cbAsaasAgora();b.disabled=false;b.textContent='↻ Consultar o Asaas agora';if(r)alert(cbAsaasResumo(r))};
 /* ===== Cálculo da cobrança montado como o bloco da aba ASSINATURA (tudo da fatura lida + o plano do cliente) ===== */
 let calcAtual=null;
 function calcAbrir(k,ref){
@@ -5428,10 +5739,14 @@ const CB_AC={emitida:'Marcar emitida',enviada:'Marcar enviada',paga:'Marcar paga
 function cbBotoes(x,comDesfazer){
   const p=cbProximo(x),a=x.and||{},tem=a.emitida||a.enviada||a.paga;
   const rot=p==='enviada'&&x.f==='tem_fatura'?'Cobrança enviada ✓':CB_AC[p];
-  return (p?`<button type="button" class="cb-passo" data-i="${x.i}" data-ac="${p}"${x.f==='tem_fatura'?' title="Marca a cobrança como enviada ao cliente: ela passa para Aguardando pagamento"':''}>${rot}</button>`:'')+
+  const rg=x.e==='pago'&&cb.rgeOk&&x.vr&&!x.fora?cbRgeSt(x):null;
+  return (rg&&rg.aPagar?`<button type="button" class="cb-passo cb-rge" data-i="${x.i}" data-ac="rge" title="O cliente pagou: falta pagar a conta da RGE">💡 Pagar a RGE</button>`
+      :rg&&comDesfazer&&rg.cs.length?`<button type="button" class="cb-passo sec" data-i="${x.i}" data-ac="rge" title="A conta da RGE desta cobrança, o Pix e o comprovante">Conta da RGE</button>`:'')+
+    (p?`<button type="button" class="cb-passo" data-i="${x.i}" data-ac="${p}"${x.f==='tem_fatura'?' title="Marca a cobrança como enviada ao cliente: ela passa para Aguardando pagamento"':''}>${rot}</button>`:'')+
     (comDesfazer&&tem?`<button type="button" class="cb-passo sec" data-i="${x.i}" data-ac="desfazer" title="Volta o último passo marcado no portal">Desfazer</button>`:'');
 }
 function cbLigaBotoes(raiz){raiz.querySelectorAll('.cb-passo').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=cb.L[+b.dataset.i],ac=b.dataset.ac;
+  if(ac==='rge'){cbRgeAbrir(x);return}
   if(ac==='enviada'&&x&&x.f==='tem_fatura'&&x.cob&&x.v>0)cbEnviarDireto(x,b);else cbAcao(x,ac)})}
 /* "Cobrança enviada ✓" em Enviar cobrança: o valor e o vencimento já estão na linha, então marca de uma vez
    (emitida + enviada) e a cobrança passa para Aguardando pagamento. Sem valor ou vencimento, abre a janela para preencher. */
@@ -5551,7 +5866,7 @@ function cbDetalhe(k,volta){
         x.pg&&'PGTO '+x.pg.toLowerCase()+(x.refPg?' ('+x.refPg.toLowerCase()+')':''),x.obs&&'obs.: '+x.obs].filter(Boolean).map(E).join(' · ');
       return `<tr><td data-l="Mês"><b>${fxMesNome(x.c)}</b><small>${x.fora?'fora das abas':'aba '+E(ab)+(x.l?', linha '+x.l:'')}</small></td><td class="num" data-l="Fatura">${x.v>0?brl(x.v):'—'}</td>
         <td data-l="Cobrança">${x.cob?anaDataBR(x.cob):'—'}</td><td><span class="cb-st ${x.f||x.e}">${CB_ST[x.f||x.e]||x.e}</span>${x.st?'<small>'+E(x.st)+'</small>':''}</td>
-        <td class="cb-motivo">${det||'—'}${(x.e!=='pago'||x.and)&&x.motBase?'<br>'+x.motBase:''}</td><td>${cbBotoes(x,true)}</td></tr>`}).join('')+'</tbody></table></div></div></section>';
+        <td class="cb-motivo">${det||'—'}${(x.e!=='pago'||x.and)&&x.motBase?'<br>'+x.motBase:''}${cbRgeTxt(x)}</td><td>${cbBotoes(x,true)}</td></tr>`}).join('')+'</tbody></table></div></div></section>';
   $('cbMCorpo').innerHTML=h;
   $('cbEdSalvar').onclick=()=>cbSalvarCliente(c);
   $('cbMCorpo').querySelectorAll('.cb-ozz-bt').forEach(b=>b.onclick=()=>cbOzzSalvar(c,b));
@@ -5614,7 +5929,7 @@ function cbFechar(){
 }
 $('cbMFechar').onclick=cbFechar;
 $('cbModal').addEventListener('click',e=>{if(e.target===$('cbModal'))cbFechar()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(cbAcAtual)cbAcFechar();else cbFechar()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(cbAcAtual)cbAcFechar();else if(cbRge.x)cbRgeFechar();else cbFechar()});
 /* CSV com tudo (todas as abas), separado por ; e com vírgula decimal: abre direto no Excel e serve para tabela dinâmica */
 function cbCsv(){
   if(!cb.dados)return;
@@ -5654,7 +5969,8 @@ function ctlLinha(x){
   if(conta==null&&x.v>0&&x.lu!=null&&x.iv!=null)conta=r2(x.v-x.lu-x.iv);
   const lucro=x.v>0&&conta!=null?r2(x.v-conta-(inv||0)):(x.lu!=null?x.lu:null);
   const rgePlan=/^PAGO/i.test(String(x.rge||'').trim());
-  return {conta,inv,lucro,rgePortal:!!a.rgePaga,rgePlan,rgePaga:!!a.rgePaga||rgePlan,pgto:a.pgto||x.pg||'',conf:a.conf||'',confPor:a.confPor||'',confPlan:x.conf||'',
+  const rs=!a.rgePaga&&!rgePlan&&cb.rgeOk&&x.vr?cbRgeSt(x):null,rgeProg=!!(rs&&rs.paga&&rs.como==='prog');   // a conta está PAGO na PROGRAMAÇÃO
+  return {conta,inv,lucro,rgePortal:!!a.rgePaga,rgePlan,rgeProg,rgeProgEm:rgeProg?rs.em:'',rgePaga:!!a.rgePaga||rgePlan||rgeProg,pgto:a.pgto||x.pg||'',conf:a.conf||'',confPor:a.confPor||'',confPlan:x.conf||'',
     obs:a.obs?a.obs:(x.obs||''),obsPlan:!a.obs&&!!x.obs};
 }
 const CTL_F={todos:'Todos',nemit:'Não emitidas',env:'A enviar',agu:'Aguardando pagamento',atr:'Atrasadas',pago:'Pagas',rge:'Conta RGE a pagar',conf:'Sem conferir'};
@@ -5700,8 +6016,8 @@ function ctlRender(){
       <td class="num ${L.lucro!=null&&L.lucro<0?'fx-neg':''}" data-l="Lucro">${num(L.lucro)}</td>
       <td data-l="Cobrança">${x.cob?anaDataBR(x.cob):'—'}</td><td data-l="Venc. RGE">${x.vr?anaDataBR(x.vr):'—'}${x.ref?'<small>ref. '+cbRef(x.ref)+'</small>':''}</td>
       <td data-l="Situação">${pill(x.f||x.e)}<div class="ctl-bts">${cbBotoes(x)}</div></td>
-      <td data-l="RGE paga" class="ctl-c"><label class="ctl-chk" title="${L.rgePlan&&!L.rgePortal?'Marcado PAGO na coluna RGE da planilha':L.rgePortal?'Marcado no portal: '+E(x.and.rgePor)+' em '+anaDataBR(x.and.rgePaga):'Marque quando a conta da RGE for paga (também marca PAGO na PROGRAMAÇÃO)'}">
-        <input type="checkbox" data-ctl="rge"${L.rgePaga?' checked':''}${L.rgePlan&&!L.rgePortal?' disabled':''}${!x.vr?' disabled':''}><span>${L.rgePaga?(L.rgePortal?anaDataBR(x.and.rgePaga).slice(0,5):'planilha'):''}</span></label></td>
+      <td data-l="RGE paga" class="ctl-c"><label class="ctl-chk" title="${L.rgePlan&&!L.rgePortal?'Marcado PAGO na coluna RGE da planilha':L.rgePortal?'Marcado no portal: '+E(x.and.rgePor)+' em '+anaDataBR(x.and.rgePaga):L.rgeProg?'A conta está PAGO na PROGRAMAÇÃO'+(L.rgeProgEm?' (paga em '+anaDataBR(L.rgeProgEm)+')':''):'Marque quando a conta da RGE for paga (também marca PAGO na PROGRAMAÇÃO)'}">
+        <input type="checkbox" data-ctl="rge"${L.rgePaga?' checked':''}${(L.rgePlan||L.rgeProg)&&!L.rgePortal?' disabled':''}${!x.vr?' disabled':''}><span>${L.rgePaga?(L.rgePortal?anaDataBR(x.and.rgePaga).slice(0,5):L.rgePlan?'planilha':'PROGR.'):''}</span></label></td>
       <td data-l="PGTO"><select data-ctl="pgto" aria-label="PGTO de ${E(c.n)}"><option value=""></option>${CTL_PGTO.map(p=>`<option${p===L.pgto?' selected':''}>${p}</option>`).join('')}${L.pgto&&!CTL_PGTO.includes(L.pgto)?`<option selected>${E(L.pgto)}</option>`:''}</select></td>
       <td data-l="Conferido" class="ctl-c"><label class="ctl-chk" title="${L.conf?'Conferido por '+E(L.confPor)+' em '+anaDataBR(L.conf):L.confPlan?'CONF na planilha: '+E(/^\d{4}-/.test(L.confPlan)?anaDataBR(L.confPlan):L.confPlan):'Marque quando conferir'}">
         <input type="checkbox" data-ctl="conf"${L.conf||L.confPlan?' checked':''}${L.confPlan&&!L.conf?' disabled':''}><span>${L.conf?anaDataBR(L.conf).slice(0,5):L.confPlan?E(/^\d{4}-/.test(L.confPlan)?anaDataBR(L.confPlan).slice(0,5):L.confPlan.split(' ')[0]):''}</span></label></td>
