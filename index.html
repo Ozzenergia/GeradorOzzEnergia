@@ -600,6 +600,9 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .cb-rge-conta .l1{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px}.cb-rge-conta .l1 b{font-size:17px;font-variant-numeric:tabular-nums}
 .cb-rge-conta>small{display:block;color:var(--muted);font-size:12.5px;margin:3px 0 8px;line-height:1.45}
 .cb-rge-conta .cb-as-acao a{font-size:13px;font-weight:600;color:var(--primary)}
+.rge-d4{display:inline-flex;align-items:center;gap:5px;font:600 12.5px Outfit,sans-serif;color:var(--ink);background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:4px 8px;cursor:pointer;white-space:nowrap;vertical-align:middle}
+.rge-d4 b{font-variant-numeric:tabular-nums;letter-spacing:.08em}.rge-d4:hover{border-color:var(--primary)}.rge-d4.ok{color:var(--ok);border-style:solid}
+.ana-acoes .rge-d4{color:var(--ink);background:var(--card);border:1px dashed var(--line)}
 .cb-rge-pix{display:block;width:100%;box-sizing:border-box;font:11.5px/1.35 ui-monospace,Menlo,monospace;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;resize:none;margin-top:8px;word-break:break-all}
 .cb-rge-dica{font-size:13px;color:var(--muted);line-height:1.45;margin:6px 0 10px}
 .cb-rge-aviso{font-size:13px;color:var(--warn);background:var(--warn-soft);border-radius:10px;padding:8px 10px;margin:0 0 10px;line-height:1.45}
@@ -2849,7 +2852,7 @@ function anaRender(){
         const dif=f.valor!=null&&c.valor!=null?Math.round((f.valor-c.valor)*100)/100:null;
         return `<small class="${dif?'fx-neg':'fx-pos'}">${dif==null?'fatura lida':Math.abs(dif)<0.05?'✓ confere com a fatura':'fatura lida: '+brl(f.valor)}</small>`+(f.pdf?cbBtPdf({uc:f.uc,ref:String(f.mes).slice(0,4)+'-'+String(f.mes).slice(4),pdf:true}):'')})()}</td>
       <td>${pagoCheck(c,cl)}</td>
-      <td><div class="ana-acoes">${c.link?`<a href="${anaEsc(c.link)}" target="_blank" rel="noopener">Conta ↗</a>`:''}${c.pix&&c.situacao!=='PAGO'?`<button type="button" data-pix="${anaEsc(c.pix)}">Copiar PIX</button>`:''}</div></td>
+      <td><div class="ana-acoes">${c.link?`<a href="${anaEsc(c.link)}" target="_blank" rel="noopener">Conta ↗</a>`+rgeD4(c.doc4):''}${c.pix&&c.situacao!=='PAGO'?`<button type="button" data-pix="${anaEsc(c.pix)}">Copiar PIX</button>`:''}</div></td>
     </tr>`}).join(''):'<tr><td colspan="8" class="ana-vazio">Nenhuma conta com esses filtros.</td></tr>';
   const nomes={venc:'vencidas',prox:'que vencem em até 7 dias',apagar:'a pagar',pago:'pagas',todas:'no total'};
   cbLigaPdf($('anaCorpo'));
@@ -4398,7 +4401,7 @@ function fichaRender(r){
       contas.map(x=>{const cl=anaClasse(x);return `<tr class="${cl?'r-'+cl:''}"><td data-l="Mês">${E(x.mes)}</td><td data-l="Vencimento">${anaDataBR(x.venc)}</td>
         <td class="num" data-l="Valor">${x.valor==null?'—':brl(x.valor)}</td><td data-l="Usina">${E([x.usinaCod,x.usinaNome].filter(Boolean).join(' · '))}</td>
         <td>${pagoCheck(x,cl)}</td>
-        <td><div class="ana-acoes">${x.link?`<a href="${E(x.link)}" target="_blank" rel="noopener">Conta ↗</a>`:''}${x.pix&&x.situacao!=='PAGO'?`<button type="button" data-pix="${E(x.pix)}">Copiar PIX</button>`:''}</div></td></tr>`}).join('')}</tbody></table></div></div>`;
+        <td><div class="ana-acoes">${x.link?`<a href="${E(x.link)}" target="_blank" rel="noopener">Conta ↗</a>`+rgeD4(x.doc4):''}${x.pix&&x.situacao!=='PAGO'?`<button type="button" data-pix="${E(x.pix)}">Copiar PIX</button>`:''}</div></td></tr>`}).join('')}</tbody></table></div></div>`;
     h+=`<section class="ficha-bloco"><h3>Contas de energia<span>PROGRAMAÇÃO${r.contas.lidoEm?' · lida em '+E(r.contas.lidoEm):''}</span></h3>${corpo}</section>`;
   }
   h+=`<section class="ficha-bloco"><h3>Propostas<span>${r.propostas.length||''}</span></h3>${r.propostas.length?`<div class="ana-tabela"><div class="ana-scroll"><table><thead><tr><th>Nº</th><th>Data</th><th>Consultor</th><th>Plano</th><th class="num">Consumo</th><th class="num">Economia/mês</th></tr></thead><tbody>${
@@ -5471,6 +5474,13 @@ function cbRgeContasDe(x){
 }
 const cbRgePaga=o=>/^PAGO/i.test(o.sit||'');
 const cbHttps=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||''));   // só abre link https (o script já filtra; aqui é a 2ª trava)
+/* 4 primeiros dígitos do CPF/CNPJ do titular (coluna da PROGRAMAÇÃO): o site da RGE pede ao abrir a conta. Mostra ao lado do link, com copiar. */
+function rgeD4(d){d=String(d||'');return /^\d{4}$/.test(d)?`<button type="button" class="rge-d4" data-d4="${d}" title="4 primeiros dígitos do CPF/CNPJ do titular: o site da RGE pede ao abrir a conta. Clique para copiar.">CPF/CNPJ <b>${d}</b> 📋</button>`:''}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('button.rge-d4');if(!b)return;
+  const d=b.dataset.d4,t=b.innerHTML;
+  try{await navigator.clipboard.writeText(d);b.innerHTML=`✓ <b>${d}</b> copiado`;b.classList.add('ok')}
+  catch(_){b.innerHTML=`digite <b>${d}</b>`}
+  setTimeout(()=>{b.innerHTML=t;b.classList.remove('ok')},2500)});
 const cbDataIso=t=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(String(t||''));return m?m[3]+'-'+m[2]+'-'+m[1]:''};
 const cbVenceRel=v=>{const d=cbDias(cb.hoje,v);return d<0?'venceu há '+(-d)+' d':d===0?'vence hoje':'vence em '+d+' d'};
 /* Pix para a RGE ligados a esta conta (Marcada ou Já estava paga) */
@@ -5562,7 +5572,7 @@ function cbRgeContaHtml(o,pode){
     <small>${o.mes?'ref. '+E(o.mes)+' · ':''}UC ${E(o.uc)} · ${E(o.n)}${pg&&o.pago?' · paga em '+E(o.pago):''}${px.map(p=>' · Pix de '+brl(p.v)+' em '+anaDataBR(p.em)+(cbHttps(p.rec)?` · <a href="${E(p.rec)}" target="_blank" rel="noopener">comprovante ↗</a>`:'')).join('')}</small>`;
   if(!pg){
     h+='<div class="cb-as-acao">'+(o.pix?`<button class="btn pri sm" type="button" data-rgecp="1" data-conta="${i}">📋 Copiar o Pix copia e cola</button>`:'')+
-      (cbHttps(o.link)?`<a href="${E(o.link)}" target="_blank" rel="noopener">Abrir a conta ↗</a>`:'')+
+      (cbHttps(o.link)?`<a href="${E(o.link)}" target="_blank" rel="noopener">Abrir a conta ↗</a>`+rgeD4(o.d4):'')+
       (pode?`<button class="btn sec sm" type="button" data-rgepg="PAGO" data-conta="${i}">✓ Já paguei: marcar paga</button>`:'')+'</div>'+
       (o.pix?`<details><summary class="cb-rge-dica" style="cursor:pointer;margin:6px 0 0">ver o código Pix</summary><textarea class="cb-rge-pix" rows="3" readonly aria-label="Pix copia e cola da conta">${E(o.pix)}</textarea></details>`:'')+
       (!pode?'<p class="cb-rge-dica">Quem paga as contas (TI e Admin) vê aqui o código Pix e marca a conta paga.</p>':'');
@@ -5785,7 +5795,7 @@ function fcRender(){
   const pc=x=>x.cc&&x.cc.lucro!=null&&x.cc.semDesc?((x.cc.lucro/x.cc.semDesc)*100).toFixed(2).replace('.',',')+'%':'—';
   $('fcCorpo').innerHTML=l.length?l.map(x=>{const c=x.c,cc=x.cc;
     if(x.semFat)return `<tr data-k="${E(c.k)}"><td><b>${E(c.n)}</b><small>${E(c.uc||c.k)}${c.ucA?' · antiga '+E(c.ucA):''}${c.inv?' · '+E(c.inv):''}</small></td><td class="num" data-l="Conta RGE">${x.x&&x.x.vr?'<small>venc. '+anaDataBR(x.x.vr)+'</small>':'—'}</td>
-      <td colspan="6" class="cb-motivo"><span class="fc-dif">A fatura da RGE de ${fxMesNome(fc.mes)} não foi lida no Leitor</span>: sem ela o portal não calcula. ${c.rge&&c.rge.ref===fc.mes&&c.rge.link?`<a href="${E(c.rge.link)}" target="_blank" rel="noopener">Abrir a conta ↗</a>`:''}</td>
+      <td colspan="6" class="cb-motivo"><span class="fc-dif">A fatura da RGE de ${fxMesNome(fc.mes)} não foi lida no Leitor</span>: sem ela o portal não calcula. ${c.rge&&c.rge.ref===fc.mes&&c.rge.link?`<a href="${E(c.rge.link)}" target="_blank" rel="noopener">Abrir a conta ↗</a> `+rgeD4(c.rge.d4):''}</td>
       <td data-l="Planilha">${x.vPlan>0?brl(x.vPlan):'<small>—</small>'}</td><td>${areasPermitidas().includes('lei')?'<button type="button" class="cb-passo sec fc-ler">📄 Ler no Leitor</button>':''}</td></tr>`;
     if(!cc)return `<tr${x.solta?'':` data-k="${E(c.k)}"`}><td><b>${E(c.n)}</b><small>${x.solta?'fatura lida · cliente não encontrado':E(c.uc||c.k)+(c.inv?' · '+E(c.inv):'')}</small></td><td class="num" data-l="Conta RGE">${x.f.valor!=null?brl(x.f.valor):'—'}</td><td colspan="6" class="cb-motivo">${x.solta?'Esta UC não está no cadastro do portal nem na planilha: cadastre o cliente com o plano (% de desconto) para o portal calcular.':!x.f.itens?'A fatura foi lida antes das linhas da conta: leia de novo no Leitor.':'Sem plano (% de desconto): preencha na ficha do cliente.'}</td><td data-l="Planilha">${x.vPlan>0?brl(x.vPlan):'<small>—</small>'}</td><td></td></tr>`;
     const d=x.dif;
@@ -5847,7 +5857,7 @@ function cbRenderFaturas(){
     if(f)fat+=`<small>${[f.valor!=null?brl(f.valor):'',f.inj!=null?'injetado '+kw(f.inj):'',f.venc?'venc. '+cbDM(f.venc):''].filter(Boolean).join(' · ')}</small>`;
     else if(st==='email')fat+=`<small>conta de ${cbRef(c.rge.ref)} na PROGRAMAÇÃO · venc. ${cbDM(c.rge.venc)}${c.rge.valor!=null?' · '+brl(c.rge.valor):''}</small>`;
     const ultF=(c.fats||[]).length?c.fats[c.fats.length-1]:null;
-    if(st==='email')oq='Baixar o PDF da conta e ler no Leitor de faturas.'+(c.rge.link?` <a class="cb-link" href="${E(c.rge.link)}" target="_blank" rel="noopener">Abrir conta ↗</a>`:'');
+    if(st==='email')oq='Baixar o PDF da conta e ler no Leitor de faturas.'+(c.rge.link?` <a class="cb-link" href="${E(c.rge.link)}" target="_blank" rel="noopener">Abrir conta ↗</a> `+rgeD4(c.rge.d4):'');
     else if(st==='falta')oq=(c.rge?'Última conta no e-mail: '+cbRef(c.rge.ref)+'. ':'Nenhuma conta desta UC na PROGRAMAÇÃO. ')+(ultF?'Última fatura lida: '+cbRef(ultF.ref)+'.':'');
     else if(st==='novo')oq='Aguardando a 1ª fatura (entrou no rateio em '+anaDataBR(c.anexo)+').';
     else if(!cobr)oq='Fatura lida; esta referência ainda não aparece nas abas de cobrança.';
@@ -5983,7 +5993,7 @@ function cbDetalhe(k,volta){
     <div><small>Investidor</small>${E(c.inv)||'—'}</div><div><small>Vendedor</small>${E(c.vend)||'—'}</div><div><small>Status na CLIENTES</small>${E(c.stCli)||(c.semCad?'não está na CLIENTES':'—')}</div>
     <div><small>Responsável</small>${E(c.resp)||'—'}</div><div><small>Telefone</small>${c.tel?`<a href="tel:${E(c.tel.replace(/\D/g,''))}">${E(c.tel)}</a>`:'—'}</div>
     <div><small>Entrada no rateio</small>${c.anexo?anaDataBR(c.anexo)+' · há '+cbDias(c.anexo,cb.hoje)+' dias'+(c.anexoManual?' (ajustada no portal)':''):(E(c.anexoTxt)||'—')}</div>
-    <div style="grid-column:1/-1"><small>Última conta da RGE na PROGRAMAÇÃO</small>${g?'ref. '+cbRef(g.ref)+(g.est?' (pelo vencimento)':'')+' · venc. '+anaDataBR(g.venc)+(g.valor!=null?' · '+brl(g.valor):'')+' · '+E(g.sit)+(g.link?` · <a class="cb-link" href="${E(g.link)}" target="_blank" rel="noopener">Abrir conta ↗</a>`:''):'nenhuma conta desta UC'}</div>
+    <div style="grid-column:1/-1"><small>Última conta da RGE na PROGRAMAÇÃO</small>${g?'ref. '+cbRef(g.ref)+(g.est?' (pelo vencimento)':'')+' · venc. '+anaDataBR(g.venc)+(g.valor!=null?' · '+brl(g.valor):'')+' · '+E(g.sit)+(g.link?` · <a class="cb-link" href="${E(g.link)}" target="_blank" rel="noopener">Abrir conta ↗</a> `+rgeD4(g.d4):''):'nenhuma conta desta UC'}</div>
   </div></section>`;
   const pl=c.plano||{},pm=pl.manual||{};
   const ccU=(()=>{const f=(c.fats||[]).slice().reverse().find(o=>o.itens);return f?cbCalcFatura(f,c.plano):null})();
