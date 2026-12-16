@@ -4305,7 +4305,8 @@ function lerAndamentoLimpo_() { const a = lerAndamento_(); Object.keys(a).forEac
 const ABA_RGE_PIX = 'RGE Pix (Asaas)';
 const COLS_RGE_PIX = ['ID Asaas', 'Pix em', 'Valor (R$)', 'Taxa (R$)', 'Descrição', 'Destinatário', 'CNPJ destinatário', 'Chave Pix',
   'Código do Pix (txid)', 'Resultado', 'UC', 'Vencimento da conta', 'Valor da conta (R$)', 'Titular (PROGRAMAÇÃO)', 'Mês da conta',
-  'Linha PROGRAMAÇÃO', 'Motivo', 'Lido em', 'Resolvido por', 'Situação antes', 'Data de pagamento posta', 'Cobrança (chave)', 'Comprovante'];
+  'Linha PROGRAMAÇÃO', 'Motivo', 'Lido em', 'Resolvido por', 'Situação antes', 'Data de pagamento posta', 'Cobrança (chave)', 'Comprovante',
+  'Tipo', 'Vencimento do boleto', 'Linha digitável'];
 const RGE_PIX_RES_ = { marcada: 'Marcada', conferir: 'Conferir', ignorada: 'Ignorada', ja: 'Já estava paga' };
 const RGE_PIX_AUTO_ = 'Pix Asaas (automático)';
 const RGE_PIX_EXTRATO_ = '(lido pelo extrato do Asaas: sem o destinatário)';
@@ -4426,6 +4427,36 @@ function rgePixTipo_(doc, chave, nome, B) {
   return '';
 }
 /** Pix (transferência do Asaas + transação Pix, se houver) no formato do casamento. */
+/** Boletos pagos pelo Asaas (Pague Contas). Só GET: lê, não paga. */
+function asaasBoletos_(chave) {
+  const out = [], vistos = {};
+  for (let off = 0, voltas = 0; voltas < 30; voltas++) {
+    const r = asaasGet_('/bill?limit=100&offset=' + off, chave);
+    (r.data || []).forEach(b => { if (b && b.id && !vistos[b.id]) { vistos[b.id] = true; out.push(b); } });
+    if (!r.hasMore || !(r.data || []).length) break;
+    off += (r.data || []).length;
+  }
+  return out;
+}
+/** Linha digitável (47 ou 48 números) → código de barras de 44. Arrecadação (começa com 8): tira o dígito de cada bloco de 12. */
+function rgeBarra44_(lin) {
+  const d = String(lin == null ? '' : lin).replace(/\D/g, '');
+  if (d.length === 44) return d;
+  if (d.length === 48 && d[0] === '8') return d.slice(0, 11) + d.slice(12, 23) + d.slice(24, 35) + d.slice(36, 47);
+  if (d.length === 47) return d.slice(0, 4) + d.slice(32, 47) + d.slice(4, 9) + d.slice(10, 20) + d.slice(21, 31);
+  return '';
+}
+/** O boleto é de conta de luz (arrecadação, segmento 3 = energia elétrica e gás)? */
+const rgeBoletoEnergia_ = b => { const x = rgeBarra44_(b.identificationField || b.barCode); return x[0] === '8' && x[1] === '3'; };
+/** Boleto pago → o mesmo formato do Pix (rgePixDe_), com boleto: true. */
+function rgeBoletoDe_(b, tipo, hoje) {
+  const data = String(b.paymentDate || b.scheduleDate || '').slice(0, 10), num = x => x == null || x === '' || isNaN(Number(x)) ? null : Math.round(Number(x) * 100) / 100;
+  return { id: String(b.id), valor: num(b.value) || 0, valorOrig: num(b.originalValue), taxa: num(b.fee) || 0, boleto: true,
+    desc: String(b.description || '').replace(/\s+/g, ' ').trim().slice(0, 300), data: /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : hoje,
+    dest: String(b.beneficiaryName || b.companyName || '').trim(), banco: '', doc: String(b.beneficiaryCpfCnpj || '').replace(/\D/g, ''), chave: '', txids: [],
+    vencB: String(b.dueDate || '').slice(0, 10), barra: String(b.identificationField || b.barCode || '').replace(/\D/g, ''), rge: tipo,
+    rec: /^https:\/\//.test(String(b.transactionReceiptUrl || '')) ? String(b.transactionReceiptUrl) : '' };
+}
 function rgePixDe_(t, tx, tipo, hoje) {
   const ba = t.bankAccount || {}, ea = (tx && tx.externalAccount) || {}, data = rgePixData_(t);
   return { id: String(t.id), valor: Number(t.value) || 0, taxa: Number(t.transferFee) || 0,
@@ -4441,7 +4472,8 @@ function rgePixDaLinha_(o, B, tz) {
   const t = x => String(x == null ? '' : x).trim();
   return { id: t(o['ID Asaas']), valor: Number(o['Valor (R$)']) || 0, desc: t(o['Descrição']), data: iso(o['Pix em']),
     txids: t(o['Código do Pix (txid)']).split(/[\s,]+/).filter(Boolean),
-    rge: t(o['Destinatário']) === RGE_PIX_EXTRATO_ ? 'extrato' : rgePixTipo_(o['CNPJ destinatário'], o['Chave Pix'], t(o['Destinatário']).split(' · ')[0], B) || 'nome' };
+    rge: t(o['Destinatário']) === RGE_PIX_EXTRATO_ ? 'extrato' : rgePixTipo_(o['CNPJ destinatário'], o['Chave Pix'], t(o['Destinatário']).split(' · ')[0], B) || (t(o['Tipo']) === 'Boleto' ? 'boleto' : 'nome'),
+    boleto: t(o['Tipo']) === 'Boleto', vencB: iso(o['Vencimento do boleto']), barra: t(o['Linha digitável']).replace(/\D/g, '') };
 }
 
 /** Base do casamento: as contas da PROGRAMAÇÃO (leitura guardada), os códigos e chaves dos Pix copia e cola, e as contas que já
@@ -4522,6 +4554,29 @@ function rgePixCasar_(p, B) {
   const outro = c => rgePixLigadaA_(B, c, p.id);
   const desc = c => c.nome + ' (venc. ' + rgePixBR_(c.venc) + (c.valor != null ? ', ' + rgePixRS_(c.valor) : '') + ')';
   const fim = (c, como) => ({ res: c.pago ? 'ja' : 'marcada', conta: c, como: como, motivo: como + (c.pago ? ' · a conta já estava PAGO na PROGRAMAÇÃO' : '') });
+  // 0. boleto (Pague Contas): a UC no código de barras, ou o valor E o vencimento do boleto iguais aos de uma só conta
+  if (p.boleto) {
+    const vals = [p.valor, p.valorOrig].filter(v => v != null), igualV = c => vals.some(v => igual(v, c.valor));
+    const barra = rgeBarra44_(p.barra), livre = barra[0] === '8' ? barra.slice(19) : '';
+    const temUc = c => !!livre && ((c.u && livre.indexOf(c.u) >= 0) || (c.a && livre.indexOf(c.a) >= 0));
+    const forte = (c, como) => { const o = outro(c);
+      if (o) return { res: 'conferir', conta: c, motivo: como + ' da conta de ' + desc(c) + ', que já tem o pagamento ' + o + ' ligado: pagou duas vezes?' };
+      return Object.assign(fim(c, como), { forte: true }); };
+    const ucV = B.contas.filter(c => temUc(c) && igualV(c) && (!p.vencB || c.venc === p.vencB || perto(c)));
+    const ucVV = ucV.filter(c => c.venc === p.vencB);
+    if (ucVV.length === 1 || (!ucVV.length && ucV.length === 1)) return forte(ucVV[0] || ucV[0], 'boleto: a UC no código de barras e o valor batem');
+    const vv = p.vencB ? B.contas.filter(c => c.venc === p.vencB && igualV(c)) : [];
+    const vvL = vv.filter(c => !outro(c));
+    if (vvL.length === 1) return forte(vvL[0], 'boleto: valor e vencimento iguais aos da conta' + (vv.length > 1 ? ' (as outras com esse valor e vencimento já têm pagamento)' : ''));
+    if (vvL.length > 1) {
+      const D0 = rgePixDescInfo_(p.desc), um = vvL.filter(c => temUc(c) || rgePixPontos_(c, D0) >= 1);
+      if (um.length === 1) return forte(um[0], 'boleto: valor e vencimento iguais e ' + (temUc(um[0]) ? 'a UC no código de barras' : 'o nome na descrição'));
+      return { res: 'conferir', motivo: 'boleto: ' + vvL.length + ' contas com esse valor e vencimento: escolha qual' };
+    }
+    if (vv.length) return forte(vv[0], 'boleto: valor e vencimento iguais aos da conta');
+    const soUc = B.contas.filter(c => temUc(c) && perto(c) && !outro(c));
+    if (soUc.length === 1) return { res: 'conferir', conta: soUc[0], motivo: 'boleto: o código de barras tem a UC de ' + desc(soUc[0]) + ', mas o valor ou o vencimento é diferente' };
+  }
   // 1. o código do Pix (txid) é o do Pix copia e cola de uma conta
   for (const tx of (p.txids || [])) {
     const c = B.porTxid[tx];
@@ -4563,7 +4618,8 @@ function rgePixAjusta_(r, p, auto) {
     return r.res === 'marcada' || r.res === 'ja' ? { res: 'conferir', conta: r.conta, motivo: m } : Object.assign({}, r, { motivo: m });
   }
   if (r.res !== 'marcada' && r.res !== 'ja') return r;
-  if (p.rge === 'nome') return { res: 'conferir', conta: r.conta, motivo: r.motivo + ' · mas o destinatário só parece a RGE pelo nome (o CNPJ e a chave Pix não são os das contas): confira' };
+  if (p.rge === 'boleto' && !r.forte) return { res: 'conferir', conta: r.conta, motivo: r.motivo + ' · boleto de luz sem o CNPJ da RGE no Asaas: confira' };
+  if (p.rge === 'nome' && !r.forte) return { res: 'conferir', conta: r.conta, motivo: r.motivo + ' · mas o destinatário só parece a RGE pelo nome (o CNPJ e a chave Pix não são os das contas): confira' };
   if (r.res === 'ja') return r;
   const s = r.conta.sit;
   if (s && s !== 'AGENDADO') return { res: 'conferir', conta: r.conta, motivo: r.motivo + ' · a conta está como "' + s + '" na PROGRAMAÇÃO: confira' };
@@ -4730,7 +4786,8 @@ function rgePixValores_(p, r, lerEm) {
     'Valor da conta (R$)': c && c.valor != null ? c.valor : '', 'Titular (PROGRAMAÇÃO)': c ? limpa(c.nome) : '', 'Mês da conta': c && c.mes ? "'" + c.mes : '',
     'Linha PROGRAMAÇÃO': c ? (r.linha || c.linha || '') : '', 'Motivo': limpa(r.motivo || ''), 'Lido em': lerEm,
     'Resolvido por': liga ? (r.por || RGE_PIX_AUTO_) : (r.por || ''), 'Situação antes': r.res === 'marcada' ? (r.antes || '') : r.res === 'ja' ? 'PAGO' : '',
-    'Data de pagamento posta': r.dataPosta ? 'SIM' : '', 'Cobrança (chave)': r.ch ? "'" + r.ch : '', 'Comprovante': p.rec || '' };
+    'Data de pagamento posta': r.dataPosta ? 'SIM' : '', 'Cobrança (chave)': r.ch ? "'" + r.ch : '', 'Comprovante': p.rec || '',
+    'Tipo': p.boleto ? 'Boleto' : 'Pix', 'Vencimento do boleto': p.boleto && p.vencB ? rgePixDt_(p.vencB) : '', 'Linha digitável': p.boleto && p.barra ? "'" + p.barra : '' };
 }
 const RGE_PIX_RESULT_COLS_ = ['Resultado', 'UC', 'Vencimento da conta', 'Valor da conta (R$)', 'Titular (PROGRAMAÇÃO)', 'Mês da conta', 'Linha PROGRAMAÇÃO',
   'Motivo', 'Resolvido por', 'Situação antes', 'Data de pagamento posta', 'Cobrança (chave)'];
@@ -4758,7 +4815,7 @@ function rgePixSincronizar_(simular, lim) {
   const ja = {}; lerAbaCob_(sh).forEach(o => { const id = String(o['ID Asaas'] || '').trim(); if (id) ja[id] = o; });
   const B = rgePixBase_(pr.contas, ja, sTz), auto = rgePixAutoLigado_(simular);
   let nao = {}; try { nao = JSON.parse(props.getProperty('RGEPIX_NAO') || '{}') || {}; } catch (e) {}
-  const conta = { lidos: trs.length, pendentes: 0, faltam: 0 };
+  const conta = { lidos: trs.length, pendentes: 0, faltam: 0, boletos: 0 };
   let buscas = 0, semPixTx = false;
   const pode = () => buscas < lim.buscas && Date.now() - t0 < lim.ms;
   let itens = [];
@@ -4799,6 +4856,26 @@ function rgePixSincronizar_(simular, lim) {
     }
     itens.push({ novo: true, p: rgePixDe_(t, tx, tipo, hoje) });
   });
+  // boletos pagos (Pague Contas): as contas da RGE pagas pelo código de barras. Entra se é da RGE (CNPJ ou nome) ou se é
+  // boleto de luz com o valor e o vencimento de uma conta da PROGRAMAÇÃO; os outros (aluguel, internet…) não são guardados
+  let semBoletos = '';
+  if (!extrato) {
+    let bs = [];
+    try { bs = asaasBoletos_(chave); } catch (e) { semBoletos = e.message; }
+    bs.forEach(b => {
+      const id = String(b.id || ''), st = String(b.status || '').toUpperCase(), data = String(b.paymentDate || b.scheduleDate || '').slice(0, 10);
+      if (!id || ja[id] || (data && data < desde)) return;
+      if (st !== 'PAID') { if (st === 'PENDING' || st === 'BANK_PROCESSING') conta.pendentes++; return; }
+      let tipo = rgePixTipo_(b.beneficiaryCpfCnpj, '', b.beneficiaryName || b.companyName, B);
+      if (!tipo && rgeBoletoEnergia_(b)) {
+        const v = [Number(b.value), Number(b.originalValue)], ven = String(b.dueDate || '').slice(0, 10);
+        if (B.contas.some(c => c.venc === ven && c.valor != null && v.some(x => Math.abs(x - c.valor) < 0.005))) tipo = 'boleto';
+      }
+      if (!tipo) return;
+      conta.boletos++;
+      itens.push({ novo: true, p: rgeBoletoDe_(b, tipo, hoje) });
+    });
+  }
   // os que estavam em Conferir e ninguém resolveu: a conta pode ter entrado na PROGRAMAÇÃO (ou mudado) depois
   Object.keys(ja).forEach(id => {
     const o = ja[id];
@@ -4821,6 +4898,7 @@ function rgePixSincronizar_(simular, lim) {
   const resumo = () => { const r = { lidos: conta.lidos, novos: 0, revistos: 0, marcada: 0, conferir: 0, ja: 0, pendentes: conta.pendentes, faltam: conta.faltam };
     if (semPixTx) r.semPixTx = true;
     if (extrato) r.extrato = true;
+    r.boletos = conta.boletos; if (semBoletos) r.semBoletos = semBoletos;
     itens.forEach(x => { if (x.novo) r.novos++; else if (x.r.res !== 'conferir') r.revistos++; if (x.novo || x.r.res !== 'conferir') r[x.r.res]++; }); return r; };
   if (simular) return { ok: true, simulado: true, res: resumo(), itens: itens.map(x => ({ id: x.p.id, novo: x.novo, data: x.p.data, valor: x.p.valor, desc: x.p.desc,
     res: x.r.res, motivo: x.r.motivo, conta: x.r.conta ? { nome: x.r.conta.nome, venc: x.r.conta.venc, valor: x.r.conta.valor, linha: x.r.conta.linha } : null })) };
@@ -4897,7 +4975,7 @@ function rgePixDados_() {
     res: t(o['Resultado']), uc: t(o['UC']), u: rgePixDig_(o['UC']), venc: iso(o['Vencimento da conta']), vc: num(o['Valor da conta (R$)']),
     tit: t(o['Titular (PROGRAMAÇÃO)']), mes: o['Mês da conta'] instanceof Date ? Utilities.formatDate(o['Mês da conta'], tz, 'MM/yyyy') : t(o['Mês da conta']),
     linha: Number(o['Linha PROGRAMAÇÃO']) || 0, motivo: t(o['Motivo']), por: t(o['Resolvido por']), ch: t(o['Cobrança (chave)']),
-    rec: /^https:\/\//.test(t(o['Comprovante'])) ? t(o['Comprovante']) : '' }))
+    rec: /^https:\/\//.test(t(o['Comprovante'])) ? t(o['Comprovante']) : '', tipo: t(o['Tipo']) || 'Pix', vb: iso(o['Vencimento do boleto']) }))
     .filter(x => x.res === RGE_PIX_RES_.conferir || x.em >= lim);
   return { ligado: ligado, ultima: ult, erro: err, auto: rgePixAutoLigado_(true), l: l };
 }
