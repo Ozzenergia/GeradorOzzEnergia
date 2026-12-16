@@ -4819,9 +4819,14 @@ function rgePixSincronizar_(simular, lim) {
   let buscas = 0, semPixTx = false;
   const pode = () => buscas < lim.buscas && Date.now() - t0 < lim.ms;
   let itens = [];
+  // Pix guardado quando só dava para ler o extrato (sem o destinatário), ainda em Conferir e sem ninguém resolver:
+  // agora que a transferência veio completa, é refeito (destinatário, código do Pix) e casado de novo
+  const doExtrato = o => o && String(o['Destinatário'] || '').trim() === RGE_PIX_EXTRATO_ &&
+    String(o['Resultado']).trim() === RGE_PIX_RES_.conferir && !String(o['Resolvido por'] || '').trim();
   trs.forEach(t => {
-    const id = String(t.id || '');
-    if (!id || ja[id]) return;
+    const id = String(t.id || ''), velho = !t.viaExtrato && doExtrato(ja[id]) ? ja[id] : null;
+    if (!id || (ja[id] && !velho)) return;
+    const add = p => itens.push(velho ? { novo: false, refaz: true, o: velho, p: p } : { novo: true, p: p });
     const st = String(t.status || '').toUpperCase();
     if (st !== 'DONE') { if (st === 'PENDING' || st === 'BANK_PROCESSING') conta.pendentes++; return; }
     if (t.viaExtrato) {
@@ -4832,13 +4837,13 @@ function rgePixSincronizar_(simular, lim) {
       const tipoX = rgePixTipo_('', '', t.description, B) || temConta ? 'extrato' : '';
       if (!tipoX) { nao[id] = data; return; }
       if (nao[id]) delete nao[id];
-      itens.push({ novo: true, p: rgePixDe_(t, null, tipoX, hoje) });
+      add(rgePixDe_(t, null, tipoX, hoje));
       return;
     }
     const ba = t.bankAccount || {}, temDest = !!(ba.cpfCnpj || ba.pixAddressKey || ba.ownerName || ba.accountName);
     let tipo = rgePixTipo_(ba.cpfCnpj, ba.pixAddressKey, ba.ownerName || ba.accountName, B), tx = null;
     if (!tipo && (temDest || nao[id])) return;   // foi para outro destinatário: não guarda nada dela
-    if (tipo && (!t.endToEndIdentifier || semPixTx)) { itens.push({ novo: true, p: rgePixDe_(t, null, tipo, hoje) }); return; }
+    if (tipo && (!t.endToEndIdentifier || semPixTx)) { add(rgePixDe_(t, null, tipo, hoje)); return; }
     if (!tipo && (!t.endToEndIdentifier || semPixTx)) return;   // sem destinatário e sem como consultar o Pix
     // o Pix (transação) traz o código da conta (txid) e, se a transferência veio sem destinatário, quem recebeu
     if (!pode()) { conta.faltam++; return; }   // fica para a próxima consulta
@@ -4846,7 +4851,7 @@ function rgePixSincronizar_(simular, lim) {
     try { tx = asaasPixTx_(t, chave); }
     catch (e) {
       // a chave não pode ler os Pix: segue sem o código da conta (liga só por valor e nome)
-      if (/negou|recusou/.test(e.message)) { semPixTx = true; if (tipo) itens.push({ novo: true, p: rgePixDe_(t, null, tipo, hoje) }); return; }
+      if (/negou|recusou/.test(e.message)) { semPixTx = true; if (tipo) add(rgePixDe_(t, null, tipo, hoje)); return; }
       conta.faltam++; return;
     }
     if (!tipo) {
@@ -4854,7 +4859,7 @@ function rgePixSincronizar_(simular, lim) {
       tipo = rgePixTipo_(ea.cpfCnpj, ea.addressKey || (tx && tx.addressKey), ea.name, B);
       if (!tipo) { nao[id] = rgePixData_(t) || hoje; return; }
     }
-    itens.push({ novo: true, p: rgePixDe_(t, tx, tipo, hoje) });
+    add(rgePixDe_(t, tx, tipo, hoje));
   });
   // boletos pagos (Pague Contas): as contas da RGE pagas pelo código de barras. Entra se é da RGE (CNPJ ou nome) ou se é
   // boleto de luz com o valor e o vencimento de uma conta da PROGRAMAÇÃO; os outros (aluguel, internet…) não são guardados
@@ -4880,6 +4885,7 @@ function rgePixSincronizar_(simular, lim) {
   Object.keys(ja).forEach(id => {
     const o = ja[id];
     if (String(o['Resultado']).trim() !== RGE_PIX_RES_.conferir || String(o['Resolvido por'] || '').trim()) return;
+    if (itens.some(x => x.refaz && x.p.id === id)) return;
     itens.push({ novo: false, o: o, p: rgePixDaLinha_(o, B, sTz) });
   });
   // em ordem de data: o Pix mais antigo liga primeiro (o segundo Pix da mesma conta vai para conferir)
@@ -4891,7 +4897,7 @@ function rgePixSincronizar_(simular, lim) {
   // revisão que continua igual não regrava
   const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, sTz, 'yyyy-MM-dd') : '';
   itens = itens.filter(x => {
-    if (x.novo || x.r.res !== 'conferir') return true;
+    if (x.novo || x.refaz || x.r.res !== 'conferir') return true;
     const o = x.o, c = x.r.conta;
     return String(o['Motivo'] || '').replace(/ \(revisto em [^)]*\)$/, '') !== x.r.motivo || rgePixDig_(o['UC']) !== (c ? (c.u || c.a) : '') || iso(o['Vencimento da conta']) !== (c ? c.venc : '');
   });
@@ -4944,7 +4950,7 @@ function rgePixSincronizar_(simular, lim) {
     itens.filter(x => !x.novo).forEach(x => {
       const o = rgePixValores_(x.p, x.r, lerEm);
       o['Motivo'] = limpa(x.r.motivo + ' (revisto em ' + lerEm + ')');
-      RGE_PIX_RESULT_COLS_.forEach(n => { if (col(n)) sh.getRange(x.o._linha, col(n)).setValue(o[n]); });
+      (x.refaz ? Object.keys(o) : RGE_PIX_RESULT_COLS_).forEach(n => { if (col(n)) sh.getRange(x.o._linha, col(n)).setValue(o[n]); });
     });
   } finally { lock.releaseLock(); }
   const mud = itens.filter(x => x.r.res === 'marcada').map(x => ({ linha: x.r.linha, u: x.r.conta.u, a: x.r.conta.a, venc: x.r.conta.venc, situacao: 'PAGO',
