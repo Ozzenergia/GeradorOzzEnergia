@@ -543,6 +543,50 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .cb-ac input{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 .cb-ac-msg{min-height:1em;font-size:13px!important;color:var(--err)!important}
 .cb-ac-bts{display:flex;justify-content:flex-end;gap:8px}
+/* Fluxo do mês (12/2026): cobrar o cliente → aguardando o cliente → o cliente pagou: pagar a RGE → concluído */
+.cbf-top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px}
+.cbf-mes{display:flex;align-items:center;gap:10px}.cbf-mes small{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cbf-mes b{display:block;font:700 20px Outfit,sans-serif;color:var(--ink);min-width:150px}
+.cbf-nav{font:600 20px/1 Outfit,sans-serif;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.cbf-nav:disabled{opacity:.35;cursor:default}
+.cbf-prog{flex:1 1 280px;min-width:0}.cbf-prog-txt{font-size:13.5px;color:var(--muted);margin-bottom:6px}.cbf-prog-txt b{color:var(--ink)}
+.cbf-barra{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line)}
+.cbf-barra i{display:block;height:100%}.cbf-barra .c-cob{background:#a78bfa}.cbf-barra .c-cli{background:#60a5fa}.cbf-barra .c-rge{background:var(--accent)}.cbf-barra .c-ok{background:var(--ok)}
+.cbf-etapas{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;list-style:none;margin:0 0 12px;padding:0}
+.cbf-etapas li{position:relative}
+.cbf-etapas li:not(:last-child)::after{content:'→';position:absolute;right:-10px;top:50%;transform:translate(50%,-50%);color:var(--muted);font-weight:700;z-index:1}
+.cbf-etapas button{width:100%;height:100%;text-align:left;font:inherit;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c,var(--line));border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--ink)}
+.cbf-etapas button.on{box-shadow:0 0 0 2px var(--c)}
+.cbf-etapas small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cbf-etapas b{display:block;font:700 15px Outfit,sans-serif;margin:2px 0}.cbf-etapas strong{font:700 24px Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.cbf-etapas span{display:block;font-size:12.5px;color:var(--muted)}
+.cbf-e-cob{--c:#a78bfa}.cbf-e-cli{--c:#60a5fa}.cbf-e-rge{--c:var(--accent)}.cbf-e-ok{--c:var(--ok)}
+.cbf-aviso:empty{display:none}.cbf-aviso{font-size:13.5px;line-height:1.45;color:var(--warn);background:var(--warn-soft);border-radius:10px;padding:9px 12px;margin-bottom:12px}
+.cbf-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.cbf-col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+.cbf-col>header{border-bottom:3px solid var(--c);padding:2px 4px 8px;margin-bottom:8px}
+.cbf-col>header small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cbf-col>header b{font:700 15px Outfit,sans-serif}.cbf-col>header em{font-style:normal;float:right;font:700 15px Outfit,sans-serif;color:var(--muted)}
+.cbf-sub{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 4px 6px}
+.cbf-sub.urg{color:var(--err)}.cbf-sub.av{color:var(--warn)}
+.cbf-card{display:block;width:100%;box-sizing:border-box;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.cbf-card:hover{border-color:var(--primary-line)}.cbf-card:focus-visible{outline:2px solid var(--primary-line);outline-offset:1px}
+.cbf-card.urg{border-left-color:var(--err)}.cbf-card.av{border-left-color:var(--accent)}.cbf-card.ok{border-left-color:var(--ok)}.cbf-card.inf{border-left-color:#60a5fa}
+.cbf-card .n{display:block;font-weight:700;font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
+.cbf-card small{display:block;font-size:12px;color:var(--muted);line-height:1.4;margin-top:2px}
+.cbf-card small.ok{color:var(--ok)}.cbf-card small.urg{color:var(--err);font-weight:600}.cbf-card small.av{color:var(--warn);font-weight:600}
+.cbf-card .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:var(--primary-soft);color:var(--primary);vertical-align:1px}
+.cbf-card .bt{display:inline-block;margin-top:6px;font:600 12.5px Outfit,sans-serif;color:#fff;background:var(--primary-line);border-radius:8px;padding:5px 10px}
+.cbf-mais{width:100%;font:600 13px Outfit,sans-serif;background:none;border:1px dashed var(--line);border-radius:10px;padding:7px;color:var(--primary);cursor:pointer}
+.cbf-vazio{font-size:13px;color:var(--muted);padding:10px 4px}
+.cbf-rodape{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
+@media (max-width:1100px){.cbf-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.cbf-etapas{grid-template-columns:repeat(2,1fr)}.cbf-etapas li:nth-child(2)::after{display:none}}
+@media (max-width:760px){
+  .cbf-etapas{gap:8px}.cbf-etapas li::after{display:none}.cbf-etapas strong{font-size:20px}.cbf-etapas button{padding:8px 10px}
+  .cbf-etapas button.on{box-shadow:0 0 0 2px var(--c);background:var(--primary-soft)}
+  .cbf-cols{grid-template-columns:1fr}.cbf-col:not(.on){display:none}
+  .cbf-mes b{min-width:0;font-size:18px}
+}
 /* Pagar a RGE (12/2026): o cliente pagou → a OZZ paga a conta da RGE (fluxo nas Cobranças) */
 #cbKpis.com-rge{grid-template-columns:repeat(4,1fr)}#cbKpis .k-rge{border-left-color:var(--warn)}#cbKpis.com-rge .k-rge{grid-column:span 2}
 .cb-passo.cb-rge{color:var(--warn);background:var(--warn-soft)}
@@ -2085,6 +2129,7 @@ body.locked{overflow:hidden}
     <select id="cbVend" aria-label="Vendedor"></select>
     <select id="cbInv" aria-label="Investidor"></select>
     <div class="cb-vistas" role="group" aria-label="Como mostrar">
+      <button type="button" data-v="fluxo" aria-pressed="false" title="O mês do começo ao fim: cobrar o cliente → o cliente pagou → pagar a RGE → concluído">🔁 Fluxo do mês</button>
       <button type="button" data-v="lista" class="on" aria-pressed="true">Lista</button>
       <button type="button" data-v="grade" aria-pressed="false">Por cliente (meses)</button>
       <button type="button" data-v="faturas" aria-pressed="false">Faturas da RGE</button>
@@ -2095,6 +2140,16 @@ body.locked{overflow:hidden}
   </div>
   <div class="fx-tipos" id="cbTipos"></div>
   <p class="cb-dica" id="cbDica"></p>
+  <div class="cbf hidden" id="cbFluxoBox">
+    <div class="cbf-top">
+      <div class="cbf-mes"><button type="button" class="cbf-nav" id="cbfAnt" aria-label="Mês anterior">‹</button><div><small>Mês da cobrança</small><b id="cbfMes"></b></div><button type="button" class="cbf-nav" id="cbfProx" aria-label="Próximo mês">›</button></div>
+      <div class="cbf-prog"><div class="cbf-prog-txt" id="cbfProgTxt"></div><div class="cbf-barra" id="cbfBarra" aria-hidden="true"></div></div>
+    </div>
+    <ol class="cbf-etapas" id="cbfEtapas" aria-label="Etapas do mês"></ol>
+    <div class="cbf-aviso" id="cbfAviso"></div>
+    <div class="cbf-cols" id="cbfCols"></div>
+    <p class="cbf-rodape" id="cbfRodape"></p>
+  </div>
   <div class="ana-tabela cb-lista" id="cbListaBox">
     <div class="ana-scroll"><table>
       <thead><tr><th>Cliente</th><th>Mês</th><th class="num">Fatura</th><th>Cobrança</th><th>Situação</th><th>O que está acontecendo</th><th>Próximo passo</th></tr></thead>
@@ -4568,7 +4623,7 @@ $('fxCustos').onchange=e=>{fx.custos=e.target.checked;if(!fx.custos&&fx.tipo==='
 /* ===== Clientes · Cobranças (só lê a planilha de controle) =====
    Junta as abas dos meses (uma linha por UC e aba) e mostra o que falta emitir, enviar e receber.
    "Mês" = a aba da planilha (mês da cobrança); "ref. RGE" = a coluna REF* (mês da conta da RGE). */
-const cb={dados:null,L:[],cli:{},meses:[],mes:null,grupo:'pend',vista:'lista',busca:'',vend:'',inv:'',carregando:false};
+const cb={dados:null,L:[],cli:{},meses:[],mes:null,grupo:'pend',vista:(()=>{try{const v=localStorage.getItem('ozz_cb_vista');return ['fluxo','lista','grade','faturas','cmp','asaas','rgepix'].includes(v)?v:'fluxo'}catch(e){return 'fluxo'}})(),busca:'',vend:'',inv:'',carregando:false};
 const CB_ST={pago:'Pago',atrasado:'Atrasado',vencida:'Vencida',aguardando:'Aguardando',enviar:'Disponível upload da fatura',tem_fatura:'Enviar cobrança',pendente:'Pendente',nao_emitiu:'Não emitida',sem_fatura:'Sem fatura',sem_status:'Sem status',outro:'Outro',aguarda_1a:'Aguardando 1ª fatura'};
 const CB_CURTO={pago:'Pago',atrasado:'Atras.',vencida:'Venc.',aguardando:'Aguard.',enviar:'Upload',tem_fatura:'Enviar',pendente:'Pend.',nao_emitiu:'Não emit.',sem_fatura:'Sem fat.',sem_status:'S/ status',outro:'?',aguarda_1a:'1ª fat.'};
 const CB_GRUPOS={pend:{nome:'Em aberto',e:['atrasado','vencida','pendente','nao_emitiu','sem_fatura','tem_fatura','enviar','aguardando','sem_status','outro']},
@@ -5009,10 +5064,11 @@ function cbRender(){
   $('cbTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{cb.grupo=b.dataset.g;cbRender()});
   document.querySelectorAll('.cb-vistas button').forEach(b=>{const on=b.dataset.v===cb.vista;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('cbListaBox').classList.toggle('hidden',cb.vista!=='lista');$('cbGradeBox').classList.toggle('hidden',cb.vista!=='grade');
-  const fora=['faturas','cmp','asaas','rgepix'].includes(cb.vista);
+  const fora=['faturas','cmp','asaas','rgepix','fluxo'].includes(cb.vista);$('cbFluxoBox').classList.toggle('hidden',cb.vista!=='fluxo');$('cbKpis').classList.toggle('hidden',cb.vista==='fluxo');   // no fluxo, as etapas fazem o papel dos cartões
   $('cbFatBox').classList.toggle('hidden',cb.vista!=='faturas');$('cbTipos').classList.toggle('hidden',fora);$('cbMes').classList.toggle('hidden',cb.vista==='faturas'||cb.vista==='asaas'||cb.vista==='rgepix'||(cb.vista==='lista'&&cb.grupo==='rge'));
   $('cbCmpBox').classList.toggle('hidden',cb.vista!=='cmp');$('cbAsBox').classList.toggle('hidden',cb.vista!=='asaas');$('cbRpBox').classList.toggle('hidden',cb.vista!=='rgepix');cbAsBotao();cbRpBotao();
   if(cb.vista==='rgepix'){$('cbDica').textContent='Os Pix que a OZZ fez no Asaas para pagar as contas da RGE. Os que o portal não ligou sozinho a uma conta ficam em "Para conferir": escolha a conta e clique em Ligar.';cbRenderRgePix();return}
+  if(cb.vista==='fluxo'){$('cbDica').textContent='O mês da cobrança do começo ao fim. A equipe de cobrança cobra e acompanha o cliente (1 e 2). Quando o cliente paga, a conta da RGE dele aparece em "3. Pagar a RGE" para quem paga as contas. Paga a conta (Pix ou boleto do Asaas, "Já paguei" ou PAGO na PROGRAMAÇÃO), vai para "4. Concluído".';cbRenderFluxo();return}
   if(cb.vista==='asaas'){$('cbDica').textContent='Pagamentos recebidos no Asaas. Os que o portal não conseguiu ligar sozinho ficam em "Para conferir": escolha a cobrança e clique em Ligar.';cbRenderAsaas();return}
   if(cb.vista==='cmp'){$('cbDica').textContent='Compare o valor da planilha de controle com o que o GDASH cobrou. Clique num cliente para ver a ficha.';cbRenderCmp();return}
   if(cb.vista==='faturas'){$('cbDica').textContent='Para cada cliente ativo: a fatura da RGE do mês de referência já foi lida no portal? Clique num cliente para ver os detalhes.';cbRenderFaturas();return}
@@ -5273,6 +5329,123 @@ function cbAsaasResumo(r){
 }
 $('cbAsAgora').onclick=async()=>{const b=$('cbAsAgora');b.disabled=true;b.textContent='Consultando o Asaas…';
   const r=await cbAsaasAgora();b.disabled=false;b.textContent='↻ Consultar o Asaas agora';if(r)alert(cbAsaasResumo(r))};
+/* ===== Fluxo do mês (12/2026): as duas partes da OZZ no mesmo quadro =====
+   A equipe de cobrança cobra o cliente (1) e acompanha o pagamento (2); quando o cliente pagou, a conta da RGE dele vai para
+   quem paga a RGE (3); com a conta paga (Pix ou boleto do Asaas, "Já paguei", PAGO na PROGRAMAÇÃO ou na coluna RGE), fica
+   concluído (4). O mês é o da cobrança (aba da planilha). O "Pagar a RGE" traz também o que ficou de meses anteriores. */
+const CBF_COLS=[
+  {k:'cob',quem:'Equipe de cobrança',tit:'1. Cobrar o cliente',cls:'cbf-e-cob',c:'#a78bfa'},
+  {k:'cli',quem:'Equipe de cobrança',tit:'2. Aguardando o cliente',cls:'cbf-e-cli',c:'#60a5fa'},
+  {k:'rge',quem:'Quem paga a RGE',tit:'3. Cliente pagou: pagar a RGE',cls:'cbf-e-rge',c:'var(--accent)'},
+  {k:'ok',quem:'Concluído',tit:'4. Cliente e RGE pagos',cls:'cbf-e-ok',c:'var(--ok)'}];
+const cbf={col:null,mais:{}};
+const cbfMes=()=>cb.mes&&cb.mes!=='*'&&cb.meses.includes(cb.mes)?cb.mes:cb.meses[cb.meses.length-1]||'';
+/* em que etapa está a cobrança (e o porquê, para o cartão) */
+function cbfEtapa(x){
+  if(x.e==='pago'){
+    if(!cb.rgeOk)return {k:'rge',semDados:true};
+    const st=cbRgeSt(x);
+    if(st.paga)return {k:'ok',st};
+    if(st.aPagar)return {k:'rge',st};
+    if(!x.vr)return {k:'rge',st,conf:'sem o VENCIMENTO RGE na aba: não sei qual é a conta'};
+    return {k:'ok',st,antiga:true};   // conta antiga que já saiu da PROGRAMAÇÃO
+  }
+  return {k:['aguardando','sem_status','outro','vencida','atrasado'].includes(x.f||x.e)?'cli':'cob'};
+}
+function cbfComoRge(x,st){
+  if(st.como==='pix'){const px=(st.cs||[]).reduce((l,o)=>l.concat(cbRgePixDe(o)),[]);return (px.some(p=>p.tipo==='Boleto')?'boleto do Asaas':px.length?'Pix do Asaas':'Asaas')}
+  return st.como==='portal'?'marcada'+(st.por?' por '+st.por:''):st.como==='prog'?'PAGO na PROGRAMAÇÃO':'coluna RGE da aba';
+}
+function cbfPagoTxt(x){const a=x.and||{};return a.paga?cbDM(a.paga)+(/^Asaas/.test(a.pagaPor||'')?' · Asaas':a.pagaPor?' · por '+a.pagaPor:''):'· marcado na planilha'}
+function cbfCard(x,et,mes){
+  const E=anaEsc,c=x.cli,ant=x.c!==mes?`<span class="tag">${E(fxMesNome(x.c))}</span>`:'';
+  const ab=`class="cbf-card CLS" type="button" data-fxi="${x.i}"`;
+  let cls='',h=`<span class="n">${E(c.n)}${ant}</span><small>UC ${E(c.uc||x.k)}${x.v>0?' · cobrança '+brl(x.v):''}</small>`;
+  if(et.k==='cob'){
+    cls=x.f==='pendente'?'urg':x.f==='enviar'||x.f==='tem_fatura'?'av':'';
+    h+=`<small class="${cls}">${E((CB_ST[x.f]||x.f))}${x.f==='nao_emitiu'||x.f==='sem_fatura'?': esperando a conta da RGE sair':''}</small>`;
+  }else if(et.k==='cli'){
+    const atr=x.f==='vencida'||x.f==='atrasado',d=x.cob?cbDias(x.cob,cb.hoje):null;
+    cls=atr?'urg':'inf';
+    h+=`<small class="${atr?'urg':''}">${atr?'Atrasada'+(d>0?' há '+d+' d':''):'Aguardando'}${x.cob?' · vence '+cbDM(x.cob):''}</small>`;
+  }else if(et.k==='rge'){
+    if(et.semDados){cls='av';h+=`<small class="ok">✓ Cliente pagou (${E(cbfPagoTxt(x))})</small><small>Sem os dados das contas da RGE agora.</small>`}
+    else{
+      const st=et.st,o=(st.ab||[])[0],v=(st.ab||[]).reduce((t,o)=>t+(o.valor||0),0),d=o?cbDias(cb.hoje,o.venc):x.vr?cbDias(cb.hoje,x.vr):null;
+      cls=et.conf||!st.cs.length?'av':d!=null&&d<0?'urg':'av';
+      h+=`<small class="ok">✓ Cliente pagou ${E(cbfPagoTxt(x))}</small>`;
+      if(et.conf)h+=`<small class="av">⚠️ ${E(et.conf)}</small>`;
+      else if(!st.cs.length)h+=`<small class="av">Conta da RGE (vence ${cbDM(x.vr)}) não achada na PROGRAMAÇÃO</small>`;
+      else h+=`<small class="${d<0?'urg':d<=3?'av':''}">Conta da RGE ${st.ab.length>1?'('+st.ab.length+' contas) ':''}${brl(v)} · ${cbVenceRel(o.venc)} (${cbDM(o.venc)})</small>`;
+      if(!et.conf)h+=`<span class="bt">💡 Pagar a RGE</span>`;
+    }
+  }else{
+    cls='ok';const st=et.st;
+    h+=`<small class="ok">✓ Cliente pagou ${E(cbfPagoTxt(x))}</small>`+(et.antiga?`<small>Conta da RGE antiga: já saiu da PROGRAMAÇÃO</small>`
+      :`<small class="ok">✓ RGE paga${st.em?' '+cbDM(st.em):''} · ${E(cbfComoRge(x,st))}</small>`);
+  }
+  if((et.k==='cob'||et.k==='cli')&&cb.rgeOk&&x.vr){const st=cbRgeSt(x);if(st.paga)h+=`<small class="av">RGE já paga antes do cliente (${E(cbfComoRge(x,st))})</small>`}
+  return `<button ${ab.replace('CLS',cls)}>${h}</button>`;
+}
+function cbRenderFluxo(){
+  const E=anaEsc,mes=cbfMes(),hoje=cb.hoje,i=cb.meses.indexOf(mes);
+  $('cbfMes').textContent=mes?['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][+mes.slice(5,7)-1]+' de '+mes.slice(0,4):'—';
+  $('cbfAnt').disabled=i<=0;$('cbfProx').disabled=i<0||i>=cb.meses.length-1;
+  const doMes=cb.L.filter(x=>x.c===mes&&cbFiltroBase(x)&&!x.fora&&x.e!=='aguarda_1a');
+  const fora=cb.L.filter(x=>x.c===mes&&cbFiltroBase(x)&&(x.fora||x.e==='aguarda_1a')).length;
+  const G={cob:[],cli:[],rge:[],ok:[]};
+  doMes.forEach(x=>{const et=cbfEtapa(x);G[et.k].push([x,et])});
+  // o que ficou de meses anteriores: o cliente pagou e a conta da RGE ainda não
+  const antes=cb.rgeOk?cb.L.filter(x=>x.c<mes&&cbFiltroBase(x)&&cbRgeAPagar(x)).map(x=>[x,cbfEtapa(x)]):[];
+  const soma=l=>l.reduce((a,[x])=>a+(x.v>0?x.v:0),0);
+  const contas=l=>l.reduce((a,[x,et])=>a+((et.st&&et.st.ab)||[]).reduce((t,o)=>t+(o.valor||0),0),0);
+  const tot=doMes.length,pagou=G.rge.length+G.ok.length;
+  // barra e etapas
+  $('cbfProgTxt').innerHTML=tot?`<b>${G.ok.length} de ${tot}</b> concluídas (cliente e RGE pagos) · <b>${pagou}</b> cliente${pagou===1?' pagou':'s pagaram'} · <b>${G.rge.length}</b> conta${G.rge.length===1?'':'s'} da RGE para pagar`:'Nenhuma cobrança neste mês.';
+  $('cbfBarra').innerHTML=tot?['cob','cli','rge','ok'].map(k=>G[k].length?`<i class="c-${k}" style="width:${(G[k].length/tot*100).toFixed(2)}%" title="${CBF_COLS.find(c=>c.k===k).tit}: ${G[k].length}"></i>`:'').join(''):'';
+  const sub={cob:G.cob.length?brl(soma(G.cob))+' a cobrar':'nada a cobrar',cli:G.cli.length?brl(soma(G.cli))+(G.cli.some(([x])=>x.f==='vencida'||x.f==='atrasado')?' · '+G.cli.filter(([x])=>x.f==='vencida'||x.f==='atrasado').length+' atrasada(s)':''):'ninguém devendo',
+    rge:(G.rge.length+antes.length)?brl(contas(G.rge)+contas(antes))+' em contas'+(antes.length?' · +'+antes.length+' de meses anteriores':''):'nenhuma conta esperando',ok:tot?Math.round(G.ok.length/tot*100)+'% do mês':''};
+  if(!cbf.col)cbf.col=(G.rge.length||antes.length)?'rge':G.cli.length?'cli':'cob';
+  const n=k=>G[k].length+(k==='rge'?antes.length:0);
+  $('cbfEtapas').innerHTML=CBF_COLS.map(c=>`<li><button type="button" class="${c.cls}${cbf.col===c.k?' on':''}" data-fxcol="${c.k}"><small>${E(c.quem)}</small><b>${E(c.tit)}</b><strong>${n(c.k)}</strong><span>${E(sub[c.k])}</span></button></li>`).join('');
+  $('cbfAviso').innerHTML=!cb.rgeOk?'Sem os dados das contas da RGE (PROGRAMAÇÃO) agora: o portal não sabe quais contas já foram pagas. Clique em ↻ Atualizar.'
+    :antes.length?`⏰ <b>${antes.length}</b> cliente${antes.length===1?'':'s'} de meses anteriores pag${antes.length===1?'ou':'aram'} e a conta da RGE ainda não foi paga: ${antes.length===1?'está':'estão'} em "3. Pagar a RGE" com o mês marcado.`:'';
+  // colunas
+  const venc=([x,et])=>{const o=et.st&&(et.st.ab||[])[0];return o?o.venc:x.vr||'9999'};
+  const porNome=(a,b)=>a[0].cli.n.localeCompare(b[0].cli.n,'pt-BR');
+  const grupos={
+    cob:[['urg','Passou do prazo da leitura',G.cob.filter(([x])=>x.f==='pendente')],['av','Fatura pronta: enviar a cobrança',G.cob.filter(([x])=>x.f==='enviar'||x.f==='tem_fatura')],
+      ['','Esperando a conta da RGE',G.cob.filter(([x])=>!['pendente','enviar','tem_fatura'].includes(x.f))]],
+    cli:[['urg','Atrasadas',G.cli.filter(([x])=>x.f==='vencida'||x.f==='atrasado').sort((a,b)=>(a[0].cob||'')<(b[0].cob||'')?-1:1)],
+      ['','No prazo',G.cli.filter(([x])=>!(x.f==='vencida'||x.f==='atrasado')).sort((a,b)=>(a[0].cob||'9')<(b[0].cob||'9')?-1:1)]],
+    rge:(()=>{const l=G.rge.concat(antes).sort((a,b)=>venc(a)<venc(b)?-1:venc(a)>venc(b)?1:porNome(a,b));
+      const ok=l.filter(([x,et])=>!et.conf&&!et.semDados),dd=e=>cbDias(hoje,venc(e));
+      return [['urg','Conta da RGE vencida',ok.filter(e=>dd(e)<0)],['av','Vence em até 3 dias',ok.filter(e=>dd(e)>=0&&dd(e)<=3)],['','Vence depois',ok.filter(e=>dd(e)>3)],
+        ['av','Conferir',l.filter(([x,et])=>et.conf||et.semDados)]]})(),
+    ok:[['','',G.ok.slice().sort((a,b)=>{const ea=(a[1].st&&a[1].st.em)||'',eb=(b[1].st&&b[1].st.em)||'';return ea<eb?1:ea>eb?-1:porNome(a,b)})]]};
+  const MAX=40;
+  $('cbfCols').innerHTML=CBF_COLS.map(c=>{
+    let vistos=0;const todos=cbf.mais[c.k];
+    const corpo=grupos[c.k].filter(g=>g[2].length).map(([cls,t,l])=>{
+      const mostra=todos?l:l.slice(0,Math.max(0,MAX-vistos));vistos+=mostra.length;
+      return (t?`<div class="cbf-sub ${cls}">${E(t)} (${l.length})</div>`:'')+mostra.map(([x,et])=>cbfCard(x,et,mes)).join('');
+    }).join('');
+    const total=n(c.k),resto=total-vistos;
+    return `<section class="cbf-col${cbf.col===c.k?' on':''}" style="--c:${c.c}" aria-label="${E(c.tit)}"><header><em>${total}</em><small>${E(c.quem)}</small><b>${E(c.tit)}</b></header>`+
+      (corpo||`<p class="cbf-vazio">${c.k==='rge'?'Nenhuma conta da RGE esperando: todo cliente que pagou já tem a conta paga.':c.k==='ok'?'Nada concluído ainda neste mês.':'Nada aqui.'}</p>`)+
+      (resto>0?`<button type="button" class="cbf-mais" data-fxmais="${c.k}">Mostrar mais ${resto}</button>`:'')+'</section>';
+  }).join('');
+  $('cbfRodape').textContent=(fora?fora+' cliente(s) aguardando a 1ª fatura ou fora do rateio não entram no fluxo. ':'')+'Clique num cliente para ver a ficha; em "Pagar a RGE", o cartão abre a conta com o Pix copia e cola.';
+  const box=$('cbFluxoBox');
+  box.querySelectorAll('[data-fxcol]').forEach(b=>b.onclick=()=>{cbf.col=b.dataset.fxcol;cbRenderFluxo();
+    if(matchMedia('(max-width:760px)').matches)return;const col=box.querySelector('.cbf-col.on');if(col)col.scrollIntoView({block:'nearest',behavior:'smooth'})});
+  box.querySelectorAll('[data-fxmais]').forEach(b=>b.onclick=()=>{cbf.mais[b.dataset.fxmais]=true;cbRenderFluxo()});
+  box.querySelectorAll('[data-fxi]').forEach(b=>b.onclick=()=>{const x=cb.L[+b.dataset.fxi];if(!x)return;const et=cbfEtapa(x);
+    if(et.k==='rge'&&!et.conf&&!et.semDados)cbRgeAbrir(x);else cbDetalhe(x.k,b)});
+}
+$('cbfAnt').onclick=()=>{const i=cb.meses.indexOf(cbfMes());if(i>0){cb.mes=cb.meses[i-1];$('cbMes').value=cb.mes;cbf.mais={};cbRender()}};
+$('cbfProx').onclick=()=>{const i=cb.meses.indexOf(cbfMes());if(i>=0&&i<cb.meses.length-1){cb.mes=cb.meses[i+1];$('cbMes').value=cb.mes;cbf.mais={};cbRender()}};
+
 /* ===== Pagar a RGE (12/2026): o cliente pagou a cobrança → a OZZ paga a conta da RGE dele =====
    A conta de cada cobrança é a da PROGRAMAÇÃO com a mesma UC (nova ou antiga) e o mesmo vencimento da coluna VENCIMENTO RGE da aba
    (a mesma ligação do Controle do mês). A UC pode ter duas contas com esse vencimento (contas de dois meses, ou a RGE refez a conta):
@@ -5951,7 +6124,7 @@ $('cbMes').onchange=e=>{cb.mes=e.target.value;cbRender()};
 $('cbVend').onchange=e=>{cb.vend=e.target.value;cbRender()};
 $('cbInv').onchange=e=>{cb.inv=e.target.value;cbRender()};
 let cbT=null;$('cbBusca').oninput=e=>{clearTimeout(cbT);cbT=setTimeout(()=>{cb.busca=e.target.value.trim();cbRender()},150)};
-document.querySelectorAll('.cb-vistas button').forEach(b=>b.onclick=()=>{cb.vista=b.dataset.v;cbRender()});
+document.querySelectorAll('.cb-vistas button').forEach(b=>b.onclick=()=>{cb.vista=b.dataset.v;if(b.closest('#tab-cob'))try{localStorage.setItem('ozz_cb_vista',cb.vista)}catch(e){}cbRender()});
 
 /* ===== Controle do mês: a aba do mês da planilha no site (uma linha por cliente), com o que a equipe marcava nela ===== */
 const ctl={mes:null,f:'todos',busca:'',inv:'',vend:''};
