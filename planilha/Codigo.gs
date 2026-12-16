@@ -5013,7 +5013,47 @@ function rgePixDados_() {
     linha: Number(o['Linha PROGRAMAÇÃO']) || 0, motivo: t(o['Motivo']), por: t(o['Resolvido por']), ch: t(o['Cobrança (chave)']),
     rec: /^https:\/\//.test(t(o['Comprovante'])) ? t(o['Comprovante']) : '', tipo: t(o['Tipo']) || 'Pix', vb: iso(o['Vencimento do boleto']) }))
     .filter(x => x.res === RGE_PIX_RES_.conferir || x.em >= lim);
+  try { rgePixGeradoras_(l); } catch (e) {}
   return { ligado: ligado, ultima: ult, erro: err, auto: rgePixAutoLigado_(true), l: l };
+}
+/** Chave do nome para comparar titular × investidor: as palavras que identificam (sem LTDA, DE, ME…), em ordem. '' se é curto demais. */
+function rgePixChaveNome_(s) {
+  const w = rgePixToks_(s).sort();
+  return w.length >= 2 || (w.length === 1 && w[0].length >= 5 && !RGE_PIX_COMUM_[w[0]]) ? w.join(' ') : '';
+}
+/** Separa os Pix das geradoras (só na tela; a aba não muda). Em cada Pix põe:
+ *    g: 'usina' = a conta é de uma UC geradora (Cobranças Usinas / Rateio usinas);
+ *       'inv'   = o titular da conta é um investidor (INVESTIDORES, FATURAS GERADOR, GERADORES - CONSÓRCIO) e a UC não é
+ *                 de cliente cobrado nas abas do mês; sem conta, o nome do investidor está na descrição do Pix;
+ *    gn: o nome da usina / investidor;
+ *    cli: o titular é um investidor, mas a UC é de um cliente cobrado (fica com as unidades consumidoras): o nome do cliente. */
+function rgePixGeradoras_(l) {
+  if (!l || !l.length) return;
+  const ss = SpreadsheetApp.getActive(), tipos = tiposUc_(), inv = {};
+  const addInv = n => { n = String(n == null ? '' : n).trim(); const k = n && rgePixChaveNome_(n); if (k && !inv[k]) inv[k] = n; };
+  lerAbaCob_(ss.getSheetByName(ABA_COB_US)).forEach(o => addInv(o['Usina / investidor']));
+  Object.keys(tipos).forEach(u => { if (tipos[u][0] === 'usina') addInv(tipos[u][1]); });
+  const cli = {};
+  lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).forEach(o => {
+    if (String(o['Fora das abas'] || '').trim().toUpperCase() === 'SIM') return;   // só na CLIENTES, sem cobrança nas abas do mês
+    const n = String(o['Cliente'] || '').trim();
+    [o['UC (chave)'], o['UC'], o['UC antiga']].map(rgePixDig_).forEach(u => { if (u.length >= 7 && !cli[u]) cli[u] = n || u; });
+  });
+  const chaves = Object.keys(inv).map(k => ({ k: k, w: k.split(' ') }));
+  l.forEach(x => {
+    const tp = x.u ? tipos[x.u] : null;
+    if (tp && tp[0] === 'usina') { x.g = 'usina'; x.gn = tp[1] || ''; return; }
+    if (x.u) {
+      const k = rgePixChaveNome_(x.tit);
+      if (!k || !inv[k]) return;
+      if (cli[x.u]) { x.cli = cli[x.u]; return; }
+      x.g = 'inv'; x.gn = inv[k]; return;
+    }
+    // Pix sem conta: o nome inteiro do investidor (2 palavras ou mais) na descrição
+    const D = {}; rgePixNorm_(x.desc).split(' ').forEach(w => { D[w] = 1; });
+    const ach = chaves.filter(c => c.w.length >= 2 && c.w.every(w => D[w]));
+    if (ach.length === 1) { x.g = 'inv'; x.gn = inv[ach[0].k]; x.gd = 1; }
+  });
 }
 function rgePixDadosSeguro_() { try { return rgePixDados_(); } catch (e) { return { ligado: false, erro: { erro: e.message }, l: [] }; } }
 

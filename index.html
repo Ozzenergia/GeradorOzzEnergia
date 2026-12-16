@@ -4930,7 +4930,7 @@ function hjCartoes(){
         ir:['Abrir Cobranças',()=>{cb.grupo='rge';cb.vista='lista';abrir('cli','cobrancas')}]});
       const P=cb.dados.rgePix;
       if(P&&P.ligado&&P.l&&hjPode('ana')){
-        const l=P.l.filter(p=>p.res==='Conferir').sort((x,y)=>(y.em||'')<(x.em||'')?-1:1)
+        const l=P.l.filter(p=>cbRpGrupo(p)==='conf').sort((x,y)=>(y.em||'')<(x.em||'')?-1:1)
           .map(p=>it(p.desc||p.dest||'Pix para a RGE',(p.em?anaDataBR(p.em)+' · ':'')+E(p.motivo),p.v!=null?brl(p.v):'',()=>{cb.vista='rgepix';cb.rpF='conf';abrir('cli','cobrancas')}));
         C.push({k:'rgepix',cls:'av',tit:'🔁 Pix para a RGE para conferir',itens:l,sub:'Pix feitos no Asaas que o portal não ligou sozinho a uma conta da RGE',ir:['Abrir',()=>{cb.vista='rgepix';cb.rpF='conf';abrir('cli','cobrancas')}]});
       }
@@ -5623,11 +5623,14 @@ async function cbRgeProcurar(b){
   m.textContent=st.paga?'✓ Achei o Pix: a conta da RGE está paga.':'Ainda não achei o Pix desta conta no Asaas. Se pagou agora (ou agendou), o Pix aparece quando o Asaas terminar de enviar: tente de novo em alguns minutos.';
 }
 /* ----- vista "Pix para a RGE": os Pix que a OZZ fez no Asaas para a RGE e a conta de cada um ----- */
-const CB_RP={conf:'Para conferir',lig:'Ligados à conta',ign:'Ignorados'};
-const cbRpGrupo=p=>p.res==='Conferir'?'conf':p.res==='Ignorada'?'ign':'lig';
+const CB_RP={conf:'Para conferir',lig:'Ligados à conta',ign:'Ignorados',ger:'Geradoras e investidores'};
+/* situação do Pix (conferir / ligado / ignorado) e a aba onde ele aparece: os Pix das contas das usinas e dos investidores
+   (p.g, marcado pelo servidor) ficam na aba própria, para não se misturar com as unidades consumidoras */
+const cbRpRes=p=>p.res==='Conferir'?'conf':p.res==='Ignorada'?'ign':'lig';
+const cbRpGrupo=p=>p.g?'ger':cbRpRes(p);
 function cbRpBotao(){
   const b=$('cbRpBtn');if(!b)return;const P=cb.dados&&cb.dados.rgePix,mostra=hjPode('ana')&&!!cb.dados;
-  b.classList.toggle('hidden',!mostra);const n=P&&P.l?P.l.filter(p=>p.res==='Conferir').length:0;b.textContent='Pix para a RGE'+(n?' ('+n+')':'');
+  b.classList.toggle('hidden',!mostra);const n=P&&P.l?P.l.filter(p=>cbRpGrupo(p)==='conf').length:0;b.textContent='Pix para a RGE'+(n?' ('+n+')':'');
 }
 /* contas que podem receber este Pix: a sugerida pelo portal, as de mesmo valor e as em aberto perto da data do Pix */
 function cbRpOpcoes(p){
@@ -5649,22 +5652,24 @@ function cbRenderRgePix(){
     $('cbRpAgora').classList.add('hidden');$('cbRpTipos').innerHTML='';$('cbRpRodape').innerHTML='';$('cbRpCorpo').innerHTML='<tr><td colspan="5" class="ana-vazio">Sem dados ainda.</td></tr>';return}
   const u=P.ultima,er=P.erro,res=u&&u.res;
   $('cbRpSt').innerHTML=!P.ligado?'⚙️ <b>Asaas ainda não ligado.</b> Falta colar a chave de API do Asaas nas propriedades do script da planilha do portal (nome <code>ASAAS_API_KEY</code>).'
-    :'✅ <b>Pix para a RGE.</b> '+(u?'Última consulta em '+E(u.em)+(u.lidos!=null?' ('+(+u.lidos||0)+' Pix lido(s) no Asaas'+(res&&res.boletos?' + '+res.boletos+' boleto(s) de luz novo(s)':'')+(res&&res.novos!=null?', '+(+res.novos||0)+' novo(s) no total':'')+')':'')+'. Na lista: '+P.l.filter(p=>cbRpGrupo(p)==='lig').length+' ligado(s) a uma conta, '+P.l.filter(p=>cbRpGrupo(p)==='conf').length+' para conferir, '+P.l.filter(p=>cbRpGrupo(p)==='ign').length+' ignorado(s)'+(res?'. Nesta consulta: '+(res.marcada||0)+' conta(s) marcada(s) paga(s), '+(res.conferir||0)+' para conferir'+(res.pendentes?', '+res.pendentes+' Pix ainda processando no Asaas':''):'')+'. ':'Ainda não consultou. ')+
+    :'✅ <b>Pix para a RGE.</b> '+(u?'Última consulta em '+E(u.em)+(u.lidos!=null?' ('+(+u.lidos||0)+' Pix lido(s) no Asaas'+(res&&res.boletos?' + '+res.boletos+' boleto(s) de luz novo(s)':'')+(res&&res.novos!=null?', '+(+res.novos||0)+' novo(s) no total':'')+')':'')+'. Na lista: '+P.l.filter(p=>cbRpGrupo(p)==='lig').length+' ligado(s) a uma conta, '+P.l.filter(p=>cbRpGrupo(p)==='conf').length+' para conferir, '+P.l.filter(p=>cbRpGrupo(p)==='ign').length+' ignorado(s)'+(P.l.some(p=>p.g)?', '+P.l.filter(p=>p.g).length+' de geradoras e investidores':'')+(res?'. Nesta consulta: '+(res.marcada||0)+' conta(s) marcada(s) paga(s), '+(res.conferir||0)+' para conferir'+(res.pendentes?', '+res.pendentes+' Pix ainda processando no Asaas':''):'')+'. ':'Ainda não consultou. ')+
       (res&&res.semBoletos?'<span class="fx-neg">⚠️ Não consegui ler os boletos pagos (Pague Contas): '+E(res.semBoletos)+'</span> ':'')+
       (er?'<span class="fx-neg">⚠️ '+E(er.erro)+(er.em?' ('+E(er.em)+')':'')+'</span> ':'')+
       (res&&res.extrato?'<span class="fx-neg">Lido pelo extrato do Asaas (a chave não lê as transferências). O extrato não diz para quem foi o Pix, então o portal não marca nada sozinho: tudo fica em Para conferir. Para ler os Pix completos, cole nas propriedades do script uma chave do Asaas com a permissão de saque marcada, com o nome <code>ASAAS_TRANSF_KEY</code> (o portal só lê com ela, nunca paga).</span> ':'')+(res&&res.semPixTx?'<span class="fx-neg">A chave do Asaas não deixa ler os detalhes do Pix: o portal liga só pelo valor e pelo nome.</span> ':'')+
       (P.auto===false?'<b>Marcar sozinho está desligado</b> (aba Config da planilha do portal, linha 12 = NÃO): todo Pix fica para conferir.'
         :'O portal marca a conta PAGO na PROGRAMAÇÃO quando o código do Pix copia e cola é o da conta, ou quando o valor e o nome do titular batem com uma só conta. Nos boletos de luz pagos pelo Asaas (Pague Contas): quando a UC no código de barras ou o valor e o vencimento batem com uma só conta. O resto fica para conferir.');
   $('cbRpAgora').classList.toggle('hidden',!P.ligado);
-  if(!cb.rpF||!CB_RP[cb.rpF])cb.rpF=P.l.some(p=>p.res==='Conferir')?'conf':'lig';
-  const n=g=>P.l.filter(p=>cbRpGrupo(p)===g).length;
-  $('cbRpTipos').innerHTML=Object.keys(CB_RP).map(g=>`<button type="button" data-f="${g}" class="${cb.rpF===g?'on':''}" aria-pressed="${cb.rpF===g}">${CB_RP[g]} (${n(g)})</button>`).join('');
+  if(!cb.rpF||!CB_RP[cb.rpF])cb.rpF=P.l.some(p=>cbRpGrupo(p)==='conf')?'conf':'lig';
+  const n=g=>P.l.filter(p=>cbRpGrupo(p)===g).length,nGc=P.l.filter(p=>p.g&&p.res==='Conferir').length;
+  $('cbRpTipos').innerHTML=Object.keys(CB_RP).filter(g=>g!=='ger'||n(g)||cb.rpF==='ger').map(g=>`<button type="button" data-f="${g}" class="${cb.rpF===g?'on':''}" aria-pressed="${cb.rpF===g}"${g==='ger'?' title="Pix para a RGE das contas das usinas e dos investidores: não são unidades consumidoras dos clientes"':''}>${g==='ger'?'⚡ ':''}${CB_RP[g]} (${n(g)}${g==='ger'&&nGc?' · '+nGc+' para conferir':''})</button>`).join('');
   $('cbRpTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{cb.rpF=b.dataset.f;cbRenderRgePix()});
   const l=P.l.filter(p=>cbRpGrupo(p)===cb.rpF).sort((x,y)=>(y.em||'')<(x.em||'')?-1:(y.em||'')>(x.em||'')?1:0);
   const q=(cb.busca||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-  const l2=q?l.filter(p=>(p.desc+' '+p.tit+' '+p.uc+' '+p.dest).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q)):l;
-  $('cbRpCorpo').innerHTML=l2.length?l2.slice(0,400).map(p=>{const g=cbRpGrupo(p);
-    const conta=p.uc?`<b>${E(p.tit||'')}</b><small>UC ${E(p.uc)}${p.venc?' · venc. '+anaDataBR(p.venc):''}${p.vc!=null?' · '+brl(p.vc):''}${p.mes?' · ref. '+E(p.mes):''}</small>`:'<small>—</small>';
+  const l2=q?l.filter(p=>(p.desc+' '+p.tit+' '+p.uc+' '+p.dest+' '+(p.gn||'')+' '+(p.cli||'')).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q)):l;
+  $('cbRpCorpo').innerHTML=l2.length?l2.slice(0,400).map(p=>{const g=cbRpRes(p);
+    const tag=p.g==='usina'?`<span class="uc-tag usina" title="UC geradora${p.gn?' · '+E(p.gn):''}">USINA</span>`:p.g==='inv'?`<span class="uc-tag usina" title="${E(p.gd?'O nome do investidor está na descrição do Pix':'O titular da conta é investidor (INVESTIDORES / FATURAS GERADOR / GERADORES - CONSÓRCIO) e a UC não é de cliente cobrado nas abas do mês')}">INVESTIDOR</span>`:'';
+    const conta=(p.uc?`<b>${E(p.tit||'')}</b>${tag}<small>UC ${E(p.uc)}${p.venc?' · venc. '+anaDataBR(p.venc):''}${p.vc!=null?' · '+brl(p.vc):''}${p.mes?' · ref. '+E(p.mes):''}</small>`:p.g?`${tag}<small>investidor na descrição: ${E(p.gn||'')}</small>`:'<small>—</small>')+
+      (p.g==='usina'&&p.gn&&p.gn!==p.tit?`<small>usina: ${E(p.gn)}</small>`:'')+(p.cli?`<small class="cb-rp-cli" title="O nome do titular é o de um investidor, mas a UC é cobrada como cliente nas abas do mês">titular é investidor · UC do cliente ${E(p.cli)}</small>`:'');
     const pill=g==='lig'?`<span class="cb-st pago">${E(p.res==='Marcada'?'Marcada paga':p.res)}</span>`:g==='conf'?'<span class="cb-st atrasado">Conferir</span>':'<span class="cb-st nao_emitiu">Ignorado</span>';
     const acao=g==='conf'?`<div class="cb-as-acao"><select data-rpsel="${E(p.id)}" aria-label="Conta da RGE">${cbRpOpcoes(p)}</select><button class="btn pri sm" type="button" data-rplig="${E(p.id)}">Ligar</button><button class="btn sec sm" type="button" data-rpign="${E(p.id)}">Ignorar</button></div>`
       :`<button class="btn sec sm" type="button" data-rpdesf="${E(p.id)}" title="${g==='lig'?'Volta para Para conferir e tira o PAGO que este Pix pôs na PROGRAMAÇÃO':'Volta para Para conferir'}">Desfazer</button>`;
@@ -5672,7 +5677,7 @@ function cbRenderRgePix(){
       <td class="num" data-l="Valor">${p.v!=null?brl(p.v):'—'}${p.taxa?`<small>taxa ${brl(p.taxa)}</small>`:''}</td>
       <td data-l="Conta da RGE">${conta}</td><td data-l="Resultado">${pill}<small>${E(p.motivo)}</small>${p.por?`<small>por ${E(p.por)}</small>`:''}</td><td data-l="O que fazer">${acao}</td></tr>`}).join('')
     :`<tr><td colspan="5" class="ana-vazio">${P.ligado?'Nada aqui.':'Nenhum Pix lido ainda.'}</td></tr>`;
-  $('cbRpRodape').innerHTML=`<span>${l2.length} Pix${l2.length>400?' (mostrando 400)':''}</span><span>últimos 120 dias (os para conferir, todos) · ficam na aba "RGE Pix (Asaas)" da planilha do portal</span>`;
+  $('cbRpRodape').innerHTML=`<span>${l2.length} Pix${l2.length>400?' (mostrando 400)':''}</span><span>${cb.rpF==='ger'?'contas das usinas e dos investidores (não são unidades consumidoras dos clientes) · ':''}últimos 120 dias (os para conferir, todos) · ficam na aba "RGE Pix (Asaas)" da planilha do portal</span>`;
   const corpo=$('cbRpCorpo'),R=(cb.dados.rgeContas||{}).l||[];
   corpo.querySelectorAll('[data-rplig]').forEach(b=>b.onclick=()=>{const v=corpo.querySelector(`select[data-rpsel="${CSS.escape(b.dataset.rplig)}"]`).value,o=R[+v],p=P.l.find(q=>q.id===b.dataset.rplig);
     if(v===''||!o){alert('Escolha a conta da RGE que este Pix pagou.');return}
