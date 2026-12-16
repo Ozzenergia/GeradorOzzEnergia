@@ -4929,6 +4929,64 @@ function rgeAnexar_(r, usuario) {
 
 /** A equipe resolve um Pix para a RGE: ligar = { id, linha, uc, venc } liga à conta (marca PAGO se ainda não estava);
  *  ignorar = { id, motivo }; desfazer = { id } volta para Conferir (tira o PAGO e o "RGE paga" que este Pix pôs). */
+/** DIAGNÓSTICO do Pix para a RGE. Rode no editor (Executar → diagnosticoPixRge) e copie o "Registro de execução".
+ *  Só mostra CONTAGENS e tipos: nenhum nome, valor, chave ou id sai no registro. Não muda nada. */
+function diagnosticoPixRge() {
+  const L = [], log = s => L.push(s), cnt = (o, k) => { k = String(k == null || k === '' ? '(vazio)' : k); o[k] = (o[k] || 0) + 1; };
+  const props = PropertiesService.getScriptProperties(), tz = 'America/Sao_Paulo';
+  const nomes = Object.keys(props.getProperties()).filter(n => /asaas|transf|rge/i.test(n)).sort();
+  log('Propriedades (só os nomes): ' + nomes.join(', '));
+  const kT = String(props.getProperty('ASAAS_TRANSF_KEY') || '').trim(), kA = asaasChave_();
+  log('ASAAS_TRANSF_KEY: ' + (kT ? 'tem' : 'NÃO TEM (o nome tem que ser exatamente ASAAS_TRANSF_KEY)') + ' · ASAAS_API_KEY: ' + (kA ? 'tem' : 'não tem') +
+    (kT && kA && kT === kA ? ' · ATENÇÃO: as duas são a mesma chave' : ''));
+  const chave = asaasChaveTransf_(); if (!chave) { Logger.log(L.join('\n')); return L.join('\n'); }
+  const desde = Utilities.formatDate(new Date(Date.now() - RGE_PIX_JANELA_ * 864e5), tz, 'yyyy-MM-dd'), hoje = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  let B = null;
+  try { const pr = programacaoComCache_(false); B = rgePixBase_(pr.contas, {}, SpreadsheetApp.getActive().getSpreadsheetTimeZone());
+    log('PROGRAMAÇÃO: ' + B.contas.length + ' conta(s) · ' + Object.keys(B.chaves).length + ' chave(s) Pix das contas · ' + B.cnpjs.length + ' CNPJ(s) da RGE conhecidos');
+  } catch (e) { log('PROGRAMAÇÃO: erro ' + e.message); }
+  let trs = [];
+  try { trs = asaasTransferencias_(chave, desde); log('Transferências desde ' + desde + ': ' + trs.length); }
+  catch (e) { log('Transferências: ERRO ' + e.message); }
+  if (trs.length) {
+    const st = {}, op = {}, tp = {}, f = { doc: 0, docRge: 0, nome: 0, nomeRge: 0, chave: 0, chaveConta: 0, e2e: 0, semDest: 0, descRge: 0, valorConta: 0 };
+    trs.forEach(t => { const ba = t.bankAccount || {}; cnt(st, t.status); cnt(op, t.operationType); cnt(tp, t.type);
+      const doc = String(ba.cpfCnpj || '').replace(/\D/g, ''), nm = ba.ownerName || ba.accountName || '', k = String(ba.pixAddressKey || '').trim().toLowerCase();
+      if (doc) f.doc++; if (B && doc && B.cnpjs.indexOf(doc) >= 0) f.docRge++;
+      if (nm) f.nome++; if (/(^| )RGE( |$)/.test(rgePixNorm_(nm))) f.nomeRge++;
+      if (k) f.chave++; if (B && k && B.chaves[k]) f.chaveConta++;
+      if (t.endToEndIdentifier) f.e2e++; if (!doc && !nm && !k) f.semDest++;
+      if (/(^| )RGE( |$)/.test(rgePixNorm_(t.description))) f.descRge++;
+      if (B && B.contas.some(c => c.valor != null && Math.abs(c.valor - Number(t.value)) < 0.005)) f.valorConta++; });
+    log('  status: ' + JSON.stringify(st) + ' · operationType: ' + JSON.stringify(op) + ' · type: ' + JSON.stringify(tp));
+    log('  com CNPJ/CPF do destinatário: ' + f.doc + ' (da RGE: ' + f.docRge + ') · com nome: ' + f.nome + ' (com "RGE": ' + f.nomeRge + ')');
+    log('  com chave Pix: ' + f.chave + ' (igual à de uma conta: ' + f.chaveConta + ') · sem destinatário nenhum: ' + f.semDest + ' · com endToEnd: ' + f.e2e);
+    log('  "RGE" na descrição: ' + f.descRge + ' · valor igual ao de alguma conta da PROGRAMAÇÃO: ' + f.valorConta);
+    const amostra = trs.filter(t => t.endToEndIdentifier).slice(0, 5); let ok = 0, ext = 0, extRge = 0, conc = 0, errTx = '';
+    amostra.forEach(t => { try { const x = asaasPixTx_(t, chave); if (!x) return; ok++; const ea = x.externalAccount || {};
+      if (ea.cpfCnpj || ea.name) ext++; if (B && B.cnpjs.indexOf(String(ea.cpfCnpj || '').replace(/\D/g, '')) >= 0) extRge++; if (x.conciliationIdentifier) conc++; }
+      catch (e) { errTx = e.message; } });
+    log('  Pix (transação) de ' + amostra.length + ' transferência(s): achou ' + ok + ' · com destinatário ' + ext + ' (RGE: ' + extRge + ') · com código da conta ' + conc + (errTx ? ' · erro: ' + errTx : ''));
+  }
+  try { const r = asaasGet_('/pix/transactions?limit=100', chave), tp = {}, st = {}; let rge = 0, conc = 0, recentes = 0;
+    (r.data || []).forEach(x => { cnt(tp, x.type); cnt(st, x.status); const ea = x.externalAccount || {};
+      if (B && B.cnpjs.indexOf(String(ea.cpfCnpj || '').replace(/\D/g, '')) >= 0) rge++; if (x.conciliationIdentifier) conc++;
+      if (String(x.dateCreated || x.effectiveDate || '').slice(0, 10) >= desde) recentes++; });
+    log('Pix (transações), últimos 100: tipos ' + JSON.stringify(tp) + ' · status ' + JSON.stringify(st) + ' · desde ' + desde + ': ' + recentes + ' · para CNPJ da RGE: ' + rge + ' · com código da conta: ' + conc);
+  } catch (e) { log('Pix (transações): ERRO ' + e.message); }
+  try { const tp = {}; let n = 0;
+    for (let off = 0, v = 0; v < 10; v++) { const r = asaasGet_('/financialTransactions?startDate=' + desde + '&finishDate=' + hoje + '&limit=100&offset=' + off, chave);
+      (r.data || []).forEach(x => { n++; if (Number(x.value) < 0) cnt(tp, x.type); }); if (!r.hasMore || !(r.data || []).length) break; off += r.data.length; }
+    log('Extrato desde ' + desde + ': ' + n + ' lançamento(s) · saídas por tipo: ' + JSON.stringify(tp));
+  } catch (e) { log('Extrato: ERRO ' + e.message); }
+  let nao = {}; try { nao = JSON.parse(props.getProperty('RGEPIX_NAO') || '{}') || {}; } catch (e) {}
+  let ult = null; try { ult = JSON.parse(props.getProperty('RGEPIX_ULTIMA') || 'null'); } catch (e) {}
+  log('Guardados como "não é da RGE": ' + Object.keys(nao).length + ' · última consulta: ' + (ult ? ult.em + ', lidos ' + ult.lidos + ', ' + JSON.stringify(ult.res) : 'nenhuma'));
+  const out = L.join('\n'); Logger.log(out); return out;
+}
+/** Esquece os Pix guardados como "não é da RGE": a próxima consulta olha todos de novo. Rode no editor se precisar. */
+function pixRgeOlharTodosDeNovo() { PropertiesService.getScriptProperties().deleteProperty('RGEPIX_NAO'); Logger.log('Pronto: na próxima consulta o portal olha todos os Pix de novo.'); }
+
 function rgePixResolver(d, usuario) {
   const id = String(d && d.id || '').trim(), acao = String(d && d.acao || ''), quem = usuario.nome || usuario.email || '';
   if (!id || ['ligar', 'ignorar', 'desfazer'].indexOf(acao) < 0) return { ok: false, erro: 'pedido inválido' };
