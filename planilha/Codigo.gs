@@ -4997,7 +4997,7 @@ function rgeContasSite_(comPix) {
     const pago = /^PAGO/i.test(c.situacao || ''), o = { l: c.linha, n: c.nome, uc: c.uc || c.ucAntiga || '', u: rgePixDig_(c.uc), a: rgePixDig_(c.ucAntiga), venc: c.venc,
       valor: typeof c.valor === 'number' ? c.valor : null, sit: c.situacao || 'AGENDADO', mes: c.mes || '' };
     if (c.pagoEm) o.pago = c.pagoEm;
-    if (!pago && c.link) o.link = c.link;
+    if (!pago && c.link) { o.link = c.link; if (c.doc4) o.d4 = c.doc4; }
     if (!pago && comPix && /^000201/.test(String(c.pix || ''))) o.pix = c.pix;
     return o;
   }) };
@@ -5733,6 +5733,12 @@ function cobDados_(semGdash) {
       rge: ref ? { ref: ref, venc: iso(o['Última conta RGE: vencimento']), valor: typeof o['Última conta RGE: valor'] === 'number' ? o['Última conta RGE: valor'] : null, sit: t(o['Última conta RGE: situação']), link: /^https:\/\//i.test(t(o['Última conta RGE: link'])) ? t(o['Última conta RGE: link']) : '' } : null,
       fora: t(o['Fora das abas']) === 'SIM', semCad: t(o['Não está na CLIENTES']) === 'SIM', plano: planoDe_(o) };
   });
+  // 4 primeiros dígitos do CPF/CNPJ do titular (o site da RGE pede ao abrir a conta): vêm da PROGRAMAÇÃO, pelo link da conta
+  try {
+    const d4 = {};
+    ((programacaoComCache_(false) || {}).contas || []).forEach(k => { if (k.link && k.doc4) d4[k.link] = k.doc4; });
+    clientes.forEach(c => { if (c.rge && c.rge.link && d4[c.rge.link]) c.rge.d4 = d4[c.rge.link]; });
+  } catch (e) { /* sem os dígitos o link abre igual */ }
   const and = lerAndamento_();
   Object.keys(and).forEach(ch => { delete and[ch]._linha; });
   const meses = {}, cobs = lerAbaCob_(shL).filter(o => o['UC (chave)'] && o['Mês']).map(o => {
@@ -6073,7 +6079,7 @@ function lerCobrancas(ssAberta) {
     else if (ct.venc) { let y = Number(ct.venc.slice(0, 4)), mm = Number(ct.venc.slice(5, 7)) - 1; if (mm < 1) { mm = 12; y--; } ref = am(y, mm); }   // sem mês: o do vencimento − 1
     if (!ref) return;
     const k = chave(ct.uc, ct.ucAntiga, '');
-    const o = { ref: ref, est: !m, venc: ct.venc, valor: ct.valor, sit: ct.situacao, link: ct.link || '' };
+    const o = { ref: ref, est: !m, venc: ct.venc, valor: ct.valor, sit: ct.situacao, link: ct.link || '', d4: ct.link && ct.doc4 || '' };
     const a = ultRge[k];
     if (!a || ref > a.ref || (ref === a.ref && String(ct.venc) > String(a.venc))) ultRge[k] = o;
   });
@@ -6506,7 +6512,7 @@ function cadastroFicha(id, usuario) {
       if (!p.ok) out.avisos.push('não consegui ler a PROGRAMAÇÃO: ' + p.erro);
       else out.contas = { hoje: p.hoje, lidoEm: p.lidoEm, lista: p.contas.filter(k => ucs[dig(k.uc)] || ucs[dig(k.ucAntiga)])
         .sort((a, b) => (b.venc || '').localeCompare(a.venc || '')).slice(0, 36)
-        .map(k => ({ linha: k.linha, nome: k.nome, mes: k.mes, venc: k.venc, valor: k.valor, situacao: k.situacao, pagoEm: k.pagoEm, usinaCod: k.usinaCod, usinaNome: k.usinaNome, link: k.link, pix: k.pix, uc: k.uc })) };
+        .map(k => ({ linha: k.linha, nome: k.nome, mes: k.mes, venc: k.venc, valor: k.valor, situacao: k.situacao, pagoEm: k.pagoEm, usinaCod: k.usinaCod, usinaNome: k.usinaNome, link: k.link, doc4: k.link ? k.doc4 || '' : '', pix: k.pix, uc: k.uc })) };
     }
   }
   return out;
@@ -7175,10 +7181,13 @@ function lerProgramacao(ssAberta) {
   const cab = v[0].map(up), col = n => cab.indexOf(n);
   const C = { nome: col('NOME DO TITULAR'), uc: col('NUMERO DA UC'), ucAnt: col('UC ANTIGA'), cidade: col('CIDADE'), mes: col('MES DE REFERENCIA'),
     venc: col('DATA DE VENCIMENTO'), valor: col('VALOR DA CONTA'), email: col('DATA DO E MAIL'), link: col('LINK DE ACESSO A CONTA'),
-    pix: col('PIX COPIA E COLA'), sit: col('SITUACAO'), usCod: col('CODIGO USINA'), usNome: col('NOME USINA'), pago: col('DATA DE PAGAMENTO') };
+    pix: col('PIX COPIA E COLA'), sit: col('SITUACAO'), usCod: col('CODIGO USINA'), usNome: col('NOME USINA'), pago: col('DATA DE PAGAMENTO'),
+    d4: cab.findIndex(h => /PRIMEIROS DIGITOS/.test(h)) };
   if (C.nome < 0 || C.venc < 0) return { ok: false, erro: 'não achei as colunas NOME DO TITULAR e DATA DE VENCIMENTO na aba ' + ABA_PROGRAMACAO_EXT };
   const txt = (r, i) => i < 0 ? '' : (r[i] instanceof Date ? Utilities.formatDate(r[i], tz, 'dd/MM/yyyy') : String(r[i] == null ? '' : r[i]).trim());
   const dataISO = x => x instanceof Date ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : (String(x || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/) ? String(x).replace(/^(\d{2})\/(\d{2})\/(\d{4}).*/, '$3-$2-$1') : '');
+  // 4 primeiros dígitos do CPF/CNPJ do titular: o site da RGE pede para abrir a conta. Se a célula virou número, o zero da frente some (0123 → 123).
+  const doc4 = x => { const d = typeof x === 'number' ? (x > 0 ? String(Math.round(x)).padStart(4, '0') : '') : String(x == null ? '' : x).replace(/\D/g, ''); return d.length >= 4 ? d.slice(0, 4) : ''; };
   for (let i = 1; i < v.length; i++) {
     const r = v[i], nome = txt(r, C.nome);
     if (!nome) continue;
@@ -7187,7 +7196,8 @@ function lerProgramacao(ssAberta) {
     base.contas.push({ linha: i + 1, nome: nome, uc: txt(r, C.uc), ucAntiga: txt(r, C.ucAnt), cidade: txt(r, C.cidade), mes: mes,
       venc: dataISO(r[C.venc]), valor: C.valor >= 0 && typeof r[C.valor] === 'number' ? r[C.valor] : null,
       link: /^https:\/\//i.test(link) ? link : '', pix: txt(r, C.pix),
-      situacao: (txt(r, C.sit) || 'AGENDADO').toUpperCase(), usinaCod: txt(r, C.usCod).replace(/\.0+$/, ''), usinaNome: txt(r, C.usNome), pagoEm: txt(r, C.pago) });
+      situacao: (txt(r, C.sit) || 'AGENDADO').toUpperCase(), usinaCod: txt(r, C.usCod).replace(/\.0+$/, ''), usinaNome: txt(r, C.usNome), pagoEm: txt(r, C.pago),
+      doc4: C.d4 < 0 ? '' : doc4(r[C.d4]) });
   }
   return base;
 }
