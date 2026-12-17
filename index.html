@@ -5955,7 +5955,7 @@ $('fcCsv').onclick=()=>{
      ou o que um relatório do portal deixou pendente); VALOR = a coluna INVESTIDOR (R$) da linha (= injetado × R$/kWh); REF = a coluna REF*.
    - situação de cada linha: o PGTO, quando alguém já marcou; se não, o STATUS do cliente (PAGO → REGULAR; ATRASADO/AGUARDANDO → INADIMPLENTE; sem fatura → ATRASO RGE).
    - usina (cabeçalho, tipo, adesão): aba INVESTIDORES; quem paga a conta da usina: FATURAS GERADOR;
-     fatura mínima: a conta da usina do mês anterior (PROGRAMAÇÃO ou as contas de usina que o Leitor leu).
+     fatura mínima: as contas da usina que a OZZ já pagou e ainda não foram descontadas (PROGRAMAÇÃO, contas lidas pelo Leitor, pagamentos à RGE no Asaas).
    - A PAGAR = adimplência (linhas REGULAR) − fatura mínima − adesão ± acertos. A inadimplência aparece, mas não entra no pagamento. */
 const RI_MES=['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
 const riN=x=>String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -6054,6 +6054,15 @@ const riValMedia=(x,vlUs)=>riR2((Number(x.med)||0)*(Number(x.vl)||Number(vlUs)||
 /** Um acerto conta no total? (o desconto da média paga antes só vale quando a linha da fatura entra como REGULAR) */
 const riAcVale=(r,a)=>!a.lk||r.linhas.some(x=>x.k===a.lk&&x.on&&x.st==='REGULAR');
 
+/** A conta da usina já foi paga pela OZZ? 'sim' (PROGRAMAÇÃO PAGO, data de pagamento ou pagamento à RGE no Asaas),
+ *  'presumida' (só a conta lida, sem registro de pagamento, e o vencimento já passou) ou '' (agendada/não paga). */
+function riFmPaga(c,hoje){
+  const s=riN(c.sit);
+  if(/^PAGO/.test(s)||c.pago||/paga pelo Asaas/.test(c.fonte||''))return 'sim';
+  if(s)return '';
+  const v=String(c.venc||''),m=v.match(/^(\d{2})\/(\d{2})\/(\d{4})/),iso=m?m[3]+'-'+m[2]+'-'+m[1]:v.slice(0,10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso)&&iso<hoje?'presumida':'';
+}
 /** Totais do relatório. */
 function riTot(r){
   const on=r.linhas.filter(x=>x.on),com=on.filter(x=>x.st!=='ATRASO RGE');
@@ -6086,7 +6095,7 @@ function riObs(r,M){
   const med=on.filter(x=>x.media);if(med.length){const a=[...new Set(med.map(uc))];P.push(`${pl(a.length,'A UC','As UCs')} ${lista(a)} ${pl(a.length,'foi paga','foram pagas')} pela média de consumo, porque a RGE ainda não emitiu a fatura; a diferença será acertada no próximo relatório.`)}
   const inad=on.filter(x=>x.st==='INADIMPLENTE');if(inad.length){const a=[...new Set(inad.map(uc))];P.push(`${pl(a.length,'A UC','As UCs')} ${lista(a)} ${pl(a.length,'está','estão')} em situação de inadimplência; o valor em aberto será pago quando o cliente quitar.`)}
   const pend=on.filter(x=>x.de&&x.st==='REGULAR');if(pend.length)P.push(`Inclui ${pl(pend.length,'o valor pendente','os valores pendentes')} de ${lista(pend.map(x=>riRefCurta(x.ref).toLowerCase()+' da UC '+uc(x)))}.`);
-  if(r.fm&&!r.fm.inv&&!r.fm.contas.some(c=>c.on))P.push(`A fatura mínima de ${riMesNome(riMesAdd(M,-1)).toLowerCase()} da usina ainda não foi emitida; será descontada no próximo relatório.`);
+  if(r.fm&&!r.fm.inv&&!r.fm.contas.some(c=>c.on))P.push(`A fatura mínima de ${riMesNome(riMesAdd(M,-1)).toLowerCase()} da usina ${r.fm.contas.some(c=>c.mes===riMesAdd(M,-1))?'será descontada no próximo relatório':'ainda não foi emitida; será descontada no próximo relatório'}.`);
   if(r.fm&&r.fm.inv)P.push('A fatura mínima da usina é paga diretamente pelo investidor.');
   return P.join('\n')||'N/A';
 }
@@ -6164,7 +6173,7 @@ function riMontar(d){
   // --- contas das usinas: PROGRAMAÇÃO primeiro; as contas lidas pelo Leitor completam (mesma UC e mês = a mesma conta)
   const contasU=[],vistaC={};
   (d.contas||[]).forEach(c=>{const k=ucCanon(c.uc||c.ucA)+'|'+(c.mes||'l'+c.l);if(vistaC[k])return;vistaC[k]=1;contasU.push(Object.assign({k,fonte:'PROGRAMAÇÃO'},c))});
-  const rs=v=>'R$ '+riR2(v).toFixed(2).replace('.',','),dt=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+  const rs=v=>'R$ '+riR2(v).toFixed(2).replace('.',','),dt=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'',hojeIso=d.hoje||new Date().toISOString().slice(0,10);
   const isoV=v=>{v=String(v||'');const m=v.match(/^(\d{2})\/(\d{2})\/(\d{4})/);return m?m[3]+'-'+m[2]+'-'+m[1]:v.slice(0,10)};
   // a conta lida no Leitor é o valor exato da conta: vale mais que o da PROGRAMAÇÃO
   (d.fatUsina||[]).forEach(c=>{const k=ucCanon(c.uc)+'|'+c.mes,j=contasU.findIndex(x=>x.k===k);
@@ -6203,15 +6212,23 @@ function riMontar(d){
     const ucsG=[...new Set(ks.flatMap(k=>(us[k]||usDe(k)||{ucs:[]}).ucs))];
     const bate=x=>{const dd=riDig(x);return dd.length>=7&&ucsG.some(u=>u===dd||(u.length>=11&&u.slice(0,-2)===dd)||(dd.length>=11&&dd.slice(0,-2)===u))};
     const invPaga=a0.fm==='inv'||(a0.fm!=='ozz'&&ks.some(k=>us[k]&&us[k].invPaga));
+    // Regra: só se desconta a conta que a OZZ JÁ PAGOU e que ainda não foi descontada (a não paga entra no relatório do mês em que for paga).
+    // Contas antigas: o portal só sabe o que já foi descontado a partir do 1º relatório salvo deste investidor; antes disso, marca-se à mão.
+    const ini=(histOrd.find(h=>ks.includes(h.chave))||{}).mes||'',desdeIni=m=>!!ini&&!!m&&m>=riMesAdd(ini,-1);
     const contas=[];
     contasU.filter(c=>bate(c.uc)||bate(c.ucA)).forEach(c=>{
       if(c.mes&&c.mes>mAnt)return;   // a conta deste mês entra no próximo relatório
       if(fmFeitas[c.k])return;
       const o={k:c.k,uc:String(c.uc||c.ucA||''),mes:c.mes||'',valor:c.valor,sit:c.sit||'',venc:c.venc||'',fonte:c.fonte,pdf:c.pdf||'',on:false,motivo:'',nota:c.nota||''};
+      const pg=riFmPaga(c,hojeIso),ref=c.mes?riRefCurta(c.mes).toLowerCase():'';
+      if(pg==='presumida')o.nota=(o.nota?o.nota+'; ':'')+'não achei o pagamento (PROGRAMAÇÃO/Asaas): venceu em '+dt(isoV(c.venc))+', considerei paga';
       if(relAC)o.motivo='relatório AC (acumulado): a fatura mínima fica no relatório normal da usina';
       else if(invPaga)o.motivo='a fatura mínima é paga pelo investidor';
-      else if(c.mes===mAnt){if(fmUsada[c.k])o.motivo='já está no relatório de '+fmUsada[c.k];else{o.on=true;fmUsada[c.k]=nomeOrig}}
-      else o.motivo=c.mes?'conta de '+riRefCurta(c.mes).toLowerCase()+': marque se ainda não foi descontada':'conta sem o mês de referência na PROGRAMAÇÃO';
+      else if(fmUsada[c.k])o.motivo='já está no relatório de '+fmUsada[c.k];
+      else if(!c.mes)o.motivo='conta sem o mês de referência na PROGRAMAÇÃO';
+      else if(!pg)o.motivo='a OZZ ainda não pagou esta conta'+(c.sit?' (PROGRAMAÇÃO: '+String(c.sit).toLowerCase()+')':'')+': entra no relatório do mês em que for paga. Marque se já pagou';
+      else if(c.mes===mAnt||desdeIni(c.mes)){o.on=true;fmUsada[c.k]=nomeOrig;if(c.mes<mAnt)o.motivo='conta de '+ref+' paga depois: ainda não tinha sido descontada'}
+      else o.motivo='conta de '+ref+': marque se ainda não foi descontada (o portal só sabe o que já foi descontado a partir do 1º relatório salvo)';
       contas.push(o)});
     contas.sort((a,b)=>(b.mes||'').localeCompare(a.mes||''));
     const avFm=contas.filter(c=>c.on&&c.nota).map(c=>`Fatura mínima de ${riRefCurta(c.mes).toLowerCase()}: ${c.nota}. Confira o valor.`);
