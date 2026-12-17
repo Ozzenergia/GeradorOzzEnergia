@@ -6136,9 +6136,23 @@ function riMontar(d){
   // --- contas das usinas: PROGRAMAÇÃO primeiro; as contas lidas pelo Leitor completam (mesma UC e mês = a mesma conta)
   const contasU=[],vistaC={};
   (d.contas||[]).forEach(c=>{const k=ucCanon(c.uc||c.ucA)+'|'+(c.mes||'l'+c.l);if(vistaC[k])return;vistaC[k]=1;contasU.push(Object.assign({k,fonte:'PROGRAMAÇÃO'},c))});
+  const rs=v=>'R$ '+riR2(v).toFixed(2).replace('.',','),dt=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+  const isoV=v=>{v=String(v||'');const m=v.match(/^(\d{2})\/(\d{2})\/(\d{4})/);return m?m[3]+'-'+m[2]+'-'+m[1]:v.slice(0,10)};
+  // a conta lida no Leitor é o valor exato da conta: vale mais que o da PROGRAMAÇÃO
   (d.fatUsina||[]).forEach(c=>{const k=ucCanon(c.uc)+'|'+c.mes,j=contasU.findIndex(x=>x.k===k);
-    if(j>=0){if(contasU[j].valor==null&&c.valor!=null)contasU[j].valor=c.valor;if(c.pdf&&!contasU[j].pdf)contasU[j].pdf=c.pdf;return}
-    vistaC[k]=1;contasU.push({k,fonte:'conta lida',uc:c.uc,ucA:'',mes:c.mes,valor:c.valor,sit:'',venc:c.venc||'',pdf:c.pdf||''})});
+    if(j>=0){const x=contasU[j];if(c.valor!=null&&(x.valor==null||Math.abs(x.valor-c.valor)>0.05)){if(x.valor!=null)x.nota='na PROGRAMAÇÃO estava '+rs(x.valor)+'; vale o da conta lida';x.valor=c.valor;x.fonte='conta lida (Leitor)'}
+      if(c.pdf&&!x.pdf)x.pdf=c.pdf;return}
+    vistaC[k]=1;contasU.push({k,fonte:'conta lida (Leitor)',uc:c.uc,ucA:'',mes:c.mes,valor:c.valor,sit:'',venc:c.venc||'',pdf:c.pdf||''})});
+  // 3ª fonte: conta da usina paga à RGE pelo Asaas (boleto ou Pix ligado à conta). Preenche o que falta; se o valor pago é outro, avisa
+  (d.pagUsina||[]).forEach(p=>{
+    const est=!p.mes,mes=p.mes||(p.venc?riMesAdd(p.venc.slice(0,7),-1):'');if(!mes)return;
+    const cu=ucCanon(p.uc),k=cu+'|'+mes,como='paga pelo Asaas ('+p.tipo+' em '+dt(p.em)+')',vl=p.valorConta!=null?p.valorConta:p.pago;
+    const x=contasU.find(c=>c.k===k)||(p.venc?contasU.find(c=>ucCanon(c.uc||c.ucA)===cu&&isoV(c.venc)===p.venc):null);
+    if(x){if(x.valor==null&&vl!=null){x.valor=vl;x.fonte=(x.fonte?x.fonte+' · ':'')+como;if(p.valorConta==null)x.nota='valor pago (pode ter juros ou multa)'}
+      else{x.fonte=(x.fonte||'')+' · '+como;if(p.pago!=null&&x.valor!=null&&Math.abs(p.pago-x.valor)>0.05)x.nota=(x.nota?x.nota+'; ':'')+'pago '+rs(p.pago)+' pelo Asaas, diferente da conta (juros ou multa?)'}
+      return}
+    vistaC[k]=1;contasU.push({k,fonte:como,uc:p.uc,ucA:'',mes,valor:vl,sit:'PAGO',venc:p.venc||'',pdf:'',
+      nota:[est?'mês estimado pelo vencimento':'',p.valorConta==null?'valor pago (pode ter juros ou multa)':''].filter(Boolean).join('; ')})});
   const rels=[],fmUsada={},usados=new Set();
   Object.values(grupos).map(ks=>ks.slice().sort((a,b)=>peso(a)-peso(b)||a.localeCompare(b))).sort((a,b)=>a[0].localeCompare(b[0])).forEach(ks=>{
     const k0=ks[0],a0=aj[k0]||{},u0=us[k0]||null;
@@ -6163,20 +6177,21 @@ function riMontar(d){
     contasU.filter(c=>bate(c.uc)||bate(c.ucA)).forEach(c=>{
       if(c.mes&&c.mes>mAnt)return;   // a conta deste mês entra no próximo relatório
       if(fmFeitas[c.k])return;
-      const o={k:c.k,uc:String(c.uc||c.ucA||''),mes:c.mes||'',valor:c.valor,sit:c.sit||'',venc:c.venc||'',fonte:c.fonte,pdf:c.pdf||'',on:false,motivo:''};
+      const o={k:c.k,uc:String(c.uc||c.ucA||''),mes:c.mes||'',valor:c.valor,sit:c.sit||'',venc:c.venc||'',fonte:c.fonte,pdf:c.pdf||'',on:false,motivo:'',nota:c.nota||''};
       if(invPaga)o.motivo='a fatura mínima é paga pelo investidor';
       else if(c.mes===mAnt){if(fmUsada[c.k])o.motivo='já está no relatório de '+fmUsada[c.k];else{o.on=true;fmUsada[c.k]=nomeOrig}}
       else o.motivo=c.mes?'conta de '+riRefCurta(c.mes).toLowerCase()+': marque se ainda não foi descontada':'conta sem o mês de referência na PROGRAMAÇÃO';
       contas.push(o)});
     contas.sort((a,b)=>(b.mes||'').localeCompare(a.mes||''));
+    const avFm=contas.filter(c=>c.on&&c.nota).map(c=>`Fatura mínima de ${riRefCurta(c.mes).toLowerCase()}: ${c.nota}. Confira o valor.`);
     const ad=u0&&u0.ad>0&&u0.vl>0?{kwh:u0.ad,vl:u0.vl,on:false,feita:adFeita[k0]||''}:null;
     const cab={emp:a0.emp||nomeOrig,prop:a0.prop||riProp(nomeOrig),ucN:a0.ucN||(u0?u0.ucN:''),ucA:a0.ucA||(u0?u0.ucA:''),doc:a0.doc||(u0?u0.doc:''),
       ref:riRefLonga(M),tipo:a0.tipo||riTipo(ks.flatMap(k=>us[k]?us[k].tipos:[])),conc:a0.conc||(u0&&u0.conc)||''};
-    const av=[];
+    const av=avFm.slice();
     if(!u0)av.push('Este investidor não está na aba INVESTIDORES: confira o cabeçalho (CPF/CNPJ, UC da usina e concessionária).');
     Object.entries(apelidos).forEach(([a,b])=>av.push(`Na aba do mês o investidor está como "${a}"; na INVESTIDORES, "${b}".`));
     const info={};
-    if(!invPaga&&!contas.some(c=>c.mes===mAnt))info.fm=`A conta da usina de ${riRefCurta(mAnt).toLowerCase()} não está na PROGRAMAÇÃO nem nas contas lidas pelo Leitor. Se ela já chegou, inclua o valor aqui (ou leia a conta da usina no Leitor de faturas).`;
+    if(!invPaga&&!contas.some(c=>c.mes===mAnt))info.fm=`A conta da usina de ${riRefCurta(mAnt).toLowerCase()} não está na PROGRAMAÇÃO, nas contas lidas pelo Leitor nem nos pagamentos à RGE pelo Asaas. Se ela já chegou, inclua o valor aqui (ou leia a conta da usina no Leitor de faturas).`;
     contas.filter(c=>c.on&&c.valor==null).forEach(c=>av.push(`A conta da usina de ${riRefCurta(c.mes).toLowerCase()} está sem valor: preencha em "Fatura mínima".`));
     const ucsLin=[...new Set(linhas.map(x=>riDig(x.ucN||x.uc)).filter(Boolean))];
     const rel={v:1,mes:M,chave:k0,ks:ks.slice(),nomes:ks.map(k=>us[k]?us[k].nome:(L.find(l=>riN(l.inv)===k)||{}).inv||k),cab,linhas,fm:{inv:invPaga,contas},ad,acertos,obs:'',obsAuto:true,avisos:av,info,ucsG,ucsLin,vlUs:u0&&u0.vl||null};
@@ -6364,7 +6379,7 @@ function riEdRender(){
       ${fm.contas.length?`<div class="ana-tabela ri-tab"><div class="ana-scroll"><table><tbody>${fm.contas.map((c,j)=>`<tr data-fm="${j}"><td class="ri-chk"><label class="ana-chk"><input type="checkbox" data-a="fmOn"${c.on?' checked':''}${fm.inv?' disabled':''} aria-label="Descontar esta conta"></label></td>
         <td data-l="UC"><b>${E(c.uc)}</b><small>${c.mes?'conta de '+riRefCurta(c.mes).toLowerCase():'sem o mês'}${c.venc?' · venc. '+E(c.venc):''}${c.sit?' · '+E(c.sit.toLowerCase()):''}</small></td>
         <td data-l="Valor" class="num"><input data-fmc="valor" inputmode="decimal" value="${riIn(c.valor,2)}" aria-label="Valor da conta"></td>
-        <td data-l="De onde" class="cb-motivo">${E(c.fonte||'')}${c.pdf?` · <a href="${E(c.pdf)}" target="_blank" rel="noopener">ver a conta ↗</a>`:''}${c.motivo?`<span class="ri-mot">${E(c.motivo)}</span>`:''}</td>
+        <td data-l="De onde" class="cb-motivo">${E(c.fonte||'')}${c.nota?`<span class="ri-mot ri-al">⚠️ ${E(c.nota)}</span>`:''}${c.pdf?` · <a href="${E(c.pdf)}" target="_blank" rel="noopener">ver a conta ↗</a>`:''}${c.motivo?`<span class="ri-mot">${E(c.motivo)}</span>`:''}</td>
         <td>${c.manual?'<button type="button" class="cb-passo sec" data-a="fmRm">Remover</button>':''}</td></tr>`).join('')}</tbody></table></div></div>`
         :'<div class="cb-motivo">Nenhuma conta desta usina na PROGRAMAÇÃO nem nas contas lidas pelo Leitor.</div>'}
       <div class="ri-acoes"><button type="button" class="cb-passo sec" data-a="fmAdd">+ Incluir uma conta da usina à mão</button></div>${e.add==='fm'?riEdFmForm(rel):''}</div></div>

@@ -9088,8 +9088,42 @@ function relInvDados(req) {
     });
   } catch (e) { avisos.push('Faturas Lidas: ' + e.message); }
 
+  /* ---------- fatura mínima, 3ª fonte: contas de usina pagas à RGE pelo Asaas (aba RGE Pix (Asaas): boleto ou Pix ligado à conta) ----------
+     Só leitura. A UC vem da conta ligada (coluna UC) ou do código de barras do boleto; o mês, da conta ligada (Mês da conta) —
+     sem ela, o site estima pelo vencimento e pede para conferir. Valor: o da conta, se houver; senão o valor pago (pode ter juros). */
+  const pagUsina = [];
+  try {
+    const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : (String(x == null ? '' : x).trim().match(/^\d{4}-\d{2}-\d{2}/) || [''])[0]
+      || ((m => m ? m[3] + '-' + m[2] + '-' + m[1] : '')(String(x == null ? '' : x).trim().match(/^(\d{2})\/(\d{2})\/(\d{4})/)));
+    const ehUs = u => !!u && (ucsUsina[u] || (u.length >= 11 && ucsUsina[u.slice(0, -2)]));
+    const ucsLista = Object.keys(ucsUsina).filter(u => u.length >= 7);
+    lerAbaCob_(ssP.getSheetByName(ABA_RGE_PIX)).forEach(o => {
+      const res = String(o['Resultado'] || '').trim();
+      if (res === RGE_PIX_RES_.ignorada) return;
+      const boleto = String(o['Tipo'] || '').trim() === 'Boleto';
+      let uc = dig(o['UC']);
+      if (!ehUs(uc)) {
+        uc = '';
+        if (boleto) {   // UC da usina dentro do campo livre do código de barras (arrecadação)
+          const b44 = rgeBarra44_(o['Linha digitável']), livre = b44[0] === '8' ? b44.slice(19) : '';
+          const ach0 = livre ? ucsLista.filter(u => livre.indexOf(u) >= 0) : [],   // a UC curta dentro da longa conta uma vez só
+            ach = ach0.filter(u => !ach0.some(w => w !== u && w.indexOf(u) >= 0));
+          if (ach.length === 1) uc = ach[0];
+        }
+      }
+      if (!uc) return;
+      const em = iso(o['Pix em']), mesC = mesTxt_(o['Mês da conta']).replace(/^'/, '');
+      const venc = iso(o['Vencimento da conta']) || iso(o['Vencimento do boleto']);
+      const mes = /^\d{4}-\d{2}$/.test(mesC) ? mesC : '';
+      const ref = mes || (venc ? venc.slice(0, 7) : em.slice(0, 7));
+      if (!ref || ref < desdeFm || ref > mAdd(M, 2)) return;
+      pagUsina.push({ uc: uc, mes: mes, venc: venc, em: em, tipo: boleto ? 'boleto' : 'Pix', pago: num(o['Valor (R$)']),
+        valorConta: o['Valor da conta (R$)'] === '' || o['Valor da conta (R$)'] == null ? null : num(o['Valor da conta (R$)']), ligada: !!mes && !!dig(o['UC']) });
+    });
+  } catch (e) { avisos.push('RGE Pix (Asaas): ' + e.message); }
+
   return { ok: true, mes: M, lidoEm: Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), abas: abas, linhas: linhas, outras: outras, usinas: usinas,
-    contas: contas, fatUsina: fatUsina, hist: hist, salvos: salvos, ajustes: ajustes, avisos: avisos };
+    contas: contas, fatUsina: fatUsina, pagUsina: pagUsina, hist: hist, salvos: salvos, ajustes: ajustes, avisos: avisos };
 }
 
 /** Aba do portal para os relatórios (Mês e Chave ficam como texto: "2026-11" não vira data). */
