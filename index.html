@@ -1749,7 +1749,7 @@ body.locked{overflow:hidden}
   <div class="card cb-ac" role="dialog" aria-modal="true" aria-labelledby="espMTit" style="max-width:520px">
     <h3 id="espMTit">✨ Liberar desconto especial</h3><p id="espMSub"></p>
     <div id="espMDet" style="font-size:14px;line-height:1.55;margin-bottom:10px"></div>
-    <label>Desconto liberado (%) <small>pode mudar o que o vendedor pediu (até 22%)</small><input id="espMPct" type="text" inputmode="decimal" maxlength="5"></label>
+    <label>Desconto liberado (%) <small>pode mudar o que o vendedor pediu (sem limite)</small><input id="espMPct" type="text" inputmode="decimal" maxlength="5"></label>
     <label>Resposta ao vendedor <small>obrigatória para recusar</small><textarea id="espMResp" rows="2" maxlength="500" style="font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px" placeholder="ex.: a diretoria libera até 18%"></textarea></label>
     <div class="alert" id="espMMsg"></div>
     <div class="cb-ac-bts" style="flex-wrap:wrap"><button class="btn sec sm" type="button" id="espMFechar">Fechar</button><button class="btn sec sm" type="button" id="espMVer">👁️ Ver a simulação no Gerador</button><button class="btn sec sm" type="button" id="espMRec">❌ Recusar</button><button class="btn sm" type="button" id="espMLib">✅ Liberar</button></div>
@@ -8982,11 +8982,13 @@ function extraValues(){const o={};$('propGrid').querySelectorAll('[data-key]').f
 $('propGrid').addEventListener('input',e=>{if(CALC_DEPS.includes(e.target.dataset.key))recompute()});
 
 /* Plano Especial (versão 85): só Admin e TI; % digitado (até 22%), liberado pela diretoria na negociação */
-const PLANO_ESP=99,ESP_MAX=22;
+const PLANO_ESP=99,ESP_MAX=22,ESP_MAX_LIB=99;   // vendedor pede até 22%; Admin, Administrativo e TI dão sem limite (12/2026)
 const espLibera=()=>['admin','administrativo','ti'].includes(perfilVisto())&&!isVisitor();   // fazem direto e liberam o dos vendedores
 const espVendedor=()=>perfilVisto()==='vendedor'&&!isVisitor();   // 12/2026: o vendedor simula e pede a liberação
 const podeEspecial=()=>espLibera()||espVendedor();
-const espPct=()=>{const n=Number($('espPct').value.replace('%','').replace(',','.').trim());return n>0&&n<=ESP_MAX?n:0};
+// até quanto esta pessoa pode usar: quem libera, sem limite; o vendedor, 22% ou o % que liberaram para ele
+const espMax=()=>espLibera()?ESP_MAX_LIB:Math.max(ESP_MAX,(esp&&esp.atual&&esp.atual.sit==='Liberado'&&esp.atual.pctLib)||0);
+const espPct=()=>{const n=Number($('espPct').value.replace('%','').replace(',','.').trim());return n>0&&n<=espMax()?n:0};
 let espVendCarregado=false;
 // a primeira opção é a própria pessoa logada (valor vazio = o nome do login)
 const espEu=()=>`<option value="">${anaEsc(String((sessao()||{}).nome||'').trim()||'Eu')}</option>`;
@@ -9009,7 +9011,7 @@ function renderPlans(){
   if(!esp&&planSel===PLANO_ESP)planSel=-1;
   if(box.children.length!==cfg.planos.length+(esp?1:0))
     box.innerHTML=cfg.planos.map((p,i)=>`<button type="button" class="plan" data-i="${i}"><small></small><b></b><i></i></button>`).join('')
-      +(esp?`<button type="button" class="plan plan-esp" data-i="${PLANO_ESP}"><small>✨ Especial</small><b></b><i>${espLibera()?'liberado pela diretoria':'precisa de liberação'} · até ${ESP_MAX}%</i></button>`:'');
+      +(esp?`<button type="button" class="plan plan-esp" data-i="${PLANO_ESP}"><small>✨ Especial</small><b></b><i>${espLibera()?'sem limite de %':'precisa de liberação · até '+ESP_MAX+'%'}</i></button>`:'');
   if(esp){const el=box.children[cfg.planos.length],v=espPct();el.classList.toggle('sel',planSel===PLANO_ESP);el.querySelector('b').textContent=v?fmtBR(v,v%1?1:0)+'%':'—'}
   $('espBox').classList.toggle('hidden',!(esp&&planSel===PLANO_ESP));try{espLibRender()}catch(e){}
   cfg.planos.forEach((p,i)=>{
@@ -9024,7 +9026,7 @@ function renderPlans(){
 }
 $('plans').addEventListener('click',e=>{const b=e.target.closest('.plan');if(!b)return;planSel=+b.dataset.i;renderPlans();renderVals();
   if(planSel===PLANO_ESP){if(!espVendCarregado&&$('espVend').options.length<2)$('espVend').innerHTML=espEu();espVendedores();if(!espPct())$('espPct').focus()}});
-$('espPct').addEventListener('input',()=>{const n=Number($('espPct').value.replace(',','.'));$('planWarn').textContent=$('espPct').value.trim()&&!espPct()?'⚠️ O desconto especial vai de 0 a '+ESP_MAX+'%'+(n>ESP_MAX?' (máximo '+ESP_MAX+'%)':''):'';
+$('espPct').addEventListener('input',()=>{const n=Number($('espPct').value.replace(',','.'));$('planWarn').textContent=$('espPct').value.trim()&&!espPct()?'⚠️ O desconto especial vai de 0 a '+espMax()+'%'+(n>espMax()?' (máximo '+espMax()+'%)':''):'';
   const el=$('plans').children[cfg.planos.length];if(el){const v=espPct();el.querySelector('b').textContent=v?fmtBR(v,v%1?1:0)+'%':'—'}renderVals();espLibRender()});
 
 /* ===== Desconto especial pedido pelo vendedor (12/2026) =====
@@ -9116,7 +9118,7 @@ function espModalAbrir(id){
 async function espResolver(acao){
   const msg=$('espMMsg'),diz=t=>{msg.className='alert show';msg.textContent=t};
   const pct=Number($('espMPct').value.replace('%','').replace(',','.').trim()),resp=$('espMResp').value.trim();
-  if(acao==='liberar'&&!(pct>0&&pct<=ESP_MAX))return diz('⚠️ O desconto liberado vai de 0 a '+ESP_MAX+'%.');
+  if(acao==='liberar'&&!(pct>0&&pct<=ESP_MAX_LIB))return diz('⚠️ O desconto liberado vai de 0 a '+ESP_MAX_LIB+'%.');
   if(acao==='recusar'&&resp.length<10)return diz('⚠️ Escreva o motivo da recusa (pelo menos 10 letras): o vendedor recebe esse retorno.');
   const x=esp.lista.find(o=>o.id===espMId)||{};
   if(!confirm(acao==='liberar'?'Liberar '+espF(pct)+' para '+x.vend+' ('+x.cliente+')?':'Recusar o pedido de '+x.vend+' ('+x.cliente+')?'))return;
@@ -9298,7 +9300,7 @@ $('propGen').onclick=async()=>{
     if(!buf&&!propCustom()){btn.disabled=true;try{await fetchDefault()}finally{btn.disabled=false}buf=loadTemplateBuf()}   // tenta baixar o modelo de novo na hora
     if(!buf)throw new Error(propDefaultErr?'o modelo padrão não carregou ('+propDefaultErr+'). Importe um modelo pelo ícone ao lado de "Modelo".':'o modelo ainda está carregando, tente de novo em alguns segundos.');
     if(!tplTags.length)throw new Error('o modelo não tem campos {…} para preencher.');
-    if(planSel===PLANO_ESP&&!espPct()){$('espPct').focus();throw new Error('digite o desconto especial (de 0 a '+ESP_MAX+'%).')}
+    if(planSel===PLANO_ESP&&!espPct()){$('espPct').focus();throw new Error('digite o desconto especial (de 0 a '+espMax()+'%).')}
     if(planSel===PLANO_ESP&&!espLibera()&&!espPodeGerar())return;   // vendedor: só com a liberação (a mensagem fica no quadro do desconto)
     if(propMulti()){   // várias UCs: todas precisam do nº e do consumo
       const L=propUcLista(),i=L.findIndex(u=>soDig(u.codigo_uc).length<7||!isFinite(propUcCons(u)));
