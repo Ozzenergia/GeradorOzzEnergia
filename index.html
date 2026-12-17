@@ -6309,18 +6309,28 @@ function riCmpLer(xml,arq){
         o.benef.push({uc:g(r,'uc').replace(/\s+/g,' '),ucs,ref:riCmpMes(g(r,'ref')),refTxt:g(r,'ref'),vl:riCmpNum(g(r,'vl')),inj:riCmpNum(g(r,'inj')),val:riCmpNum(g(r,'val')),sal:riCmpNum(g(r,'sal'))})});
     }
     // fatura mínima: a tabela "Fatura mínima" (coluna FATURA MÍNIMA, senão VALOR, senão a última com número)
+    // (o cabeçalho da coluna do valor varia: FATURA MÍNIMA, VALOR, às vezes o nome; e a mesma tabela pode trazer depois o "Pagamento")
     if(/^FATURA MIN/.test(h[0]||'')){
-      let cf=col(h,/^FATURA MIN/);if(cf<=0)cf=col(h,/^VALOR/);let s=0,achou=false;
-      rows.slice(1).forEach((r,i)=>{const rn=N[i+1];if(rn.some(x=>/^(TOTAL|A PAGAR)$/.test(x)))return;
-        let v=cf>0&&cf<r.length?riCmpNum(r[cf]):null;if(v==null&&cf<=0){for(let j=r.length-1;j>0;j--){v=riCmpNum(r[j]);if(v!=null)break}}
-        if(v!=null&&v>0){s+=v;achou=true}else if(rn.some(x=>/^N ?A$/.test(x)))achou=true});
+      const cu=col(h,/^UC/);let s=0,achou=false;
+      for(let i=1;i<rows.length;i++){const r=rows[i],rn=N[i];
+        if(/^(PAGAMENTO|RESUMO)/.test(rn[0]||'')||rn.some(x=>/^(ADIMPL|REFERENCIA$)/.test(x)))break;   // começou outra parte
+        const ucs=riCmpUcs(cu>=0&&cu<r.length?r[cu]:r.slice(1).join(' '));
+        if(!ucs.length){if(rn.some(x=>/^N ?A$/.test(x)))achou=true;continue}   // linha de total: não soma de novo
+        // o valor da conta: o 1º valor em R$ depois da UC (as colunas seguintes podem ser adimplência e total)
+        const cv=h.findIndex((x,j)=>j>0&&/^FATURA MIN/.test(x)),cv2=col(h,/^VALOR/),cc=cv>0?cv:cv2;
+        let v=cc>0&&cc<r.length?riCmpNum(r[cc]):null;
+        if(v==null)for(let j=(cu>=0?cu:0)+1;j<r.length;j++){if(/R\$|\d,\d{2}\b/.test(r[j])&&!riCmpMes(r[j])){v=riCmpNum(r[j]);if(v!=null)break}}
+        if(v!=null)v=Math.abs(v);
+        if(v!=null&&v>0){s+=v;achou=true}else if(rn.some(x=>/^N ?A$/.test(x)))achou=true}
       if(achou){o.fm=riR2(s);o.fmTxt='tabela da fatura mínima'}
     }
   });
   // sem a tabela própria: a coluna FATURA MÍNIMA do resumo
-  if(o.fm==null)tabs.forEach(rows=>{if(o.fm!=null)return;const h=(rows[0]||[]).map(riN),cf=col(h,/^FATURA MIN/);if(cf<0||/^FATURA MIN/.test(h[0]||''))return;
-    let s=0,achou=false;rows.slice(1).forEach(r=>{const rn=r.map(riN);if(rn.some(x=>/^(TOTAL|A PAGAR)$/.test(x)))return;const v=riCmpNum(r[cf]);if(v!=null){s+=Math.abs(v);achou=true}else if(/^N ?A$/.test(rn[cf]||''))achou=true});
-    if(achou){o.fm=riR2(s);o.fmTxt='coluna FATURA MÍNIMA do resumo'}});
+  if(o.fm==null)tabs.forEach(rows=>{if(o.fm!=null)return;
+    for(let i=0;i<rows.length-1&&o.fm==null;i++){const hn=rows[i].map(riN),cf=hn.findIndex((x,j)=>j>0&&/^FATURA MIN/.test(x));if(cf<0||/^FATURA MIN/.test(hn[0]||''))continue;
+      let s=0,achou=false;for(let k=i+1;k<rows.length;k++){const r=rows[k],rk=r.map(riN);if(rk.some(x=>/^(TOTAL|A PAGAR)$/.test(x))||!rk.some(x=>/\d/.test(x)))break;
+        const v=riCmpNum(r[cf]);if(v!=null){s+=Math.abs(v);achou=true}else if(/^N ?A$/.test(rk[cf]||'')||/^-{2,}$/.test(String(r[cf]||'').trim()))achou=true}   // "----" = sem fatura mínima
+      if(achou){o.fm=riR2(s);o.fmTxt='coluna FATURA MÍNIMA do resumo'}}});
   o.ucg=[...new Set(o.ucg)];o.ok=!!(o.emp||o.ucg.length||o.benef.length);
   return o;
 }
@@ -6338,13 +6348,22 @@ function riComparar(reais,rels,M){
     const ug=new Set(r.ucg.flatMap(varUc));
     // AC (acumulado) e o relatório normal da mesma usina têm a mesma UC: casa AC com AC
     const ehAC=x=>/ AC$/.test(riN(x.emp))||riN(x.tipo)==='ACUMULADO',relAC=x=>!!x.ac||ehAC(x.cab||{}),rAC=ehAC(r),mesmoNome=x=>riBase(x.cab.emp)===riBase(r.emp)||(x.nomes||[]).some(n=>riBase(n)===riBase(r.emp));
-    const cands=rels.filter(x=>[...ucsRel(x)].some(u=>ug.has(u)));
-    let g=cands.find(x=>relAC(x)===rAC&&mesmoNome(x))||cands.find(x=>relAC(x)===rAC)||cands[0];
+    // o rascunho que mais bate: linhas em comum pesam mais que a UC da usina (o mesmo investidor pode ter mais de um relatório)
+    const comum=x=>r.benef.filter(b=>x.linhas.some(l=>mesmaUc(ucsLin(l),b.ucs))).length;
+    const nota=x=>comum(x)*10+([...ucsRel(x)].some(u=>ug.has(u))?5:0)+(relAC(x)===rAC?3:0)+(mesmoNome(x)?2:0);
+    let g=null,gn=0;rels.forEach(x=>{const v=nota(x);if(v>=5&&v>gn){g=x;gn=v}});
     if(!g&&r.emp)g=rels.find(x=>relAC(x)===rAC&&mesmoNome(x))||rels.find(mesmoNome);
-    const out={i:ir,arq:r.arq,emp:r.emp,ref:r.ref,real:r,rel:g||null,dif:[],apReal:r.apagar,apPortal:null,fmReal:r.fm,fmPortal:null,n:{falta:0,sobra:0,valor:0,traco:0,ok:0}};
+    const out={i:ir,arq:r.arq,emp:r.emp,ref:r.ref,real:r,rel:g||null,junto:null,dif:[],apReal:r.apagar,apPortal:null,fmReal:r.fm,fmPortal:null,n:{falta:0,sobra:0,valor:0,traco:0,ok:0}};
     if(!g){out.sit='sem';return out}
-    const t=riTot(g);out.apPortal=t.apagar;out.fmPortal=t.fm;
-    const usado=new Set(),L=g.linhas.map(x=>({x,u:ucsLin(x)}));
+    // enviado com AC e normal juntos ("Acumulado/Recorrente"): o portal separa; compara com os dois rascunhos da usina somados
+    let G=g;
+    if(/ACUM/.test(riN(r.tipo))&&/RECOR/.test(riN(r.tipo))){
+      const ucG=ucsRel(g),par=rels.filter(x=>x!==g&&relAC(x)!==relAC(g)&&([...ucsRel(x)].some(u=>ucG.has(u))||riBase(x.cab.emp)===riBase(g.cab.emp))&&comum(x)>0).sort((a,b)=>comum(b)-comum(a))[0];
+      if(par){const nor=relAC(g)?par:g;out.junto=par;
+        G={cab:g.cab,nomes:g.nomes.concat(par.nomes),linhas:g.linhas.concat(par.linhas),fm:nor.fm,ad:nor.ad,acertos:(g.acertos||[]).concat(par.acertos||[]),ac:false}}
+    }
+    const t=riTot(G);out.apPortal=t.apagar;out.fmPortal=t.fm;
+    const usado=new Set(),L=G.linhas.map(x=>({x,u:ucsLin(x)}));
     r.benef.forEach(b=>{
       let j=L.findIndex((y,k)=>!usado.has(k)&&y.x.on&&mesmaUc(y.u,b.ucs)&&(!b.ref||y.x.ref===b.ref));
       if(j<0)j=L.findIndex((y,k)=>!usado.has(k)&&mesmaUc(y.u,b.ucs)&&(!b.ref||y.x.ref===b.ref));
@@ -6355,7 +6374,7 @@ function riComparar(reais,rels,M){
           :'esta UC não está em nenhuma linha deste investidor na planilha (o cliente pode estar com outro investidor ou em outra aba)'}));out.n.falta++;return}
       usado.add(j);const x=L[j].x;base.portal=x;
       if(!x.on){out.dif.push(Object.assign(base,{tipo:'falta',porque:'no portal a linha está desmarcada: '+(x.motivo||'sem motivo')}));out.n.falta++;return}
-      const pv=x.st==='ATRASO RGE'?null:x.val,rv=b.val;
+      const pv=x.st==='ATRASO RGE'||(b.val==null&&x.st==='INADIMPLENTE')?null:x.val,rv=b.val;
       if((rv==null)!==(pv==null)){out.dif.push(Object.assign(base,{tipo:'traco',porque:rv==null?`no enviado está sem valor (-----); no portal está ${x.st.toLowerCase()} com R$ ${fv(pv)}`:`no enviado tem R$ ${fv(rv)}; no portal está como atraso RGE (sem valor)`}));out.n.traco++;return}
       if(rv!=null&&!iguais(rv,pv)){const p=[];
         if(b.vl!=null&&x.vl!=null&&Math.abs(b.vl-x.vl)>0.0001)p.push(`R$/kWh ${fk(b.vl)} no enviado × ${fk(x.vl)} na planilha`);
@@ -6389,14 +6408,14 @@ function riCmpDiag(C,rels,M,arqs){
   if(arqs)L.push(`Arquivos: ${arqs.docx||0} Word, ${arqs.pdf||0} PDF${(arqs.soPdf||[]).length?`, ${arqs.soPdf.length} só em PDF`:''}${(arqs.ruins||[]).length?`, ${arqs.ruins.length} ilegíveis`:''}.`);
   const k={igual:0,dif:0,sem:0},t={falta:0,sobra:0,valor:0,traco:0,ok:0,fm:0,ap:0};
   C.forEach(c=>{k[c.sit]++;Object.keys(c.n).forEach(x=>t[x]+=c.n[x]);if(c.fmDif)t.fm++;if(c.apDif)t.ap++});
-  L.push(`Resumo: ${C.length} enviados · ${k.igual} iguais · ${k.dif} com diferença · ${k.sem} sem rascunho no portal · ${rels.filter(r=>!C.some(c=>c.rel===r)).length} rascunhos sem enviado.`);
+  L.push(`Resumo: ${C.length} enviados · ${k.igual} iguais · ${k.dif} com diferença · ${k.sem} sem rascunho no portal · ${rels.filter(r=>!C.some(c=>c.rel===r||c.junto===r)).length} rascunhos sem enviado.`);
   L.push(`Linhas: ${t.ok} iguais · ${t.falta} faltaram no portal · ${t.sobra} sobraram no portal · ${t.valor} valor diferente · ${t.traco} traço × valor · fatura mínima diferente em ${t.fm} · A PAGAR diferente em ${t.ap}.`);
   // padrões: o porquê sem números, contado
   const P={};C.forEach(c=>c.dif.forEach(d=>{const p=d.tipo+' | '+(d.portal?`portal ${d.portal.on?'marcada':'desmarcada'} ${d.portal.st} · STATUS ${riN(d.portal.stCli)||'VAZIO'} · PGTO ${riN(d.portal.pg)||'VAZIO'} · ${d.portal.a===M?'aba do mês':'aba anterior'}`:'sem linha no portal');P[p]=(P[p]||0)+1}));
   L.push('','PADRÕES (quantas vezes)');Object.entries(P).sort((a,b)=>b[1]-a[1]).forEach(([p,v])=>L.push(`  ${String(v).padStart(3)}  ${p}`));
   C.forEach(c=>{
     const r=c.rel,tt=r?riTot(r):null;
-    L.push('',`== ${rc(r)||'—'} · enviado ${c.i+1} · ${c.sit==='igual'?'IGUAL':c.sit==='sem'?'SEM RASCUNHO NO PORTAL':'COM DIFERENÇA'}${r&&r.ac?' · AC (acumulado)':''}${c.real&&c.real.tipo?' · tipo no enviado: '+limpa(c.real.tipo):''}`);
+    L.push('',`== ${rc(r)||'—'} · enviado ${c.i+1} · ${c.sit==='igual'?'IGUAL':c.sit==='sem'?'SEM RASCUNHO NO PORTAL':'COM DIFERENÇA'}${r&&r.ac?' · AC (acumulado)':''}${c.junto?' · comparado com '+rc(r)+' + '+rc(c.junto)+(c.junto.ac?' (AC)':'')+' somados (no enviado estão juntos)':''}${c.real&&c.real.tipo?' · tipo no enviado: '+limpa(c.real.tipo):''}`);
     L.push(`   A PAGAR enviado ${n(c.apReal)} · portal ${n(c.apPortal)}${c.apDif?' · diferença '+n((c.apReal||0)-(c.apPortal||0)):''}`);
     L.push(`   Fatura mínima enviado ${c.fmReal==null?'não achada no Word':n(c.fmReal)} · portal ${n(c.fmPortal)}${r&&r.fm?` (${r.fm.inv?'investidor paga':'Ozz paga'}; contas: ${(r.fm.contas||[]).map(x=>`${mes(x.mes)} ${n(x.valor)} ${x.on?'marcada':'desmarcada'} [${limpa(x.fonte)}]${x.nota?' '+limpa(x.nota):''}`).join('; ')||'nenhuma'})`:''}`);
     if(tt)L.push(`   Portal: adimplência ${n(tt.adim)} · inadimplência ${n(tt.inad)} · adesão ${n(tt.ad)} · acertos ${n(tt.ac)} · ${r.nomes.length} nome(s) no relatório${r.salvo?' · salvo ('+r.salvo.sit+')':' · não salvo'}`);
@@ -6405,7 +6424,7 @@ function riCmpDiag(C,rels,M,arqs){
       if(d.real)L.push(`       enviado: VL ${n(d.real.vl)} · inj ${n(d.real.inj)} · valor ${d.real.val==null?'-----':n(d.real.val)}`);
       L.push(`       portal: ${lin(d.portal)}`);L.push(`       porquê: ${limpa(d.porque)}`)});
   });
-  const sem=rels.filter(r=>!C.some(c=>c.rel===r));
+  const sem=rels.filter(r=>!C.some(c=>c.rel===r||c.junto===r));
   if(sem.length){L.push('','RASCUNHOS DO PORTAL SEM ENVIADO');sem.forEach(r=>{const tt=riTot(r);L.push(`   ${rc(r)} · ${r.ac?'AC · ':''}${r.linhas.filter(x=>x.on).length} linhas marcadas · A PAGAR ${n(tt.apagar)} · fatura mínima ${n(tt.fm)}`)})}
   return L.join('\n')+'\n';
 }
@@ -6450,12 +6469,12 @@ function riCmpRender(){
     const cont={};c.reais.forEach(o=>{if(o.ref)cont[o.ref]=(cont[o.ref]||0)+1});const mMais=Object.keys(cont).sort((x,y)=>cont[y]-cont[x])[0];
     if(mMais&&mMais!==ri.mes&&cont[mMais]>c.reais.length/2)h+=`<div class="alert warn" style="display:block">⚠️ A maioria dos relatórios enviados é de ${E(riRefLonga(mMais))}, e a tela está em ${E(riRefLonga(ri.mes))}. <button type="button" class="btn sm" id="riCmpMes" data-m="${mMais}">Ver ${E(riRefLonga(mMais))}</button></div>`;
     const n={igual:0,dif:0,sem:0};C.forEach(x=>n[x.sit]++);
-    const nPortal=ri.out.rels.filter(r=>!C.some(x=>x.rel===r)).length;
+    const semEnv=r=>!C.some(x=>x.rel===r||x.junto===r),nPortal=ri.out.rels.filter(semEnv).length;
     h+=`<p class="ri-cmp-msg">${c.reais.length} relatório${c.reais.length===1?'':'s'} lido${c.reais.length===1?'':'s'} do Word${a.pdf?` · ${a.pdf} PDF${a.pdf===1?'':'s'} ignorado${a.pdf===1?'':'s'} (o Word tem os mesmos números)`:''}${(a.soPdf||[]).length?` · <b>${a.soPdf.length} só em PDF, sem o Word: não comparado${a.soPdf.length===1?'':'s'}</b> (${E(a.soPdf.join(', '))})`:''}${(a.ruins||[]).length?` · não consegui ler: ${E(a.ruins.join(', '))}`:''}</p>`;
     const F={dif:`Com diferença (${n.dif})`,igual:`Iguais (${n.igual})`,sem:`Sem rascunho no portal (${n.sem})`,todos:`Todos (${C.length})`};
     h+=`<div class="ri-barra"><button type="button" class="btn sec sm" id="riCmpDiag" title="Arquivo de texto sem nomes e sem números de UC, para mandar para análise">📋 Baixar diagnóstico</button></div>`;
     h+=`<div class="fx-tipos">${Object.keys(F).map(f=>`<button type="button" data-cf="${f}" class="${c.f===f?'on':''}" aria-pressed="${c.f===f}">${F[f]}</button>`).join('')}</div>`;
-    if(nPortal)h+=`<p class="ri-cmp-msg">${nPortal} rascunho${nPortal===1?'':'s'} do portal sem relatório enviado correspondente: ${E(ri.out.rels.filter(r=>!C.some(x=>x.rel===r)).map(r=>r.cab.emp||r.nomes[0]).join(', '))}.</p>`;
+    if(nPortal)h+=`<p class="ri-cmp-msg">${nPortal} rascunho${nPortal===1?'':'s'} do portal sem relatório enviado correspondente: ${E(ri.out.rels.filter(semEnv).map(r=>r.cab.emp||r.nomes[0]).join(', '))}.</p>`;
     const vis=C.filter(x=>c.f==='todos'||x.sit===c.f);
     const chips=x=>{const s=[];if(x.n.falta)s.push(x.n.falta+' faltou');if(x.n.sobra)s.push(x.n.sobra+' sobrou');if(x.n.valor)s.push(x.n.valor+' valor');if(x.n.traco)s.push(x.n.traco+' traço × valor');if(x.fmDif)s.push('fatura mínima');if(x.resto)s.push('adesão/acertos');
       return s.length?s.map(t=>`<span class="cb-st enviar">${t}</span>`).join(' '):x.sit==='sem'?'<span class="cb-st sem_status">sem rascunho</span>':'<span class="cb-st pago">igual</span>'};
@@ -6476,7 +6495,7 @@ function riCmpRender(){
         <div class="ri-barra"><button type="button" class="btn sm" data-cab="${ri.out.rels.indexOf(x.rel)}">Abrir o rascunho do portal</button></div></div>`};
     h+=`<div class="ana-tabela cb-lista"><div class="ana-scroll"><table class="ri-cmp-tab"><thead><tr><th>Relatório enviado</th><th>Rascunho do portal</th><th class="num">A pagar enviado</th><th class="num">A pagar portal</th><th class="num">Diferença</th><th>O que difere</th></tr></thead><tbody>${
       vis.length?vis.map(x=>`<tr data-ci="${x.i}" class="${c.aberto===x.i?'on':''}"><td><b>${E(x.emp||x.arq)}</b><small>${E(x.arq)}</small></td>
-        <td data-l="Rascunho do portal">${x.rel?E(x.rel.cab.emp||x.rel.nomes[0]):'—'}</td><td class="num" data-l="A pagar enviado">${fr(x.apReal)}</td><td class="num" data-l="A pagar portal">${fr(x.apPortal)}</td>
+        <td data-l="Rascunho do portal">${x.rel?E(x.rel.cab.emp||x.rel.nomes[0])+(x.junto?' <small>+ '+E(x.junto.cab.emp||x.junto.nomes[0])+(x.junto.ac?' (AC)':'')+': no enviado estão juntos</small>':''):'—'}</td><td class="num" data-l="A pagar enviado">${fr(x.apReal)}</td><td class="num" data-l="A pagar portal">${fr(x.apPortal)}</td>
         <td class="num" data-l="Diferença">${x.apReal!=null&&x.apPortal!=null&&x.apDif?`<b>${brl(riR2(x.apReal-x.apPortal))}</b>`:x.apReal!=null&&x.apPortal!=null?'—':''}</td><td data-l="O que difere">${chips(x)}</td></tr>${c.aberto===x.i?`<tr class="ri-cmp-abre"><td colspan="6">${det(x)}</td></tr>`:''}`).join('')
       :`<tr><td colspan="6" class="ana-vazio">Nada aqui.</td></tr>`}</tbody></table></div></div>
       <p class="ri-cmp-msg">Ao corrigir um rascunho, a comparação se atualiza. A diferença = enviado − portal.</p>`;
