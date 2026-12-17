@@ -2226,7 +2226,7 @@ body.locked{overflow:hidden}
     <li><b>UCs beneficiárias:</b> as linhas da aba do mês da planilha de controle (pela coluna INVESTIDOR) e as que ficaram pendentes nas abas dos meses anteriores. VALOR = a coluna INVESTIDOR (R$); REF = a coluna REF*; INJETADO, SALDO e VL KWH = as colunas com esses nomes.</li>
     <li><b>Situação de cada linha:</b> o PGTO, quando alguém já marcou; senão, o STATUS do cliente (PAGO = regular; sem fatura = atraso RGE; atrasado ou aguardando = inadimplente: aparece, mas não é pago). Uma linha de outro mês entra quando o PGTO está marcado para este relatório ou quando um relatório anterior do portal a deixou pendente.</li>
     <li><b>Cabeçalho:</b> a aba INVESTIDORES (UC da usina, CPF/CNPJ, tipo, adesão); quem paga a conta da usina vem da FATURAS GERADOR.</li>
-    <li><b>AC (acumulado):</b> o investidor com AC no nome ("FULANO (AC)") ou com tipo ACUMULADO na INVESTIDORES. Se no mês a mesma usina também tem linhas normais, sai tudo num relatório só (tipo Acumulado/Recorrente, a fatura mínima descontada uma vez). Se só tem linhas AC, ou se você separar o AC, ele sai como Acumulado, sem fatura mínima e sem adesão (A PAGAR = soma das linhas), com o cabeçalho da usina.</li>
+    <li><b>AC (acumulado):</b> o investidor com AC no nome ("FULANO (AC)") ou com tipo ACUMULADO na INVESTIDORES. Sai sempre num relatório separado do normal da mesma usina: tipo Acumulado, sem fatura mínima e sem adesão (A PAGAR = soma das linhas), com o cabeçalho da usina. A fatura mínima fica no relatório normal. Se você juntar os dois à mão, vira Acumulado/Recorrente e a fatura mínima é descontada uma vez só.</li>
     <li><b>Fatura mínima:</b> a conta da RGE da própria usina do mês anterior, na PROGRAMAÇÃO ou lida no Leitor de faturas.</li>
     <li><b>A PAGAR</b> = adimplência − fatura mínima − adesão ± acertos. A inadimplência aparece no relatório, mas só é paga quando o cliente quitar.</li>
     <li><b>Comparar com os enviados:</b> arraste o .zip dos relatórios que já foram mandados (Word). O portal mostra, por usina, as linhas que faltaram ou sobraram, os valores, a fatura mínima e o A PAGAR. Os arquivos são lidos só no seu navegador.</li>
@@ -6123,8 +6123,8 @@ function riMontar(d){
   const canon={};Object.values(us).forEach(o=>{const c=riDig(o.ucN)||riDig(o.ucA);if(!c)return;o.ucs.forEach(u=>{if(!canon[u])canon[u]=c;if(u.length>=11&&!canon[u.slice(0,-2)])canon[u.slice(0,-2)]=c})});
   const ucCanon=x=>{const dd=riDig(x);return canon[dd]||canon[dd.slice(0,-2)]||dd};
   // --- nome da linha (aba do mês) → nome da usina: igual; sem o CNPJ do MEI ou o sufixo; ou parecido (1 ou 2 letras de diferença)
-  // AC = energia ACUMULADA da usina. Com linhas normais da mesma usina no mês, sai junto (tipo Acumulado/Recorrente, a fatura mínima uma vez só);
-  // só AC no mês (ou separado à mão): relatório Acumulado, sem fatura mínima e sem adesão (A PAGAR = soma das linhas)
+  // AC = energia ACUMULADA da usina: sempre num relatório separado do normal da mesma usina, tipo Acumulado,
+  // sem fatura mínima e sem adesão (A PAGAR = soma das linhas). Juntado à mão: Acumulado/Recorrente, a fatura mínima uma vez só
   const ehAC=k=>/ AC$/.test(riN(k))||(!!us[riN(k)]&&us[riN(k)].tipos.length>0&&us[riN(k)].tipos.every(t=>riN(t)==='ACUMULADO'));
   const porBase={};Object.values(us).forEach(o=>{const b=riBase(o.nome);(porBase[b]=porBase[b]||[]).push(o.k)});
   const casa={};
@@ -6156,7 +6156,7 @@ function riMontar(d){
   const raiz=x=>{while(pai[x]!==x)x=pai[x];return x},une=(a,b)=>{a=raiz(a);b=raiz(b);if(a!==b)pai[b]=a};
   const porUc={};
   nomes.forEach(k=>{if(!(us[k]||usDe(k))||(aj[k]&&aj[k].grupo==='*'))return;
-    (us[k]||usDe(k)||{ucs:[]}).ucs.forEach(u=>[u,u.length>=11?u.slice(0,-2):''].forEach(v=>{if(!v)return;if(porUc[v])une(porUc[v],k);else porUc[v]=k}))});
+    (us[k]||usDe(k)||{ucs:[]}).ucs.forEach(u=>[u,u.length>=11?u.slice(0,-2):''].forEach(v=>{if(!v)return;v+=ehAC(k)?'|AC':'';if(porUc[v])une(porUc[v],k);else porUc[v]=k}))});   // o AC nunca junta com o normal
   nomes.forEach(k=>{const g=aj[k]&&aj[k].grupo;if(g&&g!=='*'&&pai[g]!==undefined)une(g,k)});
   const grupos={};nomes.forEach(k=>{const r=raiz(k);(grupos[r]=grupos[r]||[]).push(k)});
   // o nome principal: o que está na INVESTIDORES, sem " AC", depois em ordem alfabética
