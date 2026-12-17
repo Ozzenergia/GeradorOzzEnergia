@@ -6009,7 +6009,9 @@ function lerCobrancas(ssAberta) {
         const o = { n: nome, st: C.st >= 0 ? String(r[C.st] || '').trim().toUpperCase() : '', anexo: iso(ax), anexoTxt: ax instanceof Date ? '' : txt(ax),
           inv: C.inv >= 0 ? limparNome(r[C.inv]) || String(r[C.inv] || '').trim() : '', vend: C.vend >= 0 ? String(r[C.vend] || '').trim() : '',
           tel: C.cont >= 0 ? telefone_(r[C.cont]) : '', resp: C.resp >= 0 ? String(r[C.resp] || '').trim() : '', cid: C.cid >= 0 ? String(r[C.cid] || '').trim() : '',
-          ucN: C.nova >= 0 ? txt(r[C.nova]) : '', ucA: C.ant >= 0 ? txt(r[C.ant]) : '' };
+          ucN: C.nova >= 0 ? txt(r[C.nova]) : '', ucA: C.ant >= 0 ? txt(r[C.ant]) : '',
+          // UC do próprio usineiro (RESPONSAVEL/CONTATO = "INVESTIDOR"): recebe créditos da usina dele, mas não é cobrada
+          doInv: [C.resp, C.cont].some(j => j >= 0 && /\bINVESTIDOR\b/.test(N(r[j]))) };
         const k = nova.length >= 7 ? nova : ant;
         if (!cad[k] || (!cad[k].anexo && o.anexo)) cad[k] = o;   // UC repetida: fica a linha que tem o Anexo G
       }
@@ -6089,7 +6091,7 @@ function lerCobrancas(ssAberta) {
   /* ---------- clientes conectados na CLIENTES que não aparecem em nenhuma aba ---------- */
   Object.keys(cad).forEach(k => {
     const o = cad[k];
-    if (!clientes[k] && /^CONECTAD/.test(N(o.st))) clientes[k] = { k: k, n: o.n, ucN: o.ucN, ucA: o.ucA, vend: o.vend, inv: o.inv, foraDasAbas: true };
+    if (!clientes[k] && !o.doInv && /^CONECTAD/.test(N(o.st))) clientes[k] = { k: k, n: o.n, ucN: o.ucN, ucA: o.ucA, vend: o.vend, inv: o.inv, foraDasAbas: true };
   });
 
   /* ---------- ASSINATURA: plano de cada cliente (o último bloco de cálculo dele) ----------
