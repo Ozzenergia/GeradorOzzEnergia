@@ -1098,6 +1098,19 @@ body.locked{overflow:hidden}
 .ri-lista tbody tr[data-i]:hover td{background:var(--primary-soft)}
 .ri-ajuda{margin-top:14px;font-size:14px;color:var(--muted);line-height:1.5}
 .ri-ajuda summary{cursor:pointer;font-weight:600;color:var(--ink)}
+/* Comparar com os relatórios enviados */
+.ri-cmp{margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ri-cmp-topo{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.ri-cmp-topo h3{margin:0;font-size:17px}.ri-cmp-topo p{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
+.ri-cmp-drop{display:grid;gap:4px;justify-items:center;text-align:center;margin:12px 0;padding:18px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;color:var(--muted);font-size:13.5px}
+.ri-cmp-drop b{color:var(--ink);font-size:15px}.ri-cmp-drop.on,.ri-cmp-drop:hover{border-color:var(--primary);background:var(--primary-soft)}
+.ri-cmp-msg{font-size:13.5px;color:var(--muted);margin:8px 0}
+.ri-cmp-tab tbody tr[data-ci]{cursor:pointer}.ri-cmp-tab tbody tr[data-ci]:hover td,.ri-cmp-tab tbody tr.on td{background:var(--primary-soft)}
+.ri-cmp-tab td small{display:block;color:var(--muted);font-size:12px}
+.ri-cmp-abre>td{background:var(--bg)}
+.ri-cmp-det{display:grid;gap:10px;padding:6px 2px}
+.ri-cmp-som{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px}
+.ri-cmp-det table{font-size:13px;width:100%}
 .ri-ajuda ul{margin:8px 0 0 20px;display:grid;gap:6px}
 .ri-ficha{max-width:1180px}
 .ri-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -2194,9 +2207,10 @@ body.locked{overflow:hidden}
 <section id="tab-relinv" class="hidden">
   <div class="ana-top">
     <div><h2>Relatórios dos investidores</h2><p id="riSub">O relatório de locação de cada usina no mês, montado pela planilha de controle</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="riZip" type="button">⬇️ Todos em PDF</button><button class="btn sec sm" id="riZipDocx" type="button">⬇️ Todos em Word</button><button class="btn sec sm" id="riCsv" type="button">⬇️ Resumo do mês (Excel)</button><button class="btn sec sm" id="riAtualizar" type="button">↻ Atualizar</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="riZip" type="button">⬇️ Todos em PDF</button><button class="btn sec sm" id="riZipDocx" type="button">⬇️ Todos em Word</button><button class="btn sec sm" id="riCsv" type="button">⬇️ Resumo do mês (Excel)</button><button class="btn sec sm" id="riCmpBt" type="button">🔍 Comparar com os enviados</button><button class="btn sec sm" id="riAtualizar" type="button">↻ Atualizar</button></div>
   </div>
   <div class="alert" id="riErro"></div>
+  <div class="ri-cmp" id="riCmp" hidden></div>
   <div class="ana-kpis" id="riKpis"></div>
   <div class="ana-filtros">
     <select id="riMes" aria-label="Mês do relatório"></select>
@@ -2214,6 +2228,7 @@ body.locked{overflow:hidden}
     <li><b>Cabeçalho:</b> a aba INVESTIDORES (UC da usina, CPF/CNPJ, tipo, adesão); quem paga a conta da usina vem da FATURAS GERADOR.</li>
     <li><b>Fatura mínima:</b> a conta da RGE da própria usina do mês anterior, na PROGRAMAÇÃO ou lida no Leitor de faturas.</li>
     <li><b>A PAGAR</b> = adimplência − fatura mínima − adesão ± acertos. A inadimplência aparece no relatório, mas só é paga quando o cliente quitar.</li>
+    <li><b>Comparar com os enviados:</b> arraste o .zip dos relatórios que já foram mandados (Word). O portal mostra, por usina, as linhas que faltaram ou sobraram, os valores, a fatura mínima e o A PAGAR. Os arquivos são lidos só no seu navegador.</li>
     <li>O portal guarda cada relatório salvo: no mês seguinte ele já sabe o que foi pago e o que ficou pendente. Nada é escrito na planilha de controle.</li>
   </ul></details>
 </section>
@@ -6237,6 +6252,199 @@ function riCandidatas(d,rel,busca){
   }).sort((a,b)=>a.a===b.a?a.l-b.l:(a.a<b.a?1:-1)).slice(0,60);
 }
 /* ==/RI-LOGICA== */
+/* ===== RI-CMP: comparar os rascunhos do portal com os relatórios já enviados (Word .docx) =====
+   Tudo roda no navegador: os arquivos não saem do computador e nada é gravado (nem no portal, nem na planilha). */
+const riCmpEnt=s=>s.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);/gi,(m,e)=>e==='amp'?'&':e==='lt'?'<':e==='gt'?'>':e==='quot'?'"':e==='apos'?"'":String.fromCodePoint(e[1].toLowerCase()==='x'?parseInt(e.slice(2),16):+e.slice(1)));
+/** O conteúdo de cada <tag> de primeiro nível (conta os aninhados da mesma tag: tabela dentro de tabela). */
+function riCmpFilhos(xml,tag){
+  const re=new RegExp('<(/?)'+tag+'(?=[\\s>/])([^>]*?)(/?)>','g'),out=[];let prof=0,ini=-1,m;
+  while((m=re.exec(xml))){
+    if(m[3]){if(prof===0)out.push('');continue}   // <tag/>
+    if(!m[1]){if(prof===0)ini=re.lastIndex;prof++}
+    else if(prof>0){prof--;if(prof===0&&ini>=0){out.push(xml.slice(ini,m.index));ini=-1}}
+  }
+  return out;
+}
+/** Texto de um pedaço do document.xml (parágrafos viram quebra de linha). */
+const riCmpTxt=x=>{let s='';x.replace(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:br\/>|<\/w:p>/g,(m,t)=>{s+=t!=null?riCmpEnt(t):m==='<w:tab/>'?'\t':'\n';return m});return s.replace(/[ \t]+\n/g,'\n').trim()};
+/** Tabelas do Word: [[célula, …], …] por tabela (as de dentro de uma célula também contam). */
+function riCmpTabelas(xml){
+  const tabs=[];
+  const vai=x=>riCmpFilhos(x,'w:tbl').forEach(t=>{
+    tabs.push(riCmpFilhos(t,'w:tr').map(tr=>riCmpFilhos(tr,'w:tc').map(tc=>riCmpTxt(tc.replace(/<w:tbl[\s>][\s\S]*<\/w:tbl>/g,'')))));
+    riCmpFilhos(t,'w:tr').forEach(tr=>riCmpFilhos(tr,'w:tc').forEach(tc=>{if(/<w:tbl[\s>]/.test(tc))vai(tc)}))});
+  vai(xml);return tabs;
+}
+/** Número escrito no relatório: "R$ 2.548,28", "-(R$ 133,27 )", "16.960", "0,38". Traço ou N/A = null. */
+const riCmpNum=s=>{s=String(s==null?'':s).replace(/R\$|\(|\)|-|\s/g,'');if(!/\d/.test(s))return null;
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?n:null};
+const riCmpUcs=s=>(String(s||'').match(/\d[\d.\-]{5,}\d/g)||[]).map(riDig).filter(u=>u.length>=7);
+/** "OUTUBRO/2026", "OUT/26", "out 2026" → "2026-10" ('' se não der). */
+const riCmpMes=s=>{const t=riN(s),m=t.match(/\b(JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)[A-Z]*\b\D*(\d{4}|\d{2})\b/);if(!m)return '';
+  const i=RI_MES.map(x=>riN(x).slice(0,3)).indexOf(m[1]),a=m[2].length===2?'20'+m[2]:m[2];return i<0?'':a+'-'+String(i+1).padStart(2,'0')};
+/** Um relatório enviado (.docx já aberto: o texto do word/document.xml) → os números dele. */
+function riCmpLer(xml,arq){
+  const tabs=riCmpTabelas(xml),o={arq:arq||'',emp:'',prop:'',doc:'',ref:'',ucg:[],benef:[],apagar:null,fm:null,fmTxt:'',ok:false};
+  const col=(h,re)=>h.findIndex(x=>re.test(x));
+  tabs.forEach(rows=>{
+    const N=rows.map(r=>r.map(riN));
+    N.forEach((rn,i)=>{const r=rows[i];
+      if(rn[0]==='EMPREENDIMENTO'){o.emp=r[1]||'';o.prop=r[3]||''}
+      else if(rn[0]==='UC'&&r.length>=4){riCmpUcs(r[1]).forEach(u=>o.ucg.push(u));if(/CNPJ|CPF/.test(rn[2]))o.doc=r[3];if(/REFERENCIA/.test(rn[2]))o.ref=riCmpMes(r[3])}
+      rn.forEach((x,j)=>{if(x==='A PAGAR'&&j+1<r.length&&riCmpNum(r[j+1])!=null)o.apagar=riCmpNum(r[j+1])})});
+    const h=N[0]||[];
+    // UCs beneficiárias: a tabela que tem a coluna INJETADO
+    if(h.some(x=>x.includes('INJETADO'))){
+      const c={uc:col(h,/^UC/),ref:col(h,/^REF/),vl:col(h,/^VL/),inj:col(h,/INJETADO/),val:col(h,/^VALOR/),sal:col(h,/^SALDO/)},g=(r,k)=>c[k]>=0&&c[k]<r.length?r[c[k]]:'';
+      rows.slice(1).forEach((r,i)=>{if(!r.some(x=>x.trim()))return;if(/^TOTAL/.test(N[i+1][0]))return;
+        const ucs=riCmpUcs(g(r,'uc'));if(!ucs.length)return;
+        o.benef.push({uc:g(r,'uc').replace(/\s+/g,' '),ucs,ref:riCmpMes(g(r,'ref')),refTxt:g(r,'ref'),vl:riCmpNum(g(r,'vl')),inj:riCmpNum(g(r,'inj')),val:riCmpNum(g(r,'val')),sal:riCmpNum(g(r,'sal'))})});
+    }
+    // fatura mínima: a tabela "Fatura mínima" (coluna FATURA MÍNIMA, senão VALOR, senão a última com número)
+    if(/^FATURA MIN/.test(h[0]||'')){
+      let cf=col(h,/^FATURA MIN/);if(cf<=0)cf=col(h,/^VALOR/);let s=0,achou=false;
+      rows.slice(1).forEach((r,i)=>{const rn=N[i+1];if(rn.some(x=>/^(TOTAL|A PAGAR)$/.test(x)))return;
+        let v=cf>0&&cf<r.length?riCmpNum(r[cf]):null;if(v==null&&cf<=0){for(let j=r.length-1;j>0;j--){v=riCmpNum(r[j]);if(v!=null)break}}
+        if(v!=null&&v>0){s+=v;achou=true}else if(rn.some(x=>/^N ?A$/.test(x)))achou=true});
+      if(achou){o.fm=riR2(s);o.fmTxt='tabela da fatura mínima'}
+    }
+  });
+  // sem a tabela própria: a coluna FATURA MÍNIMA do resumo
+  if(o.fm==null)tabs.forEach(rows=>{if(o.fm!=null)return;const h=(rows[0]||[]).map(riN),cf=col(h,/^FATURA MIN/);if(cf<0||/^FATURA MIN/.test(h[0]||''))return;
+    let s=0,achou=false;rows.slice(1).forEach(r=>{const rn=r.map(riN);if(rn.some(x=>/^(TOTAL|A PAGAR)$/.test(x)))return;const v=riCmpNum(r[cf]);if(v!=null){s+=Math.abs(v);achou=true}else if(/^N ?A$/.test(rn[cf]||''))achou=true});
+    if(achou){o.fm=riR2(s);o.fmTxt='coluna FATURA MÍNIMA do resumo'}});
+  o.ucg=[...new Set(o.ucg)];o.ok=!!(o.emp||o.ucg.length||o.benef.length);
+  return o;
+}
+
+/** Compara cada relatório enviado com o rascunho do portal da mesma usina. rels = os relatórios do portal no mês (como estão na tela). */
+function riComparar(reais,rels,M){
+  const varUc=u=>u.length>=11?[u,u.slice(0,-2)]:[u];
+  const ucsRel=r=>new Set([r.cab.ucN,r.cab.ucA].concat(r.ucsG||[]).map(riDig).filter(u=>u.length>=7).flatMap(varUc));
+  const ucsLin=x=>[x.ucN,x.uc].map(riDig).filter(u=>u.length>=7).flatMap(varUc);
+  const mesmaUc=(a,b)=>a.some(u=>b.some(v=>u===v||(u.length>=11&&u.slice(0,-2)===v)||(v.length>=11&&v.slice(0,-2)===u)));
+  const iguais=(a,b)=>Math.abs((Number(a)||0)-(Number(b)||0))<0.06;
+  const fv=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fk=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:4});
+  return reais.map((r,ir)=>{
+    const ug=new Set(r.ucg.flatMap(varUc));
+    let g=rels.find(x=>[...ucsRel(x)].some(u=>ug.has(u)));
+    if(!g&&r.emp)g=rels.find(x=>riBase(x.cab.emp)===riBase(r.emp)||(x.nomes||[]).some(n=>riBase(n)===riBase(r.emp)));
+    const out={i:ir,arq:r.arq,emp:r.emp,ref:r.ref,real:r,rel:g||null,dif:[],apReal:r.apagar,apPortal:null,fmReal:r.fm,fmPortal:null,n:{falta:0,sobra:0,valor:0,traco:0,ok:0}};
+    if(!g){out.sit='sem';return out}
+    const t=riTot(g);out.apPortal=t.apagar;out.fmPortal=t.fm;
+    const usado=new Set(),L=g.linhas.map(x=>({x,u:ucsLin(x)}));
+    r.benef.forEach(b=>{
+      let j=L.findIndex((y,k)=>!usado.has(k)&&y.x.on&&mesmaUc(y.u,b.ucs)&&(!b.ref||y.x.ref===b.ref));
+      if(j<0)j=L.findIndex((y,k)=>!usado.has(k)&&mesmaUc(y.u,b.ucs)&&(!b.ref||y.x.ref===b.ref));
+      const base={uc:b.uc,ref:b.ref,real:b};
+      if(j<0){
+        const outra=L.find(y=>mesmaUc(y.u,b.ucs));
+        out.dif.push(Object.assign(base,{tipo:'falta',porque:outra?`no portal esta UC está com a conta de ${riRefCurta(outra.x.ref).toLowerCase()||'outro mês'}${outra.x.on?'':' (desmarcada)'}; no enviado é ${riRefCurta(b.ref).toLowerCase()||b.refTxt||'sem REF'}`
+          :'esta UC não está em nenhuma linha deste investidor na planilha (o cliente pode estar com outro investidor ou em outra aba)'}));out.n.falta++;return}
+      usado.add(j);const x=L[j].x;base.portal=x;
+      if(!x.on){out.dif.push(Object.assign(base,{tipo:'falta',porque:'no portal a linha está desmarcada: '+(x.motivo||'sem motivo')}));out.n.falta++;return}
+      const pv=x.st==='ATRASO RGE'?null:x.val,rv=b.val;
+      if((rv==null)!==(pv==null)){out.dif.push(Object.assign(base,{tipo:'traco',porque:rv==null?`no enviado está sem valor (-----); no portal está ${x.st.toLowerCase()} com R$ ${fv(pv)}`:`no enviado tem R$ ${fv(rv)}; no portal está como atraso RGE (sem valor)`}));out.n.traco++;return}
+      if(rv!=null&&!iguais(rv,pv)){const p=[];
+        if(b.vl!=null&&x.vl!=null&&Math.abs(b.vl-x.vl)>0.0001)p.push(`R$/kWh ${fk(b.vl)} no enviado × ${fk(x.vl)} na planilha`);
+        if(b.inj!=null&&x.inj!=null&&Math.abs(b.inj-x.inj)>0.5)p.push(`injetado ${fk(b.inj)} × ${fk(x.inj)}`);
+        if(!(pv>0))p.push('a linha da planilha está sem valor');
+        out.dif.push(Object.assign(base,{tipo:'valor',porque:(p.join('; ')||'valor diferente')+` (R$ ${fv(rv)} no enviado × R$ ${fv(pv)} no portal)`}));out.n.valor++;return}
+      out.n.ok++;
+    });
+    L.forEach((y,k)=>{if(usado.has(k)||!y.x.on)return;
+      out.dif.push({tipo:'sobra',uc:[y.x.uc,y.x.ucN].filter(Boolean).join(" / "),ref:y.x.ref,portal:y.x,porque:'no portal entra ('+y.x.st.toLowerCase()+(y.x.motivo?': '+y.x.motivo:'')+'); no enviado não está'});out.n.sobra++});
+    out.fmDif=r.fm!=null&&!iguais(r.fm,t.fm);
+    out.apDif=r.apagar!=null&&!iguais(r.apagar,t.apagar);
+    out.sit=!out.dif.length&&!out.fmDif&&!out.apDif?'igual':'dif';
+    if(out.sit==='dif'&&!out.dif.length&&!out.fmDif&&out.apDif)out.resto='a soma dá diferente, mas as linhas e a fatura mínima batem: confira adesão e acertos';
+    return out;
+  });
+}
+/* ---------- comparar com os relatórios já enviados (Word): só no navegador, nada é enviado nem gravado ---------- */
+function riCmpAbrir(){
+  if(!ri.cmp)ri.cmp={reais:[],arqs:null,f:'dif',aberto:-1,lendo:false,erro:''};
+  const p=$('riCmp');p.hidden=!p.hidden;if(!p.hidden){riCmpRender();p.scrollIntoView({behavior:'smooth',block:'nearest'})}
+}
+async function riCmpArquivos(lista){
+  const c=ri.cmp;c.lendo=true;c.erro='';riCmpRender();
+  const docs=[],pdfs=[],outros=[];
+  try{
+    const JSZ=await lfJSZip(),nome=n=>String(n).split('/').pop(),lixo=n=>/^(~\$|\.)/.test(nome(n))||/__MACOSX\//.test(n);
+    for(const f of lista){
+      if(/\.zip$/i.test(f.name)){const z=await JSZ.loadAsync(await f.arrayBuffer());
+        for(const e of Object.values(z.files)){if(e.dir||lixo(e.name))continue;
+          if(/\.docx$/i.test(e.name))docs.push({nome:nome(e.name),buf:()=>e.async('arraybuffer')});else if(/\.pdf$/i.test(e.name))pdfs.push(nome(e.name));else outros.push(nome(e.name))}}
+      else if(/\.docx$/i.test(f.name)&&!lixo(f.name))docs.push({nome:f.name,buf:()=>f.arrayBuffer()});
+      else if(/\.pdf$/i.test(f.name))pdfs.push(f.name);else outros.push(f.name);
+    }
+    const reais=[],ruins=[];
+    for(const d of docs){try{const z=await JSZ.loadAsync(await d.buf()),x=z.file('word/document.xml');if(!x)throw new Error('sem document.xml');
+      const o=riCmpLer(await x.async('string'),d.nome);if(o.ok)reais.push(o);else ruins.push(d.nome)}catch(e){ruins.push(d.nome)}}
+    const base=n=>n.replace(/\.(docx|pdf)$/i,'').trim().toLowerCase(),comDocx=new Set(docs.map(d=>base(d.nome)));
+    c.reais=reais;c.arqs={docx:docs.length,pdf:pdfs.length,soPdf:pdfs.filter(n=>!comDocx.has(base(n))),ruins,outros:outros.length};c.aberto=-1;
+    if(!docs.length)c.erro='Não achei nenhum arquivo do Word (.docx). '+(pdfs.length?'O portal compara pelo Word: os PDFs têm os mesmos números, mas não dá para ler as tabelas deles com segurança.':'Escolha o .zip dos relatórios ou os arquivos .docx.');
+  }catch(e){c.erro='Não consegui ler: '+e.message}
+  c.lendo=false;riCmpRender();
+}
+function riCmpRender(){
+  const p=$('riCmp'),c=ri.cmp;if(!p||!c||p.hidden)return;
+  const E=anaEsc,fr=v=>v==null?'—':brl(v);
+  const drop=`<label class="ri-cmp-drop" id="riCmpDrop"><input type="file" id="riCmpArq" accept=".zip,.docx" multiple hidden>
+    <b>${c.reais.length?'Trocar os arquivos':'Arraste aqui o .zip dos relatórios enviados'}</b><span>ou clique para escolher (.zip ou os arquivos .docx do Word)</span></label>`;
+  const topo=`<div class="ri-cmp-topo"><div><h3>Comparar com os relatórios enviados</h3><p>Os arquivos são lidos só neste navegador: nada é enviado, nada é gravado no portal nem na planilha.</p></div>
+    <button type="button" class="btn sec sm" id="riCmpFecha">Fechar</button></div>`;
+  if(c.lendo){p.innerHTML=topo+'<p class="ri-cmp-msg">Lendo os relatórios…</p>';$('riCmpFecha').onclick=riCmpAbrir;return}
+  let h=topo+drop+(c.erro?`<div class="alert warn" style="display:block">⚠️ ${E(c.erro)}</div>`:'');
+  if(c.reais.length&&ri.out){
+    const C=riComparar(c.reais,ri.out.rels,ri.mes),a=c.arqs||{};
+    // de que mês são os enviados? (a referência do cabeçalho)
+    const cont={};c.reais.forEach(o=>{if(o.ref)cont[o.ref]=(cont[o.ref]||0)+1});const mMais=Object.keys(cont).sort((x,y)=>cont[y]-cont[x])[0];
+    if(mMais&&mMais!==ri.mes&&cont[mMais]>c.reais.length/2)h+=`<div class="alert warn" style="display:block">⚠️ A maioria dos relatórios enviados é de ${E(riRefLonga(mMais))}, e a tela está em ${E(riRefLonga(ri.mes))}. <button type="button" class="btn sm" id="riCmpMes" data-m="${mMais}">Ver ${E(riRefLonga(mMais))}</button></div>`;
+    const n={igual:0,dif:0,sem:0};C.forEach(x=>n[x.sit]++);
+    const nPortal=ri.out.rels.filter(r=>!C.some(x=>x.rel===r)).length;
+    h+=`<p class="ri-cmp-msg">${c.reais.length} relatório${c.reais.length===1?'':'s'} lido${c.reais.length===1?'':'s'} do Word${a.pdf?` · ${a.pdf} PDF${a.pdf===1?'':'s'} ignorado${a.pdf===1?'':'s'} (o Word tem os mesmos números)`:''}${(a.soPdf||[]).length?` · <b>${a.soPdf.length} só em PDF, sem o Word: não comparado${a.soPdf.length===1?'':'s'}</b> (${E(a.soPdf.join(', '))})`:''}${(a.ruins||[]).length?` · não consegui ler: ${E(a.ruins.join(', '))}`:''}</p>`;
+    const F={dif:`Com diferença (${n.dif})`,igual:`Iguais (${n.igual})`,sem:`Sem rascunho no portal (${n.sem})`,todos:`Todos (${C.length})`};
+    h+=`<div class="fx-tipos">${Object.keys(F).map(f=>`<button type="button" data-cf="${f}" class="${c.f===f?'on':''}" aria-pressed="${c.f===f}">${F[f]}</button>`).join('')}</div>`;
+    if(nPortal)h+=`<p class="ri-cmp-msg">${nPortal} rascunho${nPortal===1?'':'s'} do portal sem relatório enviado correspondente: ${E(ri.out.rels.filter(r=>!C.some(x=>x.rel===r)).map(r=>r.cab.emp||r.nomes[0]).join(', '))}.</p>`;
+    const vis=C.filter(x=>c.f==='todos'||x.sit===c.f);
+    const chips=x=>{const s=[];if(x.n.falta)s.push(x.n.falta+' faltou');if(x.n.sobra)s.push(x.n.sobra+' sobrou');if(x.n.valor)s.push(x.n.valor+' valor');if(x.n.traco)s.push(x.n.traco+' traço × valor');if(x.fmDif)s.push('fatura mínima');if(x.resto)s.push('adesão/acertos');
+      return s.length?s.map(t=>`<span class="cb-st enviar">${t}</span>`).join(' '):x.sit==='sem'?'<span class="cb-st sem_status">sem rascunho</span>':'<span class="cb-st pago">igual</span>'};
+    const TIPO={falta:'Faltou no portal',sobra:'Sobrou no portal',valor:'Valor diferente',traco:'Traço × valor'};
+    const det=x=>{
+      if(!x.rel)return `<p class="ri-cmp-msg">Não achei o rascunho desta usina no portal (nem pela UC da usina ${E(x.real.ucg.join(', ')||'—')}, nem pelo nome). Ela pode estar sem linhas com investidor na aba do mês, ou com outro nome na planilha.</p>`;
+      const t=riTot(x.rel);
+      return `<div class="ri-cmp-det"><div class="ri-cmp-som">
+        <span>A PAGAR: enviado <b>${fr(x.apReal)}</b> · portal <b>${fr(x.apPortal)}</b>${x.apDif?` · diferença <b>${brl(riR2((x.apReal||0)-(x.apPortal||0)))}</b>`:''}</span>
+        <span>Fatura mínima: enviado <b>${x.fmReal==null?'não achei no Word':fr(x.fmReal)}</b> · portal <b>${fr(x.fmPortal)}</b>${x.rel.fm&&x.rel.fm.inv?' (no portal: investidor paga)':''}${x.fmDif?' ⚠️':''}</span>
+        ${t.ad||t.ac?`<span>No portal também: ${t.ad?'adesão '+brl(t.ad):''}${t.ad&&t.ac?' · ':''}${t.ac?'acertos '+brl(t.ac):''}</span>`:''}
+        ${x.resto?`<span>⚠️ ${E(x.resto)}</span>`:''}</div>
+        ${x.dif.length?`<table><thead><tr><th>O quê</th><th>UC</th><th>REF</th><th class="num">Enviado</th><th class="num">Portal</th><th>Por quê</th></tr></thead><tbody>${x.dif.map(d=>`<tr>
+          <td data-l="O quê"><b>${TIPO[d.tipo]}</b></td><td data-l="UC">${E(d.uc)}</td><td data-l="REF">${E(riRefCurta(d.ref)||'—')}</td>
+          <td class="num" data-l="Enviado">${d.real?(d.real.val==null?'-----':brl(d.real.val)):'—'}${d.real&&d.real.vl!=null?`<small>${E(String(d.real.vl).replace('.',','))} R$/kWh</small>`:''}</td>
+          <td class="num" data-l="Portal">${d.portal?(d.portal.on?(d.portal.st==='ATRASO RGE'?'-----':brl(d.portal.val||0)):'desmarcada'):'—'}${d.portal&&d.portal.vl!=null?`<small>${E(String(d.portal.vl).replace('.',','))} R$/kWh</small>`:''}</td>
+          <td data-l="Por quê">${E(d.porque)}</td></tr>`).join('')}</tbody></table>`:'<p class="ri-cmp-msg">As linhas batem.</p>'}
+        <div class="ri-barra"><button type="button" class="btn sm" data-cab="${ri.out.rels.indexOf(x.rel)}">Abrir o rascunho do portal</button></div></div>`};
+    h+=`<div class="ana-tabela cb-lista"><div class="ana-scroll"><table class="ri-cmp-tab"><thead><tr><th>Relatório enviado</th><th>Rascunho do portal</th><th class="num">A pagar enviado</th><th class="num">A pagar portal</th><th class="num">Diferença</th><th>O que difere</th></tr></thead><tbody>${
+      vis.length?vis.map(x=>`<tr data-ci="${x.i}" class="${c.aberto===x.i?'on':''}"><td><b>${E(x.emp||x.arq)}</b><small>${E(x.arq)}</small></td>
+        <td data-l="Rascunho do portal">${x.rel?E(x.rel.cab.emp||x.rel.nomes[0]):'—'}</td><td class="num" data-l="A pagar enviado">${fr(x.apReal)}</td><td class="num" data-l="A pagar portal">${fr(x.apPortal)}</td>
+        <td class="num" data-l="Diferença">${x.apReal!=null&&x.apPortal!=null&&x.apDif?`<b>${brl(riR2(x.apReal-x.apPortal))}</b>`:x.apReal!=null&&x.apPortal!=null?'—':''}</td><td data-l="O que difere">${chips(x)}</td></tr>${c.aberto===x.i?`<tr class="ri-cmp-abre"><td colspan="6">${det(x)}</td></tr>`:''}`).join('')
+      :`<tr><td colspan="6" class="ana-vazio">Nada aqui.</td></tr>`}</tbody></table></div></div>
+      <p class="ri-cmp-msg">Ao corrigir um rascunho, a comparação se atualiza. A diferença = enviado − portal.</p>`;
+  }else if(c.reais.length&&!ri.out)h+='<p class="ri-cmp-msg">Carregue o mês na tela de relatórios para comparar.</p>';
+  p.innerHTML=h;
+  $('riCmpFecha').onclick=riCmpAbrir;
+  const inp=$('riCmpArq'),dz=$('riCmpDrop');
+  inp.onchange=()=>{if(inp.files.length)riCmpArquivos([...inp.files])};
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');
+  dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');const l=[...(e.dataTransfer.files||[])];if(l.length)riCmpArquivos(l)};
+  p.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{c.f=b.dataset.cf;c.aberto=-1;riCmpRender()});
+  p.querySelectorAll('tr[data-ci]').forEach(tr=>tr.onclick=()=>{const i=+tr.dataset.ci;c.aberto=c.aberto===i?-1:i;riCmpRender()});
+  p.querySelectorAll('[data-cab]').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.cab;if(i>=0)riEdAbrir(i)});
+  const bm=$('riCmpMes');if(bm)bm.onclick=()=>{ri.mes=bm.dataset.m;riAbrir()};
+}
+
 /* ===== Relatórios dos investidores (Clientes → Relatórios dos investidores) =====
    O portal monta o rascunho de cada relatório pela planilha de controle (RI-LOGICA); a pessoa confere, ajusta e baixa o PDF ou o Word.
    O que a pessoa decide fica guardado no portal (aba "Relatórios Investidores"): no mês seguinte o portal sabe o que já foi pago e o que ficou pendente.
@@ -6309,6 +6517,7 @@ function riRender(){
   $('riRodape').innerHTML=`<span>${l.length} relatório${l.length===1?'':'s'}${ri.busca||ri.f!=='todos'?' (com os filtros)':''}</span><span>clique num relatório para conferir e ajustar</span>`;
   $('riCorpo').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button'))return;riEdAbrir(+tr.dataset.i)});
   $('riCorpo').querySelectorAll('button[data-b]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=ri.out.rels[+b.dataset.i];if(r)riBaixar(r,b.dataset.b,b)});
+  riCmpRender();
 }
 
 /* ---------- editor de um relatório (painel lateral largo) ---------- */
@@ -6537,6 +6746,7 @@ $('riAtualizar').onclick=async()=>{riSalvarJa();delete ri.cache[ri.mes];await ri
 $('riZip').onclick=e=>riBaixarTodos('pdf',e.currentTarget);
 $('riZipDocx').onclick=e=>riBaixarTodos('docx',e.currentTarget);
 $('riCsv').onclick=riCsv;
+$('riCmpBt').onclick=riCmpAbrir;
 $('riFechar').onclick=riEdFechar;
 $('riModal').addEventListener('click',e=>{if(e.target===$('riModal'))riEdFechar()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ri.ed&&!$('riModal').classList.contains('hidden')){e.stopPropagation();riEdFechar()}},true);
