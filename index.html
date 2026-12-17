@@ -1093,6 +1093,65 @@ body.locked{overflow:hidden}
   .tq-fig,.tq-fig.c8,.tq-fig.c4,.tq-fig.c5,.tq-fig.c7{grid-column:1/-1;overflow-x:auto}
   .tq-fig svg{min-width:calc(var(--w,0px)*.85)}
 }
+/* Relatórios dos investidores */
+.ri-lista tbody tr[data-i]{cursor:pointer}
+.ri-lista tbody tr[data-i]:hover td{background:var(--primary-soft)}
+.ri-ajuda{margin-top:14px;font-size:14px;color:var(--muted);line-height:1.5}
+.ri-ajuda summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.ri-ajuda ul{margin:8px 0 0 20px;display:grid;gap:6px}
+.ri-ficha{max-width:1180px}
+.ri-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ri-estado{flex:1 1 220px;font-size:13.5px;color:var(--muted)}
+.ri-estado.erro{color:var(--err)}
+.ri-cab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;padding:14px 16px}
+.ri-cab label,.ri-dig label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.ri-ficha input,.ri-ficha select,.ri-ficha textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+.ri-ficha input[type="checkbox"]{padding:0}
+.ri-ficha input[readonly]{background:var(--card);color:var(--muted)}
+.ri-nomes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 14px}
+.ri-rot{font-size:12.5px;color:var(--muted)}
+.ri-nome{display:inline-flex;gap:6px;align-items:center;background:var(--primary-soft);color:var(--primary);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+.ri-nome button{font:600 12px Outfit,sans-serif;border:none;background:none;color:var(--muted);cursor:pointer;text-decoration:underline;padding:0}
+.ri-tab table{font-size:13.5px}
+.ri-tab th{cursor:default}
+.ri-tab td{padding:8px;vertical-align:middle}
+.ri-tab td.num input{width:96px;text-align:right;font-variant-numeric:tabular-nums}
+.ri-tab td input[data-c="vl"]{width:82px}
+.ri-tab select{padding:5px 6px}
+.ri-tab tfoot td{font-weight:700;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ri-chk{width:36px}
+.ri-mot{display:block;font-size:12px;color:var(--muted);line-height:1.35;margin-top:2px}
+.ri-al{color:var(--warn);font-weight:600}
+.ri-med{color:var(--primary);font-weight:600}
+.ri-acoes{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px}
+.ri-add{padding:0 16px 14px;display:grid;gap:8px}
+.ri-cand{display:grid;gap:6px;max-height:340px;overflow:auto}
+.ri-cand>div{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.ri-cand small{display:block;color:var(--muted);font-size:12px}
+.ri-dig{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}
+.ri-dec>summary{cursor:pointer;padding:12px 16px;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.ri-dec>summary span{text-transform:none;letter-spacing:0;font-weight:500;margin-left:6px}
+.ri-dec[open]>summary{border-bottom:1px solid var(--line)}
+.ri-sec{padding:12px 16px;display:grid;gap:10px}
+.ri-sec textarea{width:100%;resize:vertical;line-height:1.45}
+.ri-quebra{white-space:normal;align-items:flex-start}
+.ri-info{font-size:13px;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 10px;line-height:1.4}
+.ri-linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ri-mini{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.ri-mini input{width:96px;text-align:right}
+.ri-acd{flex:1 1 260px}.ri-acv{width:120px;text-align:right}
+.ri-fecha{display:grid;grid-template-columns:1fr auto;gap:6px 16px;padding:14px 16px;font-size:14.5px}
+.ri-fecha b{text-align:right;font-variant-numeric:tabular-nums}
+.ri-fecha .tot{font-size:16px;font-weight:800;color:var(--primary);border-top:1px solid var(--line);padding-top:8px}
+.ri-fecha .inf{color:var(--muted);font-size:13px;font-weight:400}
+.ri-rodape-ed{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media(max-width:760px){
+  .ri-cab,.ri-dig{grid-template-columns:1fr 1fr}
+  .ri-tab td.num input,.ri-tab td input[data-c="vl"]{width:100%}
+  .ri-ficha .ficha-kpis{grid-template-columns:1fr 1fr}
+  .ri-cand>div{flex-direction:column;align-items:flex-start}
+  .ri-ficha input,.ri-ficha select,.ri-ficha textarea{font-size:16px}   /* o iPhone não dá zoom ao tocar no campo */
+}
 </style>
 </head>
 <body>
@@ -1759,6 +1818,16 @@ body.locked{overflow:hidden}
   </div>
 </div>
 
+<!-- Relatórios dos investidores: editor de um relatório -->
+<div class="modal ficha-modal hidden" id="riModal">
+  <div class="ficha ri-ficha" id="riFicha" role="dialog" aria-modal="true" aria-labelledby="riTit" tabindex="-1">
+    <div class="ficha-top">
+      <div><h2 id="riTit">Relatório</h2><p id="riSubT"></p></div>
+      <div class="acts"><button class="ficha-x" id="riFechar" type="button" aria-label="Fechar o relatório">×</button></div>
+    </div>
+    <div class="ficha-corpo" id="riEdCorpo"></div>
+  </div>
+</div>
 <!-- =================== CLIENTES · REGISTRAR =================== -->
 <section id="tab-cli-reg" class="hidden">
   <div class="ana-top">
@@ -2121,6 +2190,32 @@ body.locked{overflow:hidden}
     <tbody id="fcCorpo"><tr><td colspan="10" class="ana-vazio">Carregando…</td></tr></tbody>
     <tfoot id="fcTot"></tfoot>
   </table></div><div class="ana-rodape" id="fcRodape"></div></div>
+</section>
+<section id="tab-relinv" class="hidden">
+  <div class="ana-top">
+    <div><h2>Relatórios dos investidores</h2><p id="riSub">O relatório de locação de cada usina no mês, montado pela planilha de controle</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="riZip" type="button">⬇️ Todos em PDF</button><button class="btn sec sm" id="riZipDocx" type="button">⬇️ Todos em Word</button><button class="btn sec sm" id="riCsv" type="button">⬇️ Resumo do mês (Excel)</button><button class="btn sec sm" id="riAtualizar" type="button">↻ Atualizar</button></div>
+  </div>
+  <div class="alert" id="riErro"></div>
+  <div class="ana-kpis" id="riKpis"></div>
+  <div class="ana-filtros">
+    <select id="riMes" aria-label="Mês do relatório"></select>
+    <input id="riBusca" type="search" placeholder="Buscar investidor, cliente, UC ou CPF/CNPJ" aria-label="Buscar" style="flex:1 1 240px">
+  </div>
+  <div class="fx-tipos" id="riTipos"></div>
+  <div class="ana-tabela cb-lista ri-lista"><div class="ana-scroll"><table>
+    <thead><tr><th>Investidor / usina</th><th>UCs</th><th class="num">Adimplência</th><th class="num">Fatura mínima</th><th class="num">A pagar</th><th>Situação</th><th></th></tr></thead>
+    <tbody id="riCorpo"><tr><td colspan="7" class="ana-vazio">Carregando…</td></tr></tbody>
+    <tfoot id="riTot"></tfoot>
+  </table></div><div class="ana-rodape" id="riRodape"></div></div>
+  <details class="ri-ajuda"><summary>De onde vem cada número</summary><ul>
+    <li><b>UCs beneficiárias:</b> as linhas da aba do mês da planilha de controle (pela coluna INVESTIDOR) e as que ficaram pendentes nas abas dos meses anteriores. VALOR = a coluna INVESTIDOR (R$); REF = a coluna REF*; INJETADO, SALDO e VL KWH = as colunas com esses nomes.</li>
+    <li><b>Situação de cada linha:</b> o PGTO, quando alguém já marcou; senão, o STATUS do cliente (PAGO = regular; sem fatura = atraso RGE; atrasado = fica para quando pagar). Uma linha de outro mês entra quando o PGTO está marcado para este relatório ou quando um relatório anterior do portal a deixou pendente.</li>
+    <li><b>Cabeçalho:</b> a aba INVESTIDORES (UC da usina, CPF/CNPJ, tipo, adesão); quem paga a conta da usina vem da FATURAS GERADOR.</li>
+    <li><b>Fatura mínima:</b> a conta da RGE da própria usina do mês anterior, na PROGRAMAÇÃO ou lida no Leitor de faturas.</li>
+    <li><b>A PAGAR</b> = adimplência − fatura mínima − adesão ± acertos. A inadimplência aparece no relatório, mas só é paga quando o cliente quitar.</li>
+    <li>O portal guarda cada relatório salvo: no mês seguinte ele já sabe o que foi pago e o que ficou pendente. Nada é escrito na planilha de controle.</li>
+  </ul></details>
 </section>
 
 <section id="tab-cob" class="hidden">
@@ -5838,6 +5933,877 @@ $('fcCsv').onclick=()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[cab.join(';'),...lin].join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download='fechamento-'+fc.mes+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 };
+/* ==RI-LOGICA== Relatórios dos investidores: montagem do rascunho de cada relatório (funções puras, sem a tela; o teste local roda só este trecho).
+   Um relatório por usina e por mês. De onde vem cada coisa:
+   - linhas (UCs beneficiárias): a aba do mês da planilha de controle + o que ficou pendente nas abas anteriores (PGTO = ATRASO RGE, INADIMPLENTE…
+     ou o que um relatório do portal deixou pendente); VALOR = a coluna INVESTIDOR (R$) da linha (= injetado × R$/kWh); REF = a coluna REF*.
+   - situação de cada linha: o PGTO, quando alguém já marcou; se não, o STATUS do cliente (PAGO → REGULAR; sem fatura → ATRASO RGE).
+   - usina (cabeçalho, tipo, adesão): aba INVESTIDORES; quem paga a conta da usina: FATURAS GERADOR;
+     fatura mínima: a conta da usina do mês anterior (PROGRAMAÇÃO ou as contas de usina que o Leitor leu).
+   - A PAGAR = adimplência (linhas REGULAR) − fatura mínima − adesão ± acertos. A inadimplência aparece, mas não entra no pagamento. */
+const RI_MES=['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+const riN=x=>String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const riDig=x=>String(x==null?'':x).replace(/\.0+$/,'').replace(/\D/g,'');
+const riR2=v=>Math.round((Number(v)||0)*100)/100;
+const riSoma=a=>riR2(a.reduce((t,x)=>t+(Number(x)||0),0));
+const riMesAdd=(m,k)=>{const d=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7)-1+k,1));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')};
+const riMesNome=m=>{const n=RI_MES[+String(m).slice(5,7)-1]||'';return n.charAt(0)+n.slice(1).toLowerCase()};   // "2026-11" → "Novembro"
+const riRefLonga=m=>/^\d{4}-\d{2}$/.test(m||'')?riMesNome(m)+'/'+m.slice(0,4):'';   // "Novembro/2026"
+const riRefCurta=m=>/^\d{4}-\d{2}$/.test(m||'')?RI_MES[+m.slice(5,7)-1].slice(0,3)+'/'+m.slice(0,4):'';   // "OUT/2026"
+const riNomeMesN=n=>{const i=RI_MES.findIndex(x=>riN(x)===riN(n));return i<0?String(n||'').toLowerCase():RI_MES[i].toLowerCase()};   // "MARCO" → "março"
+// UC antiga da RGE (11 ou 12 dígitos) → "1.234.567.890-12"; a nova (10 dígitos) e as de outras distribuidoras ficam como estão
+function riUcFmt(x){const d=riDig(x);if(d.length<11||d.length>12)return d||String(x==null?'':x).trim();return d.slice(0,-2).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+d.slice(-2)}
+// UC de 10 dígitos que começa com 30 ou 40: na planilha fica na coluna UC / UC GERADORA. A da coluna NOVA UC tem 11 ou 12 dígitos (…001-XX).
+const riUc10=x=>/^(30|40)\d{8}$/.test(riDig(x));
+/** Uma célula pode ter mais de uma UC ("3012345678 / 1.234.567.001-89"): devolve cada uma. */
+function riUcsTexto(s){s=String(s==null?'':s).trim();if(!riDig(s))return [];
+  let t=s.split(/\s*(?:[\/;,|\n]|\s-\s|\se\s)\s*/).filter(x=>riDig(x).length>=7);
+  t=t.flatMap(x=>riDig(x).length>12?x.split(/\s+/).filter(y=>riDig(y).length>=7):[x]);
+  return t.length?t.map(x=>x.trim()):[s]}
+/** Como os relatórios mostram as UCs: a de 10 dígitos primeiro, só os números; a de 11/12 dígitos depois, com pontos (1.234.567.001-89). Sem repetir. */
+function riUcsOrdem(a,b){const v=[];[a,b].forEach(x=>{const s=String(x==null?'':x).trim(),d=riDig(s);if(d&&!v.some(y=>riDig(y)===d))v.push(s)});
+  return v.sort((x,y)=>(riUc10(y)?1:0)-(riUc10(x)?1:0)).map(x=>riUc10(x)?riDig(x):riUcFmt(x))}
+/** A UC que aparece sozinha (Pagamento, observações): a de 10 dígitos, se houver. */
+const riUcPrin=(a,b)=>riUcsOrdem(a,b)[0]||'';
+function riDocFmt(x){const t=String(x==null?'':x).trim();let d=riDig(t);
+  if(/^\d+$/.test(t)&&(d.length===9||d.length===10))d=d.padStart(11,'0');   // CPF que virou número perde o zero da frente
+  if(/^\d+$/.test(t)&&(d.length===12||d.length===13))d=d.padStart(14,'0');
+  if(d.length===11)return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4');
+  if(d.length===14)return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5');
+  return t}
+const riDocRotulo=x=>riDig(x).length>11?'CNPJ':riDig(x).length?'CPF':'CPF/CNPJ';
+// nome sem o CNPJ do MEI na frente ("12.345.678 FULANO") e sem os sufixos das usinas (AC, GD1, LOT 11, US2)
+const riBase=x=>riN(x).replace(/^\d{2} \d{3} \d{3} /,'').replace(/( (AC|GD ?\d*|LOTE? ?\d+|US ?\d+))+$/,'').trim();
+function riProp(nome){let s=String(nome||'').trim().replace(/^\d{2}[.\s]?\d{3}[.\s]?\d{3}\s*[-–]?\s*/,'');
+  for(let i=0;i<3;i++)s=s.replace(/\s*[-–]?\s*\(?\s*\b(AC|GD\s*\d*|LOTE?\s*\d+|US\s*\d+)\s*\)?\s*$/i,'').trim();
+  return s}
+function riTipo(lista){const t=new Set();(lista||[]).forEach(x=>{const n=riN(x);if(/ACUM/.test(n))t.add('Acumulado');else if(/RECOR|MENSAL/.test(n))t.add('Recorrente')});
+  return t.size>1?'Acumulado/Recorrente':([...t][0]||'')}
+function riLev(a,b){if(a===b)return 0;const n=b.length;let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+// Chaves de uma linha: k = a fatura (UC + REF*; sem REF*, o mês da aba) e ka = a linha (UC + a aba).
+// Cada fatura de cada UC só é paga uma vez; o histórico guarda as duas para reconhecer a linha mesmo se alguém preencher o REF* depois.
+const riChave=l=>riDig(l.ucN||l.uc)+'|'+(l.ref||l.a);
+const riChaveA=l=>riDig(l.ucN||l.uc)+'|a'+l.a;
+// o histórico guarda a linha pelas duas UCs (NOVA e antiga): se alguém preencher a NOVA UC numa aba antiga depois, a linha continua reconhecida
+const riUcsDig=x=>{const a=[...new Set([riDig(x.ucN),riDig(x.uc)].filter(Boolean))];return a.length?a:['']};
+const riChaves=x=>{const a=[];riUcsDig(x).forEach(u=>{a.push(u+'|a'+x.a);if(x.temRef)a.push(u+'|'+x.ref)});return a};
+const RI_ST=['REGULAR','INADIMPLENTE','ATRASO RGE'];
+
+/** Situação padrão de uma linha da planilha no relatório do mês M.
+ *  H = o que os relatórios do portal dos meses anteriores decidiram: { pagas: Map(chave → mês), pend: Map(chave → {st, mes}) }.
+ *  Devolve null quando a linha de uma aba anterior já foi paga num relatório do portal. */
+function riLinha(l,M,H){
+  H=H||{};const pagas=H.pagas||new Map(),pend=H.pend||new Map();
+  const deAntes=l.a!==M,nomeM=riN(RI_MES[+M.slice(5,7)-1]),mAnt=riMesAdd(M,-1),temRef=!!l.ref,ref=l.ref||l.a;
+  const x={k:riChave(l),ka:riChaveA(l),temRef,a:l.a,lin:l.l,cli:l.cli||'',uc:l.uc||'',ucN:l.ucN||'',ref,vl:l.vl,inj:l.inj,val:l.val,sal:l.sal,med:l.med,fat:l.fat,
+    stCli:l.st||'',pg:l.pg||'',rp:l.rp||'',st:'REGULAR',on:false,motivo:'',alerta:'',de:deAntes?l.a:''};
+  const ach=m=>riChaves(x).map(c=>m.get(c)).find(Boolean);
+  const paga=ach(pagas);
+  if(paga){if(deAntes)return null;x.naoVolta=true;x.motivo='esta fatura já entrou no relatório de '+riRefCurta(paga).toLowerCase()+' (portal)';return x}
+  const stc=riN(l.st),pg=riN(l.pg),rp=riN(l.rp),tem=l.val>0||l.inj>0;
+  if(!deAntes){
+    if(!tem){x.st='ATRASO RGE';x.on=true;x.semInj=l.fat>0;x.motivo=l.fat>0?'sem injeção de créditos neste mês':'a RGE ainda não emitiu a fatura';return x}
+    if(pg){
+      if(rp&&rp!==nomeM){x.naoVolta=true;x.motivo='o PGTO desta linha está marcado para o relatório de '+riNomeMesN(rp);return x}
+      if(/^(REGULAR|PAGO)/.test(pg)){x.on=true;x.motivo='PGTO marcado na planilha: '+l.pg.toLowerCase();return x}
+      if(/^INADIMPL/.test(pg)){x.st='INADIMPLENTE';x.on=true;x.motivo='PGTO marcado na planilha: '+l.pg.toLowerCase();return x}
+      if(/^ATRASO/.test(pg)){x.st='ATRASO RGE';x.on=true;x.motivo='PGTO marcado na planilha: atraso RGE';return x}
+      if(/^AGUARD/.test(pg)){x.st='INADIMPLENTE';x.motivo='PGTO marcado na planilha: aguardando pagamento';return x}
+    }
+    if(stc==='PAGO'){x.on=true;x.motivo='o cliente pagou';return x}
+    if(/^ATRAS/.test(stc)){
+      // fatura do próprio mês ainda em aberto: fica para quando o cliente pagar; a do mês anterior costuma entrar (confira)
+      if(ref>=M){x.st='INADIMPLENTE';x.motivo='cliente atrasado (fatura de '+riMesNome(ref).toLowerCase()+'): fica para quando pagar';return x}
+      x.on=true;x.alerta='na planilha o cliente está ATRASADO: confira se ele já pagou';x.motivo='cliente atrasado';return x}
+    x.motivo=stc?'cliente: '+String(l.st).toLowerCase()+' (fica para quando pagar)':'sem o status do cliente na planilha';return x;
+  }
+  // de uma aba anterior
+  const quando=riRefCurta(l.a).toLowerCase(),velha=ref<mAnt,hp=ach(pend);
+  x.st=stc==='PAGO'?'REGULAR':'INADIMPLENTE';
+  if(hp){   // um relatório do portal deixou esta linha pendente: ela volta até ser paga
+    const como=hp.st==='DEPOIS'?'ficou para depois':'ficou como '+hp.st.toLowerCase();
+    if(stc==='PAGO'){x.on=true;x.motivo=como+' no relatório de '+riRefCurta(hp.mes).toLowerCase()+': o cliente pagou';return x}
+    if(hp.st==='INADIMPLENTE'){x.on=true;x.motivo='em aberto desde o relatório de '+riRefCurta(hp.mes).toLowerCase();return x}
+    x.motivo=como+' no relatório de '+riRefCurta(hp.mes).toLowerCase()+'; o cliente ainda não pagou';return x;
+  }
+  if(/^(REGULAR|PAGO)/.test(pg)){x.st='REGULAR';x.on=!velha;x.conf=velha;x.motivo='aba de '+quando+': PGTO marcado para este relatório'+(velha?' (fatura antiga: confira se já não foi paga)':'');return x}
+  if(!pg){x.conf=true;x.motivo='aba de '+quando+' sem marcação no PGTO: confira se já foi paga';return x}
+  if(velha){x.conf=true;x.motivo='pendente antiga da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): confira se já foi paga';return x}
+  if(stc==='PAGO'){x.on=true;x.motivo='pendente da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): o cliente pagou';return x}
+  if(/^INADIMPL/.test(pg)){x.on=true;x.motivo='em aberto desde a aba de '+quando;return x}
+  x.motivo='pendente da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): o cliente ainda não pagou';return x;
+}
+
+/** Valor de uma linha paga pela média (sem a fatura da RGE): média de consumo × R$/kWh. */
+const riValMedia=(x,vlUs)=>riR2((Number(x.med)||0)*(Number(x.vl)||Number(vlUs)||0));
+/** Um acerto conta no total? (o desconto da média paga antes só vale quando a linha da fatura entra como REGULAR) */
+const riAcVale=(r,a)=>!a.lk||r.linhas.some(x=>x.k===a.lk&&x.on&&x.st==='REGULAR');
+
+/** Totais do relatório. */
+function riTot(r){
+  const on=r.linhas.filter(x=>x.on),com=on.filter(x=>x.st!=='ATRASO RGE');
+  const adim=riSoma(on.filter(x=>x.st==='REGULAR').map(x=>x.val)),inad=riSoma(on.filter(x=>x.st==='INADIMPLENTE').map(x=>x.val));
+  const fm=r.fm&&!r.fm.inv?riSoma(r.fm.contas.filter(c=>c.on).map(c=>c.valor)):0;
+  const ad=r.ad&&r.ad.on?riR2(r.ad.kwh*r.ad.vl):0,ac=riSoma((r.acertos||[]).filter(a=>riAcVale(r,a)).map(a=>a.v));
+  return {adim,inad,fm,ad,ac,apagar:riR2(adim-fm-ad+ac),inj:riSoma(com.map(x=>x.inj)),valor:riSoma(com.map(x=>x.val)),saldo:riSoma(com.map(x=>x.sal)),
+    n:on.length,nReg:on.filter(x=>x.st==='REGULAR').length,nInad:on.filter(x=>x.st==='INADIMPLENTE').length,nAtr:on.filter(x=>x.st==='ATRASO RGE').length,
+    decidir:r.linhas.filter(x=>!x.on&&!x.naoVolta).length,alertas:on.filter(x=>x.alerta).length,media:on.filter(x=>x.media).length};
+}
+/** O que vai para o histórico (para os meses seguintes saberem o que já foi pago e o que ficou pendente).
+ *  p = pagas; i = inadimplentes; t = atraso RGE; o = ficaram para depois; md = pagas pela média {chave: valor}; f = faturas mínimas; ad = adesão. */
+function riResumo(r){
+  const kk=x=>x.manual==='digitada'?(x.temRef?[riDig(x.ucN||x.uc)+'|'+x.ref]:[]):riChaves(x);
+  const on=r.linhas.filter(x=>x.on),ch=a=>[...new Set(a.flatMap(kk))],md={};
+  on.filter(x=>x.media).forEach(x=>{kk(x).concat(x.temRef||x.manual==='digitada'?[]:riUcsDig(x).map(u=>u+'|'+x.a)).forEach(c=>{md[c]=x.val})});
+  // "ficou para depois" (volta no mês seguinte): só o que estava em aberto; a linha antiga que talvez já tenha sido paga (conf) não volta sozinha
+  return {p:ch(on.filter(x=>x.st==='REGULAR'&&!x.media)),i:ch(on.filter(x=>x.st==='INADIMPLENTE')),t:ch(on.filter(x=>x.st==='ATRASO RGE')),
+    o:ch(r.linhas.filter(x=>!x.on&&!x.naoVolta&&!x.manual&&!x.conf)),md,
+    f:r.fm&&!r.fm.inv?r.fm.contas.filter(c=>c.on).map(c=>c.k):[],ad:r.ad&&r.ad.on?1:0}}
+
+/** Observações sugeridas pelo que está marcado no relatório. */
+function riObs(r,M){
+  const on=r.linhas.filter(x=>x.on),uc=x=>riUcPrin(x.uc,x.ucN),P=[],pl=(n,s,p)=>n>1?p:s;
+  const lista=a=>{a=[...new Set(a)];return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1]};
+  const semFat=on.filter(x=>x.st==='ATRASO RGE'&&!x.semInj),semInj=on.filter(x=>x.st==='ATRASO RGE'&&x.semInj),porRef={};
+  semFat.forEach(x=>{(porRef[x.ref]=porRef[x.ref]||[]).push(uc(x))});
+  Object.keys(porRef).sort().forEach(m=>{const a=[...new Set(porRef[m])];P.push(`A RGE não emitiu a fatura de ${riMesNome(m).toLowerCase()} ${pl(a.length,'da UC','das UCs')} ${lista(a)}. O valor será pago quando a fatura for emitida e paga.`)});
+  if(semInj.length){const a=[...new Set(semInj.map(uc))];P.push(`${pl(a.length,'A UC','As UCs')} ${lista(a)} não ${pl(a.length,'teve','tiveram')} injeção de créditos neste mês.`)}
+  const med=on.filter(x=>x.media);if(med.length){const a=[...new Set(med.map(uc))];P.push(`${pl(a.length,'A UC','As UCs')} ${lista(a)} ${pl(a.length,'foi paga','foram pagas')} pela média de consumo, porque a RGE ainda não emitiu a fatura; a diferença será acertada no próximo relatório.`)}
+  const inad=on.filter(x=>x.st==='INADIMPLENTE');if(inad.length){const a=[...new Set(inad.map(uc))];P.push(`${pl(a.length,'A UC','As UCs')} ${lista(a)} ${pl(a.length,'está','estão')} em situação de inadimplência; o valor em aberto será pago quando o cliente quitar.`)}
+  const pend=on.filter(x=>x.de&&x.st==='REGULAR');if(pend.length)P.push(`Inclui ${pl(pend.length,'o valor pendente','os valores pendentes')} de ${lista(pend.map(x=>riRefCurta(x.ref).toLowerCase()+' da UC '+uc(x)))}.`);
+  if(r.fm&&!r.fm.inv&&!r.fm.contas.some(c=>c.on))P.push(`A fatura mínima de ${riMesNome(riMesAdd(M,-1)).toLowerCase()} da usina ainda não foi emitida; será descontada no próximo relatório.`);
+  if(r.fm&&r.fm.inv)P.push('A fatura mínima da usina é paga diretamente pelo investidor.');
+  return P.join('\n')||'N/A';
+}
+
+/** Linha que a pessoa incluiu à mão (escolhida nas abas da planilha ou digitada). */
+function riLinhaManual(o){
+  const a=o.a||'',x={k:o.k||('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),ka:o.ka||'',temRef:!!o.temRef,a,lin:o.lin||0,cli:o.cli||'',uc:o.uc||'',ucN:o.ucN||'',
+    ref:o.ref||a,vl:o.vl==null?null:Number(o.vl),inj:o.inj==null?null:Number(o.inj),val:riR2(o.val),sal:o.sal==null?null:Number(o.sal),med:o.med==null?null:Number(o.med),fat:null,
+    stCli:o.stCli||'',pg:o.pg||'',rp:o.rp||'',st:RI_ST.includes(o.st)?o.st:'REGULAR',on:true,motivo:o.motivo||'incluída à mão',alerta:'',de:'',manual:o.manual||'digitada'};
+  return x;
+}
+
+/** Monta todos os relatórios do mês. d = resposta do rel_inv_dados. Devolve { mes, rels, avisos }. */
+function riMontar(d){
+  const M=d.mes,mAnt=riMesAdd(M,-1),aj=d.ajustes||{},avisos=(d.avisos||[]).slice();
+  // --- o que a planilha sabe de cada nome de investidor (INVESTIDORES primeiro; FATURAS GERADOR e CONSÓRCIO completam)
+  const us={};
+  (d.usinas||[]).forEach(u=>{const k=riN(u.nome);if(!k)return;
+    const o=us[k]||(us[k]={k,nome:String(u.nome).replace(/\s+/g,' ').trim(),fontes:[],ucs:[],ucN:'',ucA:'',doc:'',conc:'',tipos:[],ad:null,vl:null,st:'',invPaga:false});
+    if(!o.fontes.includes(u.f))o.fontes.push(u.f);
+    const toks=riUcsTexto(u.ucN).concat(riUcsTexto(u.ucA));
+    toks.forEach(x=>{const dd=riDig(x);if(dd.length>=7&&!o.ucs.includes(dd))o.ucs.push(dd)});
+    // a de 10 dígitos (30…/40…) é a da coluna UC GERADORA; a outra, a NOVA UC GERADORA — vale mesmo se alguém trocou as colunas
+    let ucN='',ucA='';toks.forEach(x=>{if(riUc10(x)){if(!ucA)ucA=x}else if(!ucN)ucN=x});
+    if(!o.ucN&&riDig(ucN).length>=7)o.ucN=ucN;
+    if(!o.ucA&&riDig(ucA).length>=7)o.ucA=ucA;
+    if(!o.doc&&riDig(u.doc).length>=9)o.doc=String(u.doc).trim();
+    if(!o.conc&&u.conc)o.conc=String(u.conc).trim();
+    if(u.tipo)o.tipos.push(u.tipo);
+    if(o.ad==null&&u.ad>0)o.ad=u.ad;if(o.vl==null&&u.vl>0)o.vl=u.vl;
+    if(!o.st&&u.st)o.st=u.st;if(u.invPaga)o.invPaga=true;
+  });
+  // UC "oficial" de cada usina (a nova, se houver): a fatura mínima de um mês é uma só, venha da PROGRAMAÇÃO ou da conta lida
+  const canon={};Object.values(us).forEach(o=>{const c=riDig(o.ucN)||riDig(o.ucA);if(!c)return;o.ucs.forEach(u=>{if(!canon[u])canon[u]=c;if(u.length>=11&&!canon[u.slice(0,-2)])canon[u.slice(0,-2)]=c})});
+  const ucCanon=x=>{const dd=riDig(x);return canon[dd]||canon[dd.slice(0,-2)]||dd};
+  // --- nome da linha (aba do mês) → nome da usina: igual; sem o CNPJ do MEI ou o sufixo; ou parecido (1 ou 2 letras de diferença)
+  const porBase={};Object.values(us).forEach(o=>{const b=riBase(o.nome);(porBase[b]=porBase[b]||[]).push(o.k)});
+  const casa={};
+  const acha=nm=>{const k=riN(nm);if(k in casa)return casa[k];let r=us[k]?k:null;
+    if(!r){const b=riBase(nm),c=porBase[b]||[];r=c.length===1?c[0]:(c.find(x=>x===b)||null)}
+    if(!r&&k.length>=10){const c=Object.keys(us).filter(x=>Math.abs(x.length-k.length)<=2&&riLev(x,k)<=2);if(c.length===1)r=c[0]}
+    return casa[k]=r||k};
+  // --- o que os relatórios do portal de meses anteriores decidiram (o mais recente vale)
+  const H={pagas:new Map(),pend:new Map()},md=new Map(),fmFeitas={},adFeita={};
+  (d.hist||[]).filter(h=>h.mes<M).sort((a,b)=>a.mes<b.mes?-1:1).forEach(h=>{const r=h.r||{};
+    const marca=(a,st)=>(a||[]).forEach(c=>{if(st)H.pend.set(c,{st,mes:h.mes});else{H.pagas.set(c,h.mes);H.pend.delete(c)}});
+    marca(r.i,'INADIMPLENTE');marca(r.t,'ATRASO RGE');marca(r.o,'DEPOIS');marca(r.p,null);
+    Object.entries(r.md||{}).forEach(([c,v])=>{md.set(c,{v:Number(v)||0,mes:h.mes});H.pend.delete(c)});
+    (r.f||[]).forEach(x=>{fmFeitas[x]=h.mes});if(r.ad)adFeita[h.chave]=h.mes});
+  // --- linhas: as da planilha + as que a planilha deixou de fora (já marcadas ou de abas antigas) mas que o portal deixou pendentes
+  const chv=l=>{const a=[];riUcsDig(l).forEach(u=>{a.push(u+'|a'+l.a);if(l.ref)a.push(u+'|'+l.ref)});return a};
+  const L=(d.linhas||[]).concat((d.outras||[]).filter(l=>chv(l).some(c=>H.pend.has(c)||md.has(c)))),nomes=[...new Set(L.map(l=>acha(l.inv)))];
+  // --- nomes que usam a mesma usina (mesma UC geradora) saem num relatório só, a não ser que alguém tenha separado ou juntado
+  const pai={};nomes.forEach(k=>pai[k]=k);
+  const raiz=x=>{while(pai[x]!==x)x=pai[x];return x},une=(a,b)=>{a=raiz(a);b=raiz(b);if(a!==b)pai[b]=a};
+  const porUc={};
+  nomes.forEach(k=>{if(!us[k]||(aj[k]&&aj[k].grupo==='*'))return;
+    us[k].ucs.forEach(u=>[u,u.length>=11?u.slice(0,-2):''].forEach(v=>{if(!v)return;if(porUc[v])une(porUc[v],k);else porUc[v]=k}))});
+  nomes.forEach(k=>{const g=aj[k]&&aj[k].grupo;if(g&&g!=='*'&&pai[g]!==undefined)une(g,k)});
+  const grupos={};nomes.forEach(k=>{const r=raiz(k);(grupos[r]=grupos[r]||[]).push(k)});
+  // o nome principal: o que está na INVESTIDORES, sem " AC", depois em ordem alfabética
+  const peso=k=>(/ AC$/.test(k)?2:0)+(us[k]&&us[k].fontes.includes('INVESTIDORES')?0:1);
+  // --- contas das usinas: PROGRAMAÇÃO primeiro; as contas lidas pelo Leitor completam (mesma UC e mês = a mesma conta)
+  const contasU=[],vistaC={};
+  (d.contas||[]).forEach(c=>{const k=ucCanon(c.uc||c.ucA)+'|'+(c.mes||'l'+c.l);if(vistaC[k])return;vistaC[k]=1;contasU.push(Object.assign({k,fonte:'PROGRAMAÇÃO'},c))});
+  (d.fatUsina||[]).forEach(c=>{const k=ucCanon(c.uc)+'|'+c.mes,j=contasU.findIndex(x=>x.k===k);
+    if(j>=0){if(contasU[j].valor==null&&c.valor!=null)contasU[j].valor=c.valor;if(c.pdf&&!contasU[j].pdf)contasU[j].pdf=c.pdf;return}
+    vistaC[k]=1;contasU.push({k,fonte:'conta lida',uc:c.uc,ucA:'',mes:c.mes,valor:c.valor,sit:'',venc:c.venc||'',pdf:c.pdf||''})});
+  const rels=[],fmUsada={},usados=new Set();
+  Object.values(grupos).map(ks=>ks.slice().sort((a,b)=>peso(a)-peso(b)||a.localeCompare(b))).sort((a,b)=>a[0].localeCompare(b[0])).forEach(ks=>{
+    const k0=ks[0],a0=aj[k0]||{},u0=us[k0]||null;
+    const minhas=L.filter(l=>ks.includes(acha(l.inv)));
+    const nomeOrig=u0?u0.nome:String((minhas[0]||{}).inv||k0).trim();
+    const apelidos={};minhas.forEach(l=>{const a=acha(l.inv);if(us[a]&&riN(l.inv)!==a)apelidos[String(l.inv).trim()]=us[a].nome});
+    // linhas: as da aba do mês na ordem da planilha; depois as pendentes das abas anteriores (da mais nova para a mais velha)
+    const linhas=minhas.slice().sort((a,b)=>(a.a===b.a?a.l-b.l:(a.a<b.a?1:-1))).map(l=>riLinha(l,M,H)).filter(Boolean);
+    const vistas=new Set();linhas.forEach(x=>{if(!x.on)return;if(vistas.has(x.k)){x.on=false;x.naoVolta=true;x.motivo='parece repetida (mesma UC e mesmo mês da fatura)';return}vistas.add(x.k)});
+    // pagas pela média num relatório anterior: a fatura chegou → a linha entra inteira e o que já foi pago sai num acerto
+    const acertos=[];
+    linhas.forEach(x=>{const c=riChaves(x).concat(x.temRef?[]:riUcsDig(x).map(u=>u+'|'+x.a)).map(k=>md.get(k)).find(Boolean);
+      if(!c||!(x.val>0))return;
+      acertos.push({d:`Média paga no relatório de ${riRefCurta(c.mes).toLowerCase()} pela UC ${riUcPrin(x.uc,x.ucN)}`,v:-riR2(c.v),lk:x.k,auto:'media'});
+      if(!x.on&&riN(x.stCli)==='PAGO'){x.on=true;x.st='REGULAR'}
+      x.motivo=(x.motivo?x.motivo+'; ':'')+`paga pela média em ${riRefCurta(c.mes).toLowerCase()} (R$ ${riR2(c.v).toFixed(2).replace('.',',')}): o acerto desconta o que já foi pago`});
+    // fatura mínima: a conta da usina do mês anterior ao do relatório
+    const ucsG=[...new Set(ks.flatMap(k=>us[k]?us[k].ucs:[]))];
+    const bate=x=>{const dd=riDig(x);return dd.length>=7&&ucsG.some(u=>u===dd||(u.length>=11&&u.slice(0,-2)===dd)||(dd.length>=11&&dd.slice(0,-2)===u))};
+    const invPaga=a0.fm==='inv'||(a0.fm!=='ozz'&&ks.some(k=>us[k]&&us[k].invPaga));
+    const contas=[];
+    contasU.filter(c=>bate(c.uc)||bate(c.ucA)).forEach(c=>{
+      if(c.mes&&c.mes>mAnt)return;   // a conta deste mês entra no próximo relatório
+      if(fmFeitas[c.k])return;
+      const o={k:c.k,uc:String(c.uc||c.ucA||''),mes:c.mes||'',valor:c.valor,sit:c.sit||'',venc:c.venc||'',fonte:c.fonte,pdf:c.pdf||'',on:false,motivo:''};
+      if(invPaga)o.motivo='a fatura mínima é paga pelo investidor';
+      else if(c.mes===mAnt){if(fmUsada[c.k])o.motivo='já está no relatório de '+fmUsada[c.k];else{o.on=true;fmUsada[c.k]=nomeOrig}}
+      else o.motivo=c.mes?'conta de '+riRefCurta(c.mes).toLowerCase()+': marque se ainda não foi descontada':'conta sem o mês de referência na PROGRAMAÇÃO';
+      contas.push(o)});
+    contas.sort((a,b)=>(b.mes||'').localeCompare(a.mes||''));
+    const ad=u0&&u0.ad>0&&u0.vl>0?{kwh:u0.ad,vl:u0.vl,on:false,feita:adFeita[k0]||''}:null;
+    const cab={emp:a0.emp||nomeOrig,prop:a0.prop||riProp(nomeOrig),ucN:a0.ucN||(u0?u0.ucN:''),ucA:a0.ucA||(u0?u0.ucA:''),doc:a0.doc||(u0?u0.doc:''),
+      ref:riRefLonga(M),tipo:a0.tipo||riTipo(ks.flatMap(k=>us[k]?us[k].tipos:[])),conc:a0.conc||(u0&&u0.conc)||''};
+    const av=[];
+    if(!u0)av.push('Este investidor não está na aba INVESTIDORES: confira o cabeçalho (CPF/CNPJ, UC da usina e concessionária).');
+    Object.entries(apelidos).forEach(([a,b])=>av.push(`Na aba do mês o investidor está como "${a}"; na INVESTIDORES, "${b}".`));
+    const info={};
+    if(!invPaga&&!contas.some(c=>c.mes===mAnt))info.fm=`A conta da usina de ${riRefCurta(mAnt).toLowerCase()} não está na PROGRAMAÇÃO nem nas contas lidas pelo Leitor. Se ela já chegou, inclua o valor aqui (ou leia a conta da usina no Leitor de faturas).`;
+    contas.filter(c=>c.on&&c.valor==null).forEach(c=>av.push(`A conta da usina de ${riRefCurta(c.mes).toLowerCase()} está sem valor: preencha em "Fatura mínima".`));
+    const ucsLin=[...new Set(linhas.map(x=>riDig(x.ucN||x.uc)).filter(Boolean))];
+    const rel={v:1,mes:M,chave:k0,ks:ks.slice(),nomes:ks.map(k=>us[k]?us[k].nome:(L.find(l=>riN(l.inv)===k)||{}).inv||k),cab,linhas,fm:{inv:invPaga,contas},ad,acertos,obs:'',obsAuto:true,avisos:av,info,ucsG,ucsLin,vlUs:u0&&u0.vl||null};
+    rel.obs=riObs(rel,M);
+    ks.forEach(k=>usados.add(k));
+    // já salvo no portal neste mês: vale o que a pessoa salvou; o que apareceu depois na planilha entra desmarcado
+    const s=ks.map(k=>d.salvos&&d.salvos[k]).find(x=>x&&x.dados&&Array.isArray(x.dados.linhas));
+    if(s){
+      const sd=s.dados,tem=new Set(sd.linhas.map(x=>x.k)),temC=new Set(((sd.fm||{}).contas||[]).map(c=>c.k));
+      const novas=linhas.filter(x=>!tem.has(x.k)).map(x=>Object.assign({},x,{on:false,nova:true,motivo:'apareceu na planilha depois que o relatório foi salvo'+(x.motivo?' ('+x.motivo+')':'')}));
+      const novasC=contas.filter(c=>!temC.has(c.k)).map(c=>Object.assign({},c,{on:false,nova:true}));
+      const sv=Object.assign({},sd,{v:1,mes:M,chave:k0,ks:ks.slice(),nomes:rel.nomes,linhas:sd.linhas.concat(novas),
+        fm:Object.assign({inv:false,contas:[]},sd.fm,{contas:((sd.fm||{}).contas||[]).concat(novasC)}),acertos:sd.acertos||[],avisos:av,info,ucsG,ucsLin,vlUs:sd.vlUs||rel.vlUs,
+        salvo:{sit:s.sit,em:s.em,por:s.por,chave:s.chave},novas:novas.length+novasC.length});
+      rels.push(sv);
+    }else rels.push(rel);
+  });
+  // relatório salvo cujo investidor não tem linhas no mês (ou mudou de grupo): aparece do jeito que foi salvo
+  Object.values(d.salvos||{}).forEach(s=>{if(usados.has(s.chave)||!s.dados||!Array.isArray(s.dados.linhas))return;
+    rels.push(Object.assign({},s.dados,{v:1,mes:M,chave:s.chave,ks:s.dados.ks||[s.chave],acertos:s.dados.acertos||[],avisos:['Relatório salvo que não bate mais com a planilha (o investidor mudou de nome ou de grupo).'],
+      salvo:{sit:s.sit,em:s.em,por:s.por,chave:s.chave},orfao:true}))});
+  return {mes:M,rels,avisos};
+}
+/** Linhas da planilha (deste mês e das abas anteriores, inclusive as já marcadas) que podem ser incluídas à mão num relatório:
+ *  as das UCs do relatório primeiro; com "busca", qualquer UC, cliente ou investidor que tenha o texto. */
+function riCandidatas(d,rel,busca){
+  const ja=new Set(rel.linhas.map(x=>x.k)),q=riN(busca),qd=riDig(busca),ucs=new Set(rel.linhas.map(x=>riDig(x.ucN||x.uc)).filter(Boolean).concat(rel.ucsLin||[]));
+  const ks=new Set((rel.ks||[]).map(riN));
+  return (d.linhas||[]).map(l=>Object.assign({x:''},l)).concat(d.outras||[]).filter(l=>{
+    if(ja.has(riChave(l)))return false;
+    const u=riDig(l.ucN||l.uc);
+    if(q)return (qd.length>=4&&(riDig(l.uc).includes(qd)||riDig(l.ucN).includes(qd)))||(q.length>=3&&(riN(l.cli).includes(q)||riN(l.inv).includes(q)));
+    return ucs.has(u)||ks.has(riN(l.inv));
+  }).sort((a,b)=>a.a===b.a?a.l-b.l:(a.a<b.a?1:-1)).slice(0,60);
+}
+/* ==/RI-LOGICA== */
+/* ===== Relatórios dos investidores (Clientes → Relatórios dos investidores) =====
+   O portal monta o rascunho de cada relatório pela planilha de controle (RI-LOGICA); a pessoa confere, ajusta e baixa o PDF ou o Word.
+   O que a pessoa decide fica guardado no portal (aba "Relatórios Investidores"): no mês seguinte o portal sabe o que já foi pago e o que ficou pendente.
+   A planilha de controle só é lida (nada é escrito nela). */
+const ri={mes:'',cache:{},out:null,busca:'',f:'todos',carregando:false,erro:'',ed:null,timer:null,salvando:null,estado:'',erroSalvar:''};
+const RI_F={todos:'Todos',conferir:'Para conferir',rasc:'Ainda não prontos',prontos:'Prontos',zero:'Sem valor a pagar'};
+const riMesPadrao=()=>{const d=new Date();return riMesAdd(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),-1)};   // o relatório de um mês sai no mês seguinte
+const riFR=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const riFNeg=v=>'( - '+riFR(Math.abs(v))+' )';
+const riFInt=v=>v==null||v===''||!isFinite(v)?'':Math.round(Number(v)).toLocaleString('pt-BR');
+const riFVl=v=>v==null||v===''||!isFinite(v)?'':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4});
+const riIn=(v,d)=>v==null||v===''||!isFinite(v)?'':String(Math.round(Number(v)*Math.pow(10,d))/Math.pow(10,d)).replace('.',',');
+const riNumIn=s=>{s=String(s==null?'':s).replace(/[\u2212\u2013\u2014]/g,'-').trim();if(!s)return null;const n=num(s);return isFinite(n)?n:null};
+const riSit=r=>r.salvo&&r.salvo.sit==='pronto'?'pronto':(r.salvo?'rasc':'novo');
+const riConferir=(r,t)=>t.alertas>0||(r.avisos||[]).length>0||r.novas>0||t.apagar<0||r.orfao;
+const riNomeArq=r=>(String(r.cab.emp||r.nomes[0]||'Relatório').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,110)+' - '+riMesNome(r.mes)+' '+r.mes.slice(0,4));
+
+async function riAbrir(){
+  if(!ri.mes)ri.mes=riMesPadrao();
+  const m1=riMesAdd(riMesPadrao(),1),ms=[];for(let k=0;k<14;k++)ms.push(riMesAdd(m1,-k));
+  if(!ms.includes(ri.mes))ms.push(ri.mes);
+  $('riMes').innerHTML=ms.map(m=>`<option value="${m}">${riRefLonga(m)}${m===riMesPadrao()?' (mês passado)':''}</option>`).join('');$('riMes').value=ri.mes;
+  if(ri.cache[ri.mes]){if(!ri.out||ri.out.mes!==ri.mes)riMontarMes();riRender();return}
+  if(!ri.carregando)await riCarregar();
+}
+async function riCarregar(){
+  const mes=ri.mes;ri.carregando=true;ri.erro='';riRender();
+  const r=await sheetApi('rel_inv_dados',{mes},{espera:120000});
+  if(mes!==ri.mes)return;   // trocou de mês enquanto lia
+  ri.carregando=false;
+  if(!r||!r.ok){ri.erro=(r&&r.erro)||'não consegui ler a planilha de controle';ri.out=null;riRender();return}
+  ri.cache[mes]=r;riMontarMes();riRender();
+}
+function riMontarMes(){const d=ri.cache[ri.mes];ri.out=d?riMontar(d):null}
+
+function riRender(){
+  const E=anaEsc,er=$('riErro');
+  if(ri.carregando){$('riCorpo').innerHTML=`<tr><td colspan="7" class="ana-vazio">Lendo a planilha de controle (${riRefLonga(ri.mes)})… pode levar alguns segundos.</td></tr>`;
+    ['riKpis','riTipos','riTot','riRodape'].forEach(id=>$(id).innerHTML='');er.style.display='none';return}
+  const o=ri.out,d=ri.cache[ri.mes];
+  const avG=(o?o.avisos:[]).concat(ri.erro?[ri.erro]:[]);
+  er.style.display=avG.length?'block':'none';er.className='alert '+(ri.erro?'err':'warn');er.innerHTML=avG.map(a=>'⚠️ '+E(a)).join('<br>');
+  if(!o){$('riCorpo').innerHTML=`<tr><td colspan="7" class="ana-vazio">${ri.erro?'Não deu para montar os relatórios. Clique em Atualizar.':'Escolha o mês.'}</td></tr>`;['riKpis','riTipos','riTot','riRodape'].forEach(id=>$(id).innerHTML='');return}
+  $('riSub').textContent=`${riRefLonga(ri.mes)} · planilha lida em ${d.lidoEm}`+((d.abas||[]).length?' · abas: '+d.abas.map(a=>a.aba).join(', '):'');
+  const todos=o.rels.map((r,i)=>({r,i,t:riTot(r)}));
+  const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=sem(ri.busca),qd=soDig(ri.busca);
+  const base=todos.filter(({r})=>!q||sem([r.cab.emp,r.cab.prop].concat(r.nomes).join(' ')).includes(q)||(qd.length>=4&&[r.cab.ucN,r.cab.ucA,r.cab.doc].concat(r.linhas.map(x=>x.ucN+' '+x.uc)).some(u=>soDig(u).includes(qd))));
+  const no={todos:()=>true,conferir:o=>riConferir(o.r,o.t),rasc:o=>riSit(o.r)!=='pronto',prontos:o=>riSit(o.r)==='pronto',zero:o=>o.t.apagar<=0};
+  $('riTipos').innerHTML=Object.keys(RI_F).map(f=>`<button type="button" data-f="${f}" class="${ri.f===f?'on':''}" aria-pressed="${ri.f===f}">${RI_F[f]} (${base.filter(no[f]).length})</button>`).join('');
+  $('riTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{ri.f=b.dataset.f;riRender()});
+  const l=base.filter(no[ri.f]),S=(a,k)=>riSoma(a.map(o=>o.t[k]));
+  const kp=(t,v,s,c)=>`<div class="ana-kpi ${c||''}"><small>${t}</small><b>${v}</b><span>${s}</span></div>`;
+  const nPr=todos.filter(o=>riSit(o.r)==='pronto').length,nConf=todos.filter(o=>riConferir(o.r,o.t)).length;
+  $('riKpis').innerHTML=kp('Relatórios',todos.length,nPr+' pronto'+(nPr===1?'':'s')+' · '+(todos.length-nPr)+' faltando','k-apagar')+
+    kp('A pagar aos investidores',brl(riSoma(todos.map(o=>Math.max(0,o.t.apagar)))),'adimplência '+brl(S(todos,'adim')),'k-pago')+
+    kp('Fatura mínima e adesão',brl(riR2(S(todos,'fm')+S(todos,'ad'))),'inadimplência (não paga): '+brl(S(todos,'inad')))+
+    kp('Para conferir',nConf,nConf?'com aviso, linha com alerta ou valor negativo':'nenhum com aviso',nConf?'k-venc':'');
+  const st=r=>{const s=riSit(r);return s==='pronto'?'<span class="cb-st pago">Pronto</span>':s==='rasc'?'<span class="cb-st aguardando">Rascunho salvo</span>':'<span class="cb-st sem_status">Não salvo</span>'};
+  $('riCorpo').innerHTML=l.length?l.map(({r,i,t})=>{
+    const ucU=riUcPrin(r.cab.ucA,r.cab.ucN),conf=riConferir(r,t);
+    return `<tr data-i="${i}"${conf?' class="r-p3"':''}><td><b>${E(r.cab.emp||r.nomes[0])}</b><small>${r.nomes.length>1?E(r.nomes.join(' + '))+' · ':''}${ucU?'usina '+E(ucU):'sem a UC da usina'}</small></td>
+      <td data-l="Linhas">${t.nReg} regular${t.nReg===1?'':'es'}${t.nInad?' · '+t.nInad+' inadimpl.':''}${t.nAtr?' · '+t.nAtr+' atraso RGE':''}${t.media?' · '+t.media+' pela média':''}<small>${t.decidir?t.decidir+' para decidir':'nada para decidir'}${t.alertas?' · ⚠️ '+t.alertas+' com alerta':''}</small></td>
+      <td class="num" data-l="Adimplência">${brl(t.adim)}</td>
+      <td class="num" data-l="Fatura mínima">${r.fm&&r.fm.inv?'<small>investidor paga</small>':(t.fm?brl(t.fm):'—')}${t.ad?`<small>adesão ${brl(t.ad)}</small>`:''}${t.ac?`<small>acertos ${brl(t.ac)}</small>`:''}</td>
+      <td class="num" data-l="A pagar"><b${t.apagar<0?' style="color:var(--err)"':''}>${brl(t.apagar)}</b></td>
+      <td data-l="Situação">${st(r)}${conf?' <span class="cb-st enviar">Conferir</span>':''}${r.salvo&&r.salvo.em?`<small>${E(r.salvo.por||'')} · ${E(r.salvo.em)}</small>`:''}</td>
+      <td><div class="ana-acoes"><button type="button" data-b="pdf" data-i="${i}">PDF</button><button type="button" data-b="docx" data-i="${i}">Word</button></div></td></tr>`}).join('')
+    :`<tr><td colspan="7" class="ana-vazio">${o.rels.length?'Nada aqui com esses filtros.':'Nenhuma linha com investidor na aba de '+riRefLonga(ri.mes)+'.'}</td></tr>`;
+  $('riTot').innerHTML=l.length?`<tr><td>Total (${l.length})</td><td></td><td class="num">${brl(S(l,'adim'))}</td><td class="num">${brl(riR2(S(l,'fm')+S(l,'ad')))}</td><td class="num">${brl(S(l,'apagar'))}</td><td colspan="2"></td></tr>`:'';
+  $('riRodape').innerHTML=`<span>${l.length} relatório${l.length===1?'':'s'}${ri.busca||ri.f!=='todos'?' (com os filtros)':''}</span><span>clique num relatório para conferir e ajustar</span>`;
+  $('riCorpo').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button'))return;riEdAbrir(+tr.dataset.i)});
+  $('riCorpo').querySelectorAll('button[data-b]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=ri.out.rels[+b.dataset.i];if(r)riBaixar(r,b.dataset.b,b)});
+}
+
+/* ---------- editor de um relatório (painel lateral largo) ---------- */
+function riEdAbrir(i){
+  const rel=ri.out&&ri.out.rels[i];if(!rel)return;
+  if(ri.ed&&ri.ed.rel!==rel)riSalvarJa();
+  ri.ed={rel,volta:ri.ed?ri.ed.volta:document.activeElement,add:'',busca:''};ri.estado=rel.sujo?'alterado':'';
+  $('riModal').classList.remove('hidden');document.body.style.overflow='hidden';
+  riEdRender();$('riFicha').scrollTop=0;setTimeout(()=>$('riFechar').focus({preventScroll:true}),0);
+}
+function riEdFechar(){
+  if(!ri.ed)return;const v=ri.ed.volta;riSalvarJa();ri.ed=null;
+  $('riModal').classList.add('hidden');document.body.style.overflow='';riRender();
+  if(v&&v.isConnected)v.focus({preventScroll:true});
+}
+function riMesesRef(M,atual){const a=[];for(let k=-12;k<=1;k++)a.push(riMesAdd(M,k));if(atual&&!a.includes(atual))a.push(atual);return a.sort()}
+function riOrigem(x,M){
+  const aba=x.a?'aba '+riRefCurta(x.a).toLowerCase()+(x.lin?', linha '+x.lin:''):'';
+  if(x.manual==='digitada')return 'digitada à mão';
+  return [x.manual==='planilha'?'incluída à mão ('+aba+')':aba,x.stCli?'cliente '+x.stCli.toLowerCase():'',x.pg&&!/PGTO/.test(x.motivo||'')?'PGTO '+x.pg.toLowerCase()+(x.rp?' ('+x.rp.toLowerCase()+')':''):''].filter(Boolean).join(' · ');
+}
+function riEdRender(){
+  const e=ri.ed;if(!e)return;const rel=e.rel,E=anaEsc,M=rel.mes,t=riTot(rel),sc=$('riFicha').scrollTop;
+  $('riTit').textContent=rel.cab.emp||rel.nomes[0]||'Relatório';
+  $('riSubT').textContent=`Relatório de locação · ${rel.cab.ref||riRefLonga(M)}`+(rel.nomes.length>1?' · '+rel.nomes.length+' nomes da planilha':'');
+  const sit=riSit(rel),aj=(ri.cache[M]&&ri.cache[M].ajustes)||{};
+  const L=rel.linhas.map((x,j)=>({x,j})),on=L.filter(o=>o.x.on),dec=L.filter(o=>!o.x.on&&!o.x.naoVolta),fora=L.filter(o=>!o.x.on&&o.x.naoVolta);
+  const ucTxt=x=>{const u=riUcsOrdem(x.uc,x.ucN);return u.length?`<b>${E(u[0])}</b>${u[1]?`<small>${E(u[1])}</small>`:''}`:'<b>—</b>'};
+  const optRef=x=>riMesesRef(M,x.ref).map(m=>`<option value="${E(m)}"${m===x.ref?' selected':''}>${E(riRefCurta(m))}</option>`).join('');
+  const optSt=x=>RI_ST.map(s=>`<option${s===x.st?' selected':''}>${s}</option>`).join('');
+  const linhaOn=({x,j})=>`<tr data-j="${j}"${x.alerta?' class="r-p3"':''}>
+    <td class="ri-chk"><label class="ana-chk" title="Tirar do relatório"><input type="checkbox" data-a="on" checked aria-label="Incluir no relatório"></label></td>
+    <td data-l="UC">${ucTxt(x)}<small>${E(x.cli)}</small><span class="ri-mot">${E(riOrigem(x,M))}${x.motivo?' — '+E(x.motivo):''}</span>${x.alerta?`<span class="ri-mot ri-al">⚠️ ${E(x.alerta)}</span>`:''}${x.media?'<span class="ri-mot ri-med">paga pela média de consumo</span>':''}</td>
+    <td data-l="REF"><select data-c="ref" aria-label="Mês da fatura">${optRef(x)}</select></td>
+    <td data-l="Situação"><select data-c="st" aria-label="Situação">${optSt(x)}</select></td>
+    <td class="num" data-l="R$/kWh"><input data-c="vl" inputmode="decimal" value="${riIn(x.vl,4)}" aria-label="R$ por kWh"></td>
+    <td class="num" data-l="Injetado (kWh)"><input data-c="inj" inputmode="decimal" value="${riIn(x.inj,0)}" aria-label="Injetado kWh"></td>
+    <td class="num" data-l="Valor (R$)"><input data-c="val" inputmode="decimal" value="${riIn(x.val,2)}" aria-label="Valor em reais"></td>
+    <td class="num" data-l="Saldo (kWh)"><input data-c="sal" inputmode="decimal" value="${riIn(x.sal,0)}" aria-label="Saldo kWh"></td>
+    <td>${x.st==='ATRASO RGE'&&x.med>0&&!x.media?`<button type="button" class="cb-passo" data-a="media" title="A RGE não emitiu a fatura: paga ${riFInt(x.med)} kWh (a média de consumo) × R$/kWh; a diferença é acertada quando a fatura chegar">Pagar pela média</button>`:''}${x.media?'<button type="button" class="cb-passo sec" data-a="media">Desfazer média</button>':''}${x.manual?'<button type="button" class="cb-passo sec" data-a="rm">Remover</button>':''}</td></tr>`;
+  const linhaOff=({x,j})=>`<tr data-j="${j}"><td class="ri-chk"><label class="ana-chk" title="Incluir no relatório"><input type="checkbox" data-a="on" aria-label="Incluir no relatório"></label></td>
+    <td data-l="UC">${ucTxt(x)}<small>${E(x.cli)}</small></td><td data-l="REF">${riRefCurta(x.ref)}</td><td data-l="Valor" class="num">${x.val>0?brl(x.val):'<small>sem valor</small>'}</td>
+    <td data-l="Por quê" class="cb-motivo">${E(x.motivo||'')}<span class="ri-mot">${E(riOrigem(x,M))}</span></td></tr>`;
+  const kp=(tt,v,s,c)=>`<div class="ficha-kpi ${c||''}"><small>${tt}</small><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
+  const avisos=(rel.avisos||[]).slice();
+  if(rel.novas)avisos.push(`${rel.novas} linha${rel.novas===1?'':'s'} da planilha ${rel.novas===1?'apareceu':'apareceram'} depois que este relatório foi salvo: ${rel.novas===1?'está':'estão'} em "Para decidir".`);
+  if(t.alertas)avisos.push(`${t.alertas} linha${t.alertas===1?'':'s'} com alerta (marcada${t.alertas===1?'':'s'} em amarelo).`);
+  const fm=rel.fm||{inv:false,contas:[]},ad=rel.ad;
+  const ks=rel.ks||[],nomes=rel.nomes||[];
+  const outros=(ri.out?ri.out.rels:[]).filter(r=>r!==rel&&!r.orfao).map(r=>({k:r.chave,n:r.cab.emp||r.nomes[0]})).sort((a,b)=>a.n.localeCompare(b.n,'pt-BR'));
+  const separado=ks.some(k=>aj[k]&&aj[k].grupo==='*');
+  let h=`<div class="ri-barra"><span class="ri-estado" id="riEdEstado"></span>
+      <button class="btn sec sm" type="button" data-a="previa">👁️ Prévia</button><button class="btn sec sm" type="button" data-a="pdf">⬇️ PDF</button><button class="btn sec sm" type="button" data-a="docx">⬇️ Word</button>
+      ${sit==='pronto'?'<button class="btn sec sm" type="button" data-a="rasc">↩︎ Voltar para rascunho</button>':'<button class="btn sm" type="button" data-a="pronto">✓ Marcar como pronto</button>'}</div>
+    <div class="ficha-kpis" id="riEdKpis"></div>
+    ${avisos.length?`<div class="alert warn" style="display:block">${avisos.map(a=>'⚠️ '+E(a)).join('<br>')}</div>`:''}
+    <div class="ficha-bloco"><h3>Cabeçalho <span>${aj[rel.chave]&&aj[rel.chave].emp!=null?'guardado para os próximos meses':'da aba INVESTIDORES'}</span></h3>
+      <div class="ri-cab">${[['emp','Empreendimento'],['prop','Proprietário'],['doc','CPF / CNPJ'],['conc','Concessionária'],['ucA','UC GERADORA (10 dígitos)'],['ucN','NOVA UC GERADORA'],['tipo','Tipo'],['ref','Referência']].map(([c,n])=>
+        `<label>${n}<input data-cab="${c}" value="${E(c==='doc'?riDocFmt(rel.cab[c]):c==='ucA'||c==='ucN'?riFUc(rel.cab[c]):rel.cab[c]||'')}"${c==='ref'?' readonly title="O mês do relatório"':''}></label>`).join('')}</div>
+      <div class="ri-nomes"><span class="ri-rot">Nomes da planilha neste relatório:</span>${nomes.map((n,i)=>`<span class="ri-nome">${E(n)}${nomes.length>1&&i>0?` <button type="button" data-a="separar" data-k="${E(ks[i])}" title="Fazer um relatório separado para este nome">separar</button>`:''}</span>`).join('')}
+        ${separado?'<button type="button" class="cb-passo sec" data-a="desseparar">juntar de novo com quem usa a mesma usina</button>':''}
+        <select data-a="juntar" aria-label="Juntar outro investidor neste relatório"><option value="">+ juntar outro investidor…</option>${outros.map(o=>`<option value="${E(o.k)}">${E(o.n)}</option>`).join('')}</select>
+        <button type="button" class="cb-passo" data-a="cabGuardar" title="Usa este cabeçalho nos próximos meses (em vez do que está na INVESTIDORES)">Guardar o cabeçalho para os próximos meses</button></div></div>
+    <div class="ficha-bloco"><h3>UCs beneficiárias no relatório <span>${on.length} linha${on.length===1?'':'s'}</span></h3>
+      <div class="ana-tabela ri-tab"><div class="ana-scroll"><table><thead><tr><th></th><th>UC</th><th>REF</th><th>Situação</th><th class="num">R$/kWh</th><th class="num">Injetado</th><th class="num">Valor</th><th class="num">Saldo</th><th></th></tr></thead>
+      <tbody>${on.length?on.map(linhaOn).join(''):'<tr><td colspan="9" class="ana-vazio">Nenhuma linha marcada. Marque as linhas em "Para decidir" ou inclua uma linha.</td></tr>'}</tbody>
+      <tfoot id="riEdTotLin"></tfoot></table></div></div>
+      <div class="ri-acoes"><button type="button" class="cb-passo" data-a="addPlan">+ Incluir uma linha da planilha</button><button type="button" class="cb-passo sec" data-a="addDig">+ Digitar uma linha</button></div>
+      ${e.add==='plan'?riEdCandidatas():''}${e.add==='dig'?riEdDigitar(M):''}</div>
+    ${dec.length?`<details class="ficha-bloco ri-dec"${dec.length<=12?' open':''}><summary>Para decidir <span>${dec.length} linha${dec.length===1?'':'s'} fora do relatório: marque para incluir</span></summary>
+      <div class="ana-tabela ri-tab"><div class="ana-scroll"><table><tbody>${dec.map(linhaOff).join('')}</tbody></table></div></div></details>`:''}
+    ${fora.length?`<details class="ficha-bloco ri-dec"><summary>Fora deste relatório <span>${fora.length} linha${fora.length===1?'':'s'} já paga${fora.length===1?'':'s'}, repetida${fora.length===1?'':'s'} ou marcada${fora.length===1?'':'s'} para outro mês</span></summary>
+      <div class="ana-tabela ri-tab"><div class="ana-scroll"><table><tbody>${fora.map(linhaOff).join('')}</tbody></table></div></div></details>`:''}
+    <div class="ficha-bloco"><h3>Fatura mínima <span>a conta da RGE da própria usina, de ${riRefCurta(riMesAdd(M,-1)).toLowerCase()}</span></h3><div class="ri-sec">
+      <label class="ana-chk ri-quebra"><input type="checkbox" data-a="fmInv"${fm.inv?' checked':''}> A fatura mínima desta usina é paga pelo investidor (não desconta; o portal lembra nos próximos meses)</label>
+      ${rel.info&&rel.info.fm&&!fm.inv&&!fm.contas.some(c=>c.on)?`<div class="ri-info">${E(rel.info.fm)}</div>`:''}
+      ${fm.contas.length?`<div class="ana-tabela ri-tab"><div class="ana-scroll"><table><tbody>${fm.contas.map((c,j)=>`<tr data-fm="${j}"><td class="ri-chk"><label class="ana-chk"><input type="checkbox" data-a="fmOn"${c.on?' checked':''}${fm.inv?' disabled':''} aria-label="Descontar esta conta"></label></td>
+        <td data-l="UC"><b>${E(c.uc)}</b><small>${c.mes?'conta de '+riRefCurta(c.mes).toLowerCase():'sem o mês'}${c.venc?' · venc. '+E(c.venc):''}${c.sit?' · '+E(c.sit.toLowerCase()):''}</small></td>
+        <td data-l="Valor" class="num"><input data-fmc="valor" inputmode="decimal" value="${riIn(c.valor,2)}" aria-label="Valor da conta"></td>
+        <td data-l="De onde" class="cb-motivo">${E(c.fonte||'')}${c.pdf?` · <a href="${E(c.pdf)}" target="_blank" rel="noopener">ver a conta ↗</a>`:''}${c.motivo?`<span class="ri-mot">${E(c.motivo)}</span>`:''}</td>
+        <td>${c.manual?'<button type="button" class="cb-passo sec" data-a="fmRm">Remover</button>':''}</td></tr>`).join('')}</tbody></table></div></div>`
+        :'<div class="cb-motivo">Nenhuma conta desta usina na PROGRAMAÇÃO nem nas contas lidas pelo Leitor.</div>'}
+      <div class="ri-acoes"><button type="button" class="cb-passo sec" data-a="fmAdd">+ Incluir uma conta da usina à mão</button></div>${e.add==='fm'?riEdFmForm(rel):''}</div></div>
+    <div class="ficha-bloco"><h3>Adesão e acertos</h3><div class="ri-sec">
+      ${ad?`<div class="ri-linha"><label class="ana-chk"><input type="checkbox" data-a="adOn"${ad.on?' checked':''}> Descontar a adesão</label>
+        <label class="ri-mini">kWh <input data-ad="kwh" inputmode="decimal" value="${riIn(ad.kwh,0)}"></label><label class="ri-mini">R$/kWh <input data-ad="vl" inputmode="decimal" value="${riIn(ad.vl,4)}"></label>
+        <b id="riEdAdTot">${riFR(riR2(ad.kwh*ad.vl))}</b></div>
+        <div class="cb-motivo">${ad.feita?'Já descontada no relatório de '+riRefCurta(ad.feita).toLowerCase()+' (portal).':'A aba INVESTIDORES tem esta adesão. Marque só se ela ainda não foi descontada.'}</div>`
+        :'<div class="ri-acoes"><button type="button" class="cb-passo sec" data-a="adAdd">+ Descontar uma adesão</button></div>'}
+      ${(rel.acertos||[]).map((a,j)=>`<div class="ri-linha" data-ac="${j}"><input data-acc="d" value="${E(a.d)}" placeholder="Descrição (aparece no relatório)" aria-label="Descrição do acerto" class="ri-acd">
+        <input data-acc="v" inputmode="decimal" value="${riIn(a.v,2)}" placeholder="+ ou − R$" aria-label="Valor do acerto (negativo desconta)" class="ri-acv">
+        ${a.auto==='media'?`<small>${riAcVale(rel,a)?'desconto da média paga antes':'só vale quando a linha da fatura entrar como REGULAR'}</small>`:''}<button type="button" class="cb-passo sec" data-a="acRm">Remover</button></div>`).join('')}
+      <div class="ri-acoes"><button type="button" class="cb-passo sec" data-a="acAdd" title="Valor positivo soma ao pagamento; negativo desconta">+ Acerto (soma ou desconta)</button></div></div></div>
+    <div class="ficha-bloco"><h3>Fechamento</h3><div class="ri-fecha" id="riEdFecha"></div></div>
+    <div class="ficha-bloco"><h3>Observações <span><button type="button" class="cb-passo sec" data-a="obsSug">↻ Sugerir de novo</button></span></h3>
+      <div class="ri-sec"><textarea id="riEdObs" rows="4" aria-label="Observações do relatório">${E(rel.obs||'')}</textarea>
+      <small class="cb-motivo">${rel.obsAuto?'O texto acompanha o que você marca. Se você editar, ele fica do seu jeito.':'Texto editado à mão. "Sugerir de novo" refaz pelo que está marcado.'}</small></div></div>
+    <div class="ri-rodape-ed"><button type="button" class="cb-passo sec" data-a="refazer">↺ Refazer pela planilha</button>
+      <span class="cb-motivo">Descarta o que foi ajustado neste relatório e monta de novo com a planilha de agora.</span></div>`;
+  $('riEdCorpo').innerHTML=h;
+  riEdTotais();riEdEstado();
+  $('riFicha').scrollTop=sc;
+}
+function riEdCandidatas(){
+  const e=ri.ed,E=anaEsc,d=ri.cache[e.rel.mes],c=riCandidatas(d,e.rel,e.busca||'');
+  return `<div class="ri-add"><input type="search" id="riCandBusca" value="${E(e.busca||'')}" placeholder="Buscar por UC, cliente ou investidor (deixe vazio para ver as UCs deste relatório)" aria-label="Buscar linha na planilha">
+    <div class="ri-cand">${c.length?c.map((l,j)=>`<div><span><b>${E(riUcPrin(l.uc,l.ucN))}</b> · ${E(l.cli)}<small>aba ${riRefCurta(l.a).toLowerCase()}, linha ${l.l} · REF ${riRefCurta(l.ref||l.a)} · ${l.val>0?brl(l.val):'sem valor'} · ${E(l.inv)}${l.pg?' · PGTO '+E(l.pg.toLowerCase())+(l.rp?' ('+E(l.rp.toLowerCase())+')':''):''}${l.st?' · cliente '+E(String(l.st).toLowerCase()):''}${l.x==='paga'?' · <b>a planilha marca como já paga</b>':''}</small></span>
+      <button type="button" class="cb-passo" data-a="incluir" data-c="${j}">Incluir</button></div>`).join(''):'<div class="cb-motivo">Nenhuma linha encontrada nas abas lidas (o mês do relatório e os 5 anteriores).</div>'}</div></div>`;
+}
+function riEdFmForm(rel){
+  const M=rel.mes,ms=riMesesRef(M,riMesAdd(M,-1)).filter(m=>m<M).map(m=>`<option value="${m}"${m===riMesAdd(M,-1)?' selected':''}>${riRefCurta(m)}</option>`).join('');
+  return `<div class="ri-add ri-dig"><label>UC da usina<input id="riFmUc" value="${anaEsc(riUcPrin(rel.cab.ucA,rel.cab.ucN))}"></label><label>Mês da conta<select id="riFmMes">${ms}</select></label>
+    <label>Valor da conta (R$)<input id="riFmVal" inputmode="decimal"></label><span><button type="button" class="btn sm" data-a="fmOk">Incluir</button> <button type="button" class="btn sec sm" data-a="addFecha">Cancelar</button></span></div>`;
+}
+function riEdDigitar(M){
+  const ms=riMesesRef(M,riMesAdd(M,-1)).map(m=>`<option value="${m}"${m===riMesAdd(M,-1)?' selected':''}>${riRefCurta(m)}</option>`).join('');
+  return `<div class="ri-add ri-dig"><label>UC<input id="riDgUc" inputmode="numeric"></label><label>REF<select id="riDgRef">${ms}</select></label>
+    <label>Situação<select id="riDgSt">${RI_ST.map(s=>`<option>${s}</option>`).join('')}</select></label><label>R$/kWh<input id="riDgVl" inputmode="decimal" value="${riIn(ri.ed.rel.vlUs,4)}"></label>
+    <label>Injetado (kWh)<input id="riDgInj" inputmode="decimal"></label><label>Valor (R$)<input id="riDgVal" inputmode="decimal"></label><label>Saldo (kWh)<input id="riDgSal" inputmode="decimal"></label>
+    <span><button type="button" class="btn sm" data-a="digOk">Incluir</button> <button type="button" class="btn sec sm" data-a="addFecha">Cancelar</button></span></div>`;
+}
+/* totais, fechamento e observações automáticas (sem redesenhar os campos: o cursor não sai do lugar) */
+function riEdTotais(){
+  const e=ri.ed;if(!e)return;const rel=e.rel,t=riTot(rel),M=rel.mes;
+  const kp=(tt,v,s,c)=>`<div class="ficha-kpi ${c||''}"><small>${tt}</small><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
+  $('riEdKpis').innerHTML=kp('Adimplência',brl(t.adim),t.nReg+' regular'+(t.nReg===1?'':'es'))+kp('Inadimplência',brl(t.inad),t.nInad?t.nInad+' em aberto (não entra no pagamento)':'nenhuma')+
+    kp('Fatura mínima',rel.fm&&rel.fm.inv?'paga pelo investidor':brl(t.fm),t.ad?'adesão: '+brl(t.ad):'')+kp('A pagar',brl(t.apagar),t.ac?'acertos: '+brl(t.ac):'',t.apagar<0?'alerta':'');
+  const tl=$('riEdTotLin');if(tl)tl.innerHTML=t.n?`<tr><td></td><td>TOTAL</td><td></td><td></td><td></td><td class="num">${riFInt(t.inj)}</td><td class="num">${brl(t.valor)}</td><td class="num">${riFInt(t.saldo)}</td><td></td></tr>`:'';
+  const ln=(a,b,c)=>`<span${c?' class="'+c+'"':''}>${a}</span><b${c?' class="'+c+'"':''}>${b}</b>`;
+  $('riEdFecha').innerHTML=ln('Adimplência (UCs regulares)',brl(t.adim))+(rel.fm&&rel.fm.inv?ln('Fatura mínima','paga pelo investidor'):ln('(−) Fatura mínima',brl(-t.fm)))+(t.ad?ln('(−) Adesão',brl(-t.ad)):'')+
+    (t.ac?ln('(±) Acertos',brl(t.ac)):'')+ln('A PAGAR',brl(t.apagar),'tot')+(t.inad?ln('Inadimplência (aparece no relatório, não é paga agora)',brl(t.inad),'inf'):'');
+  const ad=$('riEdAdTot');if(ad&&rel.ad)ad.textContent=riFR(riR2(rel.ad.kwh*rel.ad.vl));
+  if(rel.obsAuto){rel.obs=riObs(rel,M);const ta=$('riEdObs');if(ta&&document.activeElement!==ta)ta.value=rel.obs}
+}
+function riEdEstado(){
+  const el=$('riEdEstado');if(!el||!ri.ed)return;const rel=ri.ed.rel,E=anaEsc;
+  el.className='ri-estado'+(ri.estado==='erro'?' erro':'');
+  el.innerHTML=ri.estado==='salvando'?'Salvando…':ri.estado==='erro'?`⚠️ Não salvou: ${E(ri.erroSalvar)} <button type="button" class="cb-passo" data-a="salvar">Tentar de novo</button>`:
+    ri.estado==='alterado'?'Alterações ainda não salvas…':rel.salvo?`${riSit(rel)==='pronto'?'✓ Pronto':'Rascunho salvo'} · ${E(rel.salvo.por||'')} · ${E(rel.salvo.em||'')}`:'Rascunho montado pela planilha (ainda não salvo)';
+}
+function riMudou(redesenha){const rel=ri.ed&&ri.ed.rel;if(!rel)return;rel.sujo=true;ri.estado='alterado';if(redesenha)riEdRender();else{riEdTotais();riEdEstado()}
+  clearTimeout(ri.timer);ri.timer=setTimeout(()=>riSalvar(rel),2000)}
+// o que vai para a planilha do portal (sem o que é recalculado ao abrir)
+function riParaGuardar(rel){
+  const o={v:1,mes:rel.mes,chave:rel.chave,ks:rel.ks,nomes:rel.nomes,cab:rel.cab,linhas:rel.linhas.map(x=>{const y=Object.assign({},x);delete y.nova;return y}),
+    fm:rel.fm?Object.assign({},rel.fm,{contas:(rel.fm.contas||[]).map(c=>{const y=Object.assign({},c);delete y.nova;return y})}):{inv:false,contas:[]},
+    ad:rel.ad,acertos:rel.acertos||[],obs:rel.obs,obsAuto:!!rel.obsAuto,vlUs:rel.vlUs||null};
+  // célula da planilha tem limite: se passar, guarda sem as explicações das linhas que ficaram de fora
+  if(JSON.stringify(o).length>44000)o.linhas.forEach(x=>{if(!x.on){x.motivo='';x.cli=''}});
+  if(JSON.stringify(o).length>44000)o.linhas=o.linhas.filter(x=>x.on||!x.naoVolta);
+  return o;
+}
+async function riSalvar(rel,sit){
+  if(!rel)return true;clearTimeout(ri.timer);
+  while(ri.salvando)await ri.salvando.catch(()=>{});
+  if(!rel.sujo&&!sit)return true;
+  const t=riTot(rel),dados=riParaGuardar(rel),s=sit||(rel.salvo&&rel.salvo.sit)||'rascunho';
+  rel.sujo=false;if(ri.ed&&ri.ed.rel===rel){ri.estado='salvando';riEdEstado()}
+  ri.salvando=sheetApi('rel_inv_salvar',{rel:{mes:rel.mes,chave:rel.chave,emp:rel.cab.emp,sit:s,apagar:t.apagar,resumo:riResumo(rel),dados}},{espera:40000});
+  let r;try{r=await ri.salvando}finally{ri.salvando=null}
+  const ok=!!(r&&r.ok);
+  if(ok){rel.salvo={sit:r.sit,em:r.em,por:r.por,chave:rel.chave};rel.novas=0;
+    const d=ri.cache[rel.mes];if(d){d.salvos=d.salvos||{};d.salvos[rel.chave]={mes:rel.mes,chave:rel.chave,emp:rel.cab.emp,sit:r.sit,apagar:t.apagar,em:r.em,por:r.por,dados:JSON.parse(JSON.stringify(dados))}}
+    if(ri.ed&&ri.ed.rel===rel&&!rel.sujo)ri.estado='';
+  }else{rel.sujo=true;ri.erroSalvar=(r&&r.erro)||'sem conexão';if(ri.ed&&ri.ed.rel===rel)ri.estado='erro'}
+  if(ri.ed&&ri.ed.rel===rel)riEdEstado();else riRender();
+  return ok;
+}
+function riSalvarJa(){const rel=ri.ed&&ri.ed.rel;if(rel&&rel.sujo)riSalvar(rel)}
+async function riAjuste(lista){
+  const r=await sheetApi('rel_inv_ajuste',{ajustes:lista},{espera:40000});
+  if(!r||!r.ok){alert('Não consegui guardar: '+((r&&r.erro)||'sem conexão'));return false}
+  const d=ri.cache[ri.mes];if(d)d.ajustes=r.ajustes||{};return true;
+}
+// junta/separa nomes: o relatório salvo de quem muda de grupo é refeito pela planilha (senão as linhas ficariam em dois relatórios)
+async function riReagrupar(lista,rels){
+  const salvos=rels.filter(r=>r&&r.salvo);
+  if(salvos.length&&!confirm('O relatório salvo de '+salvos.map(r=>r.cab.emp).join(' e ')+' vai ser montado de novo pela planilha (os ajustes feitos nele se perdem). Continuar?'))return;
+  for(const r of salvos){const x=await sheetApi('rel_inv_excluir',{mes:r.mes,chave:r.chave},{espera:30000});if(!x||!x.ok){alert('Não consegui refazer: '+((x&&x.erro)||'sem conexão'));return}}
+  if(!(await riAjuste(lista)))return;
+  const chave=ri.ed&&ri.ed.rel.chave;ri.ed&&(ri.ed.rel.sujo=false);
+  await riCarregar();
+  const i=ri.out?ri.out.rels.findIndex(r=>r.chave===chave||(r.ks||[]).includes(chave)):-1;
+  if(i>=0)riEdAbrir(i);else riEdFechar();
+}
+async function riBaixar(rel,tipo,bt){
+  const tx=bt?bt.textContent:'';if(bt){bt.disabled=true;bt.textContent='Gerando…'}
+  let jan=null;if(tipo==='previa')try{jan=window.open('','_blank')}catch(e){}
+  try{
+    if(rel.sujo)await riSalvar(rel);
+    if(tipo==='docx'){rgBaixar(await riDocxBlob(rel),riNomeArq(rel)+'.docx');return}
+    const blob=new Blob([await riPdfBytes(rel)],{type:'application/pdf'});
+    if(tipo==='previa'&&jan){jan.location.href=URL.createObjectURL(blob);return}
+    rgBaixar(blob,riNomeArq(rel)+'.pdf');
+  }catch(e){if(jan)try{jan.close()}catch(x){}alert('Não consegui gerar o arquivo: '+e.message)}
+  finally{if(bt){bt.disabled=false;bt.textContent=tx}}
+}
+async function riBaixarTodos(tipo,bt){
+  const o=ri.out;if(!o||!o.rels.length)return;
+  const lista=[...$('riCorpo').querySelectorAll('tr[data-i]')].map(tr=>o.rels[+tr.dataset.i]).filter(Boolean);
+  if(!lista.length){alert('Nenhum relatório na lista.');return}
+  const tx=bt.textContent;bt.disabled=true;
+  try{
+    const JSZip=await lfJSZip(),z=new JSZip(),nomes={};
+    for(let k=0;k<lista.length;k++){
+      bt.textContent=`Gerando ${k+1} de ${lista.length}…`;
+      const r=lista[k];let n=riNomeArq(r);if(nomes[n])n+=' ('+(++nomes[n])+')';else nomes[n]=1;
+      z.file(n+(tipo==='docx'?'.docx':'.pdf'),tipo==='docx'?await (await riDocxBlob(r)).arrayBuffer():await riPdfBytes(r));
+    }
+    bt.textContent='Compactando…';
+    rgBaixar(await z.generateAsync({type:'blob'}),`Relatórios dos investidores - ${riMesNome(o.mes)} ${o.mes.slice(0,4)}${tipo==='docx'?' (Word)':''}.zip`);
+  }catch(e){alert('Não consegui gerar: '+e.message)}
+  finally{bt.disabled=false;bt.textContent=tx}
+}
+function riCsv(){
+  const o=ri.out;if(!o)return;
+  const c=v=>{const t=String(v==null?'':v);return /[;"\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t},n=v=>v==null||v===''?'':String(riR2(v)).replace('.',',');
+  const cab=['Empreendimento','Proprietário','CPF/CNPJ','UC da usina','Nomes na planilha','Tipo','UCs regulares','Inadimplentes','Atraso RGE','Para decidir','Adimplência','Inadimplência','Fatura mínima','Adesão','Acertos','A pagar','Situação','Salvo por','Salvo em'];
+  const lin=o.rels.map(r=>{const t=riTot(r);return [r.cab.emp,r.cab.prop,riDocFmt(r.cab.doc),riUcsOrdem(r.cab.ucA,r.cab.ucN).join(' / '),r.nomes.join(' + '),r.cab.tipo,t.nReg,t.nInad,t.nAtr,t.decidir,n(t.adim),n(t.inad),r.fm&&r.fm.inv?'paga pelo investidor':n(t.fm),n(t.ad),n(t.ac),n(t.apagar),
+    {pronto:'pronto',rasc:'rascunho salvo',novo:'não salvo'}[riSit(r)],r.salvo?r.salvo.por:'',r.salvo?r.salvo.em:''].map(c).join(';')});
+  rgBaixar(new Blob(['\ufeff'+[cab.join(';'),...lin].join('\r\n')],{type:'text/csv;charset=utf-8'}),'relatorios-investidores-'+o.mes+'.csv');
+}
+$('riMes').onchange=e=>{riSalvarJa();ri.mes=e.target.value;ri.out=null;ri.f='todos';riAbrir()};
+$('riBusca').addEventListener('input',e=>{ri.busca=e.target.value;riRender()});
+$('riAtualizar').onclick=async()=>{riSalvarJa();delete ri.cache[ri.mes];await riCarregar()};
+$('riZip').onclick=e=>riBaixarTodos('pdf',e.currentTarget);
+$('riZipDocx').onclick=e=>riBaixarTodos('docx',e.currentTarget);
+$('riCsv').onclick=riCsv;
+$('riFechar').onclick=riEdFechar;
+$('riModal').addEventListener('click',e=>{if(e.target===$('riModal'))riEdFechar()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ri.ed&&!$('riModal').classList.contains('hidden')){e.stopPropagation();riEdFechar()}},true);
+// campos do editor
+$('riEdCorpo').addEventListener('change',e=>{
+  const el=e.target,rel=ri.ed&&ri.ed.rel;if(!rel)return;
+  const tr=el.closest('tr[data-j]'),x=tr?rel.linhas[+tr.dataset.j]:null;
+  if(x&&el.dataset.c){const c=el.dataset.c;
+    if(c==='ref'){x.ref=el.value;x.temRef=true;return riMudou()}
+    if(c==='st'){x.st=el.value;return riMudou()}
+    x[c]=riNumIn(el.value);
+    if((c==='vl'||c==='inj')&&x.vl!=null&&x.inj!=null){x.val=riR2(x.vl*x.inj);const iv=tr.querySelector('[data-c="val"]');if(iv)iv.value=riIn(x.val,2)}
+    el.value=riIn(x[c],c==='vl'?4:(c==='val'?2:0));return riMudou();
+  }
+  if(el.dataset.cab){const c=el.dataset.cab;rel.cab[c]=c==='doc'?el.value.trim():el.value.replace(/\s+/g,' ').trim();if(c==='emp')$('riTit').textContent=rel.cab.emp||'Relatório';return riMudou()}
+  const fmr=el.closest('tr[data-fm]');if(fmr&&el.dataset.fmc){const cc=rel.fm.contas[+fmr.dataset.fm];cc.valor=riNumIn(el.value);el.value=riIn(cc.valor,2);return riMudou()}
+  if(el.dataset.ad&&rel.ad){rel.ad[el.dataset.ad]=riNumIn(el.value)||0;el.value=riIn(rel.ad[el.dataset.ad],el.dataset.ad==='vl'?4:0);return riMudou()}
+  const acr=el.closest('[data-ac]');if(acr&&el.dataset.acc){const a=rel.acertos[+acr.dataset.ac];if(el.dataset.acc==='d')a.d=el.value.trim();else{a.v=riNumIn(el.value)||0;el.value=riIn(a.v,2)}return riMudou()}
+  if(el.dataset.a==='juntar'&&el.value){const k=el.value,outro=ri.out.rels.find(r=>r.chave===k);el.value='';
+    if(!confirm(`Juntar "${outro?outro.cab.emp:k}" neste relatório (${rel.cab.emp})? O portal lembra nos próximos meses.`))return;
+    const aj=(ri.cache[ri.mes].ajustes)||{};riReagrupar((outro?outro.ks:[k]).map(kk=>({chave:kk,nome:kk,aj:Object.assign({},aj[kk],{grupo:rel.chave})})),[rel,outro]);return}
+});
+$('riEdCorpo').addEventListener('input',e=>{const rel=ri.ed&&ri.ed.rel;if(!rel)return;
+  if(e.target.id==='riEdObs'){rel.obs=e.target.value;rel.obsAuto=false;rel.sujo=true;ri.estado='alterado';riEdEstado();clearTimeout(ri.timer);ri.timer=setTimeout(()=>riSalvar(rel),2500)}
+  if(e.target.id==='riCandBusca'){ri.ed.busca=e.target.value;clearTimeout(ri.ed.tb);ri.ed.tb=setTimeout(()=>{const p=e.target.selectionStart;riEdRender();const b=$('riCandBusca');if(b){b.focus();try{b.setSelectionRange(p,p)}catch(x){}}},350)}
+});
+$('riEdCorpo').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]'),rel=ri.ed&&ri.ed.rel;if(!b||!rel||b.tagName==='SELECT')return;
+  const a=b.dataset.a,tr=b.closest('tr[data-j]'),x=tr?rel.linhas[+tr.dataset.j]:null,M=rel.mes,aj=(ri.cache[M]&&ri.cache[M].ajustes)||{};
+  if(a==='on'&&x){x.on=b.checked;if(x.on&&x.st==='ATRASO RGE'&&x.val>0)x.st='REGULAR';return riMudou(true)}
+  if(a==='media'&&x){
+    if(x.media){Object.assign(x,x.antesMedia||{});x.media=false;delete x.antesMedia}
+    else{x.antesMedia={st:x.st,inj:x.inj,val:x.val};x.media=true;x.st='REGULAR';x.inj=x.med;x.val=riValMedia(x,rel.vlUs);if(x.vl==null)x.vl=rel.vlUs||null}
+    return riMudou(true)}
+  if(a==='rm'&&x){rel.linhas.splice(+tr.dataset.j,1);return riMudou(true)}
+  if(a==='addPlan'||a==='addDig'){ri.ed.add=ri.ed.add===(a==='addPlan'?'plan':'dig')?'':(a==='addPlan'?'plan':'dig');riEdRender();const f=$(a==='addPlan'?'riCandBusca':'riDgUc');if(f)f.focus();return}
+  if(a==='addFecha'){ri.ed.add='';return riEdRender()}
+  if(a==='incluir'){const l=riCandidatas(ri.cache[M],rel,ri.ed.busca||'')[+b.dataset.c];if(!l)return;
+    const y=riLinha(Object.assign({},l),M,{});y.on=true;y.manual='planilha';if(!(y.val>0)&&y.st!=='ATRASO RGE')y.st='ATRASO RGE';if(y.val>0&&y.st==='ATRASO RGE')y.st='REGULAR';
+    y.motivo=l.x==='paga'?'a planilha marcava esta linha como já paga: confira':'';y.alerta=l.x==='paga'?'a planilha marca esta linha como já paga em outro relatório':'';rel.linhas.push(y);ri.ed.add='';return riMudou(true)}
+  if(a==='digOk'){const uc=$('riDgUc').value.trim();if(soDig(uc).length<7){alert('Digite a UC.');return}
+    const y=riLinhaManual({uc:riUc10(uc)?soDig(uc):'',ucN:riUc10(uc)?'':uc,ref:$('riDgRef').value,temRef:true,a:M,st:$('riDgSt').value,vl:riNumIn($('riDgVl').value),inj:riNumIn($('riDgInj').value),val:riNumIn($('riDgVal').value),sal:riNumIn($('riDgSal').value)});
+    if(!(y.val>0)&&y.vl>0&&y.inj>0)y.val=riR2(y.vl*y.inj);rel.linhas.push(y);ri.ed.add='';return riMudou(true)}
+  if(a==='fmInv'){rel.fm.inv=b.checked;const mA=riMesAdd(M,-1);
+    rel.fm.contas.forEach(c=>{if(b.checked){c.on=false;if(!c.motivo)c.motivo='a fatura mínima é paga pelo investidor'}else{if(c.motivo==='a fatura mínima é paga pelo investidor')c.motivo='';if(c.mes===mA&&c.valor!=null)c.on=true}});riMudou(true);
+    riAjuste([{chave:rel.chave,nome:rel.cab.emp,aj:Object.assign({},aj[rel.chave],{fm:b.checked?'inv':'ozz'})}]);return}
+  if(a==='fmOn'){const c=rel.fm.contas[+b.closest('tr[data-fm]').dataset.fm];c.on=b.checked;return riMudou()}
+  if(a==='fmRm'){rel.fm.contas.splice(+b.closest('tr[data-fm]').dataset.fm,1);return riMudou(true)}
+  if(a==='fmAdd'){ri.ed.add=ri.ed.add==='fm'?'':'fm';riEdRender();const f=$('riFmVal');if(f)f.focus();return}
+  if(a==='fmOk'){const uc=$('riFmUc').value.trim(),m=$('riFmMes').value,v=riNumIn($('riFmVal').value),dd=riDig(uc);
+    if(dd.length<7){alert('Digite a UC da usina.');return}if(v==null){alert('Digite o valor da conta.');return}
+    // mesma chave que o portal usa para a conta desta usina (a UC nova da usina), para o próximo mês saber que ela já foi descontada
+    const daUsina=(rel.ucsG||[]).some(u=>u===dd||u.slice(0,-2)===dd||dd.slice(0,-2)===u),k=(daUsina?(riDig(rel.cab.ucN)||riDig(rel.cab.ucA)||dd):dd)+'|'+m;
+    if(rel.fm.contas.some(c=>c.k===k)){alert('A conta desta UC e deste mês já está na lista: marque ou corrija o valor dela.');return}
+    rel.fm.contas.unshift({k,uc,mes:m,valor:v,sit:'',venc:'',fonte:'digitada à mão',pdf:'',on:!rel.fm.inv,motivo:'',manual:true});ri.ed.add='';return riMudou(true)}
+  if(a==='adOn'&&rel.ad){rel.ad.on=b.checked;return riMudou()}
+  if(a==='adAdd'){rel.ad={kwh:0,vl:rel.vlUs||0,on:true,feita:''};return riMudou(true)}
+  if(a==='acAdd'){rel.acertos=rel.acertos||[];rel.acertos.push({d:'',v:0});riMudou(true);const l=[...document.querySelectorAll('#riEdCorpo .ri-acd')].pop();if(l)l.focus();return}
+  if(a==='acRm'){rel.acertos.splice(+b.closest('[data-ac]').dataset.ac,1);return riMudou(true)}
+  if(a==='obsSug'){rel.obsAuto=true;rel.obs=riObs(rel,M);return riMudou(true)}
+  if(a==='salvar')return riSalvar(rel);
+  if(a==='pronto'||a==='rasc'){if(a==='pronto'&&riTot(rel).alertas&&!confirm('Este relatório tem linha com alerta. Marcar como pronto assim mesmo?'))return;
+    await riSalvar(rel,a==='pronto'?'pronto':'rascunho');return riEdRender()}
+  if(a==='previa'||a==='pdf'||a==='docx')return riBaixar(rel,a,b);
+  if(a==='cabGuardar'){const c=rel.cab;if(await riAjuste([{chave:rel.chave,nome:rel.cab.emp,aj:Object.assign({},aj[rel.chave],{emp:c.emp,prop:c.prop,doc:c.doc,ucN:c.ucN,ucA:c.ucA,tipo:c.tipo,conc:c.conc})}]))riEdRender();return}
+  if(a==='separar'){const k=b.dataset.k;if(!confirm('Fazer um relatório separado para "'+k+'"? O portal lembra nos próximos meses.'))return;
+    return riReagrupar([{chave:k,nome:k,aj:Object.assign({},aj[k],{grupo:'*'})}],[rel])}
+  if(a==='desseparar'){return riReagrupar(rel.ks.filter(k=>aj[k]&&aj[k].grupo==='*').map(k=>{const o=Object.assign({},aj[k]);delete o.grupo;return {chave:k,nome:k,aj:Object.keys(o).length?o:null}}),[rel])}
+  if(a==='refazer'){if(!confirm('Descartar os ajustes deste relatório e montar de novo pela planilha?'))return;
+    if(rel.salvo){const r=await sheetApi('rel_inv_excluir',{mes:M,chave:rel.salvo.chave||rel.chave},{espera:30000});if(!r||!r.ok){alert('Não consegui: '+((r&&r.erro)||'sem conexão'));return}}
+    const d=ri.cache[M];if(d&&d.salvos){delete d.salvos[rel.chave];(rel.ks||[]).forEach(k=>delete d.salvos[k])}
+    rel.sujo=false;const chave=rel.chave;riMontarMes();const i=ri.out.rels.findIndex(r=>r.chave===chave);ri.ed=null;if(i>=0)riEdAbrir(i);else{riEdFechar()}return}
+});
+/* ---------- PDF e Word do relatório: o mesmo layout dos relatórios de locação da OZZ ----------
+   Os dois saem do mesmo conteúdo (riDocDados). PDF: pdf-lib com a fonte OZZ Titulo (Poppins); Word: o modelo limpo modelos/RELATORIO_LOCACAO_MODELO.docx
+   (cabeçalho com a onda e a logo, rodapé com o CNPJ da OZZ), com o corpo montado aqui. */
+const RI_COR={navy:'150B64',teal:'0E5563',amar:'FFC40C',cinza:'F2F2F2',txt:'1F1F1F',obs:'002060',apagar:'FFFF00',laranja:'B85A22',linha:'C0BABA',branco:'FFFFFF'};
+const riFUc=x=>riUc10(x)?riDig(x):riUcFmt(x);
+const riFRs=v=>v<0?riFNeg(v):riFR(v);
+const RI_TR='-----';
+/** O conteúdo do relatório (textos prontos), igual no PDF e no Word. */
+function riDocDados(rel){
+  const t=riTot(rel),c=rel.cab||{},on=rel.linhas.filter(x=>x.on),fm=rel.fm||{inv:false,contas:[]};
+  const dr=riDocRotulo(c.doc);
+  const cab=[[['Empreendimento',c.emp],['Proprietário',c.prop]],
+    [['UC',riUcsOrdem(c.ucA,c.ucN)[0]||''],[dr==='CPF/CNPJ'?'CNPJ/CPF':dr,riDocFmt(c.doc)]],
+    [['UC',riUcsOrdem(c.ucA,c.ucN)[1]||''],['Referência',c.ref||riRefLonga(rel.mes)]],
+    [['TIPO',c.tipo],['Concessionária',c.conc]]];
+  // ATRASO RGE: como nos relatórios, injetado, valor e saldo saem em traço (não entram no TOTAL; a UC volta quando for paga)
+  const ben=on.map(x=>{const atr=x.st==='ATRASO RGE';
+    return [(u=>({l:u,b:u.map(t=>riUc10(t)?0:1)}))(riUcsOrdem(x.uc,x.ucN)),riRefCurta(x.ref),riFVl(x.vl)||RI_TR,
+      atr?RI_TR:riFInt(x.inj)||RI_TR,atr?RI_TR:riFR(x.val),atr?RI_TR:(riFInt(x.sal)||RI_TR)]});
+  const pag=on.map(x=>{const u=riUcPrin(x.uc,x.ucN),r=riRefCurta(x.ref);
+    if(x.st==='REGULAR')return [u,r,'REGULAR',riFR(x.val),RI_TR,riFR(x.val)];
+    if(x.st==='INADIMPLENTE')return [u,r,'INADIMPLENTE',RI_TR,riFR(x.val),riFR(x.val)];
+    return [u,r,'ATRASO RGE',RI_TR,RI_TR,RI_TR]});
+  const fmOn=fm.inv?[]:fm.contas.filter(k=>k.on);
+  // a conta da própria usina aparece com a UC principal da usina (como nos relatórios); outra UC, como veio
+  const ucUs=riUcPrin(rel.cab.ucA,rel.cab.ucN),daUs=u=>{const dd=riDig(u);return dd.length>=7&&(rel.ucsG||[]).some(g=>g===dd||(g.length>=11&&g.slice(0,-2)===dd)||(dd.length>=11&&dd.slice(0,-2)===g))};
+  const fmL=fmOn.length?fmOn.map(k=>[ucUs&&daUs(k.uc)?ucUs:riFUc(k.uc),riRefCurta(k.mes)||'-',String(k.sit||'PAGO').toUpperCase().slice(0,22),riFR(k.valor)])
+    :[['N/A','N/A',fm.inv?'PAGA PELO INVESTIDOR':'N/A','N/A']];
+  const adL=rel.ad&&rel.ad.on&&t.ad?[[riFInt(rel.ad.kwh),riFVl(rel.ad.vl),riFNeg(t.ad)]]:[];
+  const acL=(rel.acertos||[]).filter(a=>riAcVale(rel,a)&&Number(a.v)).map(a=>[a.d||'Acerto',riFRs(Number(a.v))]);
+  const res=[['ADIMPLÊNCIA',riFR(t.adim)]];
+  if(t.fm)res.push(['FATURA MÍNIMA',riFNeg(t.fm)]);
+  if(t.ad)res.push(['ADESÃO',riFNeg(t.ad)]);
+  if(t.ac)res.push(['ACERTOS',riFRs(t.ac)]);
+  res.push(['A PAGAR',riFRs(t.apagar)]);
+  return {t,cab,ben,benTot:['TOTAL','','',riFInt(t.inj)||'0',riFR(t.valor),riFInt(t.saldo)||'0'],
+    pag,pagTot:['','','TOTAL',riFR(t.adim),riFR(t.inad),riFR(riR2(t.adim+t.inad))],
+    fm:fmL,fmTot:fmOn.length>1?['','','TOTAL',riFR(t.fm)]:null,ad:adL,ac:acL,res,
+    obs:String(rel.obs||'').trim()||'N/A',titulo:'Relatório de locação - '+(c.emp||'')+' - '+riRefLonga(rel.mes)};
+}
+
+/* ---------- PDF ---------- */
+let riRec=null;
+function riRecursos(){
+  if(!riRec)riRec=Promise.all(['fontes/OZZTitulo-Regular.ttf','fontes/OZZTitulo-Bold.ttf','relatorio/onda.png','relatorio/logo-branco.png','relatorio/logo-azul.png'].map(n=>rgModelo(n)))
+    .then(([r,b,onda,lb,la])=>({r,b,onda,lb,la})).catch(e=>{riRec=null;throw e});
+  return riRec;
+}
+async function riPdfBytes(rel){
+  await propPdfCarregarLibs();
+  const R=await riRecursos(),{PDFDocument,rgb}=window.PDFLib,D=riDocDados(rel);
+  const pdf=await PDFDocument.create();pdf.registerFontkit(window.fontkit);
+  pdf.setTitle(D.titulo);pdf.setAuthor('OZZ Energia');pdf.setCreator('Portal OZZ Energia');pdf.setProducer('Portal OZZ Energia');pdf.setLanguage('pt-BR');
+  const fr=await pdf.embedFont(R.r,{subset:false}),fb=await pdf.embedFont(R.b,{subset:false});   // inteiras (16 KB cada): o subconjunto pode perder letras
+  const imOnda=await pdf.embedPng(R.onda),imLB=await pdf.embedPng(R.lb),imLA=await pdf.embedPng(R.la);
+  const W=595.28,H=841.89,X0=18.7,X1=577.3,G=2.3,CAP=0.7;
+  const tem={};[fr,fb].forEach(f=>{tem[f===fr?'r':'b']=new Set(f.getCharacterSet())});
+  // só os caracteres que a fonte tem: troca aspas e travessões; letra acentuada que faltar perde o acento
+  const limpa=(s,f)=>{const ok=tem[f===fb?'b':'r'];
+    return String(s==null?'':s).replace(/[\u2018\u201B\u00B4`]/g,'\u2019').replace(/[\u201C\u201D]/g,'"').replace(/[\u2014\u2012\u2015]/g,'\u2013').replace(/[\u2022\u00B7]/g,'-')
+      .replace(/\u2026/g,'...').replace(/[\t\u00A0\u2007\u202F]/g,' ').split('').map(ch=>ok.has(ch.codePointAt(0))?ch:(ch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').split('').filter(c=>ok.has(c.codePointAt(0))).join(''))).join('')};
+  const cor=h=>rgb(parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255);
+  const larg=(s,f,z)=>f.widthOfTextAtSize(limpa(s,f),z);
+  let pg=null,t=0,nP=0;
+  const ret=(x,tt,w,h,c)=>pg.drawRectangle({x,y:H-tt-h,width:w,height:h,color:cor(c)});
+  const txt=(s,x,base,f,z,c)=>{s=limpa(s,f);if(s.trim())pg.drawText(s,{x,y:H-base,size:z,font:f,color:cor(c||RI_COR.txt)})};
+  // quebra em linhas que caibam (palavra por palavra; palavra maior que a linha é cortada); "prim" = largura da 1ª linha
+  function quebra(s,f,z,max,prim){const out=[];let l='',w=prim||max;
+    const fecha=()=>{out.push(l);l='';w=max};
+    limpa(s,f).split(/\s+/).filter(Boolean).forEach(p=>{
+      const n=l?l+' '+p:p;if(f.widthOfTextAtSize(n,z)<=w){l=n;return}
+      if(l)fecha();
+      while(f.widthOfTextAtSize(p,z)>w){let k=p.length;while(k>1&&f.widthOfTextAtSize(p.slice(0,k),z)>w)k--;out.push(p.slice(0,k));p=p.slice(k);w=max}
+      l=p});
+    if(l)out.push(l);return out.length?out:['']}
+  const lim=()=>nP===1?768:800;
+  function novaPag(){pg=pdf.addPage([W,H]);nP++;t=28;
+    if(nP===1){   // cabeçalho da 1ª página (onda + logo) e rodapé com a OZZ
+      pg.drawImage(imOnda,{x:1.5,y:H+9.7-322.4,width:611.9,height:322.4});
+      pg.drawImage(imLB,{x:408.8,y:H-15.8-36.7,width:162,height:36.7});
+      [['OZZ ENERGIA LTDA',785],['48.513.829/0001-14',798]].forEach(([s,b])=>txt(s,W/2-larg(s,fb,10)/2,b,fb,10,RI_COR.navy));
+      pg.drawImage(imLA,{x:W/2-34.65,y:H-806-10.9,width:69.3,height:10.9});
+    }else txt(String(nP),X0,822,fr,9,RI_COR.laranja);
+  }
+  // uma linha de tabela: cols = [{x,w}]; cels = texto ou {l:[linhas],b:[negrito?]}; o = {fill, bold, sz, al:[e|c|d], cor, minH}
+  function medir(cols,cels,o){
+    const pad=4,tam=i=>(o.szs&&o.szs[i])||o.sz||9;
+    const L=cels.map((c,i)=>{const w=cols[i].w-2*pad,sz=tam(i),cc=c&&typeof c==='object'?c:{l:[c==null?'':String(c)]},out=[];
+      cc.l.forEach((s,j)=>{const f=(cc.b?cc.b[j]:(Array.isArray(o.bold)?o.bold[i]:o.bold))?fb:fr;let z=sz;
+        while(z>6.5&&larg(s,f,z)>w)z-=0.25;
+        if(larg(s,f,z)<=w)out.push({s,f,z});else quebra(s,f,sz,w).forEach(q=>out.push({s:q,f,z:sz}))});
+      return out});
+    const alt=(a,i)=>(Math.max(1,a.length)-1)*tam(i)*1.28+CAP*tam(i),h=Math.max(o.minH||0,...L.map((a,i)=>alt(a,i)+2*(o.padV==null?6:o.padV)));
+    return {h,draw(){cels.forEach((c,i)=>{const cx=cols[i],fill=Array.isArray(o.fill)?o.fill[i]:o.fill;if(fill)ret(cx.x,t,cx.w,h,fill);
+      const a=L[i],sz=tam(i),lh=sz*1.28,bh=(a.length-1)*lh+CAP*sz;let b=t+(h-bh)/2+CAP*sz;
+      a.forEach(p=>{const w=larg(p.s,p.f,p.z),al=(o.al&&o.al[i])||'c';
+        txt(p.s,al==='e'?cx.x+pad:al==='d'?cx.x+cx.w-pad-w:cx.x+(cx.w-w)/2,b,p.f,p.z,Array.isArray(o.cor)?o.cor[i]:o.cor);b+=lh})})}};
+  }
+  // tabela com o cabeçalho repetido quando muda de página; o cabeçalho nunca fica sozinho no pé da página
+  function tabela(cols,cab,linhas,sub){
+    const desenhaCab=()=>{const m=medir(cols,cab.cels,cab.o);m.draw();t+=m.h;if(sub){ret(X0,t,X1-X0,2.25,RI_COR.amar);t+=2.25}t+=G};
+    const mc=medir(cols,cab.cels,cab.o),m0=linhas.length?medir(cols,linhas[0].cels,linhas[0].o):{h:0};
+    if(t+mc.h+G+m0.h>lim())novaPag();
+    desenhaCab();
+    linhas.forEach(r=>{const m=medir(cols,r.cels,r.o);if(t+m.h>lim()){novaPag();desenhaCab()}m.draw();t+=m.h+G});
+  }
+  const grade=(bordas)=>bordas.slice(0,-1).map((x,i)=>({x:x+G/2,w:bordas[i+1]-x-G}));
+  novaPag();
+  // título
+  txt('RELATÓRIO DE LOCAÇÃO',18,60.5,fb,18,RI_COR.navy);ret(16.6,64.1,562.3,2.1,RI_COR.teal);
+  // cabeçalho
+  t=70.6;
+  const cc=[{x:20.3,w:103},{x:125.4,w:154.1},{x:280.6,w:85.8},{x:368.7,w:206.5}];
+  const ms=D.cab.map(([a,b])=>medir(cc,[a[0],a[1]||'',b[0],b[1]||''],{sz:10,bold:[1,0,1,0],fill:[RI_COR.amar,RI_COR.cinza,RI_COR.amar,RI_COR.cinza],al:['e','e','e','e'],
+    cor:[RI_COR.navy,RI_COR.txt,RI_COR.navy,RI_COR.txt],minH:20.5,padV:5}));
+  ret(19.2,t-1.1,557.1,ms.reduce((a,m)=>a+m.h+G,0),RI_COR.branco);
+  ms.forEach(m=>{m.draw();t+=m.h+G});
+  // UCs beneficiárias
+  const secao=s=>{if(t+14+60>lim())novaPag();else t+=14;txt(s,X0+0.5,t+CAP*12,fb,12,RI_COR.teal);t+=CAP*12+4;ret(X0,t,X1-X0,2.25,RI_COR.amar);t+=2.25+6};
+  secao('UNIDADE CONSUMIDORA BENEFICIÁRIA');
+  const cb=grade([X0,117.3,179.4,250.3,353.6,472.4,X1]);
+  tabela(cb,{cels:['UC’S','REF','VL/KWH','INJETADO','VALOR','SALDO'],o:{bold:1,fill:RI_COR.navy,cor:RI_COR.branco,sz:9,minH:18}},
+    D.ben.map(l=>({cels:l,o:{fill:RI_COR.cinza,sz:9,minH:20}})).concat([{cels:D.benTot,o:{fill:RI_COR.cinza,bold:1,sz:9,minH:18}}]));
+  // pagamento, fatura mínima, adesão e acertos: rótulo à esquerda e cabeçalho azul com a linha amarela
+  const bloco=(rot,cols,larg0,linhas,tot)=>{t+=12;const g=grade(larg0);
+    tabela(g,{cels:[rot].concat(cols),o:{bold:1,cor:RI_COR.navy,sz:8.5,szs:[10],al:['e'],minH:17,padV:4}},
+      linhas.map(l=>({cels:[''].concat(l),o:{sz:9,minH:16,padV:4}})).concat(tot?[{cels:[''].concat(tot),o:{sz:9,bold:1,minH:16,padV:4}}]:[]),true)};
+  bloco('Pagamento',['UC’S','REF','STATUS','ADIMPLÊNCIA','INADIMPLÊNCIA','TOTAL'],[X0,93.7,186.7,246.7,326.7,410.7,494.7,X1],D.pag,D.pagTot);
+  bloco('Fatura mínima',['UC’S','REF','STATUS','VALOR'],[X0,102.7,218.7,304.7,428.7,X1],D.fm,D.fmTot);
+  if(D.ad.length)bloco('Adesão',['KWH','VL/KWH','VALOR'],[X0,102.7,258.7,414.7,X1],D.ad,null);
+  if(D.ac.length)bloco('Acertos',['DESCRIÇÃO','VALOR'],[X0,102.7,428.7,X1],D.ac,null);
+  // fechamento: A PAGAR em amarelo, à direita
+  {t+=12;const cr=[{x:387.7,w:90},{x:479.9,w:95.3}],hs=D.res.map(r=>medir(cr,r,{sz:9,minH:18})).reduce((a,m)=>a+m.h+G,0);
+    if(t+hs>lim())novaPag();
+    D.res.forEach((r,i)=>{const ult=i===D.res.length-1;
+      const m=medir(cr,r,ult?{sz:10,bold:1,fill:RI_COR.apagar,cor:RI_COR.navy,minH:20}:{sz:9,bold:[1,0],fill:RI_COR.cinza,cor:[RI_COR.navy,RI_COR.txt],minH:18});m.draw();t+=m.h+G})}
+  // observações (o rótulo na mesma linha do texto)
+  {t+=16;const sz=9.5,lh=sz*1.35,rot='Observações:',wr=larg(rot,fb,10)+4,max=X1-X0;
+    const ls=[];D.obs.split(/\n+/).forEach((p,i)=>quebra(p,fr,sz,max,i?max:max-wr).forEach((l,j)=>ls.push({l,x:X0+(i===0&&j===0?wr:0)})));
+    if(t+lh*Math.min(ls.length,3)>lim())novaPag();
+    txt(rot,X0,t+CAP*10,fb,10,RI_COR.navy);
+    ls.forEach((o,k)=>{if(k&&t+CAP*sz+lh>lim()){novaPag()}else if(k)t+=lh;txt(o.l,o.x,t+CAP*10,fr,sz,RI_COR.obs)});t+=CAP*10+4}
+  // assinatura
+  {if(t+64>lim())novaPag();t+=40;
+    ret(18,t,391.6,2.25,RI_COR.amar);ret(427.9,t,147.9,2.25,RI_COR.amar);
+    txt('Assinatura',18,t+13,fb,9,RI_COR.navy);txt('Data',427.9,t+13,fb,9,RI_COR.navy);
+    ret(X0,t+22,X1-X0,0.75,RI_COR.linha)}
+  return await pdf.save();
+}
+
+/* ---------- Word (.docx) ---------- */
+let riModeloBuf=null;
+function riModeloDocx(){if(!riModeloBuf)riModeloBuf=rgModelo('RELATORIO_LOCACAO_MODELO.docx').catch(e=>{riModeloBuf=null;throw e});return riModeloBuf}
+const riXe=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function riDocxCorpo(D){
+  const N=RI_COR;
+  const rPr=o=>{o=o||{};const x=(o.b?'<w:b/><w:bCs/>':'<w:b w:val="0"/><w:bCs w:val="0"/>')+(o.cor?`<w:color w:val="${o.cor}"/>`:'')+(o.sz?`<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>`:'');return '<w:rPr>'+x+'</w:rPr>'};
+  const run=(s,o)=>String(s==null?'':s).split('\n').map((l,i)=>(i?`<w:r>${rPr(o)}<w:br/></w:r>`:'')+`<w:r>${rPr(o)}<w:t xml:space="preserve">${riXe(l)}</w:t></w:r>`).join('');
+  const par=(runs,o)=>{o=o||{};return `<w:p><w:pPr>${o.st?`<w:pStyle w:val="${o.st}"/>`:''}${o.kn?'<w:keepNext/>':''}<w:spacing w:before="${o.antes||0}" w:after="${o.depois||0}"/>${o.jc?`<w:jc w:val="${o.jc}"/>`:''}</w:pPr>${runs}</w:p>`};
+  const bd=(lados,c,sz)=>lados.map(l=>`<w:${l} w:val="single" w:sz="${sz||18}" w:space="0" w:color="${c}"/>`).join('');
+  const nada=['top','left','bottom','right'].map(l=>`<w:${l} w:val="nil"/>`).join('');
+  // célula: c = texto ou {l:[linhas],b:[negrito]}; o = {w, fill, b, cor, sz, jc, bordas}
+  const cel=(c,o)=>{const cc=c&&typeof c==='object'?c:{l:[c==null?'':String(c)]};
+    const ps=cc.l.map((s,j)=>par(run(s,{b:cc.b?cc.b[j]:o.b,cor:o.cor,sz:o.sz}),{antes:20,depois:20,jc:o.jc||'center'})).join('');
+    return `<w:tc><w:tcPr><w:tcW w:w="${o.w}" w:type="dxa"/>${o.bordas!=null?'<w:tcBorders>'+o.bordas+'</w:tcBorders>':''}${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}<w:vAlign w:val="center"/></w:tcPr>${ps}</w:tc>`};
+  const lin=(cels,o)=>`<w:tr><w:trPr><w:cantSplit/>${o&&o.h?`<w:trHeight w:val="${o.h}"/>`:''}${o&&o.cab?'<w:tblHeader/>':''}</w:trPr>${cels}</w:tr>`;
+  const tab=(ws,linhas,o)=>{o=o||{};const tot=ws.reduce((a,b)=>a+b,0);
+    return `<w:tbl><w:tblPr><w:tblW w:w="${tot}" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>${o.branco===false?['top','left','bottom','right','insideH','insideV'].map(l=>`<w:${l} w:val="nil"/>`).join(''):bd(['top','left','bottom','right','insideH','insideV'],N.branco)}</w:tblBorders><w:tblLayout w:type="fixed"/>`+
+      `<w:tblCellMar><w:top w:w="14" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="14" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr>`+
+      `<w:tblGrid>${ws.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${linhas}</w:tbl>`};
+  const esp=(n)=>par('',{antes:0,depois:n||0});
+  let x='';
+  // título
+  x+=`<w:p><w:pPr><w:pStyle w:val="Ttulo"/><w:jc w:val="left"/></w:pPr><w:r><w:rPr><w:color w:val="${N.navy}"/></w:rPr><w:t>RELATÓRIO DE LOCAÇÃO</w:t></w:r></w:p>`;
+  // cabeçalho
+  const wc=[2104,3510,1815,3711];
+  x+=tab(wc,D.cab.map(([a,b])=>lin(
+    cel(a[0],{w:wc[0],fill:N.amar,b:1,cor:N.navy,sz:20,jc:'left'})+cel(a[1]||'',{w:wc[1],fill:N.cinza,sz:20,jc:'left'})+
+    cel(b[0],{w:wc[2],fill:N.amar,b:1,cor:N.navy,sz:20,jc:'left'})+cel(b[1]||'',{w:wc[3],fill:N.cinza,sz:20,jc:'left'}),{h:410})).join(''));
+  // UCs beneficiárias
+  x+=`<w:p><w:pPr><w:pStyle w:val="Ttulo3"/><w:spacing w:before="240" w:after="100"/></w:pPr><w:r><w:t>Unidade consumidora beneficiária</w:t></w:r></w:p>`;
+  const wb=[1972,1242,1418,2066,2376,2098];
+  x+=tab(wb,lin(['UC’S','REF','VL/KWH','INJETADO','VALOR','SALDO'].map((s,i)=>cel(s,{w:wb[i],fill:N.navy,b:1,cor:N.branco,sz:18})).join(''),{cab:1,h:360})+
+    D.ben.map(l=>lin(l.map((s,i)=>cel(s,{w:wb[i],fill:N.cinza,sz:18})).join(''),{h:400})).join('')+
+    lin(D.benTot.map((s,i)=>cel(s,{w:wb[i],fill:N.cinza,b:1,sz:18})).join(''),{h:360}));
+  // pagamento, fatura mínima, adesão, acertos
+  const bloco=(rot,cols,ws,linhas,tot)=>{
+    const amar=bd(['bottom'],N.amar),cab=lin(cel(rot,{w:ws[0],b:1,cor:N.navy,sz:20,jc:'left',bordas:amar})+cols.map((s,i)=>cel(s,{w:ws[i+1],b:1,cor:N.navy,sz:17,bordas:amar})).join(''),{cab:1,h:340});
+    const corpo=linhas.map(l=>lin(cel('',{w:ws[0],bordas:nada})+l.map((s,i)=>cel(s,{w:ws[i+1],sz:18,cor:N.navy,bordas:nada})).join(''),{h:320})).join('')+
+      (tot?lin(cel('',{w:ws[0],bordas:nada})+tot.map((s,i)=>cel(s,{w:ws[i+1],sz:18,b:1,cor:N.navy,bordas:nada})).join(''),{h:320}):'');
+    return esp(160)+tab(ws,cab+corpo,{branco:false})};
+  x+=bloco('Pagamento',['UC’S','REF','STATUS','ADIMPLÊNCIA','INADIMPLÊNCIA','TOTAL'],[1500,1860,1200,1600,1680,1680,1652],D.pag,D.pagTot);
+  x+=bloco('Fatura mínima',['UC’S','REF','STATUS','VALOR'],[1680,2320,1720,2480,2972],D.fm,D.fmTot);
+  if(D.ad.length)x+=bloco('Adesão',['KWH','VL/KWH','VALOR'],[1680,3120,3120,3252],D.ad,null);
+  if(D.ac.length)x+=bloco('Acertos',['DESCRIÇÃO','VALOR'],[1680,6520,2972],D.ac,null);
+  // fechamento
+  const wr=[7380,1844,1948];
+  x+=esp(160)+tab(wr,D.res.map((r,i)=>{const ult=i===D.res.length-1,f=ult?N.apagar:N.cinza;
+    return lin(cel('',{w:wr[0],bordas:nada})+cel(r[0],{w:wr[1],fill:f,b:1,cor:N.navy,sz:ult?20:18})+cel(r[1],{w:wr[2],fill:f,b:ult,cor:ult?N.navy:null,sz:ult?20:18}),{h:ult?400:360})}).join(''));
+  // observações
+  x+=esp(200)+D.obs.split(/\n+/).map((p,i)=>par((i?'':run('Observações: ',{b:1,cor:N.navy,sz:20}))+run(p,{cor:N.obs,sz:19}),{antes:i?60:0,depois:0})).join('');
+  // assinatura
+  const wa=[7832,366,2974];
+  x+=esp(900)+tab(wa,lin(cel('Assinatura',{w:wa[0],b:1,cor:N.navy,sz:18,jc:'left',bordas:bd(['top'],N.amar)})+cel('',{w:wa[1],bordas:nada})+cel('Data',{w:wa[2],b:1,cor:N.navy,sz:18,jc:'left',bordas:bd(['top'],N.amar)}),{})+
+    lin(cel('',{w:wa[0],bordas:bd(['bottom'],N.linha,6)})+cel('',{w:wa[1],bordas:bd(['bottom'],N.linha,6)})+cel('',{w:wa[2],bordas:bd(['bottom'],N.linha,6)}),{h:200}),{branco:false});
+  return x;
+}
+async function riDocxBlob(rel){
+  const D=riDocDados(rel),zip=new PizZip(await riModeloDocx());
+  const doc=zip.file('word/document.xml').asText(),marca=/<w:p><w:r><w:t>\{\{CORPO\}\}<\/w:t><\/w:r><\/w:p>/;
+  if(!marca.test(doc))throw new Error('o modelo do relatório (Word) está diferente do esperado');
+  zip.file('word/document.xml',doc.replace(marca,()=>riDocxCorpo(D)));
+  const agora=new Date().toISOString().replace(/\.\d+Z$/,'Z');
+  zip.file('docProps/core.xml',zip.file('docProps/core.xml').asText().replace(/<dc:title>[^<]*<\/dc:title>/,'<dc:title>'+riXe(D.titulo)+'</dc:title>').replace(/(<dcterms:(?:created|modified)[^>]*>)[^<]*/g,'$1'+agora));
+  return zip.generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
+}
 /* Faturas da RGE: checklist do mês de referência (lida no Leitor / chegou no e-mail e falta ler / não chegou) */
 const CB_FAT={email:{nome:'Chegou no e-mail, falta ler',cls:'enviar',pri:0},falta:{nome:'Ainda não chegou',cls:'nao_emitiu',pri:1},
   novo:{nome:'Cliente novo',cls:'aguarda_1a',pri:2},lida:{nome:'Lida',cls:'pago',pri:3}};
@@ -7020,7 +7986,8 @@ const MENU={
     {id:'avleit',ic:'📟',nome:'Avisos de leitura',desc:'Só TI: avisos aos investidores 2 dias antes e no dia da leitura das usinas rurais (aba LEITURA)',sec:'tab-leit',largo:true,area:'tix',aoAbrir:()=>ltAbrir()},
     {id:'asten',ic:'✍️',nome:'Asten Assinatura',desc:'Só TI: testes da integração com a Asten (conexão, termo avulso e consultas)',sec:'tab-asten',largo:true,area:'tix',aoAbrir:()=>astCarregar(astAvLista)},
     {id:'asaasuc',ic:'🔗',nome:'Asaas · UC dos clientes',desc:'Só TI: grava a UC na Referência externa dos clientes no Asaas',sec:'tab-asuc',largo:true,xl:true,area:'tix',aoAbrir:()=>aucAbrir()},
-    {id:'fechamento',ic:'📊',nome:'Fechamento financeiro',desc:'O cálculo de cada cliente no mês (como a aba ASSINATURA), com os totais',sec:'tab-fech',largo:true,xl:true,area:'cob',aoAbrir:()=>fcAbrir()}]},
+    {id:'fechamento',ic:'📊',nome:'Fechamento financeiro',desc:'O cálculo de cada cliente no mês (como a aba ASSINATURA), com os totais',sec:'tab-fech',largo:true,xl:true,area:'cob',aoAbrir:()=>fcAbrir()},
+    {id:'relinv',ic:'📑',nome:'Relatórios dos investidores',desc:'O relatório de locação de cada usina no mês, em PDF ou Word',sec:'tab-relinv',largo:true,xl:true,area:'cob',aoAbrir:()=>riAbrir()}]},
   pos:{nome:'🤝 Pós-venda',itens:[
     {id:'visitas',ic:'📝',nome:'Visita e feedback',desc:'Registro da visita, pesquisa e avaliação do cliente',sec:'tab-visitas',iframe:'posvenda/'}]},
   ana:{nome:'📈 Análise',itens:[
@@ -7044,7 +8011,7 @@ function podeItem(c,i){return areasPermitidas().includes(i.area||c)}
 function podeCategoria(c){const m=MENU[c];if(!m)return false;return m.itens.some(i=>podeItem(c,i))}
 function fecharMenus(){document.querySelectorAll('.mcat.open').forEach(m=>{m.classList.remove('open');m.querySelector('.tab').setAttribute('aria-expanded','false')})}
 function abrir(cat,item,semHash){
-  fichaFechar();
+  fichaFechar();riEdFechar();
   if(cat==='ana'&&item==='prog'){cat='cli';item='contas'}   // endereço antigo da Programação
   if(cat==='cli'&&item==='hoje')cat='ini';   // endereço antigo do "O que fazer hoje"
   if(!MENU[cat])cat='ini';

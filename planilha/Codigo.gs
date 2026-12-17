@@ -35,7 +35,8 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], rge_pix_resolver: 'ana', asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger' };
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], rge_pix_resolver: 'ana', asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger',
+  rel_inv_dados: ['ana', 'cob'], rel_inv_salvar: ['ana', 'cob'], rel_inv_excluir: ['ana', 'cob'], rel_inv_ajuste: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -475,6 +476,13 @@ function doPost(e) {
     if (req.acao === 'ctl_marcar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       return json(ctlMarcar(req.ctl || {}, usuario));
+    }
+    if (/^rel_inv_/.test(req.acao)) {   // relatórios dos investidores (quem vê as Cobranças: TI, Admin e Administrativo)
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
+      if (req.acao === 'rel_inv_dados') return json(relInvDados(req));
+      if (req.acao === 'rel_inv_salvar') return json(relInvSalvar(req, usuario));
+      if (req.acao === 'rel_inv_excluir') return json(relInvExcluir(req));
+      if (req.acao === 'rel_inv_ajuste') return json(relInvAjuste(req, usuario));
     }
     if (req.acao === 'cob_marcar') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google para marcar a cobrança', auth: true });
@@ -2022,15 +2030,13 @@ function lerFluxo() {
   const bateUC = (set, ...us) => us.map(dig).some(d => d.length >= 7 && (set.has(d) || set.has(d.slice(0, -2)) || [...set].some(k => k.length === d.length + 2 && k.indexOf(d) === 0)));
 
   // --- entradas: abas dos meses
-  const entradas = [], meses = [];
-  MESES_.forEach((nomeMes, mi) => {
-    const sh = abas[nomeMes];
-    if (!sh) return;
+  const entradas = [], meses = [], compsLidos = {};
+  abasDosMeses_(ss).forEach(({ sh, mi, anoAba }) => {   // "DEZEMBRO.26" também (o ano do nome vale mais que o das datas)
     const v = sh.getDataRange().getValues();
     const h = v.slice(0, 6).findIndex(r => r.map(N).indexOf('CLIENTE') >= 0);
     if (h < 0) { avisos.push('aba ' + sh.getName() + ': sem cabeçalho CLIENTE'); return; }
     const cab = v[h].map(N), c = n => cab.indexOf(n);
-    const C = { cli: c('CLIENTE'), fat: c('FATURA'), cob: c('COBRANCA'), st: c('STATUS'), uc: c('NOVA UC'), ucA: c('UC'), vend: c('VENDEDOR'),
+    const C = { cli: c('CLIENTE'), fat: c('FATURA'), cob: c('COBRANCA') >= 0 ? c('COBRANCA') : cab.findIndex(x => /^COBRANCA\b/.test(x)), st: c('STATUS'), uc: c('NOVA UC'), ucA: c('UC'), vend: c('VENDEDOR'),
       lucro: c('LUCRO'), rge: c('RGE') };
     // valor do investidor: a coluna INVESTIDOR que vem depois de INJETADO (a primeira INVESTIDOR é o nome)
     const invs = cab.map((x, k) => x === 'INVESTIDOR' ? k : -1).filter(k => k >= 0), inj = c('INJETADO');
@@ -2041,9 +2047,11 @@ function lerFluxo() {
     for (let i = h + 1; i < v.length; i++) { const d = C.cob >= 0 ? v[i][C.cob] : null;
       if (d instanceof Date) { const y = d.getFullYear() + (d.getMonth() - mi > 6 ? 1 : d.getMonth() - mi < -6 ? -1 : 0); votos[y] = (votos[y] || 0) + 1; } }
     const anos = Object.keys(votos).sort((a, b) => votos[b] - votos[a]);
-    const ano = anos.length ? Number(anos[0]) : anoPara(mi);
+    const ano = anoAba || (anos.length ? Number(anos[0]) : anoPara(mi));
     const ini = new Date(ano, mi, 1, 12), fim = new Date(ano, mi + 1, 0, 12);
     const comp = ano + '-' + String(mi + 1).padStart(2, '0');
+    if (compsLidos[comp]) { avisos.push('as abas ' + compsLidos[comp] + ' e ' + sh.getName() + ' parecem ser do mesmo mês: usei a ' + compsLidos[comp]); return; }
+    compsLidos[comp] = sh.getName();
     meses.push(comp);
     for (let i = h + 1; i < v.length; i++) {
       const r = v[i], valor = num(r[C.fat]), cli = String(r[C.cli] || '').trim();
@@ -6027,13 +6035,13 @@ function lerCobrancas(ssAberta) {
     if (!s) return fat > 0 ? 'sem_status' : 'sem_fatura';
     return 'outro';
   };
-  MESES_.forEach((nomeMes, mi) => {
-    const sh = abas[nomeMes]; if (!sh) return;
+  const compsLidos = {};
+  abasDosMeses_(ss).forEach(({ sh, mi, anoAba }) => {   // "DEZEMBRO.26" também (o ano do nome vale mais que o das datas)
     const v = sh.getDataRange().getValues();
     const h = v.slice(0, 6).findIndex(r => r.map(N).indexOf('CLIENTE') >= 0);
     if (h < 0) { avisos.push('aba ' + sh.getName() + ': sem cabeçalho CLIENTE'); return; }
     const cab = v[h].map(N), c = n => cab.indexOf(n);
-    const C = { cli: c('CLIENTE'), uc: c('UC'), nova: c('NOVA UC'), fat: c('FATURA'), cob: c('COBRANCA'), vr: c('VENCIMENTO RGE'), st: c('STATUS'),
+    const C = { cli: c('CLIENTE'), uc: c('UC'), nova: c('NOVA UC'), fat: c('FATURA'), cob: c('COBRANCA') >= 0 ? c('COBRANCA') : cab.findIndex(x => /^COBRANCA\b/.test(x)), vr: c('VENCIMENTO RGE'), st: c('STATUS'),
       vend: c('VENDEDOR'), conf: c('CONF'), rge: c('RGE'), ref: c('REF'), pg: c('PGTO'), refPg: c('REF PGTO'), obs: c('OBSERVACOES'), inv: c('INVESTIDOR'),
       lu: c('LUCRO'), ivR: cab.lastIndexOf('INVESTIDOR') };   // a 2ª coluna INVESTIDOR (depois de INJETADO) é o valor em R$
     if (C.ivR === C.inv) C.ivR = -1;
@@ -6045,8 +6053,10 @@ function lerCobrancas(ssAberta) {
       if (d instanceof Date && !isNaN(d)) { const y = d.getFullYear() + (d.getMonth() - mi > 6 ? 1 : d.getMonth() - mi < -6 ? -1 : 0); votos[y] = (votos[y] || 0) + 1; }
     }
     const anos = Object.keys(votos).sort((a, b) => votos[b] - votos[a]);
-    const ano = anos.length ? Number(anos[0]) : (mi > agora.getMonth() ? agora.getFullYear() - 1 : agora.getFullYear());
+    const ano = anoAba || (anos.length ? Number(anos[0]) : (mi > agora.getMonth() ? agora.getFullYear() - 1 : agora.getFullYear()));
     const comp = am(ano, mi + 1);
+    if (compsLidos[comp]) { avisos.push('as abas ' + compsLidos[comp] + ' e ' + sh.getName() + ' parecem ser do mesmo mês: usei a ' + compsLidos[comp]); return; }
+    compsLidos[comp] = sh.getName();
     meses.push({ aba: sh.getName(), comp: comp, temRef: C.ref >= 0 });
     for (let i = h + 1; i < v.length; i++) {
       const r = v[i], nome = String(r[C.cli] == null ? '' : r[C.cli]).replace(/\s+/g, ' ').trim();
@@ -8848,4 +8858,313 @@ function docxParaPdf_(b64, nome) {
   } finally {
     try { UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id, { method: 'delete', headers: auth, muteHttpExceptions: true }); } catch (e) {}
   }
+}
+
+/* ===================== RELATÓRIOS DOS INVESTIDORES (relatório de locação) — versão 88 =====================
+ * Um relatório por usina e por mês ("Referência: Novembro/2026"): as UCs beneficiárias que receberam os créditos da usina,
+ * quanto cada uma rendeu (injetado × R$/kWh), o que entra no pagamento (REGULAR), o que está em atraso (INADIMPLENTE) ou
+ * ainda não teve a conta da RGE (ATRASO RGE), a fatura mínima da usina (a conta da RGE da própria usina, que a OZZ paga)
+ * e o valor a pagar: adimplência − fatura mínima − adesão ± acertos.
+ * De onde vem cada coisa (planilha de controle, SÓ LEITURA):
+ *  - linhas: a aba do mês (ex.: NOVEMBRO) e, das abas anteriores, o que ficou pendente (PGTO = ATRASO RGE, INADIMPLENTE,
+ *    AGUARDANDO PGTO ou sem marcação). O que já entrou num relatório (PGTO = REGULAR/PAGO) não volta.
+ *  - usina: INVESTIDORES (só INVESTIDOR, CPF/CNPJ, CONCESSÃO, UCs, TIPO, ADESÃO, VALOR KWH e STATUS; LOGIN, SENHA, CNH e e-mail
+ *    nunca são lidos), FATURAS GERADOR (quem paga a conta da usina) e GERADORES - CONSÓRCIO.
+ *  - fatura mínima: PROGRAMAÇÃO (a conta da UC da usina, pelo mês de referência) e, no portal, a aba Faturas Lidas (as contas
+ *    das usinas que o Leitor já leu).
+ * O portal guarda, nesta planilha: "Relatórios Investidores" (cada relatório salvo, com as linhas) e "Relatórios Ajustes"
+ * (o que a pessoa acertou para um investidor e que vale para os próximos meses: nome, documento, quem paga a fatura mínima,
+ * juntar ou separar nomes no mesmo relatório). O site monta o rascunho com isso; a pessoa confere, ajusta e baixa o PDF/Word.
+ */
+const ABA_REL_INV = 'Relatórios Investidores';
+const COLS_REL_INV = ['Mês', 'Chave', 'Empreendimento', 'Situação', 'A pagar', 'Resumo', 'Relatório (JSON)', 'Atualizado em', 'Atualizado por'];
+const ABA_REL_AJ = 'Relatórios Ajustes';
+const COLS_REL_AJ = ['Chave', 'Investidor', 'Ajustes (JSON)', 'Atualizado em', 'Atualizado por'];
+const REL_JANELA_ = 5;   // quantos meses para trás o portal procura pendências (ATRASO RGE, INADIMPLENTE…)
+
+/** Abas dos meses da planilha de controle ("NOVEMBRO", "DEZEMBRO.26", "DEZEMBRO 2026"…): [{ sh, mi, anoAba }].
+ *  anoAba = o ano escrito no nome (26 → 2026) ou null (aí o ano sai das datas da aba). No mesmo mês, as com o ano no nome vêm primeiro. */
+function abasDosMeses_(ss) {
+  const N = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const out = [];
+  ss.getSheets().forEach(sh => {
+    const m = N(sh.getName()).match(/^([A-Z]+)(?: (\d{2}|\d{4}))?$/), mi = m ? MESES_.indexOf(m[1]) : -1;
+    if (mi < 0) return;
+    out.push({ sh: sh, mi: mi, anoAba: m[2] ? (m[2].length === 2 ? 2000 + Number(m[2]) : Number(m[2])) : null });
+  });
+  return out.sort((a, b) => (a.mi - b.mi) || ((a.anoAba ? 0 : 1) - (b.anoAba ? 0 : 1)));
+}
+
+/** Ano de uma aba de mês sem o ano no nome: pelas datas de cobrança (a aba DEZEMBRO pode ser do ano passado). */
+function anoDaAbaMes_(v, h, cCob, mi, agora) {
+  const votos = {};
+  for (let i = h + 1; i < v.length; i++) {
+    const d = cCob >= 0 ? v[i][cCob] : null;
+    if (d instanceof Date && !isNaN(d)) { const y = d.getFullYear() + (d.getMonth() - mi > 6 ? 1 : d.getMonth() - mi < -6 ? -1 : 0); votos[y] = (votos[y] || 0) + 1; }
+  }
+  const anos = Object.keys(votos).sort((a, b) => votos[b] - votos[a]);
+  return anos.length ? Number(anos[0]) : (mi > agora.getMonth() ? agora.getFullYear() - 1 : agora.getFullYear());
+}
+
+/** Mês guardado numa célula ("2026-11" ou uma data que a planilha converteu) → "2026-11". */
+function relMesTxt_(x) {
+  if (x instanceof Date && !isNaN(x)) return Utilities.formatDate(x, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM');
+  const m = String(x == null ? '' : x).trim().match(/^(\d{4})-(\d{2})/);
+  return m ? m[1] + '-' + m[2] : '';
+}
+
+/** Lê só algumas colunas de uma aba, achando o cabeçalho linha a linha (as linhas de dados nunca são lidas inteiras).
+ *  chaves = títulos que o cabeçalho precisa ter; cols = { nome: 'TÍTULO' ou /regex/ } → { nome: [valores…] } (null = coluna não existe). */
+function relColunas_(sh, chaves, cols) {
+  if (!sh) return null;
+  const N = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const lc = sh.getLastColumn(), lr = sh.getLastRow();
+  for (let i = 1; i <= Math.min(6, lr); i++) {
+    const cab = sh.getRange(i, 1, 1, lc).getValues()[0].map(N);
+    if (!chaves.every(k => cab.indexOf(k) >= 0)) continue;
+    const out = { _cab: cab, _ini: i + 1, _n: lr - i };
+    Object.keys(cols).forEach(nm => {
+      const t = cols[nm], j = t instanceof RegExp ? cab.findIndex(x => t.test(x)) : cab.indexOf(t);
+      out[nm] = j >= 0 && lr > i ? sh.getRange(i + 1, j + 1, lr - i, 1).getValues().map(x => x[0]) : null;
+    });
+    return out;
+  }
+  return null;
+}
+
+/** Dados para montar os relatórios de um mês (req.mes = "2026-11"; vazio = o mês passado). Só lê. */
+function relInvDados(req) {
+  const id = idPlanilhaControle_();
+  if (!id) return { ok: false, erro: 'a planilha de controle não está configurada (Config!B4)' };
+  let ss;
+  try { ss = SpreadsheetApp.openById(id); } catch (e) { return { ok: false, erro: 'não consegui abrir a planilha de controle: ' + e.message }; }
+  const tz = ss.getSpreadsheetTimeZone(), agora = new Date();
+  const N = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
+  const txt = x => x instanceof Date ? Utilities.formatDate(x, tz, 'dd/MM/yyyy') : String(x == null ? '' : x).trim().replace(/\.0+$/, '');
+  const num = (x, c) => { const p = Math.pow(10, c == null ? 2 : c); return typeof x === 'number' && isFinite(x) ? Math.round(x * p) / p : null; };
+  const am = (y, m) => y + '-' + String(m).padStart(2, '0');
+  const mAdd = (m, k) => { const d = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + k, 1, 12); return am(d.getFullYear(), d.getMonth() + 1); };
+  const avisos = [];
+  let M = String(req && req.mes || '');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(M)) M = mAdd(am(agora.getFullYear(), agora.getMonth() + 1), -1);   // padrão: o mês passado
+  const desde = mAdd(M, -REL_JANELA_), precisa = {};
+  for (let k = 0; k <= REL_JANELA_; k++) precisa[Number(mAdd(M, -k).slice(5, 7)) - 1] = true;
+  const abaN = {}; ss.getSheets().forEach(a => { abaN[N(a.getName())] = a; });
+  const aba = nome => abaN[nome] || abaN[Object.keys(abaN).filter(k => k.indexOf(nome + ' ') === 0)[0]] || null;   // "FATURAS GERADOR 2026" também vale
+
+  /* ---------- linhas: abas dos meses (o mês do relatório e os anteriores, para as pendências) ---------- */
+  const abas = [], linhas = [], outras = [], feitos = {}, nomeM = MESES_[Number(M.slice(5, 7)) - 1];
+  abasDosMeses_(ss).forEach(o => {
+    if (!precisa[o.mi]) return;
+    const sh = o.sh, v = sh.getDataRange().getValues();
+    const h = v.slice(0, 6).findIndex(r => r.map(N).indexOf('CLIENTE') >= 0);
+    if (h < 0) { avisos.push('aba ' + sh.getName() + ': sem o cabeçalho CLIENTE'); return; }
+    const cab = v[h].map(N), c = n => cab.indexOf(n);
+    const cCob = c('COBRANCA') >= 0 ? c('COBRANCA') : cab.findIndex(x => /^COBRANCA\b/.test(x));   // DEZEMBRO.26: "COBRANÇA - OZZ ENERGIA"
+    const ano = o.anoAba || anoDaAbaMes_(v, h, cCob, o.mi, agora), comp = am(ano, o.mi + 1);
+    if (comp < desde || comp > M) return;
+    if (feitos[comp]) { avisos.push('as abas ' + feitos[comp] + ' e ' + sh.getName() + ' parecem ser do mesmo mês: usei a ' + feitos[comp]); return; }
+    const C = { cli: c('CLIENTE'), uc: c('UC'), nova: c('NOVA UC'), inv: c('INVESTIDOR'), pg: c('PGTO'), refPg: c('REF PGTO'), vl: c('VL KWH'),
+      inj: c('INJETADO'), saldo: c('SALDO'), fat: c('FATURA'), st: c('STATUS'), ref: c('REF'), obs: c('OBSERVACOES'), med: c('MEDIA') };
+    // o valor do investidor é a 2ª coluna INVESTIDOR (a que vem depois de INJETADO); a 1ª é o nome
+    const invs = cab.map((x, k) => x === 'INVESTIDOR' ? k : -1).filter(k => k >= 0), depois = invs.filter(k => k > C.inj);
+    C.ivR = C.inj >= 0 ? (depois.length ? depois[0] : -1) : (invs.length > 1 ? invs[1] : -1);
+    if (C.inv < 0 || C.inv === C.ivR || (C.uc < 0 && C.nova < 0)) { avisos.push('aba ' + sh.getName() + ': sem as colunas INVESTIDOR e UC'); return; }
+    feitos[comp] = sh.getName();
+    const daAba = [];
+    let comValor = 0, marcadas = 0;
+    for (let i = h + 1; i < v.length; i++) {
+      const r = v[i], cli = String(r[C.cli] == null ? '' : r[C.cli]).replace(/\s+/g, ' ').trim();
+      if (/^(TOTAL|INVESTIDOR)$/.test(N(cli))) break;   // fim da lista de clientes da aba
+      if (!cli) continue;
+      const inv = String(r[C.inv] == null ? '' : r[C.inv]).replace(/\s+/g, ' ').trim();
+      if (!/[A-Z]{3}/.test(N(inv)) || /^(AGUARDANDO|VALOR|TOTAL|INVESTIDOR|N A|NAO TEM)$/.test(N(inv))) continue;   // sem investidor (ou um resumo embaixo da lista)
+      const pg = C.pg >= 0 ? N(r[C.pg]) : '', rp = C.refPg >= 0 ? N(r[C.refPg]) : '';
+      const vl = C.vl >= 0 ? num(r[C.vl], 4) : null, inj = C.inj >= 0 ? num(r[C.inj]) : null;
+      let val = C.ivR >= 0 ? num(r[C.ivR]) : null;
+      if (val == null && vl != null && inj != null) val = Math.round(vl * inj * 100) / 100;
+      if (val > 0 || inj > 0) { comValor++; if (pg) marcadas++; }
+      const mr = C.ref >= 0 ? MESES_.indexOf(N(r[C.ref])) : -1;
+      daAba.push({ a: comp, l: i + 1, cli: cli, uc: C.uc >= 0 ? txt(r[C.uc]) : '', ucN: C.nova >= 0 ? txt(r[C.nova]) : '', inv: inv,
+        pg: pg, rp: rp, vl: vl, inj: inj, val: val, sal: C.saldo >= 0 ? num(r[C.saldo], 0) : null, fat: C.fat >= 0 ? num(r[C.fat]) : null,
+        med: C.med >= 0 ? num(r[C.med], 0) : null,   // média de consumo (kWh): quando a RGE não emite a fatura, o relatório pode pagar pela média
+        st: C.st >= 0 ? txt(r[C.st]) : '', ref: mr >= 0 ? am(mr > o.mi ? ano - 1 : ano, mr + 1) : '', obs: C.obs >= 0 ? txt(r[C.obs]).slice(0, 300) : '' });
+    }
+    // abas anteriores: só o que ainda pode entrar. Já pago num relatório (PGTO REGULAR/PAGO de outro mês) não volta.
+    // Sem marcação no PGTO só conta se a aba já é marcada (as abas antigas, de antes do PGTO, ficam de fora).
+    // O que fica de fora vai, resumido, em "outras": a tela deixa a pessoa procurar e incluir uma linha à mão.
+    const abaMarcada = C.pg >= 0 && comValor > 0 && marcadas / comValor >= 0.3;
+    abas.push({ aba: sh.getName(), comp: comp, pgto: C.pg >= 0, marcada: abaMarcada });
+    const curta = (x, por) => ({ a: x.a, l: x.l, cli: x.cli, uc: x.uc, ucN: x.ucN, inv: x.inv, pg: x.pg, rp: x.rp, vl: x.vl, inj: x.inj, val: x.val, sal: x.sal, st: x.st, ref: x.ref, x: por });
+    daAba.forEach(x => {
+      if (comp !== M) {
+        if (!(x.val > 0 || x.inj > 0)) return;
+        if (/^(REGULAR|PAGO)/.test(x.pg) && x.rp !== nomeM) { outras.push(curta(x, 'paga')); return; }
+        if (!x.pg && !(abaMarcada || x.rp === nomeM)) { outras.push(curta(x, 'antiga')); return; }
+      }
+      linhas.push(x);
+    });
+  });
+  if (!feitos[M]) avisos.push('não achei a aba de ' + nomeM + ' de ' + M.slice(0, 4) + ' na planilha de controle');
+  abas.sort((a, b) => a.comp < b.comp ? 1 : -1);
+
+  /* ---------- usinas ---------- */
+  const usinas = [], ucsUsina = {};
+  const marcaUc = x => { const d = dig(x); if (d.length >= 7) { ucsUsina[d] = 1; if (d.length >= 12) ucsUsina[d.slice(0, -2)] = 1; } };
+  const ti = relColunas_(aba('INVESTIDORES'), ['INVESTIDOR', 'UC GERADORA'], { nome: 'INVESTIDOR', doc: 'CPF CNPJ', conc: 'CONCESSAO', ucN: 'NOVA UC GERADORA',
+    ucA: 'UC GERADORA', tipo: /^TIPO/, ad: 'ADESAO', vl: 'VALOR KWH', st: 'STATUS' });
+  if (ti) {
+    for (let i = 0; i < ti._n; i++) {
+      const g = k => ti[k] ? ti[k][i] : '', nome = String(g('nome') || '').replace(/\s+/g, ' ').trim();
+      if (!nome || !/[A-Z]{3}/.test(N(nome))) continue;
+      usinas.push({ f: 'INVESTIDORES', nome: nome, doc: txt(g('doc')), conc: txt(g('conc')), ucN: txt(g('ucN')), ucA: txt(g('ucA')), tipo: txt(g('tipo')),
+        ad: num(g('ad'), 0), vl: num(g('vl'), 4), st: txt(g('st')) });
+      marcaUc(g('ucN')); marcaUc(g('ucA'));
+    }
+  } else avisos.push('aba INVESTIDORES não encontrada (ou sem as colunas INVESTIDOR e UC GERADORA)');
+  // FATURAS GERADOR: quem paga a conta da usina ("O SR … PAGA", "PAGO PELO INVESTIDOR", "ELES PAGAM") e o PGTO de cada mês
+  const shF = aba('FATURAS GERADOR'), tf = relColunas_(shF, ['INVESTIDOR', 'NOVA UC'], { nome: 'INVESTIDOR', doc: 'CPF CNPJ', conc: 'CONCESSAO', ucN: 'NOVA UC', ucA: 'UC' });
+  if (tf) {
+    const cab = tf._cab, iSt = cab.indexOf('STATUS'), refs = [];
+    cab.forEach((x, j) => { const m = x.match(/^REF ([A-Z]+) (\d{2,4})$/), mi = m ? MESES_.indexOf(m[1]) : -1; if (mi >= 0) refs.push({ j: j, comp: am(m[2].length === 2 ? 2000 + Number(m[2]) : Number(m[2]), mi + 1) }); });
+    const ate = refs.length ? Math.max.apply(null, refs.map(o => o.j)) + 1 : iSt;   // até a coluna PGTO do último mês (LOGIN e CONF ficam de fora)
+    const bloco = iSt >= 0 && tf._n > 0 ? shF.getRange(tf._ini, iSt + 1, tf._n, ate - iSt + 1).getValues() : [];
+    for (let i = 0; i < tf._n; i++) {
+      const nome = String(tf.nome[i] || '').replace(/\s+/g, ' ').trim(), ucN = txt(tf.ucN ? tf.ucN[i] : ''), ucA = txt(tf.ucA ? tf.ucA[i] : '');
+      if (!nome || (dig(ucN).length < 7 && dig(ucA).length < 7)) continue;
+      const b = bloco[i] || [], pgMes = {};
+      const paga = b.some(x => typeof x === 'string' && /\bPAGA\b|\bPAGAM\b|PAGO PELO INVEST/.test(N(x)) && !/\bNOS PAGA|OZZ PAGA|NOS PAGAMOS/.test(N(x)));
+      refs.forEach(o => { const x = b[o.j + 1 - iSt]; const t = x instanceof Date ? 'PAGO ' + txt(x) : N(x); if (t) pgMes[o.comp] = t; });
+      usinas.push({ f: 'FATURAS GERADOR', nome: nome, doc: txt(tf.doc ? tf.doc[i] : ''), conc: txt(tf.conc ? tf.conc[i] : ''), ucN: ucN, ucA: ucA, invPaga: paga, pgMes: pgMes });
+      marcaUc(ucN); marcaUc(ucA);
+    }
+  }
+  const tc = relColunas_(aba('GERADORES CONSORCIO'), ['INVESTIDOR', 'UC GERADORA'], { nome: 'INVESTIDOR', doc: 'CPF CNPJ', conc: 'CONCESSAO', ucA: 'UC GERADORA' });
+  if (tc) for (let i = 0; i < tc._n; i++) {
+    const nome = String(tc.nome[i] || '').replace(/\s+/g, ' ').trim(), uc = txt(tc.ucA ? tc.ucA[i] : '');
+    if (!nome || dig(uc).length < 7) continue;
+    usinas.push({ f: 'GERADORES - CONSÓRCIO', nome: nome, doc: txt(tc.doc ? tc.doc[i] : ''), conc: txt(tc.conc ? tc.conc[i] : ''), ucN: '', ucA: uc });
+    marcaUc(uc);
+  }
+
+  /* ---------- fatura mínima: contas das UCs das usinas na PROGRAMAÇÃO ---------- */
+  const contas = [], pr = lerProgramacao(ss), desdeFm = mAdd(M, -(REL_JANELA_ + 1));
+  if (!pr.ok) avisos.push(pr.erro);
+  else pr.contas.forEach(c => {
+    const ds = [dig(c.uc), dig(c.ucAntiga)].filter(d => d.length >= 7);
+    if (!ds.some(d => ucsUsina[d] || ucsUsina[d.slice(0, -2)])) return;
+    const m = String(c.mes || '').match(/^(\d{1,2})\/(\d{4})$/), mes = m ? am(m[2], Number(m[1])) : '';
+    if (mes && (mes < desdeFm || mes > M)) return;
+    contas.push({ l: c.linha, uc: c.uc, ucA: c.ucAntiga, mes: mes, valor: c.valor, sit: c.situacao, pago: c.pagoEm, venc: c.venc });
+  });
+
+  /* ---------- o que o portal já guardou: relatórios (este mês inteiro; dos outros, o resumo) e ajustes ---------- */
+  const ssP = SpreadsheetApp.getActive(), hist = [], salvos = {}, ajustes = {};
+  lerAbaCob_(ssP.getSheetByName(ABA_REL_INV)).forEach(o => {
+    const mes = relMesTxt_(o['Mês']), chave = String(o['Chave'] || '').trim();
+    if (!mes || !chave) return;
+    const info = { mes: mes, chave: chave, emp: String(o['Empreendimento'] || ''), sit: String(o['Situação'] || ''), apagar: Number(o['A pagar']) || 0,
+      em: o['Atualizado em'] instanceof Date ? Utilities.formatDate(o['Atualizado em'], tz, 'dd/MM/yyyy HH:mm') : String(o['Atualizado em'] || ''), por: String(o['Atualizado por'] || '') };
+    if (mes === M) { try { info.dados = JSON.parse(String(o['Relatório (JSON)'] || '{}')); } catch (e) { info.dados = null; } salvos[chave] = info; }
+    else { try { info.r = JSON.parse(String(o['Resumo'] || '{}')); } catch (e) { info.r = {}; } hist.push(info); }
+  });
+  lerAbaCob_(ssP.getSheetByName(ABA_REL_AJ)).forEach(o => {
+    const k = String(o['Chave'] || '').trim(); if (!k) return;
+    try { ajustes[k] = JSON.parse(String(o['Ajustes (JSON)'] || '{}')); } catch (e) {}
+  });
+
+  /* ---------- fatura mínima, 2ª fonte: as contas das usinas que o Leitor já leu (aba Faturas Lidas do portal) ---------- */
+  const fatUsina = [];
+  try {
+    lerAbaCob_(ssP.getSheetByName('Faturas Lidas')).forEach(o => {
+      const uc = dig(o['UC']), m = String(o['Mês Ref (AAAAMM)'] || '').replace(/\D/g, '');
+      if (uc.length < 7 || m.length !== 6 || !(ucsUsina[uc] || ucsUsina[uc.slice(0, -2)])) return;
+      const mes = m.slice(0, 4) + '-' + m.slice(4);
+      if (mes < desdeFm || mes > M) return;
+      const vc = o['Vencimento'], pdf = String(o['PDF (Drive)'] || '').trim();
+      fatUsina.push({ uc: txt(o['UC']), mes: mes, valor: num(o['Valor Total (R$)']), venc: vc instanceof Date ? Utilities.formatDate(vc, tz, 'dd/MM/yyyy') : txt(vc),
+        pdf: /^https:\/\/[^\s]+\/d\//.test(pdf) ? pdf : '' });
+    });
+  } catch (e) { avisos.push('Faturas Lidas: ' + e.message); }
+
+  return { ok: true, mes: M, lidoEm: Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), abas: abas, linhas: linhas, outras: outras, usinas: usinas,
+    contas: contas, fatUsina: fatUsina, hist: hist, salvos: salvos, ajustes: ajustes, avisos: avisos };
+}
+
+/** Aba do portal para os relatórios (Mês e Chave ficam como texto: "2026-11" não vira data). */
+function relAba_(nome, cols) {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(nome);
+  if (!sh) {
+    sh = ss.insertSheet(nome);
+    sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#ede7f6');
+    sh.setFrozenRows(1);
+    sh.getRange('A:B').setNumberFormat('@');
+  } else completaCabecalho_(sh, cols);
+  return sh;
+}
+
+/** Guarda (ou troca) o relatório de um mês e de um investidor. req.rel = { mes, chave, emp, sit, apagar, resumo, dados }. */
+function relInvSalvar(req, usuario) {
+  const r = req.rel || {};
+  const mes = String(r.mes || ''), chave = String(r.chave || '').trim().slice(0, 200);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes) || !chave) return { ok: false, erro: 'relatório sem o mês ou sem o investidor' };
+  const dados = JSON.stringify(r.dados || {}), resumo = JSON.stringify(r.resumo || {});
+  if (dados.length > 45000 || resumo.length > 45000) return { ok: false, erro: 'o relatório ficou grande demais para guardar numa célula (' + dados.length + ' letras)' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'outra gravação está em andamento; tente de novo' };
+  try {
+    const sh = relAba_(ABA_REL_INV, COLS_REL_INV), tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+    const em = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm'), por = String(usuario.nome || usuario.email || '');
+    const linha = [mes, chave, String(r.emp || '').slice(0, 300), r.sit === 'pronto' ? 'pronto' : 'rascunho', Math.round((Number(r.apagar) || 0) * 100) / 100, resumo, dados, em, por];
+    const n = relAchar_(sh, mes, chave);
+    if (n) sh.getRange(n, 1, 1, linha.length).setValues([linha]);
+    else { sh.appendRow(linha); sh.getRange(sh.getLastRow(), 1, 1, 2).setNumberFormat('@').setValues([[mes, chave]]); }
+    return { ok: true, sit: linha[3], em: em, por: por };
+  } finally { lock.releaseLock(); }
+}
+
+/** Linha do relatório (mês + chave) na aba, ou 0. */
+function relAchar_(sh, mes, chave) {
+  if (sh.getLastRow() < 2) return 0;
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+  for (let i = 0; i < v.length; i++) if (relMesTxt_(v[i][0]) === mes && String(v[i][1]).trim() === chave) return i + 2;
+  return 0;
+}
+
+/** Apaga o relatório guardado (para refazer pela planilha). */
+function relInvExcluir(req) {
+  const mes = String(req.mes || ''), chave = String(req.chave || '').trim();
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_REL_INV);
+  if (!sh) return { ok: true };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'outra gravação está em andamento; tente de novo' };
+  try { const n = relAchar_(sh, mes, chave); if (n) sh.deleteRow(n); return { ok: true }; }
+  finally { lock.releaseLock(); }
+}
+
+/** Ajustes que valem para os próximos meses (um por nome de investidor). req.ajustes = [{ chave, nome, aj }] (aj = null apaga). */
+function relInvAjuste(req, usuario) {
+  const lista = Array.isArray(req.ajustes) ? req.ajustes.slice(0, 50) : [];
+  if (!lista.length) return { ok: false, erro: 'nada para guardar' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'outra gravação está em andamento; tente de novo' };
+  try {
+    const sh = relAba_(ABA_REL_AJ, COLS_REL_AJ), tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+    const em = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm'), por = String(usuario.nome || usuario.email || '');
+    lista.forEach(o => {
+      const k = String(o && o.chave || '').trim().slice(0, 200); if (!k) return;
+      const aj = o.aj && typeof o.aj === 'object' ? JSON.stringify(o.aj) : '';
+      if (aj.length > 20000) return;
+      let n = 0;
+      if (sh.getLastRow() >= 2) { const v = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues(); for (let i = 0; i < v.length; i++) if (String(v[i][0]).trim() === k) { n = i + 2; break; } }
+      if (!aj) { if (n) sh.deleteRow(n); return; }
+      const linha = [k, String(o.nome || '').slice(0, 300), aj, em, por];
+      if (n) sh.getRange(n, 1, 1, linha.length).setValues([linha]); else sh.appendRow(linha);
+    });
+    const ajustes = {};
+    lerAbaCob_(sh).forEach(o => { const k = String(o['Chave'] || '').trim(); if (k) try { ajustes[k] = JSON.parse(String(o['Ajustes (JSON)'] || '{}')); } catch (e) {} });
+    return { ok: true, ajustes: ajustes };
+  } finally { lock.releaseLock(); }
 }
