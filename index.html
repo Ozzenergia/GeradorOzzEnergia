@@ -2226,6 +2226,7 @@ body.locked{overflow:hidden}
     <li><b>UCs beneficiárias:</b> as linhas da aba do mês da planilha de controle (pela coluna INVESTIDOR) e as que ficaram pendentes nas abas dos meses anteriores. VALOR = a coluna INVESTIDOR (R$); REF = a coluna REF*; INJETADO, SALDO e VL KWH = as colunas com esses nomes.</li>
     <li><b>Situação de cada linha:</b> o PGTO, quando alguém já marcou; senão, o STATUS do cliente (PAGO = regular; sem fatura = atraso RGE; atrasado ou aguardando = inadimplente: aparece, mas não é pago). Uma linha de outro mês entra quando o PGTO está marcado para este relatório ou quando um relatório anterior do portal a deixou pendente.</li>
     <li><b>Cabeçalho:</b> a aba INVESTIDORES (UC da usina, CPF/CNPJ, tipo, adesão); quem paga a conta da usina vem da FATURAS GERADOR.</li>
+    <li><b>AC (acumulado):</b> o investidor com AC no nome ("FULANO (AC)") ou com tipo ACUMULADO na INVESTIDORES. Sai sempre num relatório separado do normal da mesma usina: tipo Acumulado, sem fatura mínima e sem adesão (A PAGAR = soma das linhas), com o cabeçalho da usina. A fatura mínima fica no relatório normal. Se você juntar os dois à mão, vira Acumulado/Recorrente e a fatura mínima é descontada uma vez só.</li>
     <li><b>Fatura mínima:</b> a conta da RGE da própria usina do mês anterior, na PROGRAMAÇÃO ou lida no Leitor de faturas.</li>
     <li><b>A PAGAR</b> = adimplência − fatura mínima − adesão ± acertos. A inadimplência aparece no relatório, mas só é paga quando o cliente quitar.</li>
     <li><b>Comparar com os enviados:</b> arraste o .zip dos relatórios que já foram mandados (Word). O portal mostra, por usina, as linhas que faltaram ou sobraram, os valores, a fatura mínima e o A PAGAR. Os arquivos são lidos só no seu navegador.</li>
@@ -6122,12 +6123,17 @@ function riMontar(d){
   const canon={};Object.values(us).forEach(o=>{const c=riDig(o.ucN)||riDig(o.ucA);if(!c)return;o.ucs.forEach(u=>{if(!canon[u])canon[u]=c;if(u.length>=11&&!canon[u.slice(0,-2)])canon[u.slice(0,-2)]=c})});
   const ucCanon=x=>{const dd=riDig(x);return canon[dd]||canon[dd.slice(0,-2)]||dd};
   // --- nome da linha (aba do mês) → nome da usina: igual; sem o CNPJ do MEI ou o sufixo; ou parecido (1 ou 2 letras de diferença)
+  // AC = energia ACUMULADA da usina: sempre num relatório separado do normal da mesma usina, tipo Acumulado,
+  // sem fatura mínima e sem adesão (A PAGAR = soma das linhas). Juntado à mão: Acumulado/Recorrente, a fatura mínima uma vez só
+  const ehAC=k=>/ AC$/.test(riN(k))||(!!us[riN(k)]&&us[riN(k)].tipos.length>0&&us[riN(k)].tipos.every(t=>riN(t)==='ACUMULADO'));
   const porBase={};Object.values(us).forEach(o=>{const b=riBase(o.nome);(porBase[b]=porBase[b]||[]).push(o.k)});
   const casa={};
-  const acha=nm=>{const k=riN(nm);if(k in casa)return casa[k];let r=us[k]?k:null;
-    if(!r){const b=riBase(nm),c=porBase[b]||[];r=c.length===1?c[0]:(c.find(x=>x===b)||null)}
-    if(!r&&k.length>=10){const c=Object.keys(us).filter(x=>Math.abs(x.length-k.length)<=2&&riLev(x,k)<=2);if(c.length===1)r=c[0]}
+  const acha=nm=>{const k=riN(nm);if(k in casa)return casa[k];let r=us[k]?k:null;const ac=/ AC$/.test(k);
+    if(!r){const b=riBase(nm),c=(porBase[b]||[]).filter(x=>ehAC(x)===ac);r=c.length===1?c[0]:(c.find(x=>x===b)||null)}
+    if(!r&&k.length>=10){const c=Object.keys(us).filter(x=>ehAC(x)===ac&&Math.abs(x.length-k.length)<=2&&riLev(x,k)<=2);if(c.length===1)r=c[0]}
     return casa[k]=r||k};
+  // AC sem linha própria na INVESTIDORES: o cabeçalho (UC, CPF/CNPJ) vem da usina sem o AC
+  const usDe=k=>{if(us[k])return us[k];if(!/ AC$/.test(k))return null;const c=(porBase[riBase(k)]||[]).filter(x=>!ehAC(x));return c.length===1?us[c[0]]:null};
   // --- o que os relatórios do portal de meses anteriores decidiram (o mais recente vale)
   // Cada relatório só vale para o próprio investidor: a mesma UC pode estar em duas usinas (cliente que recebe de duas),
   // e o que o relatório de um decidiu não pode sumir com a linha do outro.
@@ -6149,8 +6155,8 @@ function riMontar(d){
   const pai={};nomes.forEach(k=>pai[k]=k);
   const raiz=x=>{while(pai[x]!==x)x=pai[x];return x},une=(a,b)=>{a=raiz(a);b=raiz(b);if(a!==b)pai[b]=a};
   const porUc={};
-  nomes.forEach(k=>{if(!us[k]||(aj[k]&&aj[k].grupo==='*'))return;
-    us[k].ucs.forEach(u=>[u,u.length>=11?u.slice(0,-2):''].forEach(v=>{if(!v)return;if(porUc[v])une(porUc[v],k);else porUc[v]=k}))});
+  nomes.forEach(k=>{if(!(us[k]||usDe(k))||(aj[k]&&aj[k].grupo==='*'))return;
+    (us[k]||usDe(k)||{ucs:[]}).ucs.forEach(u=>[u,u.length>=11?u.slice(0,-2):''].forEach(v=>{if(!v)return;v+=ehAC(k)?'|AC':'';if(porUc[v])une(porUc[v],k);else porUc[v]=k}))});   // o AC nunca junta com o normal
   nomes.forEach(k=>{const g=aj[k]&&aj[k].grupo;if(g&&g!=='*'&&pai[g]!==undefined)une(g,k)});
   const grupos={};nomes.forEach(k=>{const r=raiz(k);(grupos[r]=grupos[r]||[]).push(k)});
   // o nome principal: o que está na INVESTIDORES, sem " AC", depois em ordem alfabética
@@ -6177,11 +6183,11 @@ function riMontar(d){
       nota:[est?'mês estimado pelo vencimento':'',p.valorConta==null?'valor pago (pode ter juros ou multa)':''].filter(Boolean).join('; ')})});
   const rels=[],fmUsada={},usados=new Set();
   Object.values(grupos).map(ks=>ks.slice().sort((a,b)=>peso(a)-peso(b)||a.localeCompare(b))).sort((a,b)=>a[0].localeCompare(b[0])).forEach(ks=>{
-    const k0=ks[0],a0=aj[k0]||{},u0=us[k0]||null;
+    const k0=ks[0],a0=aj[k0]||{},u0=us[k0]||usDe(k0),relAC=ks.every(ehAC);
     // o histórico deste relatório (salvo com o nome de um do grupo; um nome que não existe mais vale para todos, como antes)
     const {H:Hg,md:mdg}=histDe(h=>ks.includes(h.chave)||!nomes.includes(h.chave));
     const minhas=L.filter(l=>ks.includes(acha(l.inv))&&(!l._outra||chv(l).some(c=>Hg.pend.has(c)||mdg.has(c))));
-    const nomeOrig=u0?u0.nome:String((minhas[0]||{}).inv||k0).trim();
+    const nomeOrig=us[k0]?us[k0].nome:String((minhas[0]||{}).inv||k0).trim();   // o AC sem linha própria fica com o nome da aba ("… (AC)")
     const apelidos={};minhas.forEach(l=>{const a=acha(l.inv);if(us[a]&&riN(l.inv)!==a)apelidos[String(l.inv).trim()]=us[a].nome});
     // linhas: as da aba do mês na ordem da planilha; depois as pendentes das abas anteriores (da mais nova para a mais velha)
     const linhas=minhas.slice().sort((a,b)=>(a.a===b.a?a.l-b.l:(a.a<b.a?1:-1))).map(l=>riLinha(l,M,Hg)).filter(Boolean);
@@ -6194,7 +6200,7 @@ function riMontar(d){
       if(!x.on&&riN(x.stCli)==='PAGO'){x.on=true;x.st='REGULAR'}
       x.motivo=(x.motivo?x.motivo+'; ':'')+`paga pela média em ${riRefCurta(c.mes).toLowerCase()} (R$ ${riR2(c.v).toFixed(2).replace('.',',')}): o acerto desconta o que já foi pago`});
     // fatura mínima: a conta da usina do mês anterior ao do relatório
-    const ucsG=[...new Set(ks.flatMap(k=>us[k]?us[k].ucs:[]))];
+    const ucsG=[...new Set(ks.flatMap(k=>(us[k]||usDe(k)||{ucs:[]}).ucs))];
     const bate=x=>{const dd=riDig(x);return dd.length>=7&&ucsG.some(u=>u===dd||(u.length>=11&&u.slice(0,-2)===dd)||(dd.length>=11&&dd.slice(0,-2)===u))};
     const invPaga=a0.fm==='inv'||(a0.fm!=='ozz'&&ks.some(k=>us[k]&&us[k].invPaga));
     const contas=[];
@@ -6202,23 +6208,24 @@ function riMontar(d){
       if(c.mes&&c.mes>mAnt)return;   // a conta deste mês entra no próximo relatório
       if(fmFeitas[c.k])return;
       const o={k:c.k,uc:String(c.uc||c.ucA||''),mes:c.mes||'',valor:c.valor,sit:c.sit||'',venc:c.venc||'',fonte:c.fonte,pdf:c.pdf||'',on:false,motivo:'',nota:c.nota||''};
-      if(invPaga)o.motivo='a fatura mínima é paga pelo investidor';
+      if(relAC)o.motivo='relatório AC (acumulado): a fatura mínima fica no relatório normal da usina';
+      else if(invPaga)o.motivo='a fatura mínima é paga pelo investidor';
       else if(c.mes===mAnt){if(fmUsada[c.k])o.motivo='já está no relatório de '+fmUsada[c.k];else{o.on=true;fmUsada[c.k]=nomeOrig}}
       else o.motivo=c.mes?'conta de '+riRefCurta(c.mes).toLowerCase()+': marque se ainda não foi descontada':'conta sem o mês de referência na PROGRAMAÇÃO';
       contas.push(o)});
     contas.sort((a,b)=>(b.mes||'').localeCompare(a.mes||''));
     const avFm=contas.filter(c=>c.on&&c.nota).map(c=>`Fatura mínima de ${riRefCurta(c.mes).toLowerCase()}: ${c.nota}. Confira o valor.`);
-    const ad=u0&&u0.ad>0&&u0.vl>0?{kwh:u0.ad,vl:u0.vl,on:false,feita:adFeita[k0]||''}:null;
+    const ad=!relAC&&u0&&u0.ad>0&&u0.vl>0?{kwh:u0.ad,vl:u0.vl,on:false,feita:adFeita[k0]||''}:null;
     const cab={emp:a0.emp||nomeOrig,prop:a0.prop||riProp(nomeOrig),ucN:a0.ucN||(u0?u0.ucN:''),ucA:a0.ucA||(u0?u0.ucA:''),doc:a0.doc||(u0?u0.doc:''),
-      ref:riRefLonga(M),tipo:a0.tipo||riTipo(ks.flatMap(k=>us[k]?us[k].tipos:[])),conc:a0.conc||(u0&&u0.conc)||''};
+      ref:riRefLonga(M),tipo:a0.tipo||(relAC?'Acumulado':riTipo(ks.flatMap(k=>us[k]?us[k].tipos:[]).concat(ks.some(ehAC)?['ACUMULADO']:[]))),conc:a0.conc||(u0&&u0.conc)||''};
     const av=avFm.slice();
     if(!u0)av.push('Este investidor não está na aba INVESTIDORES: confira o cabeçalho (CPF/CNPJ, UC da usina e concessionária).');
     Object.entries(apelidos).forEach(([a,b])=>av.push(`Na aba do mês o investidor está como "${a}"; na INVESTIDORES, "${b}".`));
     const info={};
-    if(!invPaga&&!contas.some(c=>c.mes===mAnt))info.fm=`A conta da usina de ${riRefCurta(mAnt).toLowerCase()} não está na PROGRAMAÇÃO, nas contas lidas pelo Leitor nem nos pagamentos à RGE pelo Asaas. Se ela já chegou, inclua o valor aqui (ou leia a conta da usina no Leitor de faturas).`;
+    if(!relAC&&!invPaga&&!contas.some(c=>c.mes===mAnt))info.fm=`A conta da usina de ${riRefCurta(mAnt).toLowerCase()} não está na PROGRAMAÇÃO, nas contas lidas pelo Leitor nem nos pagamentos à RGE pelo Asaas. Se ela já chegou, inclua o valor aqui (ou leia a conta da usina no Leitor de faturas).`;
     contas.filter(c=>c.on&&c.valor==null).forEach(c=>av.push(`A conta da usina de ${riRefCurta(c.mes).toLowerCase()} está sem valor: preencha em "Fatura mínima".`));
     const ucsLin=[...new Set(linhas.map(x=>riDig(x.ucN||x.uc)).filter(Boolean))];
-    const rel={v:1,mes:M,chave:k0,ks:ks.slice(),nomes:ks.map(k=>us[k]?us[k].nome:(L.find(l=>riN(l.inv)===k)||{}).inv||k),cab,linhas,fm:{inv:invPaga,contas},ad,acertos,obs:'',obsAuto:true,avisos:av,info,ucsG,ucsLin,vlUs:u0&&u0.vl||null};
+    const rel={v:1,mes:M,chave:k0,ks:ks.slice(),nomes:ks.map(k=>us[k]?us[k].nome:(L.find(l=>riN(l.inv)===k)||{}).inv||k),cab,linhas,fm:{inv:invPaga,contas},ad,acertos,obs:'',obsAuto:true,avisos:av,info,ucsG,ucsLin,vlUs:u0&&u0.vl||null,ac:relAC};
     rel.obs=riObs(rel,M);
     ks.forEach(k=>usados.add(k));
     // já salvo no portal neste mês: vale o que a pessoa salvou; o que apareceu depois na planilha entra desmarcado
@@ -6284,12 +6291,13 @@ const riCmpMes=s=>{const t=riN(s),m=t.match(/\b(JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|
   const i=RI_MES.map(x=>riN(x).slice(0,3)).indexOf(m[1]),a=m[2].length===2?'20'+m[2]:m[2];return i<0?'':a+'-'+String(i+1).padStart(2,'0')};
 /** Um relatório enviado (.docx já aberto: o texto do word/document.xml) → os números dele. */
 function riCmpLer(xml,arq){
-  const tabs=riCmpTabelas(xml),o={arq:arq||'',emp:'',prop:'',doc:'',ref:'',ucg:[],benef:[],apagar:null,fm:null,fmTxt:'',ok:false};
+  const tabs=riCmpTabelas(xml),o={arq:arq||'',emp:'',prop:'',doc:'',ref:'',tipo:'',ucg:[],benef:[],apagar:null,fm:null,fmTxt:'',ok:false};
   const col=(h,re)=>h.findIndex(x=>re.test(x));
   tabs.forEach(rows=>{
     const N=rows.map(r=>r.map(riN));
     N.forEach((rn,i)=>{const r=rows[i];
       if(rn[0]==='EMPREENDIMENTO'){o.emp=r[1]||'';o.prop=r[3]||''}
+      else if(rn[0]==='TIPO'){o.tipo=r[1]||''}
       else if(rn[0]==='UC'&&r.length>=4){riCmpUcs(r[1]).forEach(u=>o.ucg.push(u));if(/CNPJ|CPF/.test(rn[2]))o.doc=r[3];if(/REFERENCIA/.test(rn[2]))o.ref=riCmpMes(r[3])}
       rn.forEach((x,j)=>{if(x==='A PAGAR'&&j+1<r.length&&riCmpNum(r[j+1])!=null)o.apagar=riCmpNum(r[j+1])})});
     const h=N[0]||[];
@@ -6328,8 +6336,11 @@ function riComparar(reais,rels,M){
   const fk=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:4});
   return reais.map((r,ir)=>{
     const ug=new Set(r.ucg.flatMap(varUc));
-    let g=rels.find(x=>[...ucsRel(x)].some(u=>ug.has(u)));
-    if(!g&&r.emp)g=rels.find(x=>riBase(x.cab.emp)===riBase(r.emp)||(x.nomes||[]).some(n=>riBase(n)===riBase(r.emp)));
+    // AC (acumulado) e o relatório normal da mesma usina têm a mesma UC: casa AC com AC
+    const ehAC=x=>/ AC$/.test(riN(x.emp))||riN(x.tipo)==='ACUMULADO',relAC=x=>!!x.ac||ehAC(x.cab||{}),rAC=ehAC(r),mesmoNome=x=>riBase(x.cab.emp)===riBase(r.emp)||(x.nomes||[]).some(n=>riBase(n)===riBase(r.emp));
+    const cands=rels.filter(x=>[...ucsRel(x)].some(u=>ug.has(u)));
+    let g=cands.find(x=>relAC(x)===rAC&&mesmoNome(x))||cands.find(x=>relAC(x)===rAC)||cands[0];
+    if(!g&&r.emp)g=rels.find(x=>relAC(x)===rAC&&mesmoNome(x))||rels.find(mesmoNome);
     const out={i:ir,arq:r.arq,emp:r.emp,ref:r.ref,real:r,rel:g||null,dif:[],apReal:r.apagar,apPortal:null,fmReal:r.fm,fmPortal:null,n:{falta:0,sobra:0,valor:0,traco:0,ok:0}};
     if(!g){out.sit='sem';return out}
     const t=riTot(g);out.apPortal=t.apagar;out.fmPortal=t.fm;
