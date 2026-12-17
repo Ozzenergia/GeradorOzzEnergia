@@ -6017,6 +6017,9 @@ function riLinha(l,M,H){
   const deAntes=l.a!==M,nomeM=riN(RI_MES[+M.slice(5,7)-1]),mAnt=riMesAdd(M,-1),temRef=!!l.ref,ref=l.ref||l.a;
   const x={k:riChave(l),ka:riChaveA(l),temRef,a:l.a,lin:l.l,cli:l.cli||'',uc:l.uc||'',ucN:l.ucN||'',ref,vl:l.vl,inj:l.inj,val:l.val,sal:l.sal,med:l.med,fat:l.fat,
     stCli:l.st||'',pg:l.pg||'',rp:l.rp||'',st:'REGULAR',on:false,motivo:'',alerta:'',de:deAntes?l.a:''};
+  // o relatório usa o kWh inteiro (arredondado): 1.338,6 kWh vira 1.339 e o valor é R$/kWh × 1.339
+  // (só quando o VALOR da planilha é R$/kWh × kWh; o kWh da planilha fica guardado em injPla)
+  if(l.vl>0&&l.inj>0&&Math.abs(l.inj-Math.round(l.inj))>1e-9&&Math.abs((l.val||0)-l.vl*l.inj)<0.011){x.injPla=l.inj;x.inj=Math.round(l.inj);x.val=riR2(l.vl*x.inj)}
   const ach=m=>riChaves(x).map(c=>m.get(c)).find(Boolean);
   const paga=ach(pagas);
   if(paga){if(deAntes)return null;x.naoVolta=true;x.motivo='esta fatura já entrou no relatório de '+riRefCurta(paga).toLowerCase()+' (portal)';return x}
