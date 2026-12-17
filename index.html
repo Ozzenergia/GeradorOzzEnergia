@@ -2210,7 +2210,7 @@ body.locked{overflow:hidden}
   </table></div><div class="ana-rodape" id="riRodape"></div></div>
   <details class="ri-ajuda"><summary>De onde vem cada número</summary><ul>
     <li><b>UCs beneficiárias:</b> as linhas da aba do mês da planilha de controle (pela coluna INVESTIDOR) e as que ficaram pendentes nas abas dos meses anteriores. VALOR = a coluna INVESTIDOR (R$); REF = a coluna REF*; INJETADO, SALDO e VL KWH = as colunas com esses nomes.</li>
-    <li><b>Situação de cada linha:</b> o PGTO, quando alguém já marcou; senão, o STATUS do cliente (PAGO = regular; sem fatura = atraso RGE; atrasado = fica para quando pagar). Uma linha de outro mês entra quando o PGTO está marcado para este relatório ou quando um relatório anterior do portal a deixou pendente.</li>
+    <li><b>Situação de cada linha:</b> o PGTO, quando alguém já marcou; senão, o STATUS do cliente (PAGO = regular; sem fatura = atraso RGE; atrasado ou aguardando = inadimplente: aparece, mas não é pago). Uma linha de outro mês entra quando o PGTO está marcado para este relatório ou quando um relatório anterior do portal a deixou pendente.</li>
     <li><b>Cabeçalho:</b> a aba INVESTIDORES (UC da usina, CPF/CNPJ, tipo, adesão); quem paga a conta da usina vem da FATURAS GERADOR.</li>
     <li><b>Fatura mínima:</b> a conta da RGE da própria usina do mês anterior, na PROGRAMAÇÃO ou lida no Leitor de faturas.</li>
     <li><b>A PAGAR</b> = adimplência − fatura mínima − adesão ± acertos. A inadimplência aparece no relatório, mas só é paga quando o cliente quitar.</li>
@@ -5937,7 +5937,7 @@ $('fcCsv').onclick=()=>{
    Um relatório por usina e por mês. De onde vem cada coisa:
    - linhas (UCs beneficiárias): a aba do mês da planilha de controle + o que ficou pendente nas abas anteriores (PGTO = ATRASO RGE, INADIMPLENTE…
      ou o que um relatório do portal deixou pendente); VALOR = a coluna INVESTIDOR (R$) da linha (= injetado × R$/kWh); REF = a coluna REF*.
-   - situação de cada linha: o PGTO, quando alguém já marcou; se não, o STATUS do cliente (PAGO → REGULAR; sem fatura → ATRASO RGE).
+   - situação de cada linha: o PGTO, quando alguém já marcou; se não, o STATUS do cliente (PAGO → REGULAR; ATRASADO/AGUARDANDO → INADIMPLENTE; sem fatura → ATRASO RGE).
    - usina (cabeçalho, tipo, adesão): aba INVESTIDORES; quem paga a conta da usina: FATURAS GERADOR;
      fatura mínima: a conta da usina do mês anterior (PROGRAMAÇÃO ou as contas de usina que o Leitor leu).
    - A PAGAR = adimplência (linhas REGULAR) − fatura mínima − adesão ± acertos. A inadimplência aparece, mas não entra no pagamento. */
@@ -6009,13 +6009,11 @@ function riLinha(l,M,H){
       if(/^(REGULAR|PAGO)/.test(pg)){x.on=true;x.motivo='PGTO marcado na planilha: '+l.pg.toLowerCase();return x}
       if(/^INADIMPL/.test(pg)){x.st='INADIMPLENTE';x.on=true;x.motivo='PGTO marcado na planilha: '+l.pg.toLowerCase();return x}
       if(/^ATRASO/.test(pg)){x.st='ATRASO RGE';x.on=true;x.motivo='PGTO marcado na planilha: atraso RGE';return x}
-      if(/^AGUARD/.test(pg)){x.st='INADIMPLENTE';x.motivo='PGTO marcado na planilha: aguardando pagamento';return x}
+      if(/^AGUARD/.test(pg)){x.st='INADIMPLENTE';x.on=true;x.motivo='PGTO marcado na planilha: aguardando pagamento';return x}
     }
     if(stc==='PAGO'){x.on=true;x.motivo='o cliente pagou';return x}
-    if(/^ATRAS/.test(stc)){
-      // fatura do próprio mês ainda em aberto: fica para quando o cliente pagar; a do mês anterior costuma entrar (confira)
-      if(ref>=M){x.st='INADIMPLENTE';x.motivo='cliente atrasado (fatura de '+riMesNome(ref).toLowerCase()+'): fica para quando pagar';return x}
-      x.on=true;x.alerta='na planilha o cliente está ATRASADO: confira se ele já pagou';x.motivo='cliente atrasado';return x}
+    // cliente ATRASADO ou AGUARDANDO: entra no relatório como INADIMPLENTE (aparece, mas não é pago; volta quando o cliente pagar)
+    if(/^(ATRAS|AGUARD)/.test(stc)){x.st='INADIMPLENTE';x.on=true;x.motivo='cliente '+(/^ATRAS/.test(stc)?'atrasado':'aguardando pagamento')+': entra como inadimplente';return x}
     x.motivo=stc?'cliente: '+String(l.st).toLowerCase()+' (fica para quando pagar)':'sem o status do cliente na planilha';return x;
   }
   // de uma aba anterior
@@ -6031,7 +6029,7 @@ function riLinha(l,M,H){
   if(!pg){x.conf=true;x.motivo='aba de '+quando+' sem marcação no PGTO: confira se já foi paga';return x}
   if(velha){x.conf=true;x.motivo='pendente antiga da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): confira se já foi paga';return x}
   if(stc==='PAGO'){x.on=true;x.motivo='pendente da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): o cliente pagou';return x}
-  if(/^INADIMPL/.test(pg)){x.on=true;x.motivo='em aberto desde a aba de '+quando;return x}
+  if(/^(INADIMPL|AGUARD)/.test(pg)||/^(ATRAS|AGUARD)/.test(stc)){x.on=true;x.motivo='em aberto desde a aba de '+quando;return x}
   x.motivo='pendente da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): o cliente ainda não pagou';return x;
 }
 
