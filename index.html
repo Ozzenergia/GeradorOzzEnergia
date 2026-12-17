@@ -2229,7 +2229,7 @@ body.locked{overflow:hidden}
     <li><b>AC (acumulado):</b> o investidor com AC no nome ("FULANO (AC)") ou com tipo ACUMULADO na INVESTIDORES. Sai sempre num relatório separado do normal da mesma usina: tipo Acumulado, sem fatura mínima e sem adesão (A PAGAR = soma das linhas), com o cabeçalho da usina. A fatura mínima fica no relatório normal. Se você juntar os dois à mão, vira Acumulado/Recorrente e a fatura mínima é descontada uma vez só.</li>
     <li><b>Fatura mínima:</b> a conta da RGE da própria usina do mês anterior, na PROGRAMAÇÃO ou lida no Leitor de faturas.</li>
     <li><b>A PAGAR</b> = adimplência − fatura mínima − adesão ± acertos. A inadimplência aparece no relatório, mas só é paga quando o cliente quitar.</li>
-    <li><b>Comparar com os enviados:</b> arraste o .zip dos relatórios que já foram mandados (Word). O portal mostra, por usina, as linhas que faltaram ou sobraram, os valores, a fatura mínima e o A PAGAR. Os arquivos são lidos só no seu navegador.</li>
+    <li><b>Comparar com os enviados:</b> arraste o .zip dos relatórios que já foram mandados (Word). O portal mostra, por usina, as linhas que faltaram ou sobraram, os valores, a fatura mínima e o A PAGAR. Os arquivos são lidos só no seu navegador. O botão <b>📋 Baixar diagnóstico</b> gera um arquivo de texto sem nomes e sem números de UC (cada relatório vira R01, R02…; cada UC, U001…), com cada diferença e os dados da planilha que levaram o portal a decidir: serve para mandar para análise.</li>
     <li>O portal guarda cada relatório salvo: no mês seguinte ele já sabe o que foi pago e o que ficou pendente. Nada é escrito na planilha de controle.</li>
   </ul></details>
 </section>
@@ -6373,6 +6373,42 @@ function riComparar(reais,rels,M){
     return out;
   });
 }
+/** Diagnóstico da comparação, SEM dados pessoais: investidor vira R01, R02…; UC vira U001…; nomes e números de UC/CPF/CNPJ saem do texto.
+ *  Fica com os números do relatório (valores, kWh, R$/kWh), as situações da planilha (STATUS, PGTO, REF PGTO, aba) e o porquê do portal. */
+function riCmpDiag(C,rels,M,arqs){
+  const ucCod={},uc=u=>{const k=riDig(u);if(!k)return '—';const b=k.length>=11?k.slice(0,-2):k;return ucCod[b]||(ucCod[b]='U'+String(Object.keys(ucCod).length+1).padStart(3,'0'))};
+  const relCod=new Map(),rc=r=>{if(!r)return null;if(!relCod.has(r))relCod.set(r,'R'+String(relCod.size+1).padStart(2,'0'));return relCod.get(r)};
+  // qualquer sequência de 7+ dígitos (UC, CPF, CNPJ, telefone) sai do texto
+  const limpa=s=>String(s==null?'':s).replace(/\d[\d.\-\/]{5,}\d/g,m=>riDig(m).length>=7?'#':m);
+  const n=v=>v==null||v===''?'—':String(Math.round(Number(v)*100)/100).replace('.',',');
+  const mes=m=>m?riRefCurta(m):'—';
+  const lin=(x)=>x?`${x.on?'marcada':'desmarcada'} · ${x.st} · aba ${mes(x.a)} linha ${x.lin||'?'} · STATUS ${x.stCli||'vazio'} · PGTO ${x.pg||'vazio'}${x.rp?' · REF PGTO '+x.rp:''} · REF ${mes(x.ref)} · VL ${n(x.vl)} · inj ${n(x.inj)} · valor ${n(x.val)}${x.manual?' · incluída à mão':''}${x.media?' · paga pela média':''}`:'—';
+  const L=[];
+  L.push(`DIAGNÓSTICO DOS RELATÓRIOS — ${riRefLonga(M)} (gerado pelo portal em ${new Date().toLocaleString('pt-BR')})`);
+  L.push('Sem nomes, sem UC, sem CPF/CNPJ: R01… = relatório, U001… = UC. Os valores são do relatório.');
+  if(arqs)L.push(`Arquivos: ${arqs.docx||0} Word, ${arqs.pdf||0} PDF${(arqs.soPdf||[]).length?`, ${arqs.soPdf.length} só em PDF`:''}${(arqs.ruins||[]).length?`, ${arqs.ruins.length} ilegíveis`:''}.`);
+  const k={igual:0,dif:0,sem:0},t={falta:0,sobra:0,valor:0,traco:0,ok:0,fm:0,ap:0};
+  C.forEach(c=>{k[c.sit]++;Object.keys(c.n).forEach(x=>t[x]+=c.n[x]);if(c.fmDif)t.fm++;if(c.apDif)t.ap++});
+  L.push(`Resumo: ${C.length} enviados · ${k.igual} iguais · ${k.dif} com diferença · ${k.sem} sem rascunho no portal · ${rels.filter(r=>!C.some(c=>c.rel===r)).length} rascunhos sem enviado.`);
+  L.push(`Linhas: ${t.ok} iguais · ${t.falta} faltaram no portal · ${t.sobra} sobraram no portal · ${t.valor} valor diferente · ${t.traco} traço × valor · fatura mínima diferente em ${t.fm} · A PAGAR diferente em ${t.ap}.`);
+  // padrões: o porquê sem números, contado
+  const P={};C.forEach(c=>c.dif.forEach(d=>{const p=d.tipo+' | '+(d.portal?`portal ${d.portal.on?'marcada':'desmarcada'} ${d.portal.st} · STATUS ${riN(d.portal.stCli)||'VAZIO'} · PGTO ${riN(d.portal.pg)||'VAZIO'} · ${d.portal.a===M?'aba do mês':'aba anterior'}`:'sem linha no portal');P[p]=(P[p]||0)+1}));
+  L.push('','PADRÕES (quantas vezes)');Object.entries(P).sort((a,b)=>b[1]-a[1]).forEach(([p,v])=>L.push(`  ${String(v).padStart(3)}  ${p}`));
+  C.forEach(c=>{
+    const r=c.rel,tt=r?riTot(r):null;
+    L.push('',`== ${rc(r)||'—'} · enviado ${c.i+1} · ${c.sit==='igual'?'IGUAL':c.sit==='sem'?'SEM RASCUNHO NO PORTAL':'COM DIFERENÇA'}${r&&r.ac?' · AC (acumulado)':''}${c.real&&c.real.tipo?' · tipo no enviado: '+limpa(c.real.tipo):''}`);
+    L.push(`   A PAGAR enviado ${n(c.apReal)} · portal ${n(c.apPortal)}${c.apDif?' · diferença '+n((c.apReal||0)-(c.apPortal||0)):''}`);
+    L.push(`   Fatura mínima enviado ${c.fmReal==null?'não achada no Word':n(c.fmReal)} · portal ${n(c.fmPortal)}${r&&r.fm?` (${r.fm.inv?'investidor paga':'Ozz paga'}; contas: ${(r.fm.contas||[]).map(x=>`${mes(x.mes)} ${n(x.valor)} ${x.on?'marcada':'desmarcada'} [${limpa(x.fonte)}]${x.nota?' '+limpa(x.nota):''}`).join('; ')||'nenhuma'})`:''}`);
+    if(tt)L.push(`   Portal: adimplência ${n(tt.adim)} · inadimplência ${n(tt.inad)} · adesão ${n(tt.ad)} · acertos ${n(tt.ac)} · ${r.nomes.length} nome(s) no relatório${r.salvo?' · salvo ('+r.salvo.sit+')':' · não salvo'}`);
+    if(!r){L.push(`   UCs da usina no enviado: ${c.real.ucg.map(uc).join(', ')||'—'} · ${c.real.benef.length} linhas`);return}
+    c.dif.forEach(d=>{L.push(`   - ${d.tipo.toUpperCase()} ${uc(d.portal?riUcPrin(d.portal.uc,d.portal.ucN):d.real&&d.real.ucs&&d.real.ucs[0]||d.uc)} · REF enviado ${mes(d.ref)}`);
+      if(d.real)L.push(`       enviado: VL ${n(d.real.vl)} · inj ${n(d.real.inj)} · valor ${d.real.val==null?'-----':n(d.real.val)}`);
+      L.push(`       portal: ${lin(d.portal)}`);L.push(`       porquê: ${limpa(d.porque)}`)});
+  });
+  const sem=rels.filter(r=>!C.some(c=>c.rel===r));
+  if(sem.length){L.push('','RASCUNHOS DO PORTAL SEM ENVIADO');sem.forEach(r=>{const tt=riTot(r);L.push(`   ${rc(r)} · ${r.ac?'AC · ':''}${r.linhas.filter(x=>x.on).length} linhas marcadas · A PAGAR ${n(tt.apagar)} · fatura mínima ${n(tt.fm)}`)})}
+  return L.join('\n')+'\n';
+}
 /* ---------- comparar com os relatórios já enviados (Word): só no navegador, nada é enviado nem gravado ---------- */
 function riCmpAbrir(){
   if(!ri.cmp)ri.cmp={reais:[],arqs:null,f:'dif',aberto:-1,lendo:false,erro:''};
@@ -6417,6 +6453,7 @@ function riCmpRender(){
     const nPortal=ri.out.rels.filter(r=>!C.some(x=>x.rel===r)).length;
     h+=`<p class="ri-cmp-msg">${c.reais.length} relatório${c.reais.length===1?'':'s'} lido${c.reais.length===1?'':'s'} do Word${a.pdf?` · ${a.pdf} PDF${a.pdf===1?'':'s'} ignorado${a.pdf===1?'':'s'} (o Word tem os mesmos números)`:''}${(a.soPdf||[]).length?` · <b>${a.soPdf.length} só em PDF, sem o Word: não comparado${a.soPdf.length===1?'':'s'}</b> (${E(a.soPdf.join(', '))})`:''}${(a.ruins||[]).length?` · não consegui ler: ${E(a.ruins.join(', '))}`:''}</p>`;
     const F={dif:`Com diferença (${n.dif})`,igual:`Iguais (${n.igual})`,sem:`Sem rascunho no portal (${n.sem})`,todos:`Todos (${C.length})`};
+    h+=`<div class="ri-barra"><button type="button" class="btn sec sm" id="riCmpDiag" title="Arquivo de texto sem nomes e sem números de UC, para mandar para análise">📋 Baixar diagnóstico</button></div>`;
     h+=`<div class="fx-tipos">${Object.keys(F).map(f=>`<button type="button" data-cf="${f}" class="${c.f===f?'on':''}" aria-pressed="${c.f===f}">${F[f]}</button>`).join('')}</div>`;
     if(nPortal)h+=`<p class="ri-cmp-msg">${nPortal} rascunho${nPortal===1?'':'s'} do portal sem relatório enviado correspondente: ${E(ri.out.rels.filter(r=>!C.some(x=>x.rel===r)).map(r=>r.cab.emp||r.nomes[0]).join(', '))}.</p>`;
     const vis=C.filter(x=>c.f==='todos'||x.sit===c.f);
@@ -6453,6 +6490,8 @@ function riCmpRender(){
   p.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{c.f=b.dataset.cf;c.aberto=-1;riCmpRender()});
   p.querySelectorAll('tr[data-ci]').forEach(tr=>tr.onclick=()=>{const i=+tr.dataset.ci;c.aberto=c.aberto===i?-1:i;riCmpRender()});
   p.querySelectorAll('[data-cab]').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.cab;if(i>=0)riEdAbrir(i)});
+  const bd=$('riCmpDiag');if(bd)bd.onclick=()=>{const txt=riCmpDiag(riComparar(c.reais,ri.out.rels,ri.mes),ri.out.rels,ri.mes,c.arqs);
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.download='diagnostico-relatorios-'+ri.mes+'.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
   const bm=$('riCmpMes');if(bm)bm.onclick=()=>{ri.mes=bm.dataset.m;riAbrir()};
 }
 
