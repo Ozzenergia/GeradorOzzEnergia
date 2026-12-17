@@ -2348,7 +2348,7 @@ const store={
   get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 };
-const brl=n=>isFinite(n)?n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';
+const brl=n=>n!=null&&n!==''&&isFinite(n)?Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';
 const num=s=>{if(s==null||s==='')return NaN;s=String(s).replace(/[^\d,.\-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return parseFloat(s)};
 const hoje=()=>new Date().toLocaleDateString('pt-BR');
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -6478,7 +6478,7 @@ function riCmpLista(C,M,D){
       if(d.tipo==='sobra'){R.push(Object.assign({},o,{k:'sobra',env:null,pla:x.val,un:'R$',porque:d.porque}));return}
       R.push(Object.assign({},o,{k:'traco',env:b?b.val:null,pla:x&&x.st!=='ATRASO RGE'?x.val:null,un:'R$',porque:d.porque}));
     });
-    if(c.fmDif){const fm=c.rel&&c.rel.fm;R.push(Object.assign({},base,{k:'fm',cli:'(conta da usina)',uc:'',ref:M,onde:'',env:c.fmReal,pla:c.fmPortal,un:'R$',porque:fm&&fm.inv?'no cadastro o investidor paga a conta da usina, mas o enviado descontou fatura mínima':((fm&&fm.contas||[]).length?'contas da usina no portal: '+fm.contas.map(y=>`${riRefCurta(y.mes)} ${brl(y.valor)} ${y.on?'(marcada)':'(desmarcada'+(y.nota?': '+y.nota:'')+')'}`).join('; '):'o portal não achou nenhuma conta da usina (a UC da usina pode estar errada no cadastro)')}))}
+    if(c.fmDif){const fm=c.rel&&c.rel.fm;R.push(Object.assign({},base,{k:'fm',cli:'(conta da usina)',uc:'',ref:M,onde:'',env:c.fmReal,pla:c.fmPortal,un:'R$',porque:fm&&fm.inv?'no cadastro o investidor paga a conta da usina, mas o enviado descontou fatura mínima':((fm&&fm.contas||[]).length?'contas da usina no portal: '+fm.contas.map(y=>`${riRefCurta(y.mes)} ${y.valor==null||y.valor===''?'sem valor':brl(y.valor)} ${y.on?'(marcada)':'(desmarcada'+(y.nota?': '+y.nota:'')+')'}`).join('; '):'o portal não achou nenhuma conta da usina (a UC da usina pode estar errada no cadastro)')}))}
     if(c.resto)R.push(Object.assign({},base,{k:'ap',cli:'',uc:'',ref:M,onde:'',env:c.apReal,pla:c.apPortal,un:'R$',porque:c.resto}));
   });
   R.forEach(r=>{r.dif=r.env!=null&&r.pla!=null&&r.k!=='dobro'?Math.round((r.env-r.pla)*10000)/10000:null;
