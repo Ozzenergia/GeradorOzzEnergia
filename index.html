@@ -6114,15 +6114,22 @@ function riMontar(d){
     if(!r&&k.length>=10){const c=Object.keys(us).filter(x=>Math.abs(x.length-k.length)<=2&&riLev(x,k)<=2);if(c.length===1)r=c[0]}
     return casa[k]=r||k};
   // --- o que os relatórios do portal de meses anteriores decidiram (o mais recente vale)
-  const H={pagas:new Map(),pend:new Map()},md=new Map(),fmFeitas={},adFeita={};
-  (d.hist||[]).filter(h=>h.mes<M).sort((a,b)=>a.mes<b.mes?-1:1).forEach(h=>{const r=h.r||{};
-    const marca=(a,st)=>(a||[]).forEach(c=>{if(st)H.pend.set(c,{st,mes:h.mes});else{H.pagas.set(c,h.mes);H.pend.delete(c)}});
-    marca(r.i,'INADIMPLENTE');marca(r.t,'ATRASO RGE');marca(r.o,'DEPOIS');marca(r.p,null);
-    Object.entries(r.md||{}).forEach(([c,v])=>{md.set(c,{v:Number(v)||0,mes:h.mes});H.pend.delete(c)});
-    (r.f||[]).forEach(x=>{fmFeitas[x]=h.mes});if(r.ad)adFeita[h.chave]=h.mes});
+  // Cada relatório só vale para o próprio investidor: a mesma UC pode estar em duas usinas (cliente que recebe de duas),
+  // e o que o relatório de um decidiu não pode sumir com a linha do outro.
+  const histOrd=(d.hist||[]).filter(h=>h.mes<M).sort((a,b)=>a.mes<b.mes?-1:1),fmFeitas={},adFeita={};
+  histOrd.forEach(h=>{const r=h.r||{};(r.f||[]).forEach(x=>{fmFeitas[x]=h.mes});if(r.ad)adFeita[h.chave]=h.mes});
+  const histDe=filtro=>{const H={pagas:new Map(),pend:new Map()},md=new Map();
+    histOrd.filter(filtro).forEach(h=>{const r=h.r||{};
+      const marca=(a,st)=>(a||[]).forEach(c=>{if(st)H.pend.set(c,{st,mes:h.mes});else{H.pagas.set(c,h.mes);H.pend.delete(c)}});
+      marca(r.i,'INADIMPLENTE');marca(r.t,'ATRASO RGE');marca(r.o,'DEPOIS');marca(r.p,null);
+      Object.entries(r.md||{}).forEach(([c,v])=>{md.set(c,{v:Number(v)||0,mes:h.mes});H.pend.delete(c)})});
+    return {H,md}};
+  // linhas antigas que podem voltar: as que o relatório de algum investidor deixou pendentes
+  const porRel=[...new Set(histOrd.map(h=>h.chave))].map(ch=>histDe(h=>h.chave===ch));
+  const pendAlgum=c=>porRel.some(o=>o.H.pend.has(c)||o.md.has(c));
   // --- linhas: as da planilha + as que a planilha deixou de fora (já marcadas ou de abas antigas) mas que o portal deixou pendentes
   const chv=l=>{const a=[];riUcsDig(l).forEach(u=>{a.push(u+'|a'+l.a);if(l.ref)a.push(u+'|'+l.ref)});return a};
-  const L=(d.linhas||[]).concat((d.outras||[]).filter(l=>chv(l).some(c=>H.pend.has(c)||md.has(c)))),nomes=[...new Set(L.map(l=>acha(l.inv)))];
+  const L=(d.linhas||[]).concat((d.outras||[]).filter(l=>chv(l).some(pendAlgum)).map(l=>Object.assign({},l,{_outra:true}))),nomes=[...new Set(L.map(l=>acha(l.inv)))];
   // --- nomes que usam a mesma usina (mesma UC geradora) saem num relatório só, a não ser que alguém tenha separado ou juntado
   const pai={};nomes.forEach(k=>pai[k]=k);
   const raiz=x=>{while(pai[x]!==x)x=pai[x];return x},une=(a,b)=>{a=raiz(a);b=raiz(b);if(a!==b)pai[b]=a};
@@ -6156,15 +6163,17 @@ function riMontar(d){
   const rels=[],fmUsada={},usados=new Set();
   Object.values(grupos).map(ks=>ks.slice().sort((a,b)=>peso(a)-peso(b)||a.localeCompare(b))).sort((a,b)=>a[0].localeCompare(b[0])).forEach(ks=>{
     const k0=ks[0],a0=aj[k0]||{},u0=us[k0]||null;
-    const minhas=L.filter(l=>ks.includes(acha(l.inv)));
+    // o histórico deste relatório (salvo com o nome de um do grupo; um nome que não existe mais vale para todos, como antes)
+    const {H:Hg,md:mdg}=histDe(h=>ks.includes(h.chave)||!nomes.includes(h.chave));
+    const minhas=L.filter(l=>ks.includes(acha(l.inv))&&(!l._outra||chv(l).some(c=>Hg.pend.has(c)||mdg.has(c))));
     const nomeOrig=u0?u0.nome:String((minhas[0]||{}).inv||k0).trim();
     const apelidos={};minhas.forEach(l=>{const a=acha(l.inv);if(us[a]&&riN(l.inv)!==a)apelidos[String(l.inv).trim()]=us[a].nome});
     // linhas: as da aba do mês na ordem da planilha; depois as pendentes das abas anteriores (da mais nova para a mais velha)
-    const linhas=minhas.slice().sort((a,b)=>(a.a===b.a?a.l-b.l:(a.a<b.a?1:-1))).map(l=>riLinha(l,M,H)).filter(Boolean);
+    const linhas=minhas.slice().sort((a,b)=>(a.a===b.a?a.l-b.l:(a.a<b.a?1:-1))).map(l=>riLinha(l,M,Hg)).filter(Boolean);
     const vistas=new Set();linhas.forEach(x=>{if(!x.on)return;if(vistas.has(x.k)){x.on=false;x.naoVolta=true;x.motivo='parece repetida (mesma UC e mesmo mês da fatura)';return}vistas.add(x.k)});
     // pagas pela média num relatório anterior: a fatura chegou → a linha entra inteira e o que já foi pago sai num acerto
     const acertos=[];
-    linhas.forEach(x=>{const c=riChaves(x).concat(x.temRef?[]:riUcsDig(x).map(u=>u+'|'+x.a)).map(k=>md.get(k)).find(Boolean);
+    linhas.forEach(x=>{const c=riChaves(x).concat(x.temRef?[]:riUcsDig(x).map(u=>u+'|'+x.a)).map(k=>mdg.get(k)).find(Boolean);
       if(!c||!(x.val>0))return;
       acertos.push({d:`Média paga no relatório de ${riRefCurta(c.mes).toLowerCase()} pela UC ${riUcPrin(x.uc,x.ucN)}`,v:-riR2(c.v),lk:x.k,auto:'media'});
       if(!x.on&&riN(x.stCli)==='PAGO'){x.on=true;x.st='REGULAR'}
