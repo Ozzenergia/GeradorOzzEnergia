@@ -3596,7 +3596,8 @@ let lfZipLib=null;
 function lfJSZip(){   // a biblioteca só é carregada quando aparece um .zip
   if(window.JSZip)return Promise.resolve(window.JSZip);
   if(!lfZipLib)lfZipLib=new Promise((ok,erro)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-    sc.onload=()=>ok(window.JSZip);sc.onerror=()=>{lfZipLib=null;erro(new Error('não consegui carregar o leitor de .zip (sem internet?)'))};document.head.appendChild(sc)});
+    const t=setTimeout(()=>{lfZipLib=null;sc.remove();erro(new Error('o leitor de .zip (cdnjs.cloudflare.com) não carregou em 30 segundos: confira a internet ou se algum bloqueador está impedindo'))},30000);
+    sc.onload=()=>{clearTimeout(t);ok(window.JSZip)};sc.onerror=()=>{clearTimeout(t);lfZipLib=null;erro(new Error('não consegui carregar o leitor de .zip (sem internet?)'))};document.head.appendChild(sc)});
   return lfZipLib;
 }
 async function lfPrepararArquivos(lista){
@@ -6492,10 +6493,11 @@ function riCmpAbrir(){
   const p=$('riCmp');p.hidden=!p.hidden;if(!p.hidden){riCmpRender();p.scrollIntoView({behavior:'smooth',block:'nearest'})}
 }
 async function riCmpArquivos(lista){
-  const c=ri.cmp;c.lendo=true;c.erro='';riCmpRender();
-  const docs=[],pdfs=[],outros=[];
+  const c=ri.cmp;c.lendo=true;c.erro='';c.passo='carregando o leitor de .zip…';riCmpRender();
+  const docs=[],pdfs=[],outros=[],passo=t=>{c.passo=t;const m=document.querySelector('#riCmp .ri-cmp-msg');if(m)m.textContent='Lendo os relatórios… '+t};
   try{
-    const JSZ=await lfJSZip(),nome=n=>String(n).split('/').pop(),lixo=n=>/^(~\$|\.)/.test(nome(n))||/__MACOSX\//.test(n);
+    const JSZ=await lfJSZip();passo('abrindo o .zip…');
+    const nome=n=>String(n).split('/').pop(),lixo=n=>/^(~\$|\.)/.test(nome(n))||/__MACOSX\//.test(n);
     for(const f of lista){
       if(/\.zip$/i.test(f.name)){const z=await JSZ.loadAsync(await f.arrayBuffer());
         for(const e of Object.values(z.files)){if(e.dir||lixo(e.name))continue;
@@ -6504,7 +6506,7 @@ async function riCmpArquivos(lista){
       else if(/\.pdf$/i.test(f.name))pdfs.push(f.name);else outros.push(f.name);
     }
     const reais=[],ruins=[];
-    for(const d of docs){try{const z=await JSZ.loadAsync(await d.buf()),x=z.file('word/document.xml');if(!x)throw new Error('sem document.xml');
+    let nd=0;for(const d of docs){passo(`${++nd} de ${docs.length}`);try{const z=await JSZ.loadAsync(await d.buf()),x=z.file('word/document.xml');if(!x)throw new Error('sem document.xml');
       const o=riCmpLer(await x.async('string'),d.nome);if(o.ok)reais.push(o);else ruins.push(d.nome)}catch(e){ruins.push(d.nome)}}
     const base=n=>n.replace(/\.(docx|pdf)$/i,'').trim().toLowerCase(),comDocx=new Set(docs.map(d=>base(d.nome)));
     c.reais=reais;c.arqs={docx:docs.length,pdf:pdfs.length,soPdf:pdfs.filter(n=>!comDocx.has(base(n))),ruins,outros:outros.length};c.aberto=-1;
@@ -6512,14 +6514,23 @@ async function riCmpArquivos(lista){
   }catch(e){c.erro='Não consegui ler: '+e.message}
   c.lendo=false;riCmpRender();
 }
+/* se a comparação der erro, mostra o erro em vez de ficar parado */
 function riCmpRender(){
+  try{riCmpRender0()}catch(e){const p=$('riCmp');if(ri.cmp)ri.cmp.lendo=false;
+    if(p)p.innerHTML=`<div class="ri-cmp-topo"><div><h3>Comparar com os relatórios enviados</h3></div><button type="button" class="btn sec sm" id="riCmpFecha">Fechar</button></div>
+      <div class="alert warn" style="display:block">⚠️ Deu um erro ao comparar: <b>${anaEsc(e.message)}</b><br><small>${anaEsc(String(e.stack||'').split('\n').slice(0,3).join(' · ').replace(/\d{7,}/g,'#'))}</small><br>Mande um print desta mensagem.</div>
+      <button type="button" class="btn sm" id="riCmpDeNovo">Escolher os arquivos de novo</button>`;
+    const f=$('riCmpFecha');if(f)f.onclick=riCmpAbrir;const n=$('riCmpDeNovo');if(n)n.onclick=()=>{ri.cmp.reais=[];riCmpRender()};
+    console.error(e)}
+}
+function riCmpRender0(){
   const p=$('riCmp'),c=ri.cmp;if(!p||!c||p.hidden)return;
   const E=anaEsc,fr=v=>v==null?'—':brl(v);
   const drop=`<label class="ri-cmp-drop" id="riCmpDrop"><input type="file" id="riCmpArq" accept=".zip,.docx" multiple hidden>
     <b>${c.reais.length?'Trocar os arquivos':'Arraste aqui o .zip dos relatórios enviados'}</b><span>ou clique para escolher (.zip ou os arquivos .docx do Word)</span></label>`;
   const topo=`<div class="ri-cmp-topo"><div><h3>Comparar com os relatórios enviados</h3><p>Os arquivos são lidos só neste navegador: nada é enviado, nada é gravado no portal nem na planilha.</p></div>
     <button type="button" class="btn sec sm" id="riCmpFecha">Fechar</button></div>`;
-  if(c.lendo){p.innerHTML=topo+'<p class="ri-cmp-msg">Lendo os relatórios…</p>';$('riCmpFecha').onclick=riCmpAbrir;return}
+  if(c.lendo){p.innerHTML=topo+`<p class="ri-cmp-msg">Lendo os relatórios… ${E(c.passo||'')}</p>`;$('riCmpFecha').onclick=riCmpAbrir;return}
   let h=topo+drop+(c.erro?`<div class="alert warn" style="display:block">⚠️ ${E(c.erro)}</div>`:'');
   if(c.reais.length&&ri.out){
     const C=riComparar(c.reais,ri.out.rels,ri.mes),a=c.arqs||{};
