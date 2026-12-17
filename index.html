@@ -1111,6 +1111,8 @@ body.locked{overflow:hidden}
 .ri-cmp-det{display:grid;gap:10px;padding:6px 2px}
 .ri-cmp-som{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px}
 .ri-cmp-det table{font-size:13px;width:100%}
+.ri-cmp-dif{font-size:13px}.ri-cmp-dif td[data-l="Por quê"]{min-width:200px;color:var(--muted)}.ri-cmp-dif th,.ri-cmp-dif td{padding-left:8px;padding-right:8px}.ri-cmp-dif .cb-st{white-space:normal}
+.ri-cmp-vista{margin:0}
 .ri-ajuda ul{margin:8px 0 0 20px;display:grid;gap:6px}
 .ri-ficha{max-width:1180px}
 .ri-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -6445,9 +6447,48 @@ function riCmpDiag(C,rels,M,arqs){
   if(sem.length){L.push('','RASCUNHOS DO PORTAL SEM ENVIADO');sem.forEach(r=>{const tt=riTot(r);L.push(`   ${rc(r)} · ${r.ac?'AC · ':''}${r.linhas.filter(x=>x.on).length} linhas marcadas · A PAGAR ${n(tt.apagar)} · fatura mínima ${n(tt.fm)}`)})}
   return L.join('\n')+'\n';
 }
+/** Tabela das diferenças: uma linha por problema (o que está diferente entre o enviado e a planilha/portal), com o tipo, para filtrar.
+ *  C = riComparar(...). Devolve [{k, c (índice do enviado), inv, cli, uc, ref, onde, env, pla, dif, un, porque}] */
+const RI_CMP_CAT={dobro:'Pago antes? (possível dobro)',vl:'R$/kWh diferente',inj:'kWh diferente',semvl:'Linha sem valor na planilha',valor:'Valor diferente',fm:'Fatura mínima',falta:'Faltou no portal',sobra:'Pago na planilha, fora do enviado',traco:'Traço × valor',sem:'Usina sem rascunho no portal',ap:'Adesão / acertos',cent:'Centavos / arredondamento'};
+function riCmpLista(C,M,D){
+  const R=[],nomeM=riN(RI_MES[+M.slice(5,7)-1]);
+  const onde=x=>x?`${riRefCurta(x.a)||'—'} · linha ${x.lin||x.l||'?'}`:'';
+  // já pago num relatório de outro mês: PGTO REGULAR (ou PAGO) e REF PGTO de um mês que não é este
+  const pago=x=>{const pg=riN(x.pg),rp=riN(x.rp);return /REGULAR|PAGO/.test(pg)&&!!rp&&!rp.includes(nomeM)};
+  // a linha da planilha (qualquer aba lida) desta UC com a conta do mês ref
+  const cru=D?(D.linhas||[]).concat(D.outras||[]):[];
+  const acha=(ucs,ref)=>cru.find(l=>(l.ref||l.a)===ref&&[l.ucN,l.uc].map(riDig).filter(u=>u.length>=7).some(u=>ucs.some(v=>u===v||u.slice(0,-2)===v||v.slice(0,-2)===u)));
+  C.forEach(c=>{
+    const inv=c.emp||c.arq,base={c:c.i,inv,rel:c.rel};
+    if(c.sit==='sem'){R.push(Object.assign({},base,{k:'sem',cli:'',uc:c.real.ucg.join(', '),ref:c.ref,onde:'',env:c.apReal,pla:null,un:'R$',porque:`o portal não achou o rascunho desta usina (${c.real.benef.length} linha${c.real.benef.length===1?'':'s'} no enviado): os clientes podem estar com outro investidor na planilha, ou a UC da usina está diferente no cadastro`}));return}
+    c.dif.forEach(d=>{
+      const x=d.portal,b=d.real,o=Object.assign({},base,{cli:x?x.cli:'',uc:x?[x.uc,x.ucN].filter(Boolean).join(' / '):d.uc,ref:d.ref||(x&&x.ref),onde:onde(x)});
+      if(d.tipo==='valor'){let n=0;
+        if(b.vl!=null&&x.vl!=null&&Math.abs(b.vl-x.vl)>0.0001){R.push(Object.assign({},o,{k:'vl',env:b.vl,pla:x.vl,un:'R$/kWh',porque:d.porque}));n++}
+        if(b.inj!=null&&x.inj!=null&&Math.abs(b.inj-x.inj)>0.5){R.push(Object.assign({},o,{k:'inj',env:b.inj,pla:x.inj,un:'kWh',porque:d.porque}));n++}
+        if(!(x.val>0)){R.push(Object.assign({},o,{k:'semvl',env:b.val,pla:x.val||0,un:'R$',porque:'a linha da planilha está sem R$/kWh ou sem kWh, então o valor fica zero'+(x.vl==null?' (sem R$/kWh)':'')+(x.inj==null||!x.inj?' (sem kWh)':'')}));n++}
+        if(!n)R.push(Object.assign({},o,{k:'valor',env:b.val,pla:x.val,un:'R$',porque:d.porque}));return}
+      if(d.tipo==='falta'){
+        // sem a linha no portal (ou a linha é de outra conta): procura a desta conta na planilha
+        const y=x&&x.ref===d.ref?x:(b&&b.ucs&&d.ref?acha(b.ucs,d.ref):null);
+        if(y&&!x){o.cli=y.cli||'';o.onde=onde(y)}
+        const dobro=y&&!(y.on)&&y.a!==M&&pago(y);
+        R.push(Object.assign({},o,{k:dobro?'dobro':'falta',env:b?b.val:null,pla:dobro?y.val:x&&x.on?x.val:null,un:'R$',porque:dobro?`o enviado pagou a conta de ${riRefCurta(d.ref).toLowerCase()}, mas na planilha (aba ${riRefCurta(y.a).toLowerCase()}, linha ${y.lin||y.l}) ela já está com PGTO ${y.pg} e REF PGTO ${y.rp}: já teria sido paga no relatório de ${String(y.rp).toLowerCase()}. Pode ter sido paga duas vezes, ou o REF PGTO está errado`:d.porque}));return}
+      if(d.tipo==='sobra'){R.push(Object.assign({},o,{k:'sobra',env:null,pla:x.val,un:'R$',porque:d.porque}));return}
+      R.push(Object.assign({},o,{k:'traco',env:b?b.val:null,pla:x&&x.st!=='ATRASO RGE'?x.val:null,un:'R$',porque:d.porque}));
+    });
+    if(c.fmDif){const fm=c.rel&&c.rel.fm;R.push(Object.assign({},base,{k:'fm',cli:'(conta da usina)',uc:'',ref:M,onde:'',env:c.fmReal,pla:c.fmPortal,un:'R$',porque:fm&&fm.inv?'no cadastro o investidor paga a conta da usina, mas o enviado descontou fatura mínima':((fm&&fm.contas||[]).length?'contas da usina no portal: '+fm.contas.map(y=>`${riRefCurta(y.mes)} ${brl(y.valor)} ${y.on?'(marcada)':'(desmarcada'+(y.nota?': '+y.nota:'')+')'}`).join('; '):'o portal não achou nenhuma conta da usina (a UC da usina pode estar errada no cadastro)')}))}
+    if(c.resto)R.push(Object.assign({},base,{k:'ap',cli:'',uc:'',ref:M,onde:'',env:c.apReal,pla:c.apPortal,un:'R$',porque:c.resto}));
+  });
+  R.forEach(r=>{r.dif=r.env!=null&&r.pla!=null&&r.k!=='dobro'?Math.round((r.env-r.pla)*10000)/10000:null;
+    // diferença de centavos (ou de menos de 1 kWh): arredondamento, vai para o fim
+    if((r.k==='valor'&&r.dif!=null&&Math.abs(r.dif)<1)||(r.k==='inj'&&r.dif!=null&&Math.abs(r.dif)<1)){r.k='cent';r.porque='provavelmente arredondamento: '+r.porque}});
+  const ord=Object.keys(RI_CMP_CAT);
+  return R.sort((a,b)=>ord.indexOf(a.k)-ord.indexOf(b.k)||riN(a.inv).localeCompare(riN(b.inv)));
+}
 /* ---------- comparar com os relatórios já enviados (Word): só no navegador, nada é enviado nem gravado ---------- */
 function riCmpAbrir(){
-  if(!ri.cmp)ri.cmp={reais:[],arqs:null,f:'dif',aberto:-1,lendo:false,erro:''};
+  if(!ri.cmp)ri.cmp={reais:[],arqs:null,f:'dif',aberto:-1,lendo:false,erro:'',vista:'tab',ft:''};
   const p=$('riCmp');p.hidden=!p.hidden;if(!p.hidden){riCmpRender();p.scrollIntoView({behavior:'smooth',block:'nearest'})}
 }
 async function riCmpArquivos(lista){
@@ -6489,7 +6530,22 @@ function riCmpRender(){
     const semEnv=r=>!C.some(x=>x.rel===r||x.junto===r),nPortal=ri.out.rels.filter(semEnv).length;
     h+=`<p class="ri-cmp-msg">${c.reais.length} relatório${c.reais.length===1?'':'s'} lido${c.reais.length===1?'':'s'} do Word${a.pdf?` · ${a.pdf} PDF${a.pdf===1?'':'s'} ignorado${a.pdf===1?'':'s'} (o Word tem os mesmos números)`:''}${(a.soPdf||[]).length?` · <b>${a.soPdf.length} só em PDF, sem o Word: não comparado${a.soPdf.length===1?'':'s'}</b> (${E(a.soPdf.join(', '))})`:''}${(a.ruins||[]).length?` · não consegui ler: ${E(a.ruins.join(', '))}`:''}</p>`;
     const F={dif:`Com diferença (${n.dif})`,igual:`Iguais (${n.igual})`,sem:`Sem rascunho no portal (${n.sem})`,todos:`Todos (${C.length})`};
-    h+=`<div class="ri-barra"><button type="button" class="btn sec sm" id="riCmpDiag" title="Arquivo de texto sem nomes e sem números de UC, para mandar para análise">📋 Baixar diagnóstico</button></div>`;
+    h+=`<div class="ri-barra"><div class="fx-tipos ri-cmp-vista"><button type="button" data-cv="tab" class="${c.vista!=='rel'?'on':''}" aria-pressed="${c.vista!=='rel'}">📊 Tabela das diferenças</button><button type="button" data-cv="rel" class="${c.vista==='rel'?'on':''}" aria-pressed="${c.vista==='rel'}">Por relatório</button></div>
+      <button type="button" class="btn sec sm" id="riCmpCsv" title="A tabela das diferenças em planilha (fica só no seu computador)">⬇️ Tabela (Excel)</button>
+      <button type="button" class="btn sec sm" id="riCmpDiag" title="Arquivo de texto sem nomes e sem números de UC, para mandar para análise">📋 Baixar diagnóstico</button></div>`;
+    if(c.vista!=='rel'){
+      const T=riCmpLista(C,ri.mes,ri.cache[ri.mes]),cnt={};T.forEach(r=>cnt[r.k]=(cnt[r.k]||0)+1);
+      if(c.ft&&!cnt[c.ft])c.ft='';
+      const vt=T.filter(r=>!c.ft||r.k===c.ft);
+      const fu=(v,u)=>v==null?'—':u==='R$'?brl(v):Number(v).toLocaleString('pt-BR',{maximumFractionDigits:4})+(u==='kWh'?' kWh':'');
+      h+=`<div class="fx-tipos">${[['',`Todas (${T.length})`]].concat(Object.keys(RI_CMP_CAT).filter(k=>cnt[k]).map(k=>[k,`${RI_CMP_CAT[k]} (${cnt[k]})`])).map(([k,t])=>`<button type="button" data-ct="${k}" class="${c.ft===k?'on':''}" aria-pressed="${c.ft===k}">${E(t)}</button>`).join('')}</div>`;
+      h+=`<div class="ana-tabela cb-lista"><div class="ana-scroll"><table class="ri-cmp-tab ri-cmp-dif"><thead><tr><th>Tipo</th><th>Investidor (enviado)</th><th>Cliente</th><th>UC</th><th>REF</th><th>Planilha</th><th class="num">Enviado</th><th class="num">Planilha / portal</th><th class="num">Diferença</th><th>Por quê</th><th></th></tr></thead><tbody>${
+        vt.length?vt.map(r=>`<tr><td data-l="Tipo"><span class="cb-st ${r.k==='dobro'?'atrasado':'enviar'}">${E(RI_CMP_CAT[r.k])}</span></td><td data-l="Investidor"><b>${E(r.inv)}</b></td><td data-l="Cliente">${E(r.cli||'—')}</td><td data-l="UC">${E(r.uc||'—')}</td><td data-l="REF">${E(riRefCurta(r.ref)||'—')}</td><td data-l="Planilha">${E(r.onde||'—')}</td>
+          <td class="num" data-l="Enviado">${fu(r.env,r.un)}</td><td class="num" data-l="Planilha / portal">${fu(r.pla,r.un)}</td><td class="num" data-l="Diferença">${r.dif==null?'—':'<b>'+fu(r.dif,r.un)+'</b>'}</td><td data-l="Por quê">${E(r.porque)}</td>
+          <td>${r.rel?`<button type="button" class="btn sm" data-cab="${ri.out.rels.indexOf(r.rel)}">Abrir</button>`:''}</td></tr>`).join('')
+        :`<tr><td colspan="11" class="ana-vazio">Nenhuma diferença.</td></tr>`}</tbody></table></div></div>
+        <p class="ri-cmp-msg">Diferença = enviado − planilha. "Abrir" abre o rascunho do portal desse investidor; ao corrigir a planilha (e clicar em ↻ Atualizar) ou o rascunho, a tabela se atualiza.</p>`;
+    }else{
     h+=`<div class="fx-tipos">${Object.keys(F).map(f=>`<button type="button" data-cf="${f}" class="${c.f===f?'on':''}" aria-pressed="${c.f===f}">${F[f]}</button>`).join('')}</div>`;
     if(nPortal)h+=`<p class="ri-cmp-msg">${nPortal} rascunho${nPortal===1?'':'s'} do portal sem relatório enviado correspondente: ${E(ri.out.rels.filter(semEnv).map(r=>r.cab.emp||r.nomes[0]).join(', '))}.</p>`;
     const vis=C.filter(x=>c.f==='todos'||x.sit===c.f);
@@ -6516,6 +6572,7 @@ function riCmpRender(){
         <td class="num" data-l="Diferença">${x.apReal!=null&&x.apPortal!=null&&x.apDif?`<b>${brl(riR2(x.apReal-x.apPortal))}</b>`:x.apReal!=null&&x.apPortal!=null?'—':''}</td><td data-l="O que difere">${chips(x)}</td></tr>${c.aberto===x.i?`<tr class="ri-cmp-abre"><td colspan="6">${det(x)}</td></tr>`:''}`).join('')
       :`<tr><td colspan="6" class="ana-vazio">Nada aqui.</td></tr>`}</tbody></table></div></div>
       <p class="ri-cmp-msg">Ao corrigir um rascunho, a comparação se atualiza. A diferença = enviado − portal.</p>`;
+    }
   }else if(c.reais.length&&!ri.out)h+='<p class="ri-cmp-msg">Carregue o mês na tela de relatórios para comparar.</p>';
   p.innerHTML=h;
   $('riCmpFecha').onclick=riCmpAbrir;
@@ -6524,6 +6581,13 @@ function riCmpRender(){
   dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');
   dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');const l=[...(e.dataTransfer.files||[])];if(l.length)riCmpArquivos(l)};
   p.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{c.f=b.dataset.cf;c.aberto=-1;riCmpRender()});
+  p.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{c.vista=b.dataset.cv;riCmpRender()});
+  p.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{c.ft=b.dataset.ct;riCmpRender()});
+  const bc=$('riCmpCsv');if(bc)bc.onclick=()=>{const T=riCmpLista(riComparar(c.reais,ri.out.rels,ri.mes),ri.mes,ri.cache[ri.mes]);
+    const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',nb=v=>v==null?'':String(v).replace('.',',');
+    const L=[['Tipo','Investidor (enviado)','Cliente','UC','REF','Planilha (aba · linha)','Unidade','Enviado','Planilha / portal','Diferença','Por quê'].map(q).join(';')]
+      .concat(T.map(r=>[RI_CMP_CAT[r.k],r.inv,r.cli,r.uc,riRefCurta(r.ref),r.onde,r.un,nb(r.env),nb(r.pla),nb(r.dif),r.porque].map(q).join(';')));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='diferencas-relatorios-'+ri.mes+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
   p.querySelectorAll('tr[data-ci]').forEach(tr=>tr.onclick=()=>{const i=+tr.dataset.ci;c.aberto=c.aberto===i?-1:i;riCmpRender()});
   p.querySelectorAll('[data-cab]').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.cab;if(i>=0)riEdAbrir(i)});
   const bd=$('riCmpDiag');if(bd)bd.onclick=()=>{const txt=riCmpDiag(riComparar(c.reais,ri.out.rels,ri.mes),ri.out.rels,ri.mes,c.arqs);
