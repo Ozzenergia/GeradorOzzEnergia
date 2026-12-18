@@ -84,7 +84,8 @@ const COLS_PROPOSTAS = ['Data/hora', 'Nº proposta', 'Consultor', 'Cliente', 'CP
 /* Desconto especial (versão 85): o vendedor negocia e avisa; com a liberação da diretoria, o Admin (ou o TI) faz a proposta
    no login dele com o plano "Especial" e um % maior (até DESC_ESPECIAL_MAX), podendo deixá-la no nome do vendedor. */
 const PLANO_ESPECIAL = 'Especial';
-const DESC_ESPECIAL_MAX = 22;
+const DESC_ESPECIAL_MAX = 22;       // o vendedor pede até 22%
+const DESC_ESPECIAL_MAX_LIB = 99;   // Admin, Administrativo e TI dão (e liberam) sem limite (12/2026)
 const podeDescEspecial_ = u => !!u && (['admin', 'administrativo', 'ti'].indexOf(u.perfil) >= 0);
 const COLS_TERMOS = ['Data/hora', 'Nº proposta', 'Consultor', 'Titular', 'CPF/CNPJ', 'UC', 'Distribuidora',
   'Classe', 'Endereço', 'Cidade/UF', 'Consumo médio (kWh)', 'Modalidade', 'Data de assinatura', 'Representante',
@@ -633,7 +634,9 @@ function registrarProposta(d, usuario) {
   let origem = '', espLib = null;
   if (String(d.plano || '').trim().toLowerCase() === PLANO_ESPECIAL.toLowerCase()) {
     const pct = Number(String(d.desconto || '').replace(',', '.'));
-    if (!(pct > 0 && pct <= DESC_ESPECIAL_MAX)) return { ok: false, erro: 'o desconto especial precisa ser de 0 a ' + DESC_ESPECIAL_MAX + '%' };
+    // quem libera: sem limite; o vendedor: o % liberado para ele (conferido abaixo); sem login: até 22%
+    const max = !usuario || !usuario.email ? DESC_ESPECIAL_MAX : DESC_ESPECIAL_MAX_LIB;
+    if (!(pct > 0 && pct <= max)) return { ok: false, erro: 'o desconto especial precisa ser de 0 a ' + max + '%' };
     // o vendedor só gera com a liberação (12/2026): o mesmo vendedor, a mesma UC e o % liberado
     if (usuario && usuario.email && !podeDescEspecial_(usuario)) {
       const c = espConferir_(d, usuario);
@@ -945,7 +948,7 @@ function espLer_() {
 }
 const espMeu_ = (x, usuario) => normNome_(x.vend) === normNome_(usuario.nome) || (!!usuario.email && x.email.toLowerCase() === String(usuario.email).toLowerCase());
 const espUcs_ = s => String(s || '').split(/[,;\s]+/).map(u => u.replace(/\D/g, '')).filter(u => u.length >= 7);
-const espPct_ = x => { const n = Number(String(x == null ? '' : x).replace('%', '').replace(',', '.').trim()); return n > 0 && n <= DESC_ESPECIAL_MAX ? Math.round(n * 100) / 100 : 0; };
+const espPct_ = (x, max) => { const n = Number(String(x == null ? '' : x).replace('%', '').replace(',', '.').trim()); return n > 0 && n <= (max || DESC_ESPECIAL_MAX) ? Math.round(n * 100) / 100 : 0; };
 /** O vendedor pede a liberação. d = { cliente, uc, consumo, pct, eco, obs, dados } (um pedido aguardando por UC: pedir de novo troca o anterior) */
 function espPedir(d, usuario) {
   d = d || {};
@@ -977,8 +980,8 @@ function espResolver(d, usuario) {
   if (!podeDescEspecial_(usuario)) return { ok: false, erro: 'só Admin, Administrativo e TI liberam desconto especial' };
   const acao = String(d.acao || ''), resp = String(d.resp || '').trim().slice(0, 500);
   if (['liberar', 'recusar'].indexOf(acao) < 0) return { ok: false, erro: 'ação inválida' };
-  const pct = acao === 'liberar' ? espPct_(d.pct) : 0;
-  if (acao === 'liberar' && !pct) return { ok: false, erro: 'o desconto liberado precisa ser de 0 a ' + DESC_ESPECIAL_MAX + '%' };
+  const pct = acao === 'liberar' ? espPct_(d.pct, DESC_ESPECIAL_MAX_LIB) : 0;
+  if (acao === 'liberar' && !pct) return { ok: false, erro: 'o desconto liberado precisa ser de 0 a ' + DESC_ESPECIAL_MAX_LIB + '%' };
   if (acao === 'recusar' && resp.length < 10) return { ok: false, erro: 'escreva o motivo da recusa (pelo menos 10 letras): o vendedor vai receber esse retorno' };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
@@ -1008,7 +1011,7 @@ function espConferir_(d, usuario) {
   if (!o) return { erro: 'só Admin, Administrativo e TI fazem proposta com desconto especial: peça a liberação do desconto' };
   if (!espMeu_(o, usuario)) return { erro: 'essa liberação de desconto especial é de outro vendedor' };
   if (o.sit !== 'Liberado') return { erro: o.sit === 'Usado' ? 'essa liberação já foi usada na proposta nº ' + o.numero + ': peça outra liberação' : 'o desconto especial ainda não foi liberado (situação: ' + o.sit + ')' };
-  if (Math.abs(espPct_(d.desconto) - o.pctLib) > 0.001) return { erro: 'o desconto liberado foi de ' + String(o.pctLib).replace('.', ',') + '%, não ' + String(d.desconto).replace('.', ',') + '%' };
+  if (Math.abs(espPct_(d.desconto, DESC_ESPECIAL_MAX_LIB) - o.pctLib) > 0.001) return { erro: 'o desconto liberado foi de ' + String(o.pctLib).replace('.', ',') + '%, não ' + String(d.desconto).replace('.', ',') + '%' };
   const lib = espUcs_(o.uc), ucs = (Array.isArray(d.ucs) && d.ucs.length > 1 ? d.ucs : [d]).map(u => String(u.codigo_uc || '').replace(/\D/g, ''));
   if (!ucs.every(u => lib.indexOf(u) >= 0)) return { erro: 'a liberação é para a UC ' + o.uc + ': a proposta não pode ter outra UC' };
   return { o: o };
