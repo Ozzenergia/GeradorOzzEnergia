@@ -6073,7 +6073,7 @@ function riTot(r){
   const ad=r.ad&&r.ad.on?riR2(r.ad.kwh*r.ad.vl):0,ac=riSoma((r.acertos||[]).filter(a=>riAcVale(r,a)).map(a=>a.v));
   return {adim,inad,fm,ad,ac,apagar:riR2(adim-fm-ad+ac),inj:riSoma(com.map(x=>x.inj)),valor:riSoma(com.map(x=>x.val)),saldo:riSoma(com.map(x=>x.sal)),
     n:on.length,nReg:on.filter(x=>x.st==='REGULAR').length,nInad:on.filter(x=>x.st==='INADIMPLENTE').length,nAtr:on.filter(x=>x.st==='ATRASO RGE').length,
-    decidir:r.linhas.filter(x=>!x.on&&!x.naoVolta).length,alertas:on.filter(x=>x.alerta).length,media:on.filter(x=>x.media).length};
+    decidir:r.linhas.filter(x=>!x.on&&!x.naoVolta).length,alertas:on.filter(x=>x.alerta||x.alertaA).length,media:on.filter(x=>x.media).length};
 }
 /** O que vai para o histórico (para os meses seguintes saberem o que já foi pago e o que ficou pendente).
  *  p = pagas; i = inadimplentes; t = atraso RGE; o = ficaram para depois; md = pagas pela média {chave: valor}; f = faturas mínimas; ad = adesão. */
@@ -6111,6 +6111,38 @@ function riLinhaManual(o){
 }
 
 /** Monta todos os relatórios do mês. d = resposta do rel_inv_dados. Devolve { mes, rels, avisos }. */
+/** Confere o kWh injetado de cada linha com a fatura do mês na aba ASSINATURA (A = d.assin: UC → [{mes, inj, l}]).
+ *  O "Mes/Ref" do bloco da ASSINATURA é o mês da ABA (a aba NOVEMBRO usa os blocos de 11), mesmo quando o REF* da linha diz outro mês.
+ *  O INJETADO das abas vem de um PROCV na ASSINATURA que pode pegar a fatura de outro mês, ou nenhuma: aqui vira alerta na linha. */
+function riAssinConf(rels,A){
+  if(!A)return;
+  const fk=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2}),mesT=m=>riRefCurta(m).toLowerCase();
+  // pela UC (coluna UC); a NOVA UC só quando a UC não está na ASSINATURA (duas UCs às vezes têm a mesma NOVA UC na planilha)
+  const fat=x=>{for(const u of [riDig(x.uc),riDig(x.ucN)].filter(u=>u.length>=7)){const v=A[u]||A[u.slice(0,-2)];if(v&&v.length)return v}return []};
+  const kwh=x=>x.injPla!=null?x.injPla:x.inj;
+  // alertaA: refeito a cada montagem (não fica preso no rascunho salvo)
+  rels.forEach(r=>(r.linhas||[]).forEach(x=>{x.alertaA='';delete x.assin}));
+  const alerta=(x,t)=>{x.alertaA=x.alertaA?x.alertaA+' · '+t:t};
+  // as linhas da mesma UC e da mesma fatura (a UC que recebe de mais de uma usina tem uma linha por usina)
+  const G={};rels.forEach(r=>(r.linhas||[]).forEach(x=>{const F=fat(x);if(!F.length)return;
+    const B=F.filter(o=>o.mes===x.a);if(!B.length)return;
+    const vals=[...new Set(B.map(o=>o.inj))];x.assin={mes:x.a,inj:vals[0],n:vals.length};
+    if(vals.length>1){const k=kwh(x),usou=vals.find(v=>k!=null&&Math.abs(v-k)<=0.5);
+      alerta(x,`a ASSINATURA tem ${vals.length} faturas de ${mesT(x.a)} desta UC (${vals.map(fk).join(' e ')} kWh)${usou!=null?': a planilha usou '+fk(usou):''}: confira qual vale`);return}
+    const g=(riDig(x.uc)||riDig(x.ucN))+'|'+x.a;(G[g]=G[g]||{b:vals[0],F,L:[]}).L.push(x)}));
+  Object.values(G).forEach(({b,F,L})=>{
+    if(L.length>1){const s=L.reduce((t,x)=>t+(Number(kwh(x))||0),0);
+      if(Math.abs(s-b)>0.5)L.forEach(x=>alerta(x,`esta UC recebe de ${L.length} usinas: as linhas somam ${fk(s)} kWh e a fatura de ${mesT(x.a)} na ASSINATURA tem ${fk(b)} kWh`));
+      else L.filter(x=>!(kwh(x)>0)&&b>0).forEach(x=>alerta(x,`INJETADO vazio: a fatura de ${mesT(x.a)} tem ${fk(b)} kWh no total e esta UC recebe de ${L.length} usinas: divida entre elas`));
+      return}
+    const x=L[0],k=kwh(x);
+    if(k==null||k===''||!(k>0)){if(b>0)alerta(x,`INJETADO vazio na planilha, mas a fatura de ${mesT(x.a)} na ASSINATURA tem ${fk(b)} kWh (o PROCV da coluna INJETADO não achou a fatura?)`);return}
+    if(Math.abs(k-b)<=0.5)return;
+    const out=F.find(o=>o.mes!==x.a&&Math.abs(o.inj-k)<=0.5);
+    alerta(x,out?`o INJETADO (${fk(k)} kWh) é o da fatura de ${mesT(out.mes)} na ASSINATURA; a de ${mesT(x.a)} tem ${fk(b)} kWh (o PROCV da coluna INJETADO pegou o mês errado?)`
+      :`INJETADO ${fk(k)} kWh na planilha, mas a fatura de ${mesT(x.a)} na ASSINATURA tem ${fk(b)} kWh`);
+  });
+}
 function riMontar(d){
   const M=d.mes,mAnt=riMesAdd(M,-1),aj=d.ajustes||{},avisos=(d.avisos||[]).slice();
   // --- o que a planilha sabe de cada nome de investidor (INVESTIDORES primeiro; FATURAS GERADOR e CONSÓRCIO completam)
@@ -6264,6 +6296,7 @@ function riMontar(d){
   Object.values(d.salvos||{}).forEach(s=>{if(usados.has(s.chave)||!s.dados||!Array.isArray(s.dados.linhas))return;
     rels.push(Object.assign({},s.dados,{v:1,mes:M,chave:s.chave,ks:s.dados.ks||[s.chave],acertos:s.dados.acertos||[],avisos:['Relatório salvo que não bate mais com a planilha (o investidor mudou de nome ou de grupo).'],
       salvo:{sit:s.sit,em:s.em,por:s.por,chave:s.chave},orfao:true}))});
+  riAssinConf(rels,d.assin);
   return {mes:M,rels,avisos};
 }
 /** Linhas da planilha (deste mês e das abas anteriores, inclusive as já marcadas) que podem ser incluídas à mão num relatório:
@@ -6464,10 +6497,12 @@ function riCmpLista(C,M,D){
     if(c.sit==='sem'){R.push(Object.assign({},base,{k:'sem',cli:'',uc:c.real.ucg.join(', '),ref:c.ref,onde:'',env:c.apReal,pla:null,un:'R$',porque:`o portal não achou o rascunho desta usina (${c.real.benef.length} linha${c.real.benef.length===1?'':'s'} no enviado): os clientes podem estar com outro investidor na planilha, ou a UC da usina está diferente no cadastro`}));return}
     c.dif.forEach(d=>{
       const x=d.portal,b=d.real,o=Object.assign({},base,{cli:x?x.cli:'',uc:x?[x.uc,x.ucN].filter(Boolean).join(' / '):d.uc,ref:d.ref||(x&&x.ref),onde:onde(x)});
+      // o que a fatura do mês diz na aba ASSINATURA (de onde vem o INJETADO da planilha)
+      const fa=x&&x.assin?` · na ASSINATURA a fatura de ${riRefCurta(x.assin.mes).toLowerCase()} tem ${Number(x.assin.inj).toLocaleString('pt-BR')} kWh`+(b&&b.inj!=null&&Math.abs(x.assin.inj-b.inj)<=0.5?' (= enviado)':Math.abs(x.assin.inj-(x.injPla!=null?x.injPla:x.inj||0))<=0.5?' (= planilha)':''):'';
       if(d.tipo==='valor'){let n=0;
         if(b.vl!=null&&x.vl!=null&&Math.abs(b.vl-x.vl)>0.0001){R.push(Object.assign({},o,{k:'vl',env:b.vl,pla:x.vl,un:'R$/kWh',porque:d.porque}));n++}
-        if(b.inj!=null&&x.inj!=null&&Math.abs(b.inj-x.inj)>0.5){R.push(Object.assign({},o,{k:'inj',env:b.inj,pla:x.inj,un:'kWh',porque:d.porque}));n++}
-        if(!(x.val>0)){R.push(Object.assign({},o,{k:'semvl',env:b.val,pla:x.val||0,un:'R$',porque:'a linha da planilha está sem R$/kWh ou sem kWh, então o valor fica zero'+(x.vl==null?' (sem R$/kWh)':'')+(x.inj==null||!x.inj?' (sem kWh)':'')}));n++}
+        if(b.inj!=null&&x.inj!=null&&Math.abs(b.inj-x.inj)>0.5){R.push(Object.assign({},o,{k:'inj',env:b.inj,pla:x.inj,un:'kWh',porque:d.porque+fa}));n++}
+        if(!(x.val>0)){R.push(Object.assign({},o,{k:'semvl',env:b.val,pla:x.val||0,un:'R$',porque:'a linha da planilha está sem R$/kWh ou sem kWh, então o valor fica zero'+(x.vl==null?' (sem R$/kWh)':'')+(x.inj==null||!x.inj?' (sem kWh)':'')+fa}));n++}
         if(!n)R.push(Object.assign({},o,{k:'valor',env:b.val,pla:x.val,un:'R$',porque:d.porque}));return}
       if(d.tipo==='falta'){
         // sem a linha no portal (ou a linha é de outra conta): procura a desta conta na planilha
@@ -6476,7 +6511,7 @@ function riCmpLista(C,M,D){
         const dobro=y&&!(y.on)&&y.a!==M&&pago(y);
         R.push(Object.assign({},o,{k:dobro?'dobro':'falta',env:b?b.val:null,pla:dobro?y.val:x&&x.on?x.val:null,un:'R$',porque:dobro?`o enviado pagou a conta de ${riRefCurta(d.ref).toLowerCase()}, mas na planilha (aba ${riRefCurta(y.a).toLowerCase()}, linha ${y.lin||y.l}) ela já está com PGTO ${y.pg} e REF PGTO ${y.rp}: já teria sido paga no relatório de ${String(y.rp).toLowerCase()}. Pode ter sido paga duas vezes, ou o REF PGTO está errado`:d.porque}));return}
       if(d.tipo==='sobra'){R.push(Object.assign({},o,{k:'sobra',env:null,pla:x.val,un:'R$',porque:d.porque}));return}
-      R.push(Object.assign({},o,{k:'traco',env:b?b.val:null,pla:x&&x.st!=='ATRASO RGE'?x.val:null,un:'R$',porque:d.porque}));
+      R.push(Object.assign({},o,{k:'traco',env:b?b.val:null,pla:x&&x.st!=='ATRASO RGE'?x.val:null,un:'R$',porque:d.porque+fa}));
     });
     if(c.fmDif){const fm=c.rel&&c.rel.fm;R.push(Object.assign({},base,{k:'fm',cli:'(conta da usina)',uc:'',ref:M,onde:'',env:c.fmReal,pla:c.fmPortal,un:'R$',porque:fm&&fm.inv?'no cadastro o investidor paga a conta da usina, mas o enviado descontou fatura mínima':((fm&&fm.contas||[]).length?'contas da usina no portal: '+fm.contas.map(y=>`${riRefCurta(y.mes)} ${y.valor==null||y.valor===''?'sem valor':brl(y.valor)} ${y.on?'(marcada)':'(desmarcada'+(y.nota?': '+y.nota:'')+')'}`).join('; '):'o portal não achou nenhuma conta da usina (a UC da usina pode estar errada no cadastro)')}))}
     if(c.resto)R.push(Object.assign({},base,{k:'ap',cli:'',uc:'',ref:M,onde:'',env:c.apReal,pla:c.apPortal,un:'R$',porque:c.resto}));
@@ -6709,9 +6744,9 @@ function riEdRender(){
   const ucTxt=x=>{const u=riUcsOrdem(x.uc,x.ucN);return u.length?`<b>${E(u[0])}</b>${u[1]?`<small>${E(u[1])}</small>`:''}`:'<b>—</b>'};
   const optRef=x=>riMesesRef(M,x.ref).map(m=>`<option value="${E(m)}"${m===x.ref?' selected':''}>${E(riRefCurta(m))}</option>`).join('');
   const optSt=x=>RI_ST.map(s=>`<option${s===x.st?' selected':''}>${s}</option>`).join('');
-  const linhaOn=({x,j})=>`<tr data-j="${j}"${x.alerta?' class="r-p3"':''}>
+  const linhaOn=({x,j})=>`<tr data-j="${j}"${x.alerta||x.alertaA?' class="r-p3"':''}>
     <td class="ri-chk"><label class="ana-chk" title="Tirar do relatório"><input type="checkbox" data-a="on" checked aria-label="Incluir no relatório"></label></td>
-    <td data-l="UC">${ucTxt(x)}<small>${E(x.cli)}</small><span class="ri-mot">${E(riOrigem(x,M))}${x.motivo?' — '+E(x.motivo):''}</span>${x.alerta?`<span class="ri-mot ri-al">⚠️ ${E(x.alerta)}</span>`:''}${x.media?'<span class="ri-mot ri-med">paga pela média de consumo</span>':''}</td>
+    <td data-l="UC">${ucTxt(x)}<small>${E(x.cli)}</small><span class="ri-mot">${E(riOrigem(x,M))}${x.motivo?' — '+E(x.motivo):''}</span>${x.alerta?`<span class="ri-mot ri-al">⚠️ ${E(x.alerta)}</span>`:''}${x.alertaA?`<span class="ri-mot ri-al">⚠️ ${E(x.alertaA)}</span>`:''}${x.media?'<span class="ri-mot ri-med">paga pela média de consumo</span>':''}</td>
     <td data-l="REF"><select data-c="ref" aria-label="Mês da fatura">${optRef(x)}</select></td>
     <td data-l="Situação"><select data-c="st" aria-label="Situação">${optSt(x)}</select></td>
     <td class="num" data-l="R$/kWh"><input data-c="vl" inputmode="decimal" value="${riIn(x.vl,4)}" aria-label="R$ por kWh"></td>

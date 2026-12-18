@@ -8882,7 +8882,8 @@ const ABA_REL_INV = 'Relatórios Investidores';
 const COLS_REL_INV = ['Mês', 'Chave', 'Empreendimento', 'Situação', 'A pagar', 'Resumo', 'Relatório (JSON)', 'Atualizado em', 'Atualizado por'];
 const ABA_REL_AJ = 'Relatórios Ajustes';
 const COLS_REL_AJ = ['Chave', 'Investidor', 'Ajustes (JSON)', 'Atualizado em', 'Atualizado por'];
-const REL_JANELA_ = 5;   // quantos meses para trás o portal procura pendências (ATRASO RGE, INADIMPLENTE…)
+const REL_JANELA_ = 5;
+const REL_ASSIN_LINHAS_ = 9000;   // quantas linhas do fim da ASSINATURA o relatório lê (cerca de 1.200 por mês)   // quantos meses para trás o portal procura pendências (ATRASO RGE, INADIMPLENTE…)
 
 /** Abas dos meses da planilha de controle ("NOVEMBRO", "DEZEMBRO.26", "DEZEMBRO 2026"…): [{ sh, mi, anoAba }].
  *  anoAba = o ano escrito no nome (26 → 2026) ou null (aí o ano sai das datas da aba). No mesmo mês, as com o ano no nome vêm primeiro. */
@@ -9076,6 +9077,25 @@ function relInvDados(req) {
     try { ajustes[k] = JSON.parse(String(o['Ajustes (JSON)'] || '{}')); } catch (e) {}
   });
 
+  /* ---------- ASSINATURA: o kWh injetado de cada fatura (um bloco por cliente por mês: linha "Mes/Ref" e, embaixo, a linha "UC"
+     com o injetado na coluna U), para o portal conferir o INJETADO das abas do mês (que vem de um PROCV nessa aba). Só lê. ---------- */
+  const assin = {}, shAs = aba('ASSINATURA');
+  if (shAs && shAs.getLastRow() > 20) {
+    const ucsL = {};
+    linhas.concat(outras).forEach(x => [x.uc, x.ucN].forEach(u => { const d = dig(u); if (d.length >= 7) ucsL[d] = 1; }));
+    const ult = shAs.getLastRow(), ini = Math.max(1, ult - REL_ASSIN_LINHAS_), nl = ult - ini + 1, desdeA = mAdd(desde, -1);
+    const v = shAs.getRange(ini, 1, nl, 21).getValues();
+    for (let i = 0; i < nl - 1; i++) {
+      if (N(v[i][1]) !== 'MES REF') continue;
+      const u = v[i + 1];
+      if (N(u[1]) !== 'UC' || typeof u[20] !== 'number') continue;
+      const mes = v[i][2] instanceof Date ? Utilities.formatDate(v[i][2], tz, 'yyyy-MM') : relMesTxt_(v[i][2]);
+      if (!mes || mes < desdeA || mes > M) continue;
+      const it = { mes: mes, inj: Math.round(u[20] * 100) / 100, l: ini + i + 1 };
+      [dig(u[2]), dig(u[4])].filter(d => d.length >= 7 && ucsL[d]).forEach(d => { (assin[d] = assin[d] || []).push(it); });
+    }
+  } else avisos.push('aba ASSINATURA não encontrada (o kWh injetado não foi conferido)');
+
   /* ---------- fatura mínima, 2ª fonte: as contas das usinas que o Leitor já leu (aba Faturas Lidas do portal) ---------- */
   const fatUsina = [];
   try {
@@ -9125,7 +9145,7 @@ function relInvDados(req) {
   } catch (e) { avisos.push('RGE Pix (Asaas): ' + e.message); }
 
   return { ok: true, mes: M, lidoEm: Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), abas: abas, linhas: linhas, outras: outras, usinas: usinas,
-    contas: contas, fatUsina: fatUsina, pagUsina: pagUsina, hist: hist, salvos: salvos, ajustes: ajustes, avisos: avisos };
+    contas: contas, fatUsina: fatUsina, pagUsina: pagUsina, hist: hist, salvos: salvos, ajustes: ajustes, assin: assin, avisos: avisos };
 }
 
 /** Aba do portal para os relatórios (Mês e Chave ficam como texto: "2026-11" não vira data). */
