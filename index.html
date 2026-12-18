@@ -6002,10 +6002,14 @@ function riLev(a,b){if(a===b)return 0;const n=b.length;let p=Array.from({length:
   for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 // Chaves de uma linha: k = a fatura (UC + REF*; sem REF*, o mês da aba) e ka = a linha (UC + a aba).
 // Cada fatura de cada UC só é paga uma vez; o histórico guarda as duas para reconhecer a linha mesmo se alguém preencher o REF* depois.
-const riChave=l=>riDig(l.ucN||l.uc)+'|'+(l.ref||l.a);
-const riChaveA=l=>riDig(l.ucN||l.uc)+'|a'+l.a;
+// NOVA UC que a planilha repete em linhas de UCs antigas diferentes (erro de cópia): não serve para identificar a linha; usa a UC antiga
+let RI_UCN_AMB=new Set();
+const riUcN=l=>{const n=riDig(l.ucN);return n&&!(l.uc&&RI_UCN_AMB.has(n))?n:''};
+function riUcnAmb(L){const m={};L.forEach(l=>{const n=riDig(l.ucN),u=riDig(l.uc);if(n&&u)(m[n]=m[n]||new Set()).add(u)});RI_UCN_AMB=new Set(Object.keys(m).filter(n=>m[n].size>1))}
+const riChave=l=>(riUcN(l)||riDig(l.uc))+'|'+(l.ref||l.a);
+const riChaveA=l=>(riUcN(l)||riDig(l.uc))+'|a'+l.a;
 // o histórico guarda a linha pelas duas UCs (NOVA e antiga): se alguém preencher a NOVA UC numa aba antiga depois, a linha continua reconhecida
-const riUcsDig=x=>{const a=[...new Set([riDig(x.ucN),riDig(x.uc)].filter(Boolean))];return a.length?a:['']};
+const riUcsDig=x=>{const a=[...new Set([riUcN(x),riDig(x.uc)].filter(Boolean))];return a.length?a:['']};
 const riChaves=x=>{const a=[];riUcsDig(x).forEach(u=>{a.push(u+'|a'+x.a);if(x.temRef)a.push(u+'|'+x.ref)});return a};
 const RI_ST=['REGULAR','INADIMPLENTE','ATRASO RGE'];
 
@@ -6047,7 +6051,11 @@ function riLinha(l,M,H){
     if(hp.st==='INADIMPLENTE'){x.on=true;x.motivo='em aberto desde o relatório de '+riRefCurta(hp.mes).toLowerCase();return x}
     x.motivo=como+' no relatório de '+riRefCurta(hp.mes).toLowerCase()+'; o cliente ainda não pagou';return x;
   }
-  if(/^(REGULAR|PAGO)/.test(pg)){x.st='REGULAR';x.on=!velha;x.conf=velha;x.motivo='aba de '+quando+': PGTO marcado para este relatório'+(velha?' (fatura antiga: confira se já não foi paga)':'');return x}
+  if(/^(REGULAR|PAGO)/.test(pg)){x.st='REGULAR';
+    // REF PGTO = este mês: a planilha mandou pagar neste relatório, então entra marcada mesmo sendo fatura antiga (com o aviso para conferir)
+    const paraEste=rp===nomeM;x.on=!velha||paraEste;x.conf=velha&&!paraEste;
+    if(velha&&paraEste)x.alerta='fatura antiga ('+riRefCurta(ref).toLowerCase()+'): confira se já não foi paga em outro relatório';
+    x.motivo='aba de '+quando+': PGTO marcado para este relatório'+(velha&&!paraEste?' (fatura antiga: confira se já não foi paga)':'');return x}
   if(!pg){x.conf=true;x.motivo='aba de '+quando+' sem marcação no PGTO: confira se já foi paga';return x}
   if(velha){x.conf=true;x.motivo='pendente antiga da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): confira se já foi paga';return x}
   if(stc==='PAGO'){x.on=true;x.motivo='pendente da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): o cliente pagou';return x}
@@ -6148,6 +6156,7 @@ function riAssinConf(rels,A){
 }
 function riMontar(d){
   const M=d.mes,mAnt=riMesAdd(M,-1),aj=d.ajustes||{},avisos=(d.avisos||[]).slice();
+  riUcnAmb((d.linhas||[]).concat(d.outras||[]));
   // --- o que a planilha sabe de cada nome de investidor (INVESTIDORES primeiro; FATURAS GERADOR e CONSÓRCIO completam)
   const us={};
   (d.usinas||[]).forEach(u=>{const k=riN(u.nome);if(!k)return;
