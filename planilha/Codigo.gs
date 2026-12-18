@@ -3564,10 +3564,7 @@ function astenEnviar(d, usuario) {
   let o;
   if (avulso) {
     if (String(d.titulo || '').trim().length < 3) return { ok: false, erro: 'informe o nome do cliente (ou uma descrição) do termo' };
-    // vários termos da mesma pessoa (12/2026): um envelope só, com um documento por termo; ela assina tudo de uma vez
-    d.pdfs = Array.isArray(d.pdfs) && d.pdfs.length ? d.pdfs : [{ nomeArq: d.nomeArq, pdf: d.pdf }];
-    if (d.pdfs.length > 30) return { ok: false, erro: 'no máximo 30 termos no mesmo envelope' };
-    if (d.pdfs.some(x => !/^JVBER/.test(String((x && x.pdf) || '')))) return { ok: false, erro: 'escolha o termo em PDF' };
+    if (!/^JVBER/.test(String(d.pdf || ''))) return { ok: false, erro: 'escolha o termo em PDF' };
     o = { id: 'AVULSO-' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMMdd-HHmmss'), cliente: String(d.titulo).trim().slice(0, 120), email: '', temTermoPdf: true };
   } else {
     o = pedLer_().find(x => x.id === String(d.id || ''));
@@ -3591,23 +3588,11 @@ function astenEnviar(d, usuario) {
   const ident = soCpf || !!d.ident;
   if (/(^|,)(4|7)(,|$)/.test(autent) && !cel(cli.cel)) return { ok: false, erro: 'para o código por SMS, informe o celular do cliente com DDD' };
   const dias = Math.min(30, Math.max(1, Number(d.dias) || 7));
-  let pdf, outrosPdf = [];
+  let pdf;
   if (avulso) {
-    const nomes = {}, blobs = [];
-    let total = 0;
-    for (let i = 0; i < d.pdfs.length; i++) {
-      let nome = String(d.pdfs[i].nomeArq || 'Termo.pdf').replace(/\.pdf$/i, '').slice(0, 90);
-      nomes[nome.toLowerCase()] = (nomes[nome.toLowerCase()] || 0) + 1;   // a Asten mostra pelo nome: nomes repetidos ganham (2), (3)
-      if (nomes[nome.toLowerCase()] > 1) nome += ' (' + nomes[nome.toLowerCase()] + ')';
-      let b;
-      try { b = Utilities.newBlob(Utilities.base64Decode(String(d.pdfs[i].pdf)), 'application/pdf', nome + '.pdf'); }
-      catch (e) { return { ok: false, erro: 'o PDF ' + nome + ' não abriu: ' + e.message }; }
-      const tam = b.getBytes().length;
-      if (tam > 15 * 1024 * 1024) return { ok: false, erro: 'o PDF ' + nome + ' passa de 15 MB' };
-      total += tam; blobs.push(b);
-    }
-    if (total > 30 * 1024 * 1024) return { ok: false, erro: 'os termos juntos passam de 30 MB: mande em dois envelopes' };
-    pdf = blobs[0]; outrosPdf = blobs.slice(1);
+    try { pdf = Utilities.newBlob(Utilities.base64Decode(String(d.pdf)), 'application/pdf', String(d.nomeArq || 'Termo.pdf').slice(0, 100)); }
+    catch (e) { return { ok: false, erro: 'o PDF não abriu: ' + e.message }; }
+    if (pdf.getBytes().length > 15 * 1024 * 1024) return { ok: false, erro: 'o PDF passa de 15 MB' };
   } else {
     const m = String(o._termoPdf).match(/\/d\/([\w-]{20,})/);
     try { pdf = DriveApp.getFileById(m[1]).getBlob(); } catch (e) { return { ok: false, erro: 'não consegui abrir o termo no Drive: ' + e.message }; }
@@ -3634,12 +3619,12 @@ function astenEnviar(d, usuario) {
     enviarWhatsapp: 'N' } });
   const params = {
     Envelope: {
-      descricao: ((outrosPdf.length ? (outrosPdf.length + 1) + ' Termos de Adesão' : 'Termo de Adesão') + (propPdf ? ' e proposta' : '') + ' · ' + (o.cliente || '') + (avulso ? ' · avulso' : ' · pedido ' + o.id)).slice(0, 200),
+      descricao: ('Termo de Adesão' + (propPdf ? ' e proposta' : '') + ' · ' + (o.cliente || '') + (avulso ? ' · avulso' : ' · pedido ' + o.id)).slice(0, 200),
       Repositorio: { nome: 'OZZ · Termos de Adesão' },
-      mensagem: String(d.msg || '').trim().slice(0, 1000) || (outrosPdf.length ? 'Olá! Seguem os ' + (outrosPdf.length + 1) + ' Termos de Adesão da OZZ Energia para a sua assinatura.' : 'Olá! Segue o Termo de Adesão da OZZ Energia para a sua assinatura.'),
+      mensagem: String(d.msg || '').trim().slice(0, 1000) || 'Olá! Segue o Termo de Adesão da OZZ Energia para a sua assinatura.',
       dataExpiracao: Utilities.formatDate(exp, 'America/Sao_Paulo', 'yyyy-MM-dd'), horaExpiracao: '23:59:00',
       usarOrdem: 'S', ConfigAuxiliar: { documentosComXMLs: 'N' },
-      listaDocumentos: { Documento: [docPdf(pdf, 'Termo.pdf')].concat(outrosPdf.map((b, i) => docPdf(b, 'Termo ' + (i + 2) + '.pdf'))).concat(propPdf ? [docPdf(propPdf, 'Proposta.pdf')] : []) },
+      listaDocumentos: { Documento: [docPdf(pdf, 'Termo.pdf')].concat(propPdf ? [docPdf(propPdf, 'Proposta.pdf')] : []) },
       listaSignatariosEnvelope: { SignatarioEnvelope: [
         sig(cli, 1, 15, autent, ident, !!d.whats, d.campos !== false ? 'cliente' : null),
         sig(ozz, 2, 16, null, false, false, avulso && d.ancoraOzz && d.campos !== false ? 'ozz' : null)].slice(0, ozzAssina ? 2 : 1) },
@@ -3703,7 +3688,7 @@ function astenEnviar(d, usuario) {
   if (docs.length && !linkDe(cli.email)) try { sigsEnv = { r: astenApi_('obterLinksDeAssinatura', { idEnvelope: Number(idEnv) }) }; } catch (e) {}
   const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
   const naoEnc = avisos.some(a => /NÃO foi encaminhado/.test(a));
-  astenAba_().appendRow([o.id, idEnv, o.cliente + (outrosPdf.length ? ' (' + (outrosPdf.length + 1) + ' termos)' : ''), agora, usuario.nome || usuario.email || '', naoEnc ? 'Em construção' : 'Aguardando assinaturas',
+  astenAba_().appendRow([o.id, idEnv, o.cliente, agora, usuario.nome || usuario.email || '', naoEnc ? 'Em construção' : 'Aguardando assinaturas',
     '1. ' + cli.nome + ' (pendente)' + (ozzAssina ? ' · 2. ' + ozz.nome + ' (pendente)' : ''), linkDe(cli.email), ozzAssina ? linkDe(ozz.email) : '', agora, '', ['Expira em ' + Utilities.formatDate(exp, 'America/Sao_Paulo', 'dd/MM/yyyy')].concat(docs.length ? ['Documentos: ' + docs.map(x => x[0]).join(', ')] : [], obs.length ? ['Acompanham: ' + obs.join(', ')] : []).join(' · ')].map(limpa));
   try {
     // o envio do vendedor não muda a escolha padrão de autenticação de quem faz o termo
@@ -3715,7 +3700,7 @@ function astenEnviar(d, usuario) {
   } catch (e) {}
   let av = (dt.listaAvisos || {}).aviso || []; if (!Array.isArray(av)) av = [av];
   avisos.unshift.apply(avisos, av.filter(a => a && a.tipo && a.tipo !== 'S').map(a => a.mensagem).concat(semCampos ? [semCampos] : []));
-  return { ok: true, envelope: idEnv, linkCli: linkDe(cli.email), avisos: avisos, docs: 1 + outrosPdf.length };
+  return { ok: true, envelope: idEnv, linkCli: linkDe(cli.email), avisos: avisos };
 }
 
 /** Signatários de um envelope: getSignatariosPorEnvelope devolve uma lista [{ id, ordem, status, ConfigAssinatura:{ emailSignatario, nomeSignatario } }]. Devolve { r } ou { erro }. */
@@ -3800,13 +3785,13 @@ function astenGuardarAssinado_(x) {
   // incluirDocs N = um PDF só (termo + página de certificado da Asten); com S viria um ZIP
   let r; try { r = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env), incluirDocs: 'N', versaoSemCertificado: 'N' }); }
   catch (e) { astenPut_(x._linha, { 'Observação': 'Não baixei o PDF: ' + e.message }); return { ok: false, erro: e.message }; }
-  let b64 = String((r && r.envelopeContent) || '').replace(/\s+/g, ''), extras = [], nome1 = '';
+  let b64 = String((r && r.envelopeContent) || '').replace(/\s+/g, ''), extras = [];
   if (!/^JVBER/.test(b64)) {   // envelope com 2 documentos (termo + proposta): a Asten pode mandar um ZIP com um PDF de cada
     try {
       const z = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env), incluirDocs: 'S', versaoSemCertificado: 'N' });
       const zb = String((z && z.envelopeContent) || '').replace(/\s+/g, '');
       const pdfs = zb ? Utilities.unzip(Utilities.newBlob(Utilities.base64Decode(zb), 'application/zip')).filter(f => /\.pdf$/i.test(f.getName())) : [];
-      if (pdfs.length) { b64 = Utilities.base64Encode(pdfs[0].getBytes()); extras = pdfs.slice(1); nome1 = String(pdfs[0].getName() || ''); }
+      if (pdfs.length) { b64 = Utilities.base64Encode(pdfs[0].getBytes()); extras = pdfs.slice(1); }
     } catch (e) { console.error('Asten ZIP: ' + e.message); }
   }
   if (!/^JVBER/.test(b64)) {
@@ -3818,14 +3803,9 @@ function astenGuardarAssinado_(x) {
   try {
     if (/^AVULSO/.test(x.pedido)) {   // termo avulso: guarda numa pasta própria no Drive, sem mexer em pedido nem na planilha de controle
       const it = DriveApp.getFoldersByName(ASTEN_PASTA_AVULSOS), pasta = it.hasNext() ? it.next() : DriveApp.createFolder(ASTEN_PASTA_AVULSOS);
-      const nomeA = 'Termo ASSINADO (Asten) - ' + String(x.cliente || x.env).slice(0, 60);
-      // vários termos no envelope (a Asten mandou um PDF de cada): uma subpasta com todos
-      const destino = extras.length ? pasta.createFolder(String(x.cliente || 'Termos').slice(0, 60) + ' · envelope ' + x.env) : pasta;
-      const fa = destino.createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'application/pdf', extras.length && nome1 ? 'ASSINADO (Asten) - ' + nome1.slice(0, 100) : nomeA + '.pdf'));
-      extras.forEach(e => destino.createFile(e.setName('ASSINADO (Asten) - ' + String(e.getName()).slice(0, 100))));
-      const url = extras.length ? destino.getUrl() : fa.getUrl();
-      astenPut_(x._linha, { 'PDF assinado (Drive)': url });
-      return { ok: true, url: url, avulso: true };
+      const fa = pasta.createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'application/pdf', 'Termo ASSINADO (Asten) - ' + String(x.cliente || x.env).slice(0, 60) + '.pdf'));
+      astenPut_(x._linha, { 'PDF assinado (Drive)': fa.getUrl() });
+      return { ok: true, url: fa.getUrl(), avulso: true };
     }
     const o = pedLer_().find(p => p.id === x.pedido);
     if (!o) return { ok: false, erro: 'pedido ' + x.pedido + ' não encontrado' };
