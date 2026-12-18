@@ -1475,7 +1475,11 @@ body.locked{overflow:hidden}
       <b>✍️ Vários termos da mesma pessoa de uma vez</b>
       <p class="muted" style="margin:4px 0 8px;font-size:13px">Junte os termos aqui: no <b>Termo de Adesão</b>, depois do PDF pronto, clique em <b>➕ Juntar para enviar junto</b>, ou escolha os PDFs ou Word que você já tem (também dentro de um .zip ou .rar). Vai <b>um envelope para cada termo</b>, todos com os mesmos dados de quem assina: cada termo tem o seu link e volta assinado no seu próprio PDF. Usa 1 envelope do saldo por termo.</p>
       <div class="ana-filtros" style="align-items:center;margin:0">
-        <input id="asAvTit" placeholder="Nome de quem assina (ou descrição)" aria-label="Nome de quem assina ou descrição" maxlength="120" style="flex:1 1 240px">
+        <b style="flex:1 1 100%;font-size:13px">Quem assina (o mesmo para todos os termos)</b>
+        <input id="asAvTit" placeholder="Nome completo de quem assina" aria-label="Nome completo de quem assina" maxlength="120" style="flex:2 1 220px">
+        <input id="asAvEmail" type="email" placeholder="E-mail (recebe os links)" aria-label="E-mail de quem assina" maxlength="120" style="flex:2 1 200px">
+        <input id="asAvCel" type="tel" inputmode="tel" placeholder="Celular com DDD" aria-label="Celular de quem assina, com DDD" maxlength="20" style="flex:1 1 140px">
+        <span style="flex:1 1 100%;height:0"></span>
         <label class="btn sec sm" style="margin:0;cursor:pointer">📄 Escolher termos (PDF, Word, .zip ou .rar)<input type="file" id="asAvArq" accept=".pdf,.docx,.zip,.rar,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,application/x-zip-compressed,application/vnd.rar,application/x-rar-compressed" multiple hidden></label>
         <button class="btn sm" id="asAvIr" type="button" disabled>✍️ Continuar</button>
       </div>
@@ -7952,7 +7956,7 @@ $('astOk').onclick=async()=>{const b=$('astOk');
   b.disabled=true;$('astMsg').textContent='⏳ Criando o envelope na Asten…';
   const r=await sheetApi('asten_enviar',{pedido:d},{espera:120000});b.disabled=false;
   if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'não consegui enviar');return}
-  if(astPed.avulso&&astPed.avulso.lote){astLote.docs=[];astLote.tit='';astLote.cli=null;astLoteGuardar();$('asAvTit').value=''}
+  if(astPed.avulso&&astPed.avulso.lote){astLote.docs=[];astLote.tit='';astLote.cli=null;astLoteGuardar();['asAvTit','asAvEmail','asAvCel'].forEach(id=>$(id).value='')}
   $('astMsg').textContent='';$('astCampos').hidden=true;$('astOk').hidden=true;$('astCancelar').textContent='Fechar';
   $('astFeito').hidden=false;$('astFeito').innerHTML=`<p>✅ Envelope nº <b>${anaEsc(r.envelope)}</b> criado e enviado. A Asten mandou o link para o cliente por e-mail${r.linkCli?'; mande também pelo WhatsApp no botão abaixo':''}. ${d.ozzAssina?'Depois que ele assinar, a OZZ recebe o envelope para assinar.':'Quando ele assinar, o envelope termina.'}</p>${(r.avisos||[]).map(a=>`<p class="alert" style="display:block">⚠️ ${anaEsc(a)}</p>`).join('')}${r.linkCli?`<a class="btn sm" style="margin:4px 0 10px;display:inline-flex" href="${anaEsc(astWa(d.cli.cel,d.cli.nome,r.linkCli))}" target="_blank" rel="noopener">📲 Mandar o link pelo WhatsApp</a><button class="btn sec sm" type="button" data-astlink="${anaEsc(r.linkCli)}" style="margin:4px 0 10px 6px" title="Copia o link para mandar a quem vai repassar ao cliente">🔗 Copiar link do cliente</button><label>Link de assinatura do cliente<input readonly value="${anaEsc(r.linkCli)}" onclick="this.select()"></label>`:''}`;astLiga($('astFeito'),()=>{})};
 /* lote: um envelope por termo, um depois do outro, com os mesmos dados de quem assina. O que foi enviado sai do lote;
@@ -7971,7 +7975,7 @@ async function astLoteEnviar(d){const b=$('astOk'),A=astPed.avulso,D=A.docs.slic
     astLote.docs=astLote.docs.filter(y=>y.id!==x.id);await astLoteGuardar();
   }
   b.disabled=false;
-  if(!astLote.docs.length){astLote.tit='';astLote.cli=null;astLoteGuardar();$('asAvTit').value=''}
+  if(!astLote.docs.length){astLote.tit='';astLote.cli=null;astLoteGuardar();['asAvTit','asAvEmail','asAvCel'].forEach(id=>$(id).value='')}
   A.docs=D.filter(x=>!feitos.some(f=>f.x.id===x.id));
   if(!feitos.length){$('astMsg').textContent='⚠️ '+erro;return}
   $('astMsg').textContent='';$('astCampos').hidden=true;$('astOk').hidden=true;$('astCancelar').textContent='Fechar';
@@ -10846,6 +10850,8 @@ async function astLoteArquivo(f){
 async function asAvRender(){
   await astLoteLer();const E=anaEsc,L=astLote.docs,n=L.length;
   if(document.activeElement!==$('asAvTit')&&!$('asAvTit').value)$('asAvTit').value=astLote.tit||'';
+  const c=astLote.cli||{};if(document.activeElement!==$('asAvEmail')&&!$('asAvEmail').value)$('asAvEmail').value=c.email||'';
+  if(document.activeElement!==$('asAvCel')&&!$('asAvCel').value)$('asAvCel').value=c.cel||'';
   $('asAvDocs').innerHTML=n?'<ol style="margin:0;padding-left:22px">'+L.map(x=>`<li style="margin:3px 0">📄 ${E(x.desc||x.nomeArq)} <small class="muted">${x.ja?'· do portal':x.semMarca?'· ⚠️ sem as linhas de assinatura: assina na página de certificado':'· linhas de assinatura marcadas'}</small>
       <button class="btn sec sm" type="button" data-avtira="${E(x.id)}" title="Tirar este termo do envelope" aria-label="Tirar ${E(x.desc||x.nomeArq)}" style="padding:2px 8px;margin-left:4px">✕</button></li>`).join('')+'</ol>'
     :'<small class="muted">Nenhum termo juntado ainda.</small>';
@@ -10853,6 +10859,7 @@ async function asAvRender(){
   $('asAvIr').disabled=!n;$('asAvIr').textContent=n>1?'✍️ Continuar ('+n+' termos, '+n+' envelopes)':'✍️ Continuar';
 }
 $('asAvTit').addEventListener('input',e=>{astLote.tit=e.target.value;astLoteGuardar()});
+['asAvEmail','asAvCel'].forEach(id=>$(id).addEventListener('input',()=>{astLote.cli=Object.assign({},astLote.cli||{},{email:$('asAvEmail').value.trim(),cel:$('asAvCel').value.replace(/\D/g,'')});astLoteGuardar()}));
 /* .zip e .rar: abertos no próprio navegador; entram os PDFs e Word de dentro (com subpastas) */
 let astRarLib=null;
 function astUnrarLib(){   // o leitor de .rar fica no próprio site (lib/unrar) e só é carregado quando aparece um .rar
@@ -10894,12 +10901,15 @@ $('asAvArq').onchange=async e=>{let F=[...e.target.files];e.target.value='';if(!
   asAvRender()};
 $('asAvIr').onclick=async()=>{await astLoteLer();const L=astLote.docs,t=$('asAvTit').value.trim();
   if(!L.length){alert('Junte pelo menos um termo.');return}
-  if(t.length<3){alert('Informe o nome de quem assina (ou uma descrição).');$('asAvTit').focus();return}
+  if(t.length<3){alert('Informe o nome completo de quem assina.');$('asAvTit').focus();return}
+  const em=$('asAvEmail').value.trim(),cel=$('asAvCel').value.replace(/\D/g,'');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){alert('Informe o e-mail de quem assina: é para ele que a Asten manda os links.');$('asAvEmail').focus();return}
+  astLote.cli=Object.assign({},astLote.cli||{},{nome:t,email:em,cel});
   astLote.tit=t;astLoteGuardar();
   const todosPortal=L.every(x=>x.ja);   // termo do portal já sai com a assinatura da OZZ (imagem): a OZZ assinar na Asten fica opcional
   await astCarregar();
   astAbrir('',asRender,{lote:true,depois:asRender,doPortal:todosPortal,titulo:t.slice(0,120),nomeArq:L[0].nomeArq,b64:L[0].b64,
-    docs:L.map(x=>({id:x.id,nomeArq:x.nomeArq,b64:x.b64,ja:!!x.ja,ozz:!!x.ozz,desc:x.desc||''})),marcas:{cliente:1,ozz:L.some(x=>x.ozz)?1:0},cli:astLote.cli||{nome:t,email:'',cel:''}})};
+    docs:L.map(x=>({id:x.id,nomeArq:x.nomeArq,b64:x.b64,ja:!!x.ja,ozz:!!x.ozz,desc:x.desc||''})),marcas:{cliente:1,ozz:L.some(x=>x.ozz)?1:0},cli:{nome:t,email:em,cel}})};
 /* devolve o termo em PDF ao pedido do vendedor (fica "Aguardando assinatura"); serve para o PDF gerado e para um corrigido */
 /* a proposta salva com esse número (usa a lista já lida na tela Propostas salvas, ou lê da planilha) */
 async function propostaDoNumero(num){
