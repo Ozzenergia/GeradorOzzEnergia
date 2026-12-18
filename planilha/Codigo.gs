@@ -632,6 +632,8 @@ function buscarUsuario_(email) {
 
 /** Reserva o próximo número (sem repetir, mesmo com dois consultores ao mesmo tempo) e grava a proposta. */
 function registrarProposta(d, usuario) {
+  // "tentar registrar de novo" do site (a 1ª vez a planilha demorou): se ela gravou, devolve o mesmo número, sem outra linha
+  if (d.tentativa) { const ja = propostaJaRegistrada_(d); if (ja) return ja; }
   // desconto especial: Admin, Administrativo e TI fazem direto; o vendedor, com a liberação deles (no máximo DESC_ESPECIAL_MAX %)
   let origem = '', espLib = null;
   if (String(d.plano || '').trim().toLowerCase() === PLANO_ESPECIAL.toLowerCase()) {
@@ -697,6 +699,27 @@ function registrarProposta(d, usuario) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** A mesma proposta (UC, plano e desconto) gravada há menos de 20 minutos: { ok, numero, validaAte, jaRegistrado } ou null. */
+function propostaJaRegistrada_(d) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PROPOSTAS);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const ucs = Array.isArray(d.ucs) && d.ucs.length > 1 ? d.ucs : null;
+  const uc = String((ucs ? ucs[0].codigo_uc : d.codigo_uc) || '').replace(/\D/g, '');
+  if (uc.length < 7) return null;
+  const pct = x => { const v = Number(String(x == null ? '' : x).replace(/^'/, '').replace('%', '').replace(',', '.').trim()); return isFinite(v) ? Math.round(v * 100) : String(x); };
+  const plano = String(d.plano || '').trim().toLowerCase(), desc = pct(d.desconto);
+  const n = sh.getLastRow(), ini = Math.max(2, n - 79);
+  const L = sh.getRange(ini, 1, n - ini + 1, 32).getValues();
+  for (let i = L.length - 1; i >= 0; i--) {
+    const r = L[i];
+    if (!(r[0] instanceof Date) || Date.now() - r[0].getTime() > 20 * 60000) continue;
+    if (String(r[6]).replace(/\D/g, '') !== uc || String(r[14]).trim().toLowerCase() !== plano || pct(r[15]) !== desc) continue;
+    const v = r[31] instanceof Date ? Utilities.formatDate(r[31], 'America/Sao_Paulo', 'dd/MM/yyyy') : '';
+    return { ok: true, numero: String(r[1]).replace(/^'/, '').trim(), validaAte: v, ucs: ucs ? ucs.length : 1, jaRegistrado: true };
+  }
+  return null;
 }
 
 /** O cálculo que o site mandou (JSON pequeno com os números usados); qualquer outra coisa vira vazio. */

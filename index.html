@@ -9382,22 +9382,41 @@ $('propGen').onclick=async()=>{
     }
     const V=buildValues(),data={};
     // numeração: a planilha reserva o número e registra a proposta; sem planilha, usa o contador do navegador
-    let reg={off:true};
+    let reg={off:true},dadosReg=null;
     if(isVisitor()){V.numero_proposta='TESTE-'+V.numero_proposta;reg={ok:false,off:true,visitante:true}}
     else if(sheetUrl()){
       btn.disabled=true;btn.textContent='Registrando na planilha…';
-      reg=await sheetApi('proposta',{dados:{consultor:consultorAtual(),consultor_para:planSel===PLANO_ESP?$('espVend').value:'',titular:V.titular,cpf:V.cpf,cnpj:V.cnpj,codigo_uc:V.codigo_uc,distribuidora:V.distribuidora,
+      dadosReg={consultor:consultorAtual(),consultor_para:planSel===PLANO_ESP?$('espVend').value:'',titular:V.titular,cpf:V.cpf,cnpj:V.cnpj,codigo_uc:V.codigo_uc,distribuidora:V.distribuidora,
         endereco:V.endereco,cep:V.cep,cidade:propData.cidade,uf:V.uf,tensao:V.tensao,consumo:V.consumo,plano:V.plano,desconto:V.desconto,
         custo_mensal:V.custo_mensal,custo_anual:V.custo_anual,economia_mensal:V.economia_mensal,economia_anual:V.economia_anual,modelo:$('pmName').textContent,
         // o que mais a fatura trouxe: guardado na planilha (o histórico também alimenta o Rateio)
         classe_uc:propData.classe_uc||'',bairro:propData.bairro||'',email:V.email||'',celular:V.celular||'',tarifa:V.tarifa||'',fantasia:propData.fantasia||'',
         consumo_te:propData.consumo_te||'',inj_te:propData.inj_te||'',historico:historicoParaPlanilha(),validade_dias:parseInt(V.validade_dias)||15,dia_leitura:propData.dia_leitura||'',dia_vencimento:propData.dia_vencimento||'',calculo:calcRegistro(),
-        ucs:propMulti()?propUcRegistro():undefined,liberacao:planSel===PLANO_ESP&&esp.atual?esp.atual.id:undefined}});   // o mesmo prazo que vai no documento; várias UCs: uma linha por UC, com o mesmo número
+        ucs:propMulti()?propUcRegistro():undefined,liberacao:planSel===PLANO_ESP&&esp.atual?esp.atual.id:undefined};   // o mesmo prazo que vai no documento; várias UCs: uma linha por UC, com o mesmo número
+      // a mesma proposta que acabou de falhar (gerada de novo): o script confere se a planilha já gravou, para não repetir a linha
+      const chReg=propRegChave(dadosReg);if(chReg===propRegFalhou)dadosReg.tentativa=true;
+      reg=await sheetApi('proposta',{dados:dadosReg},{espera:60000});
+      propRegFalhou=reg.ok?'':chReg;delete dadosReg.tentativa;
       btn.disabled=false;btn.textContent='Gerar proposta ✨';
       if(reg.ok&&reg.numero&&planSel===PLANO_ESP&&esp.atual&&!espLibera()){esp.atual={...esp.atual,sit:'Usado',numero:String(reg.numero)};espLibRender()}
       if(reg.ok&&reg.numero){V.numero_proposta=propData.numero_proposta=String(reg.numero);if(reg.validaAte)V.validade=reg.validaAte;propFaturaEnviar(String(reg.numero))}
       else if(!confirm('Não foi possível registrar na planilha ('+reg.erro+').\n\nGerar mesmo assim com o número '+V.numero_proposta+' do contador deste computador? Confira o número depois.'))return;
     }
+    propDocMontar(buf,V);
+    if(!(reg.ok&&reg.numero)){cfg.next=Number(cfg.next)+1;store.set('ozz_cfg',cfg)}
+    sheetStatus('propSheetSt',reg,propRegMsg(reg,V));
+    propRegTentar(reg,dadosReg,buf,V);
+    propStep(3);
+  }catch(err){
+    btn.disabled=false;btn.textContent='Gerar proposta ✨';
+    propStep(3);$('propSheetSt').textContent='';
+    const msg=err.properties&&err.properties.errors?err.properties.errors.map(x=>x.properties.explanation).join('; '):err.message;
+    e.textContent='⚠️ Erro ao gerar a proposta: '+msg;e.style.display='block';
+  }
+};
+/* O Word (e o PDF) da proposta com os valores de V; refeito quando o "tentar de novo" traz o número da planilha */
+function propDocMontar(buf,V){
+    const data={};
     tplTags.forEach(tag=>{const k=ALIAS[norm(tag)]||tag;const x=V[k];data[tag]=(x==null||x==='')?'______':String(x)});
     const zip=new PizZip(buf);
     const doc=new Docxtemplater(zip,{paragraphLoop:true,linebreaks:true,nullGetter:()=> '______'});
@@ -9413,16 +9432,31 @@ $('propGen').onclick=async()=>{
     $('propDl').download=nomeDocOzz(n,'PROPOSTA',V._ucArq||V.codigo_uc);
     $('propNumOut').textContent=n;
     propPdfPreparar(blob,nomeDocOzz(n,'PROPOSTA',V._ucArq||V.codigo_uc).replace(/\.docx$/,'.pdf'),V);
-    if(!(reg.ok&&reg.numero)){cfg.next=Number(cfg.next)+1;store.set('ozz_cfg',cfg)}
-    sheetStatus('propSheetSt',reg,'✅ Registrada na planilha com o número '+n+(V._ucs?' ('+V._ucs.length+' UCs: uma linha por UC, com o mesmo número; o Termo de Adesão é um por UC)':'')+'.'+(reg.consumo&&reg.consumo.novos?` Histórico de consumo guardado (${reg.consumo.novos} ${reg.consumo.novos===1?'mês':'meses'}).`:''));
-    propStep(3);
-  }catch(err){
-    btn.disabled=false;btn.textContent='Gerar proposta ✨';
-    propStep(3);$('propSheetSt').textContent='';
-    const msg=err.properties&&err.properties.errors?err.properties.errors.map(x=>x.properties.explanation).join('; '):err.message;
-    e.textContent='⚠️ Erro ao gerar a proposta: '+msg;e.style.display='block';
-  }
-};
+}
+let propRegFalhou='';
+const propRegChave=d=>[d.ucs?d.ucs.map(u=>u.codigo_uc).join(','):d.codigo_uc,d.plano,d.desconto].join('|');
+const propRegMsg=(reg,V)=>'✅ Registrada na planilha com o número '+V.numero_proposta+(V._ucs?' ('+V._ucs.length+' UCs: uma linha por UC, com o mesmo número; o Termo de Adesão é um por UC)':'')+'.'
+  +(reg.consumo&&reg.consumo.novos?` Histórico de consumo guardado (${reg.consumo.novos} ${reg.consumo.novos===1?'mês':'meses'}).`:'');
+/* A planilha não respondeu (ou deu erro): botão para mandar o mesmo registro de novo. Se a 1ª vez ela gravou e só demorou,
+   o script devolve o mesmo número (sem outra linha). Com o número da planilha, o documento é refeito com ele. */
+function propRegTentar(reg,dados,buf,V){
+  if(!reg||reg.ok||reg.off||reg.visitante||!dados)return;
+  const el=$('propSheetSt'),bt=document.createElement('button'),numLocal=V.numero_proposta;
+  bt.type='button';bt.className='btn sec sm';bt.style.marginLeft='8px';bt.textContent='🔁 Tentar registrar de novo';el.appendChild(bt);
+  bt.onclick=async()=>{
+    bt.disabled=true;bt.textContent='Registrando…';
+    const r=await sheetApi('proposta',{dados:{...dados,tentativa:true}},{espera:90000});
+    if(r&&r.ok&&r.numero)propRegFalhou='';
+    if(!r||!r.ok||!r.numero){sheetStatus('propSheetSt',r||{ok:false,erro:'sem resposta'},'');propRegTentar(r||{ok:false},dados,buf,V);return}
+    if(planSel===PLANO_ESP&&esp.atual&&!espLibera()){esp.atual={...esp.atual,sit:'Usado',numero:String(r.numero)};espLibRender()}
+    V.numero_proposta=propData.numero_proposta=String(r.numero);if(r.validaAte)V.validade=r.validaAte;
+    propFaturaEnviar(String(r.numero));
+    let refeito=false;
+    if(String(r.numero)!==String(numLocal))try{propDocMontar(buf,V);refeito=true}catch(e){}
+    sheetStatus('propSheetSt',r,propRegMsg(r,V)+(r.jaRegistrado?' (a planilha já tinha gravado; só demorou para responder.)':'')
+      +(refeito?' O documento foi refeito com este número: baixe de novo (o que foi baixado antes saiu com o nº '+numLocal+').':''));
+  };
+}
 
 /* Numeração */
 function cfgPreview(){$('cfgPreview').textContent=($('cfgPrefix').value||'')+String($('cfgNext').value||1).padStart(4,'0')}
