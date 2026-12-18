@@ -6051,7 +6051,11 @@ function riLinha(l,M,H){
     if(hp.st==='INADIMPLENTE'){x.on=true;x.motivo='em aberto desde o relatório de '+riRefCurta(hp.mes).toLowerCase();return x}
     x.motivo=como+' no relatório de '+riRefCurta(hp.mes).toLowerCase()+'; o cliente ainda não pagou';return x;
   }
-  if(/^(REGULAR|PAGO)/.test(pg)){x.st='REGULAR';x.on=!velha;x.conf=velha;x.motivo='aba de '+quando+': PGTO marcado para este relatório'+(velha?' (fatura antiga: confira se já não foi paga)':'');return x}
+  if(/^(REGULAR|PAGO)/.test(pg)){x.st='REGULAR';
+    // REF PGTO = este mês: a planilha mandou pagar neste relatório, então entra marcada mesmo sendo fatura antiga (com o aviso para conferir)
+    const paraEste=rp===nomeM;x.on=!velha||paraEste;x.conf=velha&&!paraEste;
+    if(velha&&paraEste)x.alerta='fatura antiga ('+riRefCurta(ref).toLowerCase()+'): confira se já não foi paga em outro relatório';
+    x.motivo='aba de '+quando+': PGTO marcado para este relatório'+(velha&&!paraEste?' (fatura antiga: confira se já não foi paga)':'');return x}
   if(!pg){x.conf=true;x.motivo='aba de '+quando+' sem marcação no PGTO: confira se já foi paga';return x}
   if(velha){x.conf=true;x.motivo='pendente antiga da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): confira se já foi paga';return x}
   if(stc==='PAGO'){x.on=true;x.motivo='pendente da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): o cliente pagou';return x}
