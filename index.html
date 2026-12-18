@@ -1471,6 +1471,16 @@ body.locked{overflow:hidden}
   </table></div><div class="ana-rodape" id="asRodape"></div></div>
   <div id="asAvBox" hidden><h3 style="margin:18px 0 4px">Termos avulsos (sem pedido de vendedor)</h3>
     <p class="muted" style="margin:0 0 8px">Termos gerados sem solicitação e enviados pela Asten. Copie o link do cliente para mandar a quem vai repassar.</p>
+    <div id="asAvForm" hidden style="border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin-bottom:10px">
+      <b>✍️ Vários termos da mesma pessoa num envelope só</b>
+      <p class="muted" style="margin:4px 0 8px;font-size:13px">Junte os termos aqui: no <b>Termo de Adesão</b>, depois do PDF pronto, clique em <b>➕ Juntar para um envelope só</b>, ou escolha os PDFs (ou Word) que você já tem. A pessoa recebe um link só e assina todos de uma vez. Usa 1 envelope do saldo.</p>
+      <div class="ana-filtros" style="align-items:center;margin:0">
+        <input id="asAvTit" placeholder="Nome de quem assina (ou descrição)" aria-label="Nome de quem assina ou descrição" maxlength="120" style="flex:1 1 240px">
+        <label class="btn sec sm" style="margin:0;cursor:pointer">📄 Escolher termos (PDF ou Word)<input type="file" id="asAvArq" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden></label>
+        <button class="btn sm" id="asAvIr" type="button" disabled>✍️ Continuar</button>
+      </div>
+      <div id="asAvDocs" style="margin-top:8px"></div><div id="asAvSt" class="muted" style="font-size:13px" aria-live="polite"></div>
+    </div>
     <div id="asAvulsos"></div></div>
 </section>
 
@@ -7837,7 +7847,7 @@ async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;as
   $('astMsg').textContent='⏳ Lendo o pedido…';$('astSub').textContent='';$('astModal').classList.remove('hidden');
   const r=await sheetApi('asten_previa',{pedido:avulso?{avulso:true}:{id}},{espera:30000});
   if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'erro');return}
-  const c=r.cli||{},o=r.ozz||{};$('astSub').textContent=avulso?'Termo avulso: '+avulso.titulo+' · '+avulso.nomeArq:r.pedido.cliente+' · UC '+r.pedido.uc+(c.cnpj?' · CNPJ: assina o representante legal':'')
+  const c=r.cli||{},o=r.ozz||{};$('astSub').textContent=avulso?'Termo avulso: '+avulso.titulo+' · '+(avulso.docs&&avulso.docs.length>1?avulso.docs.length+' termos num envelope só (um link, assina todos de uma vez)':avulso.nomeArq):r.pedido.cliente+' · UC '+r.pedido.uc+(c.cnpj?' · CNPJ: assina o representante legal':'')
     +(r.pedido.temPropPdf?' · 1 envelope com 2 documentos: o termo e a proposta nº '+r.pedido.numero:(PROPOSTA_NA_ASSINATURA?' · só o termo (a proposta não foi junto quando o termo foi devolvido)':' · só o termo'));
   $('astCliNome').value=c.nome||'';$('astCliEmail').value=c.email||'';$('astCliCel').value=c.cel||'';
   $('astOzzNome').value=o.nome||'';$('astOzzEmail').value=o.email||'';$('astDias').value=o.dias||7;
@@ -7880,7 +7890,7 @@ function astResumo(){const q=[...$('astModal').querySelectorAll('[data-aut]:chec
   $('astResumo').innerHTML='<b>O cliente vai:</b><ol style="margin:6px 0 0;padding-left:20px">'+L.map(x=>'<li>'+anaEsc(x)+'</li>').join('')+'</ol>'}
 $('astModal').addEventListener('change',e=>{if(e.target.matches('input[type=checkbox]'))astResumo()});
 $('astCliCel').addEventListener('input',()=>astResumo());$('astOzzAssina').addEventListener('change',()=>{$('astOzzBox').hidden=!$('astOzzAssina').checked});$('astDocOutro').addEventListener('input',()=>astResumo());
-$('astCancelar').onclick=()=>{$('astModal').classList.add('hidden');if(!$('astFeito').hidden)astCarregar(astPed.avulso?astAvLista:astPed.depois)};
+$('astCancelar').onclick=()=>{$('astModal').classList.add('hidden');if(!$('astFeito').hidden)astCarregar(astPed.avulso?(astPed.avulso.depois||astAvLista):astPed.depois)};
 /* termo avulso (feito fora do portal): escolhe o PDF e abre a mesma janela de envio */
 const astAv={b64:'',nomeArq:'',marcas:null};
 /* PDF sem as marcas do portal: acha as linhas de assinatura pelo texto do termo e escreve as marcas
@@ -7935,11 +7945,15 @@ $('astOk').onclick=async()=>{const b=$('astOk');
     campos:$("astPosic").checked,leitura:$('astLeitura').checked,msg:$('astMsgCli').value.trim(),
     docs:[...$('astModal').querySelectorAll('[data-doc]:checked')].map(k=>k.dataset.doc),docOutro:$('astDocOutro').value.trim(),
     obsVendedor:$('astObsVend').checked,obsEmails:$('astObsEmails').value.trim(),ozzAssina:$('astOzzAssina').checked};
-  if(astPed.avulso)Object.assign(d,{avulso:true,doPortal:!!astPed.avulso.doPortal,titulo:astPed.avulso.titulo,nomeArq:astPed.avulso.nomeArq,pdf:astPed.avulso.b64,ancoraOzz:!!(astPed.avulso.marcas&&astPed.avulso.marcas.ozz)});
-  if(!confirm('Criar o envelope na Asten e mandar o termo para '+d.cli.nome+' ('+d.cli.email+') assinar? Isso usa 1 envelope do saldo.'))return;
+  if(astPed.avulso){const A=astPed.avulso,D=A.docs||[{nomeArq:A.nomeArq,b64:A.b64}];
+    Object.assign(d,{avulso:true,doPortal:!!A.doPortal,titulo:A.titulo,ancoraOzz:!!(A.marcas&&A.marcas.ozz)});
+    // vários termos: um documento por termo no mesmo envelope (sem o "pdf" sozinho: o script antigo recusa em vez de mandar só o 1º)
+    if(D.length>1)d.pdfs=D.map(x=>({nomeArq:x.nomeArq,pdf:x.b64}));else Object.assign(d,{nomeArq:D[0].nomeArq,pdf:D[0].b64})}
+  if(!confirm('Criar o envelope na Asten e mandar '+(d.pdfs?'os '+d.pdfs.length+' termos':'o termo')+' para '+d.cli.nome+' ('+d.cli.email+') assinar? Isso usa 1 envelope do saldo.'))return;
   b.disabled=true;$('astMsg').textContent='⏳ Criando o envelope na Asten…';
   const r=await sheetApi('asten_enviar',{pedido:d},{espera:120000});b.disabled=false;
-  if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'não consegui enviar');return}
+  if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'não consegui enviar')+(d.pdfs&&r&&/escolha o termo em PDF/.test(r.erro||'')?' (o script da planilha ainda não envia vários termos juntos: publique a nova versão)':'');return}
+  if(astPed.avulso&&astPed.avulso.lote){astLote.docs=[];astLote.tit='';astLote.cli=null;astLoteGuardar();$('asAvTit').value=''}
   $('astMsg').textContent='';$('astCampos').hidden=true;$('astOk').hidden=true;$('astCancelar').textContent='Fechar';
   $('astFeito').hidden=false;$('astFeito').innerHTML=`<p>✅ Envelope nº <b>${anaEsc(r.envelope)}</b> criado e enviado. A Asten mandou o link para o cliente por e-mail${r.linkCli?'; mande também pelo WhatsApp no botão abaixo':''}. ${d.ozzAssina?'Depois que ele assinar, a OZZ recebe o envelope para assinar.':'Quando ele assinar, o envelope termina.'}</p>${(r.avisos||[]).map(a=>`<p class="alert" style="display:block">⚠️ ${anaEsc(a)}</p>`).join('')}${r.linkCli?`<a class="btn sm" style="margin:4px 0 10px;display:inline-flex" href="${anaEsc(astWa(d.cli.cel,d.cli.nome,r.linkCli))}" target="_blank" rel="noopener">📲 Mandar o link pelo WhatsApp</a><button class="btn sec sm" type="button" data-astlink="${anaEsc(r.linkCli)}" style="margin:4px 0 10px 6px" title="Copia o link para mandar a quem vai repassar ao cliente">🔗 Copiar link do cliente</button><label>Link de assinatura do cliente<input readonly value="${anaEsc(r.linkCli)}" onclick="this.select()"></label>`:''}`;astLiga($('astFeito'),()=>{})};
 function aucAbrir(){if(auc.linhas)aucRender()}
@@ -10224,7 +10238,8 @@ function asRender(){
     :`<tr><td colspan="5" class="ana-vazio">${as.f==='agu'?'Nenhum termo esperando assinatura 🎉':'Nada aqui ainda.'}</td></tr>`;
   $('asRodape').innerHTML=`<span>${l.length} termo${l.length===1?'':'s'}</span><span>o termo entra aqui quando é gerado a partir de um pedido do vendedor</span>`;
   pdLigaArquivos($('asCorpo'),asRender);
-  const av=atende&&Object.values(astPed.env).some(e=>/^AVULSO/.test(e.pedido));$('asAvBox').hidden=!av;if(av)astAvLista($('asAvulsos'),asRender);
+  const av=atende&&Object.values(astPed.env).some(e=>/^AVULSO/.test(e.pedido)),pode=atende&&astAvPode();
+  $('asAvBox').hidden=!av&&!pode;$('asAvForm').hidden=!pode;if(pode)asAvRender();if(av)astAvLista($('asAvulsos'),asRender);else $('asAvulsos').innerHTML='';
 }
 $('asAtualizar').onclick=()=>asAbrir(true);
 const PD_F={abertos:'Abertos',alterar:'Alteração pedida',assinar:'Aguardando assinatura',feitos:'Termo feito / assinado',recusados:'Recusados',todos:'Todos'};
@@ -10749,7 +10764,83 @@ function termoAstenBt(V){
     try{await astCarregar();astAbrir('',()=>{},{doPortal:true,titulo:tit||'Termo de Adesão',nomeArq:t.nome,b64:await lerB64(t.pdf),marcas:{cliente:1},
       cli:{nome:pj?(V.rep_nome||V.titular||''):(V.titular||''),email:V.email||'',cel:String(V.celular||'').replace(/\D/g,'')}})}
     finally{b.disabled=false}};
+  // vários termos da mesma pessoa: junta este no lote e manda todos num envelope só (Assinaturas → Termos avulsos)
+  const j=document.createElement('button');j.type='button';j.className='btn sec sm';j.id='tmJuntar';j.style.marginLeft='8px';
+  j.textContent='➕ Juntar para um envelope só';j.title='Guarda este termo para mandar junto com outros da mesma pessoa: ela recebe um link só e assina todos de uma vez';st.appendChild(j);
+  j.onclick=async()=>{const t=termoPdf;if(!t||!t.pdf){alert('Gere o PDF do termo primeiro.');return}
+    const doc=String(V.documento||'').replace(/\D/g,''),pj=doc.length===14,uc=String(V.codigo_uc||'').replace(/\D/g,'');
+    const cli={nome:pj?(V.rep_nome||V.titular||''):(V.titular||''),email:V.email||'',cel:String(V.celular||'').replace(/\D/g,'')};
+    const desc=[String(V.titular||'').trim(),uc?'UC '+uc:'',V.num_proposta?'proposta nº '+String(V.num_proposta).trim():''].filter(Boolean).join(' · ');
+    j.disabled=true;
+    try{await astLoteLer();
+      if(astLote.docs.some(x=>x.nomeArq===t.nome)){alert('Este termo já está junto com os outros.');return}
+      const ja=astLote.docs.length&&astLote.cli&&astLote.cli.nome?astLote.cli.nome:'';
+      if(ja&&norm(ja)!==norm(cli.nome||'')&&!confirm('Os termos juntados até agora são para '+ja+' assinar; este é de '+(cli.nome||'outra pessoa')+'.\n\nJuntar mesmo assim? Todos vão para a mesma pessoa assinar ('+ja+').'))return;
+      astLote.docs.push({id:Date.now()+'-'+astLote.docs.length,nomeArq:t.nome,b64:await lerB64(t.pdf),ja:true,ozz:false,desc});
+      if(!astLote.cli||!astLote.cli.nome)astLote.cli=cli;if(!astLote.tit)astLote.tit=cli.nome||String(V.titular||'');
+      const ok=await astLoteGuardar(),n=astLote.docs.length;
+      j.textContent='✅ Juntado ('+n+' '+(n===1?'termo':'termos')+')';
+      let m=$('tmJuntarSt');if(!m){m=document.createElement('div');m.id='tmJuntarSt';m.style.marginTop='6px';st.appendChild(m)}
+      m.innerHTML=n+' '+(n===1?'termo esperando':'termos esperando')+' para ir num envelope só. Gere o próximo termo e junte também; quando terminar, envie em '
+        +'<a href="#" id="tmJuntarIr">Assinaturas → Termos avulsos</a>.'+(ok?'':' ⚠️ Este navegador não guardou o lote: envie antes de fechar ou recarregar a página.');
+      $('tmJuntarIr').onclick=e=>{e.preventDefault();abrir('ger','assinaturas')};
+    }finally{if(!/Juntado/.test(j.textContent))j.disabled=false}};
 }
+/* ===== Lote de termos avulsos (12/2026): vários termos da mesma pessoa num envelope só da Asten =====
+   Fica guardado neste navegador (IndexedDB) até ser enviado: dá para gerar um termo, juntar, gerar o próximo… e enviar depois. */
+const astLote={docs:[],tit:'',cli:null,lido:false};
+function astLoteDb(modo,fn){return new Promise(ok=>{try{const q=indexedDB.open('ozz_asten_lote',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('l');q.onerror=()=>ok(null);
+  q.onsuccess=()=>{const db=q.result;try{const t=db.transaction('l',modo),r=fn(t.objectStore('l'));
+    t.oncomplete=()=>{db.close();ok(modo==='readonly'?r.result:true)};t.onerror=t.onabort=()=>{db.close();ok(null)}}catch(e){db.close();ok(null)}}}catch(e){ok(null)}})}
+async function astLoteLer(){if(astLote.lido)return;astLote.lido=true;
+  const v=await astLoteDb('readonly',st=>st.get('lote'));
+  if(v&&Array.isArray(v.docs)&&!astLote.docs.length){astLote.docs=v.docs;astLote.tit=v.tit||'';astLote.cli=v.cli||null}}
+const astLoteGuardar=()=>astLoteDb('readwrite',st=>st.put({docs:astLote.docs,tit:astLote.tit,cli:astLote.cli},'lote'));
+const abB64=buf=>{let bin='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(bin)};
+/* um termo escolhido no computador: PDF direto; Word vira PDF pelo Google Drive (como o termo do portal). Marca as linhas de assinatura. */
+async function astLoteArquivo(f){
+  let buf;
+  if(/\.docx$/i.test(f.name)||/wordprocessingml/.test(f.type||'')){
+    const z=new PizZip(await f.arrayBuffer());
+    Object.keys(z.files).filter(n=>/^word\/.*\.xml$/.test(n)).forEach(n=>{const x=z.file(n).asText();if(x.includes('Arial MT'))z.file(n,x.split('Arial MT').join('Arial'))});
+    const docx=z.generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    const r=await sheetApi('docx_pdf',{docx:await lerB64(docx),nome:f.name},{espera:120000});
+    if(!r||!r.ok)throw new Error((r&&r.erro)||'não consegui passar o Word para PDF');
+    buf=await b64Blob(r.pdf,'application/pdf').arrayBuffer();
+  }else if(/pdf$/i.test(f.type||'')||/\.pdf$/i.test(f.name))buf=await f.arrayBuffer();
+  else throw new Error('não é PDF nem Word (.docx)');
+  if(buf.byteLength>15*1024*1024)throw new Error('passa de 15 MB');
+  let m=null;try{const r=await astMarcarPdf(buf);buf=r.buf;m=r.marcas}catch(e){console.warn('marcas Asten',e)}
+  const base=f.name.replace(/\.(pdf|docx)$/i,'');
+  return {id:Date.now()+'-'+Math.random().toString(36).slice(2,7),nomeArq:base+'.pdf',b64:abB64(buf),ja:!!(m&&m.ja),ozz:!!(m&&m.ozz),semMarca:!m,desc:base};
+}
+async function asAvRender(){
+  await astLoteLer();const E=anaEsc,L=astLote.docs,n=L.length;
+  if(document.activeElement!==$('asAvTit')&&!$('asAvTit').value)$('asAvTit').value=astLote.tit||'';
+  $('asAvDocs').innerHTML=n?'<ol style="margin:0;padding-left:22px">'+L.map(x=>`<li style="margin:3px 0">📄 ${E(x.desc||x.nomeArq)} <small class="muted">${x.ja?'· do portal':x.semMarca?'· ⚠️ sem as linhas de assinatura: assina na página de certificado':'· linhas de assinatura marcadas'}</small>
+      <button class="btn sec sm" type="button" data-avtira="${E(x.id)}" title="Tirar este termo do envelope" aria-label="Tirar ${E(x.desc||x.nomeArq)}" style="padding:2px 8px;margin-left:4px">✕</button></li>`).join('')+'</ol>'
+    :'<small class="muted">Nenhum termo juntado ainda.</small>';
+  $('asAvDocs').querySelectorAll('[data-avtira]').forEach(b=>b.onclick=async()=>{astLote.docs=astLote.docs.filter(x=>x.id!==b.dataset.avtira);if(!astLote.docs.length){astLote.cli=null;astLote.tit=''}await astLoteGuardar();asAvRender()});
+  $('asAvIr').disabled=!n;$('asAvIr').textContent=n>1?'✍️ Continuar ('+n+' termos, 1 envelope)':'✍️ Continuar';
+}
+$('asAvTit').addEventListener('input',e=>{astLote.tit=e.target.value;astLoteGuardar()});
+$('asAvArq').onchange=async e=>{const F=[...e.target.files];e.target.value='';if(!F.length)return;await astLoteLer();
+  const st=$('asAvSt'),erros=[];let i=0;
+  for(const f of F){i++;st.textContent='⏳ Lendo '+i+' de '+F.length+': '+f.name+(/\.docx$/i.test(f.name)?' (passando o Word para PDF, pode levar alguns segundos)':'')+'…';
+    try{const d=await astLoteArquivo(f);if(astLote.docs.some(x=>x.nomeArq===d.nomeArq&&x.b64===d.b64))continue;astLote.docs.push(d)}catch(err){erros.push(f.name+': '+err.message)}}
+  if(!astLote.tit&&$('asAvTit').value.trim())astLote.tit=$('asAvTit').value.trim();
+  const ok=await astLoteGuardar();
+  st.textContent=(erros.length?'⚠️ Não entrou: '+erros.join(' · '):'')+(ok?'':' ⚠️ Este navegador não guardou o lote: envie antes de fechar a página.');
+  asAvRender()};
+$('asAvIr').onclick=async()=>{await astLoteLer();const L=astLote.docs,t=$('asAvTit').value.trim();
+  if(!L.length){alert('Junte pelo menos um termo.');return}
+  if(t.length<3){alert('Informe o nome de quem assina (ou uma descrição).');$('asAvTit').focus();return}
+  astLote.tit=t;astLoteGuardar();
+  const todosPortal=L.every(x=>x.ja);   // termo do portal já sai com a assinatura da OZZ (imagem): a OZZ assinar na Asten fica opcional
+  await astCarregar();
+  astAbrir('',asRender,{lote:true,depois:asRender,doPortal:todosPortal,titulo:t.slice(0,120),nomeArq:L[0].nomeArq,b64:L[0].b64,
+    docs:L.map(x=>({nomeArq:x.nomeArq,b64:x.b64})),marcas:{cliente:1,ozz:L.some(x=>x.ozz)?1:0},cli:astLote.cli||{nome:t,email:'',cel:''}})};
 /* devolve o termo em PDF ao pedido do vendedor (fica "Aguardando assinatura"); serve para o PDF gerado e para um corrigido */
 /* a proposta salva com esse número (usa a lista já lida na tela Propostas salvas, ou lê da planilha) */
 async function propostaDoNumero(num){
