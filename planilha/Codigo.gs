@@ -438,10 +438,12 @@ function doPost(e) {
       if (req.acao === 'leit_enviar') return json(leitEnviar(req, usuario));
       if (req.acao === 'leit_auto') return json(leitAuto(req));
     }
-    if (/^asten_/.test(req.acao)) {   // Asten Assinatura: o vendedor envia os pedidos dele (quem faz o termo pode enviar qualquer um); teste, consulta e termo avulso só o TI
+    if (/^asten_/.test(req.acao)) {   // Asten Assinatura: o vendedor envia os pedidos dele (quem faz o termo pode enviar qualquer um e os termos avulsos); teste e consulta só o TI
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
-      const soTI = /^asten_(testar|consultar)$/.test(req.acao) || !!(req.pedido && req.pedido.avulso);
-      if (soTI && usuario.perfil !== 'ti') return json({ ok: false, erro: 'só o TI usa esta tela', perfil: true });
+      const avulso = !!(req.pedido && req.pedido.avulso);
+      if (avulso && usuario.perfil !== 'ti' && !podeTermo_(usuario)) return json({ ok: false, erro: 'só quem faz os termos envia termo avulso pela Asten', perfil: true });
+      const soTI = /^asten_(testar|consultar)$/.test(req.acao) || avulso;
+      if (/^asten_(testar|consultar)$/.test(req.acao) && usuario.perfil !== 'ti') return json({ ok: false, erro: 'só o TI usa esta tela', perfil: true });
       if (req.acao === 'asten_testar') return json(astenTestar());
       if (req.acao === 'asten_consultar') return json(astenConsultar(req.servico, req.params));
       if (/^asten_(previa|enviar|atualizar)$/.test(req.acao) && !soTI && !podeTermo_(usuario)) {
@@ -3534,7 +3536,7 @@ function astenPrevia(d) {
 /** Cria o envelope na Asten e já encaminha para assinar. d = { id, cli: {nome,email,cel}, ozz: {nome,email,cel}, autent, ident, whats, dias } */
 function astenEnviar(d, usuario) {
   d = d || {};
-  // termo avulso (feito fora do portal, só TI): o PDF vem do navegador e não há pedido
+  // termo avulso (sem pedido: feito fora do portal, ou gerado no portal sem pedido do vendedor — doPortal): o PDF vem do navegador
   const avulso = !!d.avulso;
   let o;
   if (avulso) {
@@ -3553,7 +3555,7 @@ function astenEnviar(d, usuario) {
   const cli = d.cli || {}, ozz = d.ozz || {};
   if (String(cli.nome || '').trim().length < 3 || !em(cli.email)) return { ok: false, erro: 'informe o nome e um e-mail válido de quem assina pelo cliente' };
   // termo do portal já sai com a assinatura da OZZ (imagem): a OZZ assinar na Asten é opcional; no termo avulso é obrigatório
-  const ozzAssina = avulso || d.ozzAssina !== false;
+  const ozzAssina = (avulso && !d.doPortal) || d.ozzAssina !== false;
   if (ozzAssina && (String(ozz.nome || '').trim().length < 3 || !em(ozz.email))) return { ok: false, erro: 'informe o nome e um e-mail válido de quem assina pela OZZ' };
   if (ozzAssina && String(cli.email).trim().toLowerCase() === String(ozz.email).trim().toLowerCase()) return { ok: false, erro: 'o cliente e a OZZ não podem ter o mesmo e-mail' };
   // 7 (código por WhatsApp) e o envio do link por WhatsApp só existem nos "ambientes exclusivos" da Asten: o plano da OZZ não tem
