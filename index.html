@@ -1150,6 +1150,18 @@ body.locked{overflow:hidden}
 .ri-sec{padding:12px 16px;display:grid;gap:10px}
 .ri-sec textarea{width:100%;resize:vertical;line-height:1.45}
 .ri-quebra{white-space:normal;align-items:flex-start}
+.ri-fila{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border:1px solid var(--primary-line);border-radius:14px;background:var(--primary-soft);padding:12px 16px;margin:0 0 12px}
+.ri-fila .ri-fila-txt{flex:1 1 260px;min-width:0}.ri-fila .ri-fila-txt small{display:block;color:var(--muted);margin-top:2px}
+.ri-prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.ri-prog i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.ri-guia{border:1px solid var(--primary-line);border-radius:14px;background:var(--primary-soft);padding:12px 14px;margin:0 0 14px}
+.ri-guia-top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.ri-passos{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.ri-passos li{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4}
+.ri-passos li>span:first-child{flex:0 0 22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:var(--card);border:1px solid var(--line)}
+.ri-passos li.ok>span:first-child{background:var(--ok);border-color:var(--ok);color:#fff}
+.ri-passos li.at>span:first-child{background:var(--warn);border-color:var(--warn);color:#fff}
+.ri-passos li.at b{color:var(--warn)}
+.ri-guia-bts{display:flex;flex-wrap:wrap;gap:8px}
 .ri-info{font-size:13px;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:8px 10px;line-height:1.4}
 .ri-linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .ri-mini{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
@@ -2231,6 +2243,7 @@ body.locked{overflow:hidden}
   <div class="alert" id="riErro"></div>
   <div class="ri-cmp" id="riCmp" hidden></div>
   <div class="ana-kpis" id="riKpis"></div>
+  <div class="ri-fila" id="riFila" hidden></div>
   <div class="ana-filtros">
     <select id="riMes" aria-label="Mês do relatório"></select>
     <input id="riBusca" type="search" placeholder="Buscar investidor, cliente, UC ou CPF/CNPJ" aria-label="Buscar" style="flex:1 1 240px">
@@ -6751,7 +6764,62 @@ function riRender(){
   $('riRodape').innerHTML=`<span>${l.length} relatório${l.length===1?'':'s'}${ri.busca||ri.f!=='todos'?' (com os filtros)':''}</span><span>clique num relatório para conferir e ajustar</span>`;
   $('riCorpo').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button'))return;riEdAbrir(+tr.dataset.i)});
   $('riCorpo').querySelectorAll('button[data-b]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=ri.out.rels[+b.dataset.i];if(r)riBaixar(r,b.dataset.b,b)});
-  riCmpRender();
+  riCmpRender();riFilaRender();
+}
+
+/* ---------- fila guiada: abre os relatórios um por um, na ordem do que mais precisa de atenção ----------
+   Para conferir (aviso, alerta, A PAGAR negativo) → com linhas para decidir → os outros com valor → sem valor a pagar.
+   "Pular" vale só nesta sessão. A ordem é refeita a cada passo (o que você muda conta na hora). */
+function riFilaOrdem(){
+  if(!ri.out)return [];
+  const peso=(r,t)=>riConferir(r,t)?0:t.decidir>0?1:t.apagar>0?2:3;
+  return ri.out.rels.map((r,i)=>{const t=riTot(r);return {r,i,t,p:peso(r,t)}})
+    .sort((a,b)=>a.p-b.p||String(a.r.cab.emp||a.r.nomes[0]).localeCompare(String(b.r.cab.emp||b.r.nomes[0]),'pt-BR'));
+}
+const RI_FILA_POR=['para conferir','tem linhas para decidir','pronto para conferir o valor','sem valor a pagar'];
+function riFilaProx(atual){const pul=ri.fila?ri.fila.pulados:new Set();
+  return riFilaOrdem().find(o=>o.r!==atual&&riSit(o.r)!=='pronto'&&!pul.has(o.r.chave))||null}
+function riFilaConta(){const L=ri.out?ri.out.rels:[];return {n:L.length,pr:L.filter(r=>riSit(r)==='pronto').length}}
+function riFilaRender(){
+  const el=$('riFila');if(!el)return;const E=anaEsc;
+  if(!ri.out||!ri.out.rels.length){el.hidden=true;return}
+  const {n,pr}=riFilaConta(),px=riFilaProx(null),pul=ri.fila?ri.fila.pulados.size:0,pct=n?Math.round(pr*100/n):0;
+  el.hidden=false;
+  el.innerHTML=`<div class="ri-fila-txt"><b>${pr===n?'🎉 Todos os '+n+' relatórios estão prontos':'Fila do mês: '+pr+' de '+n+' prontos'}</b>
+      <small>${px?'Próximo: <b>'+E(px.r.cab.emp||px.r.nomes[0])+'</b> ('+RI_FILA_POR[px.p]+')':pul?pul+' pulado'+(pul===1?'':'s')+' esperando':'Nada faltando.'}</small>
+      <div class="ri-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${pr}" aria-label="Relatórios prontos"><i style="width:${pct}%"></i></div></div>
+    <span style="display:flex;gap:8px;flex-wrap:wrap">${px?`<button class="btn pri sm" type="button" id="riFilaIr">${ri.fila?'▶ Continuar a fila':'▶ Começar a fila'}</button>`:''}${pul?`<button class="btn sec sm" type="button" id="riFilaPul">↺ Voltar aos ${pul} pulado${pul===1?'':'s'}</button>`:''}</span>`;
+  const b=$('riFilaIr');if(b)b.onclick=()=>{ri.fila=ri.fila||{pulados:new Set()};const o=riFilaProx(null);if(o)riEdAbrir(o.i)};
+  const bp=$('riFilaPul');if(bp)bp.onclick=()=>{ri.fila.pulados.clear();riFilaRender();const o=riFilaProx(null);if(o)riEdAbrir(o.i)};
+}
+// o passo a passo no topo do relatório aberto pela fila
+function riFilaGuia(rel,t,nDec){
+  if(!ri.fila)return '';const E=anaEsc,{n,pr}=riFilaConta(),pronto=riSit(rel)==='pronto',fm=rel.fm||{inv:false,contas:[]};
+  const av=[];if(t.apagar<0)av.push('A PAGAR negativo ('+brl(t.apagar)+'): a fatura mínima, a adesão ou um acerto é maior que a adimplência');
+  if(t.alertas)av.push(t.alertas+' linha'+(t.alertas===1?'':'s')+' com alerta (em amarelo)');
+  if((rel.avisos||[]).length)av.push((rel.avisos.length===1?'1 aviso':rel.avisos.length+' avisos')+' logo abaixo');
+  if(rel.novas)av.push(rel.novas+' linha'+(rel.novas===1?' nova':'s novas')+' da planilha');
+  if(rel.orfao)av.push('relatório salvo que não bate mais com a planilha');
+  const fmOn=fm.contas.filter(c=>c.on),fmSem=!fm.inv&&!fmOn.length;
+  const ir=(id,txt)=>`<button type="button" class="cb-passo sec" data-a="filaIr" data-alvo="${id}">${txt||'ver ↓'}</button>`;
+  const li=(cls,num,txt)=>`<li class="${cls}"><span>${cls==='ok'?'✓':num}</span><span>${txt}</span></li>`;
+  return `<div class="ri-guia" role="region" aria-label="Fila guiada">
+    <div class="ri-guia-top"><b>▶ Fila guiada · ${pr} de ${n} prontos</b><button type="button" class="cb-passo sec" data-a="filaSair">Sair da fila</button></div>
+    <div class="ri-prog" aria-hidden="true"><i style="width:${n?Math.round(pr*100/n):0}%"></i></div>
+    <ol class="ri-passos">
+      ${li(av.length?'at':'ok',1,av.length?'<b>Confira:</b> '+av.map(E).join('; ')+'.':'Nenhum aviso.')}
+      ${li(nDec?'at':'ok',2,nDec?`<b>Para decidir:</b> ${nDec} linha${nDec===1?'':'s'} fora do relatório. Marque as que entram ${ir('riEdDec')}`:'Nada para decidir.')}
+      ${li(fmSem?'at':'ok',3,fm.inv?'Fatura mínima: paga pelo investidor.':fmOn.length?`Fatura mínima: ${brl(t.fm)} (${fmOn.length} conta${fmOn.length===1?'':'s'}). Confira ${ir('riEdFm')}`
+        :`<b>Fatura mínima:</b> nenhuma conta marcada${rel.info&&rel.info.fm?' (a conta da usina não foi encontrada)':''}. Confira ${ir('riEdFm')}`)}
+      ${li(pronto?'ok':'',4,pronto?'Pronto.':`Confira o <b>A PAGAR: <span id="riGuiaPagar">${brl(t.apagar)}</span></b> e marque como pronto.`)}
+    </ol>
+    <div class="ri-guia-bts"><button class="btn pri sm" type="button" data-a="filaPronto">${pronto?'Próximo →':'✓ Pronto e próximo →'}</button>${pronto?'':'<button class="btn sec sm" type="button" data-a="filaPular">Pular por agora →</button>'}</div></div>`;
+}
+function riFilaSeguir(atual){
+  const o=riFilaProx(atual);
+  if(o){riEdAbrir(o.i);$('riFicha').scrollTop=0;return}
+  const pul=ri.fila?ri.fila.pulados.size:0;if(!pul)ri.fila=null;riEdFechar();
+  setTimeout(()=>alert(pul?'Fim da fila. Ficaram '+pul+' relatório'+(pul===1?'':'s')+' pulado'+(pul===1?'':'s')+': use "Voltar aos pulados" para terminar.':'🎉 Todos os relatórios do mês estão prontos.'),50);
 }
 
 /* ---------- editor de um relatório (painel lateral largo) ---------- */
@@ -6803,7 +6871,7 @@ function riEdRender(){
   const ks=rel.ks||[],nomes=rel.nomes||[];
   const outros=(ri.out?ri.out.rels:[]).filter(r=>r!==rel&&!r.orfao).map(r=>({k:r.chave,n:r.cab.emp||r.nomes[0]})).sort((a,b)=>a.n.localeCompare(b.n,'pt-BR'));
   const separado=ks.some(k=>aj[k]&&aj[k].grupo==='*');
-  let h=`<div class="ri-barra"><span class="ri-estado" id="riEdEstado"></span>
+  let h=riFilaGuia(rel,t,dec.length)+`<div class="ri-barra"><span class="ri-estado" id="riEdEstado"></span>
       <button class="btn sec sm" type="button" data-a="previa">👁️ Prévia</button><button class="btn sec sm" type="button" data-a="pdf">⬇️ PDF</button><button class="btn sec sm" type="button" data-a="docx">⬇️ Word</button>
       ${sit==='pronto'?'<button class="btn sec sm" type="button" data-a="rasc">↩︎ Voltar para rascunho</button>':'<button class="btn sm" type="button" data-a="pronto">✓ Marcar como pronto</button>'}</div>
     <div class="ficha-kpis" id="riEdKpis"></div>
@@ -6821,11 +6889,11 @@ function riEdRender(){
       <tfoot id="riEdTotLin"></tfoot></table></div></div>
       <div class="ri-acoes"><button type="button" class="cb-passo" data-a="addPlan">+ Incluir uma linha da planilha</button><button type="button" class="cb-passo sec" data-a="addDig">+ Digitar uma linha</button></div>
       ${e.add==='plan'?riEdCandidatas():''}${e.add==='dig'?riEdDigitar(M):''}</div>
-    ${dec.length?`<details class="ficha-bloco ri-dec"${dec.length<=12?' open':''}><summary>Para decidir <span>${dec.length} linha${dec.length===1?'':'s'} fora do relatório: marque para incluir</span></summary>
+    ${dec.length?`<details class="ficha-bloco ri-dec" id="riEdDec"${dec.length<=12?' open':''}><summary>Para decidir <span>${dec.length} linha${dec.length===1?'':'s'} fora do relatório: marque para incluir</span></summary>
       <div class="ana-tabela ri-tab"><div class="ana-scroll"><table><tbody>${dec.map(linhaOff).join('')}</tbody></table></div></div></details>`:''}
     ${fora.length?`<details class="ficha-bloco ri-dec"><summary>Fora deste relatório <span>${fora.length} linha${fora.length===1?'':'s'} já paga${fora.length===1?'':'s'}, repetida${fora.length===1?'':'s'} ou marcada${fora.length===1?'':'s'} para outro mês</span></summary>
       <div class="ana-tabela ri-tab"><div class="ana-scroll"><table><tbody>${fora.map(linhaOff).join('')}</tbody></table></div></div></details>`:''}
-    <div class="ficha-bloco"><h3>Fatura mínima <span>a conta da RGE da própria usina, de ${riRefCurta(riMesAdd(M,-1)).toLowerCase()}</span></h3><div class="ri-sec">
+    <div class="ficha-bloco" id="riEdFm"><h3>Fatura mínima <span>a conta da RGE da própria usina, de ${riRefCurta(riMesAdd(M,-1)).toLowerCase()}</span></h3><div class="ri-sec">
       <label class="ana-chk ri-quebra"><input type="checkbox" data-a="fmInv"${fm.inv?' checked':''}> A fatura mínima desta usina é paga pelo investidor (não desconta; o portal lembra nos próximos meses)</label>
       ${rel.info&&rel.info.fm&&!fm.inv&&!fm.contas.some(c=>c.on)?`<div class="ri-info">${E(rel.info.fm)}</div>`:''}
       ${fm.contas.length?`<div class="ana-tabela ri-tab"><div class="ana-scroll"><table><tbody>${fm.contas.map((c,j)=>`<tr data-fm="${j}"><td class="ri-chk"><label class="ana-chk"><input type="checkbox" data-a="fmOn"${c.on?' checked':''}${fm.inv?' disabled':''} aria-label="Descontar esta conta"></label></td>
@@ -6876,6 +6944,7 @@ function riEdDigitar(M){
 /* totais, fechamento e observações automáticas (sem redesenhar os campos: o cursor não sai do lugar) */
 function riEdTotais(){
   const e=ri.ed;if(!e)return;const rel=e.rel,t=riTot(rel),M=rel.mes;
+  const gp=$('riGuiaPagar');if(gp)gp.textContent=brl(t.apagar);
   const kp=(tt,v,s,c)=>`<div class="ficha-kpi ${c||''}"><small>${tt}</small><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
   $('riEdKpis').innerHTML=kp('Adimplência',brl(t.adim),t.nReg+' regular'+(t.nReg===1?'':'es'))+kp('Inadimplência',brl(t.inad),t.nInad?t.nInad+' em aberto (não entra no pagamento)':'nenhuma')+
     kp('Fatura mínima',rel.fm&&rel.fm.inv?'paga pelo investidor':brl(t.fm),t.ad?'adesão: '+brl(t.ad):'')+kp('A pagar',brl(t.apagar),t.ac?'acertos: '+brl(t.ac):'',t.apagar<0?'alerta':'');
@@ -6974,7 +7043,7 @@ function riCsv(){
     {pronto:'pronto',rasc:'rascunho salvo',novo:'não salvo'}[riSit(r)],r.salvo?r.salvo.por:'',r.salvo?r.salvo.em:''].map(c).join(';')});
   rgBaixar(new Blob(['\ufeff'+[cab.join(';'),...lin].join('\r\n')],{type:'text/csv;charset=utf-8'}),'relatorios-investidores-'+o.mes+'.csv');
 }
-$('riMes').onchange=e=>{riSalvarJa();ri.mes=e.target.value;ri.out=null;ri.f='todos';riAbrir()};
+$('riMes').onchange=e=>{riSalvarJa();ri.mes=e.target.value;ri.out=null;ri.f='todos';ri.fila=null;riAbrir()};
 $('riBusca').addEventListener('input',e=>{ri.busca=e.target.value;riRender()});
 $('riAtualizar').onclick=async()=>{riSalvarJa();delete ri.cache[ri.mes];await riCarregar()};
 $('riZip').onclick=e=>riBaixarTodos('pdf',e.currentTarget);
@@ -7010,6 +7079,16 @@ $('riEdCorpo').addEventListener('input',e=>{const rel=ri.ed&&ri.ed.rel;if(!rel)r
 $('riEdCorpo').addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]'),rel=ri.ed&&ri.ed.rel;if(!b||!rel||b.tagName==='SELECT')return;
   const a=b.dataset.a,tr=b.closest('tr[data-j]'),x=tr?rel.linhas[+tr.dataset.j]:null,M=rel.mes,aj=(ri.cache[M]&&ri.cache[M].ajustes)||{};
+  if(a==='filaSair'){ri.fila=null;return riEdRender()}
+  if(a==='filaIr'){const al=$(b.dataset.alvo);if(al){if(al.tagName==='DETAILS')al.open=true;al.scrollIntoView({behavior:'smooth',block:'start'})}return}
+  if(a==='filaPular'){if(ri.fila)ri.fila.pulados.add(rel.chave);return riFilaSeguir(rel)}
+  if(a==='filaPronto'){
+    if(riSit(rel)!=='pronto'){const t=riTot(rel);
+      if(t.alertas&&!confirm('Este relatório tem linha com alerta. Marcar como pronto assim mesmo?'))return;
+      if(t.apagar<0&&!confirm('O A PAGAR está negativo ('+brl(t.apagar)+'). Marcar como pronto assim mesmo?'))return;
+      b.disabled=true;await riSalvar(rel,'pronto');
+      if(riSit(rel)!=='pronto'){riEdRender();return}}
+    if(ri.fila)ri.fila.pulados.delete(rel.chave);return riFilaSeguir(rel)}
   if(a==='on'&&x){x.on=b.checked;if(x.on&&x.st==='ATRASO RGE'&&x.val>0)x.st='REGULAR';return riMudou(true)}
   if(a==='media'&&x){
     if(x.media){Object.assign(x,x.antesMedia||{});x.media=false;delete x.antesMedia}
