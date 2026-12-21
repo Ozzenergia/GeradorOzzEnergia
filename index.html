@@ -590,7 +590,12 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 /* Pagar a RGE (12/2026): o cliente pagou → a OZZ paga a conta da RGE (fluxo nas Cobranças) */
 #cbKpis.com-rge{grid-template-columns:repeat(4,1fr)}#cbKpis .k-rge{border-left-color:var(--warn)}#cbKpis.com-rge .k-rge{grid-column:span 2}
 .cb-passo.cb-rge{color:var(--warn);background:var(--warn-soft)}
-.cb-rge-st{display:block;margin-top:3px;font-size:12.5px;line-height:1.4}.cb-rge-st.ok{color:var(--ok)}.cb-rge-st.ap{color:var(--warn);font-weight:600}
+.cb-rge-st{display:block;margin-top:3px;font-size:12.5px;line-height:1.4}.cb-rge-st.ok{color:var(--ok)}.cb-rge-st.ap{color:var(--warn);font-weight:600}.cb-rge-st.urg{color:var(--err);font-weight:600}
+/* alerta: conta da RGE vencendo (ou vencida) e ainda não paga */
+.cb-rge-alerta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border:1px solid var(--err);border-left-width:5px;border-radius:12px;background:var(--err-soft);padding:10px 14px;margin:0 0 12px;font-size:14px;line-height:1.45}
+.cb-rge-alerta>span{flex:1 1 280px;min-width:0}.cb-rge-alerta small{display:block;color:var(--muted);font-size:12.5px}
+.cb-passo.cb-risco{color:var(--err);background:var(--err-soft)}
+.cb-guia-ctt{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:0 0 10px}
 #cbRgeModal{z-index:20}#cbRgeModal .card{max-width:560px}#cbRgeMsg{min-height:1em;font-size:13px;color:var(--err);margin:0 0 12px}
 .cb-rge-fluxo{display:flex;gap:6px;margin:0 0 14px;padding:0;list-style:none}
 .cb-rge-fluxo li{flex:1;min-width:0;font-size:12px;line-height:1.3;color:var(--muted);border-top:3px solid var(--line);padding-top:6px}
@@ -2275,6 +2280,8 @@ body.locked{overflow:hidden}
     </div>
   </div>
   <div class="alert" id="cbErro"></div>
+  <div class="cb-rge-alerta" id="cbRgeAlerta" role="status" hidden></div>
+  <div class="ri-fila" id="cbFila" hidden></div>
   <div class="ana-kpis" id="cbKpis"></div>
   <div class="ana-filtros">
     <input id="cbBusca" type="search" placeholder="Buscar cliente, UC, investidor ou vendedor" aria-label="Buscar">
@@ -4782,7 +4789,7 @@ const CB_ST={pago:'Pago',atrasado:'Atrasado',vencida:'Vencida',aguardando:'Aguar
 const CB_CURTO={pago:'Pago',atrasado:'Atras.',vencida:'Venc.',aguardando:'Aguard.',enviar:'Upload',tem_fatura:'Enviar',pendente:'Pend.',nao_emitiu:'Não emit.',sem_fatura:'Sem fat.',sem_status:'S/ status',outro:'?',aguarda_1a:'1ª fat.'};
 const CB_GRUPOS={pend:{nome:'Em aberto',e:['atrasado','vencida','pendente','nao_emitiu','sem_fatura','tem_fatura','enviar','aguardando','sem_status','outro']},
   nemit:{nome:'Não emitidas',e:['nao_emitiu','sem_fatura']},pdt:{nome:'Pendentes',e:['pendente']},env:{nome:'Disponível upload da fatura',e:['enviar']},tf:{nome:'Enviar cobrança',e:['tem_fatura']},agu:{nome:'Aguardando pagamento',e:['aguardando','sem_status','outro']},
-  atr:{nome:'Atrasadas',e:['atrasado','vencida']},rge:{nome:'💡 Pagar a RGE',fn:x=>cbRgeAPagar(x)},novo:{nome:'Aguardando 1ª fatura',e:['aguarda_1a']},pago:{nome:'Pagas',e:['pago']},todas:{nome:'Todas',e:null}};
+  atr:{nome:'Atrasadas',e:['atrasado','vencida']},rgev:{nome:'⏰ RGE vencendo',fn:x=>!!cbRgeRisco(x)},rge:{nome:'💡 Pagar a RGE',fn:x=>cbRgeAPagar(x)},novo:{nome:'Aguardando 1ª fatura',e:['aguarda_1a']},pago:{nome:'Pagas',e:['pago']},todas:{nome:'Todas',e:null}};
 const CB_PRI={atrasado:0,vencida:0,pendente:1,enviar:1,tem_fatura:2,aguardando:3,sem_status:3,outro:3,nao_emitiu:4,sem_fatura:4,aguarda_1a:6,pago:9};
 const cbRef=r=>r?r.slice(5,7)+'/'+r.slice(0,4):'';
 const cbMaisUm=r=>{let y=+r.slice(0,4),m=+r.slice(5,7)+1;if(m>12){m=1;y++}return y+'-'+String(m).padStart(2,'0')};
@@ -5195,12 +5202,13 @@ const cbNoGrupo=(x,g)=>{const G=CB_GRUPOS[g];return G.fn?G.fn(x):!G.e||G.e.inclu
 function cbRender(){
   try{if(!$('tab-ctl').classList.contains('hidden'))ctlRender()}catch(e){}
   if(!cb.dados)return;
-  if(cb.grupo==='rge'&&!cb.rgeOk)cb.grupo='pend';
+  if((cb.grupo==='rge'||cb.grupo==='rgev')&&!cb.rgeOk)cb.grupo='pend';
+  cbRgeAlertaRender();cbFilaRender();
   if(cb.vista==='rgepix'&&!hjPode('ana'))cb.vista='lista';
   const noMes=x=>cb.mes==='*'||x.c===cb.mes;
   const base=cb.L.filter(x=>noMes(x)&&cbFiltroBase(x));
   // "Pagar a RGE" olha todos os meses: a conta de uma cobrança de outro mês também precisa ser paga
-  const de=g=>g==='rge'?cb.L.filter(x=>cbFiltroBase(x)&&cbRgeAPagar(x)):base.filter(x=>cbNoGrupo(x,g));
+  const de=g=>g==='rge'||g==='rgev'?cb.L.filter(x=>cbFiltroBase(x)&&cbNoGrupo(x,g)):base.filter(x=>cbNoGrupo(x,g));
   const soma=l=>l.reduce((a,x)=>a+(x.v>0?x.v:0),0);
   const ne=de('nemit'),pdt=de('pdt'),tf=de('tf'),env=de('env'),agu=de('agu'),atr=de('atr'),nov=de('novo');
   const k=(g,cls,tit,l,sub)=>`<button type="button" class="ana-kpi ${cls}${cb.grupo===g?' on':''}" data-g="${g}"><small>${tit}</small><b>${l.length}</b><span>${sub}</span></button>`;
@@ -5214,23 +5222,26 @@ function cbRender(){
       return k('rge','k-rge','💡 Pagar a RGE',rg,rg.length?'o cliente pagou e a conta da RGE não'+(t?' · '+brl(t)+' em contas':''):'nenhuma: todo cliente que pagou já tem a conta da RGE paga')})():'');
   $('cbKpis').classList.toggle('com-rge',!!cb.rgeOk);
   $('cbKpis').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{cb.grupo=cb.grupo===b.dataset.g?'pend':b.dataset.g;cbRender()});
-  $('cbTipos').innerHTML=Object.entries(CB_GRUPOS).filter(([g])=>g!=='rge'||cb.rgeOk).map(([g,o])=>`<button type="button" data-g="${g}" class="${cb.grupo===g?'on':''}" aria-pressed="${cb.grupo===g}">${o.nome} (${de(g).length})</button>`).join('');
+  $('cbTipos').innerHTML=Object.entries(CB_GRUPOS).filter(([g])=>(g!=='rge'&&g!=='rgev')||cb.rgeOk).map(([g,o])=>`<button type="button" data-g="${g}" class="${cb.grupo===g?'on':''}" aria-pressed="${cb.grupo===g}">${o.nome} (${de(g).length})</button>`).join('');
   $('cbTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{cb.grupo=b.dataset.g;cbRender()});
   document.querySelectorAll('.cb-vistas button').forEach(b=>{const on=b.dataset.v===cb.vista;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('cbListaBox').classList.toggle('hidden',cb.vista!=='lista');$('cbGradeBox').classList.toggle('hidden',cb.vista!=='grade');
   const fora=['faturas','cmp','asaas','rgepix','fluxo'].includes(cb.vista);$('cbFluxoBox').classList.toggle('hidden',cb.vista!=='fluxo');$('cbKpis').classList.toggle('hidden',cb.vista==='fluxo');   // no fluxo, as etapas fazem o papel dos cartões
-  $('cbFatBox').classList.toggle('hidden',cb.vista!=='faturas');$('cbTipos').classList.toggle('hidden',fora);$('cbMes').classList.toggle('hidden',cb.vista==='faturas'||cb.vista==='asaas'||cb.vista==='rgepix'||(cb.vista==='lista'&&cb.grupo==='rge'));
+  $('cbFatBox').classList.toggle('hidden',cb.vista!=='faturas');$('cbTipos').classList.toggle('hidden',fora);$('cbMes').classList.toggle('hidden',cb.vista==='faturas'||cb.vista==='asaas'||cb.vista==='rgepix'||(cb.vista==='lista'&&(cb.grupo==='rge'||cb.grupo==='rgev')));
   $('cbCmpBox').classList.toggle('hidden',cb.vista!=='cmp');$('cbAsBox').classList.toggle('hidden',cb.vista!=='asaas');$('cbRpBox').classList.toggle('hidden',cb.vista!=='rgepix');cbAsBotao();cbRpBotao();
   if(cb.vista==='rgepix'){$('cbDica').textContent='Os Pix que a OZZ fez no Asaas para pagar as contas da RGE. Os que o portal não ligou sozinho a uma conta ficam em "Para conferir": escolha a conta e clique em Ligar.';cbRenderRgePix();return}
   if(cb.vista==='fluxo'){$('cbDica').textContent='O mês da cobrança do começo ao fim. A equipe de cobrança cobra e acompanha o cliente (1 e 2). Quando o cliente paga, a conta da RGE dele aparece em "3. Pagar a RGE" para quem paga as contas. Paga a conta (Pix ou boleto do Asaas, "Já paguei" ou PAGO na PROGRAMAÇÃO), vai para "4. Concluído".';cbRenderFluxo();return}
   if(cb.vista==='asaas'){$('cbDica').textContent='Pagamentos recebidos no Asaas. Os que o portal não conseguiu ligar sozinho ficam em "Para conferir": escolha a cobrança e clique em Ligar.';cbRenderAsaas();return}
   if(cb.vista==='cmp'){$('cbDica').textContent='Compare o valor da planilha de controle com o que o GDASH cobrou. Clique num cliente para ver a ficha.';cbRenderCmp();return}
   if(cb.vista==='faturas'){$('cbDica').textContent='Para cada cliente ativo: a fatura da RGE do mês de referência já foi lida no portal? Clique num cliente para ver os detalhes.';cbRenderFaturas();return}
-  $('cbDica').textContent=cb.grupo==='rge'?'O cliente já pagou a cobrança e a conta da RGE dele ainda não foi paga (todos os meses, a que vence primeiro em cima). Clique em "💡 Pagar a RGE" para ver a conta, copiar o Pix e marcar paga.'
+  $('cbDica').textContent=cb.grupo==='rgev'?'Contas da RGE que vencem em até '+CB_RGE_DIAS+' dias (ou já venceram) e não estão pagas, de todos os meses. Cliente já pagou: pague a RGE. Cliente devendo: cobre hoje; se ele não pagar a tempo, abra a conta da RGE e decida se a OZZ paga antes.'
+    :cb.grupo==='rge'?'O cliente já pagou a cobrança e a conta da RGE dele ainda não foi paga (todos os meses, a que vence primeiro em cima). Clique em "💡 Pagar a RGE" para ver a conta, copiar o Pix e marcar paga.'
     :cb.vista==='lista'?'Clique num cliente para ver todos os meses dele.':'Cada coluna é uma aba da planilha (mês da cobrança). Clique num cliente para ver os detalhes.';
   const pill=(e,curto)=>`<span class="cb-st ${e}">${(curto?CB_CURTO:CB_ST)[e]||e}</span>`;
   if(cb.vista==='lista'){
-    const lista=de(cb.grupo).sort(cb.grupo==='rge'?(a,b)=>(a.vr<b.vr?-1:a.vr>b.vr?1:0)||a.cli.n.localeCompare(b.cli.n,'pt-BR')
+    const vR=x=>{const r=cbRgeRisco(x);return r?r.venc:x.vr||'9999'};
+    const lista=de(cb.grupo).sort(cb.grupo==='rgev'?(a,b)=>(vR(a)<vR(b)?-1:vR(a)>vR(b)?1:0)||a.cli.n.localeCompare(b.cli.n,'pt-BR')
+      :cb.grupo==='rge'?(a,b)=>(a.vr<b.vr?-1:a.vr>b.vr?1:0)||a.cli.n.localeCompare(b.cli.n,'pt-BR')
       :(a,b)=>a.pri-b.pri||(a.c<b.c?1:a.c>b.c?-1:0)||a.cli.n.localeCompare(b.cli.n,'pt-BR'));
     const MAX=500,E=anaEsc;
     $('cbCorpo').innerHTML=lista.length?lista.slice(0,MAX).map(x=>{const c=x.cli;
@@ -5239,8 +5250,8 @@ function cbRender(){
       <td class="num" data-l="Fatura">${x.v>0?brl(x.v):'—'}${cbPortalTag(x)}</td>
       <td data-l="Cobrança">${x.cob?anaDataBR(x.cob):'—'}${x.vr?'<small>venc. RGE '+cbDM(x.vr)+'</small>':''}</td>
       <td>${pill(x.f||x.e)}${x.st&&CB_ST[x.e]&&x.e!=='outro'&&x.st.toUpperCase()!==CB_ST[x.e].toUpperCase()?'<small>'+E(x.st)+'</small>':''}</td>
-      <td class="cb-motivo">${x.mot||''}${cbRgeTxt(x)}</td><td>${cbBotoes(x)}</td></tr>`}).join('')
-      :`<tr><td colspan="7" class="ana-vazio">${cb.grupo==='rge'?'Nenhuma conta da RGE para pagar: todo cliente que pagou já tem a conta da RGE paga ✓':'Nenhuma cobrança com esses filtros.'}</td></tr>`;
+      <td class="cb-motivo">${x.mot||''}${cbRgeTxt(x)}${cbRiscoTxt(x)}</td><td>${cbBotoes(x)}</td></tr>`}).join('')
+      :`<tr><td colspan="7" class="ana-vazio">${cb.grupo==='rgev'?'Nenhuma conta da RGE vencendo sem estar paga ✓':cb.grupo==='rge'?'Nenhuma conta da RGE para pagar: todo cliente que pagou já tem a conta da RGE paga ✓':'Nenhuma cobrança com esses filtros.'}</td></tr>`;
     const tot=soma(lista),cl=new Set(lista.map(x=>x.k)).size;
     $('cbRodape').innerHTML=`<span>${lista.length} cobrança${lista.length===1?'':'s'} de ${cl} cliente${cl===1?'':'s'}${lista.length>MAX?' (mostrando as '+MAX+' primeiras)':''}</span><span>Faturas <b>${brl(tot)}</b></span>`;
     $('cbCorpo').querySelectorAll('tr[data-k]').forEach(tr=>tr.onclick=()=>cbDetalhe(tr.dataset.k,tr));
@@ -5248,7 +5259,7 @@ function cbRender(){
   }else{
     // grade: um cliente por linha, uma coluna por aba
     const ms=cb.meses,E=anaEsc;
-    const cls=Object.values(cb.cli).filter(c=>c.lista.length&&cbFiltroBase(c.lista[0])&&(cb.grupo==='todas'||c.lista.some(x=>(cb.grupo==='rge'||noMes(x))&&cbNoGrupo(x,cb.grupo))))
+    const cls=Object.values(cb.cli).filter(c=>c.lista.length&&cbFiltroBase(c.lista[0])&&(cb.grupo==='todas'||c.lista.some(x=>(cb.grupo==='rge'||cb.grupo==='rgev'||noMes(x))&&cbNoGrupo(x,cb.grupo))))
       .sort((a,b)=>b.abertos.length-a.abertos.length||a.n.localeCompare(b.n,'pt-BR'));
     $('cbGradeCab').innerHTML='<tr><th class="fixa">Cliente</th>'+ms.map(m=>`<th class="m${m===cb.mes?' on':''}">${MESES_NOME[+m.slice(5,7)-1]}<small style="display:block;font-weight:500">${m.slice(2,4)}</small></th>`).join('')+'<th class="num">Em aberto</th></tr>';
     const pior=l=>l.slice().sort((a,b)=>(CB_PRI[a.f||a.e]??5)-(CB_PRI[b.f||b.e]??5))[0];
@@ -5538,7 +5549,8 @@ function cbfCard(x,et,mes){
     h+=`<small class="ok">✓ Cliente pagou ${E(cbfPagoTxt(x))}</small>`+(et.antiga?`<small>Conta da RGE antiga: já saiu da PROGRAMAÇÃO</small>`
       :`<small class="ok">✓ RGE paga${st.em?' '+cbDM(st.em):''} · ${E(cbfComoRge(x,st))}</small>`);
   }
-  if((et.k==='cob'||et.k==='cli')&&cb.rgeOk&&x.vr){const st=cbRgeSt(x);if(st.paga)h+=`<small class="av">RGE já paga antes do cliente (${E(cbfComoRge(x,st))})</small>`}
+  if((et.k==='cob'||et.k==='cli')&&cb.rgeOk&&x.vr){const st=cbRgeSt(x);if(st.paga)h+=`<small class="av">RGE já paga antes do cliente (${E(cbfComoRge(x,st))})</small>`;
+    else{const r=cbRgeRisco(x);if(r){cls='urg';h+=`<small class="urg">⏰ Conta da RGE ${cbRiscoQuando(r)}</small>`}}}
   return `<button ${ab.replace('CLS',cls)}>${h}</button>`;
 }
 function cbRenderFluxo(){
@@ -5651,6 +5663,37 @@ function cbRgeSt(x){
   return st;
 }
 const cbRgeAPagar=x=>x.e==='pago'&&!!cb.rgeOk&&cbRgeSt(x).aPagar;
+/* ⏰ conta da RGE vencendo: a conta da RGE desta cobrança não está paga e vence em até CB_RGE_DIAS dias (ou já venceu, há até 45 dias).
+   Vale com o cliente já pago (falta a OZZ pagar a RGE) ou ainda devendo (cobrar hoje ou decidir se a OZZ paga antes). */
+const CB_RGE_DIAS=5;
+function cbRgeRisco(x){
+  if(!cb.rgeOk||x.fora||!x.vr||x.e==='aguarda_1a')return null;
+  const st=cbRgeSt(x);if(st.paga)return null;
+  if(x.e==='pago'&&!st.aPagar)return null;
+  const o=st.ab[0],venc=o?o.venc:x.vr;
+  if(venc<cb.rgeRecente)return null;   // conta antiga (já saiu da PROGRAMAÇÃO)
+  const d=cbDias(cb.hoje,venc);if(d>CB_RGE_DIAS)return null;
+  return {d,venc,st,valor:st.ab.reduce((t,o)=>t+(o.valor||0),0),cliPagou:x.e==='pago'};
+}
+const cbRiscoQuando=r=>r.d<0?'venceu há '+(-r.d)+' dia'+(r.d===-1?'':'s')+' ('+cbDM(r.venc)+')':r.d===0?'vence hoje ('+cbDM(r.venc)+')':'vence em '+r.d+' dia'+(r.d===1?'':'s')+' ('+cbDM(r.venc)+')';
+/* linha curta para a cobrança que o cliente ainda não pagou (a do cliente pago já tem o "Falta pagar a conta da RGE") */
+function cbRiscoTxt(x){
+  if(x.e==='pago')return '';const r=cbRgeRisco(x);if(!r)return '';
+  return `<span class="cb-rge-st urg">⏰ A conta da RGE${r.valor?' de '+brl(r.valor):''} ${cbRiscoQuando(r)} e o cliente ainda não pagou</span>`;
+}
+function cbRgeAlertaRender(){
+  const el=$('cbRgeAlerta');if(!el)return;
+  const l=cb.dados&&cb.rgeOk?cb.L.filter(x=>cbFiltroBase(x)&&cbRgeRisco(x)):[];
+  if(!l.length){el.hidden=true;el.innerHTML='';return}
+  const pg=l.filter(x=>x.e==='pago').length,dev=l.length-pg,venc=l.filter(x=>cbRgeRisco(x).d<0).length;
+  const ate=new Date(cb.hoje+'T12:00:00');ate.setDate(ate.getDate()+CB_RGE_DIAS);
+  el.hidden=false;
+  const pl=l.length===1,dd=cbDM(ate.toISOString().slice(0,10));
+  el.innerHTML=`<span>⏰ <b>${l.length} conta${pl?'':'s'} da RGE sem pagar ${venc===l.length?(pl?'já venceu':'já venceram'):'vence'+(pl?'':'m')+' até '+dd}</b>${venc&&venc<l.length?' · '+venc+' já vencida'+(venc===1?'':'s'):''}.
+    <small>${[pg?pg+' com o cliente já pago: pague a conta da RGE':'',dev?dev+' com o cliente ainda devendo: cobre hoje ou decida se a OZZ paga antes':''].filter(Boolean).join(' · ')}</small></span>
+    <button type="button" class="btn sec sm" id="cbRgeAlertaVer">Ver ${l.length===1?'esta':'estas'}</button>`;
+  $('cbRgeAlertaVer').onclick=()=>{cb.vista='lista';cb.grupo='rgev';try{localStorage.setItem('ozz_cb_vista','lista')}catch(e){}cbRender();$('cbListaBox').scrollIntoView({behavior:'smooth',block:'start'})};
+}
 /* o que aconteceu com a conta da RGE (linha curta, com HTML), para as cobranças pagas pelo cliente */
 function cbRgeTxt(x){
   if(!cb.rgeOk||x.e!=='pago'||x.fora)return '';
@@ -5664,6 +5707,84 @@ function cbRgeTxt(x){
   if(!st.cs.length)return `<span class="cb-rge-st ap">💡 Falta pagar a conta da RGE (vence ${anaDataBR(x.vr)}; não achei a conta na PROGRAMAÇÃO)</span>`;
   const v=st.ab.reduce((t,o)=>t+(o.valor||0),0),o=st.ab[0];
   return `<span class="cb-rge-st ap">💡 Falta pagar a conta da RGE: ${st.ab.length>1?st.ab.length+' contas, ':''}${brl(v)}, ${cbVenceRel(o.venc)} (${cbDM(o.venc)})</span>`;
+}
+/* ===== Fila guiada das cobranças: abre uma cobrança por vez, na ordem do que é mais urgente =====
+   1. conta da RGE vencendo (cliente devendo ou já pago)  2. atrasadas  3. conta da RGE que não saiu no prazo  4. enviar a cobrança  5. pagar a RGE (quem paga as contas)
+   Olha todos os meses e respeita os filtros de vendedor, investidor e busca. "Feito" fica guardado só neste navegador, no dia; "Pular" só nesta sessão. */
+const CB_FILA={risco:{p:0,t:'Conta da RGE vencendo'},atr:{p:1,t:'Cobrança atrasada'},pdt:{p:2,t:'Conta da RGE não saiu no prazo'},env:{p:3,t:'Enviar a cobrança'},rge:{p:4,t:'Cliente pagou: pagar a RGE'}};
+const cbFila={ativa:false,atual:null,pulados:new Set()};
+function cbFilaTipo(x){
+  if(x.fora||x.e==='aguarda_1a')return null;
+  if(cbRgeRisco(x)&&(x.e!=='pago'||hjPode('ana')))return 'risco';
+  if(x.e==='pago')return cbRgeAPagar(x)&&hjPode('ana')?'rge':null;
+  if(x.f==='vencida'||x.f==='atrasado')return 'atr';
+  if(x.f==='pendente')return 'pdt';
+  if(x.f==='tem_fatura'||x.f==='enviar')return 'env';
+  return null;
+}
+const cbFilaCh=(x,t)=>x.k+'|'+x.c+'|'+(x.l||0)+'|'+t;
+function cbFilaFeitos(){try{const o=JSON.parse(localStorage.getItem('ozz_cb_fila')||'null');return new Set(o&&o.dia===cb.hoje?o.k:[])}catch(e){return new Set()}}
+function cbFilaFeito(ch){const f=cbFilaFeitos();f.add(ch);try{localStorage.setItem('ozz_cb_fila',JSON.stringify({dia:cb.hoje,k:[...f]}))}catch(e){}cbFila.feitosMem=cbFila.feitosMem||new Set();cbFila.feitosMem.add(ch)}
+function cbFilaItens(){
+  if(!cb.dados)return [];const fe=cbFilaFeitos();if(cbFila.feitosMem)cbFila.feitosMem.forEach(c=>fe.add(c));
+  const qd=x=>{const r=cbRgeRisco(x);return r?r.venc:x.f==='pendente'&&x.prazo?x.prazo.d:x.cob||x.vr||'9999'};
+  const l=[];cb.L.forEach(x=>{if(!cbFiltroBase(x))return;const t=cbFilaTipo(x);if(t)l.push({x,t,ch:cbFilaCh(x,t),feito:fe.has(cbFilaCh(x,t))})});
+  return l.sort((a,b)=>CB_FILA[a.t].p-CB_FILA[b.t].p||(qd(a.x)<qd(b.x)?-1:qd(a.x)>qd(b.x)?1:0)||a.x.cli.n.localeCompare(b.x.cli.n,'pt-BR'));
+}
+function cbFilaProx(excl){return cbFilaItens().find(o=>!o.feito&&!cbFila.pulados.has(o.ch)&&o.ch!==excl)||null}
+function cbFilaConta(){const l=cbFilaItens(),fe=cbFilaFeitos();if(cbFila.feitosMem)cbFila.feitosMem.forEach(c=>fe.add(c));const r=l.filter(o=>!o.feito).length;return {f:fe.size,n:fe.size+r,r,l}}
+function cbFilaRender(){
+  const el=$('cbFila');if(!el)return;const E=anaEsc;
+  if(!cb.dados){el.hidden=true;return}
+  const {f,n,r,l}=cbFilaConta(),px=cbFilaProx(null),pul=l.filter(o=>!o.feito&&cbFila.pulados.has(o.ch)).length;
+  if(!n){el.hidden=true;return}
+  const porT={};l.filter(o=>!o.feito).forEach(o=>{porT[o.t]=(porT[o.t]||0)+1});
+  const nomes={risco:['com a RGE vencendo','com a RGE vencendo'],atr:['atrasada','atrasadas'],pdt:['conta da RGE que não saiu','contas da RGE que não saíram'],env:['para enviar','para enviar'],rge:['RGE a pagar','RGE a pagar']};
+  el.hidden=false;
+  el.innerHTML=`<div class="ri-fila-txt"><b>${r?'Fila de cobrança de hoje: '+f+' de '+n+' feitas':'🎉 Fila de hoje terminada: '+f+' feita'+(f===1?'':'s')}</b>
+      <small>${r?Object.keys(CB_FILA).filter(t=>porT[t]).map(t=>porT[t]+' '+nomes[t][porT[t]===1?0:1]).join(' · '):'Nada urgente faltando.'}${px?'<br>Próximo: <b>'+E(px.x.cli.n)+'</b> ('+E(CB_FILA[px.t].t)+')':pul?'<br>'+pul+' pulada'+(pul===1?'':'s')+' esperando':''}</small>
+      <div class="ri-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${f}" aria-label="Cobranças feitas hoje"><i style="width:${n?Math.round(f*100/n):0}%"></i></div></div>
+    <span style="display:flex;gap:8px;flex-wrap:wrap">${px?`<button class="btn pri sm" type="button" id="cbFilaIr">${cbFila.ativa?'▶ Continuar a fila':'▶ Começar a fila'}</button>`:''}${pul?`<button class="btn sec sm" type="button" id="cbFilaPul">↺ Voltar às ${pul} pulada${pul===1?'':'s'}</button>`:''}</span>`;
+  const b=$('cbFilaIr');if(b)b.onclick=()=>{cbFila.ativa=true;cbFilaAbrir(cbFilaProx(null),b)};
+  const bp=$('cbFilaPul');if(bp)bp.onclick=()=>{cbFila.pulados.clear();cbFila.ativa=true;cbFilaAbrir(cbFilaProx(null),bp)};
+}
+function cbFilaAbrir(o,volta){
+  if(!o){cbFila.atual=null;cbFechar();cbFilaRender();
+    const pul=cbFilaItens().filter(i=>!i.feito&&cbFila.pulados.has(i.ch)).length;if(!pul)cbFila.ativa=false;
+    setTimeout(()=>alert(pul?'Fim da fila. Ficaram '+pul+' pulada'+(pul===1?'':'s')+': use "Voltar às puladas" para terminar.':'🎉 Fila de cobrança de hoje terminada.'),50);return}
+  cbFila.atual={k:o.x.k,c:o.x.c,l:o.x.l||0,t:o.t,ch:o.ch};
+  cbDetalhe(o.x.k,volta||cb.volta);
+}
+// a cobrança da fila que está aberta (procurada de novo: a lista é refeita quando chega uma leitura nova)
+function cbFilaX(){const a=cbFila.atual;return a?cb.L.find(x=>x.k===a.k&&x.c===a.c&&(x.l||0)===a.l)||null:null}
+function cbFilaGuia(k){
+  const a=cbFila.atual;if(!cbFila.ativa||!a||a.k!==k)return '';
+  const x=cbFilaX();if(!x)return '';
+  const E=anaEsc,c=x.cli,tAgora=cbFilaTipo(x),resolvido=tAgora!==a.t,{f,n}=cbFilaConta(),r=cbRgeRisco(x);
+  const tel=String(c.tel||'').replace(/\D/g,''),tW=tel.length>=10?(tel.length>=12?tel:'55'+tel):'';
+  const ctt=(a.t==='risco'&&x.e!=='pago')||a.t==='atr'?`<div class="cb-guia-ctt">${c.tel?`<a href="tel:${E(tel)}">📞 ${E(c.tel)}</a>`:'<span>sem telefone na CLIENTES</span>'}${tW?`<a href="https://wa.me/${E(tW)}" target="_blank" rel="noopener">WhatsApp ↗</a>`:''}${c.resp?'<span>Responsável: '+E(c.resp)+'</span>':''}</div>`:'';
+  const mes=fxMesNome(x.c)+(x.v>0?' · '+brl(x.v):'');
+  let oq;
+  if(resolvido)oq='✓ Resolvido: agora está "'+E(CB_ST[x.f||x.e]||x.f||x.e)+'"'+(r&&x.e==='pago'?' · falta pagar a conta da RGE':'')+'.';
+  else if(a.t==='risco')oq=x.e==='pago'?`O cliente pagou e a conta da RGE${r.valor?' de <b>'+brl(r.valor)+'</b>':''} <b>${cbRiscoQuando(r)}</b>: pague a conta da RGE.`
+    :`A conta da RGE${r.valor?' de <b>'+brl(r.valor)+'</b>':''} <b>${cbRiscoQuando(r)}</b> e o cliente ainda não pagou a cobrança. Cobre o cliente hoje; se ele não pagar a tempo, abra a conta da RGE e decida se a OZZ paga antes.`;
+  else if(a.t==='atr')oq=`A cobrança${x.v>0?' de <b>'+brl(x.v)+'</b>':''} venceu${x.cob?' em <b>'+anaDataBR(x.cob)+'</b> (há '+cbDias(x.cob,cb.hoje)+' dias)':''}. Cobre o cliente; se ele já pagou, marque paga.`;
+  else if(a.t==='pdt')oq=`A conta da RGE deveria ter saído${x.prazo?' em <b>'+anaDataBR(x.prazo.d)+'</b>'+(x.prazo.est?' (estimado)':''):''} e não saiu. Confira no site da RGE ou leia a fatura no Leitor; com a conta, marque a cobrança emitida.`;
+  else if(a.t==='env')oq=`A fatura da RGE já chegou: envie a cobrança${x.v>0?' de <b>'+brl(x.v)+'</b>':''} ao cliente e marque como enviada.`;
+  else oq=`O cliente pagou: pague a conta da RGE (Pix copia e cola) e marque paga.`;
+  const fim=resolvido?'Próximo →':(a.t==='atr'||(a.t==='risco'&&x.e!=='pago'))?'📞 Já cobrei → próximo':a.t==='pdt'?'✓ Conferi → próximo':'✓ Feito → próximo';
+  return `<div class="ri-guia" role="region" aria-label="Fila de cobrança">
+    <div class="ri-guia-top"><b>▶ Fila de cobrança · ${f} de ${n} feitas</b><button type="button" class="cb-passo sec" data-cbfila="sair">Sair da fila</button></div>
+    <div class="ri-prog" aria-hidden="true"><i style="width:${n?Math.round(f*100/n):0}%"></i></div>
+    <p style="margin:10px 0 6px;font-size:14px;line-height:1.5"><span class="cb-st ${resolvido?'pago':a.t==='env'||a.t==='pdt'?'enviar':'atrasado'}">${E(CB_FILA[a.t].t)}</span> <b>${E(mes)}</b>${x.ref?' <small>ref. RGE '+cbRef(x.ref)+'</small>':''}</p>
+    <p style="margin:0 0 10px;font-size:14px;line-height:1.5">${oq}</p>${ctt}
+    <div class="ri-guia-bts">${resolvido?'':cbBotoes(x)}<button class="btn pri sm" type="button" data-cbfila="feito">${fim}</button><button class="btn sec sm" type="button" data-cbfila="pular">Pular por agora →</button></div></div>`;
+}
+function cbFilaLiga(){
+  $('cbMCorpo').querySelectorAll('[data-cbfila]').forEach(b=>b.onclick=e=>{e.stopPropagation();const a=cbFila.atual;if(!a)return;const ac=b.dataset.cbfila;
+    if(ac==='sair'){const k=a.k;cbFila.ativa=false;cbFila.atual=null;cbFilaRender();cbDetalhe(k,cb.volta);return}
+    if(ac==='pular')cbFila.pulados.add(a.ch);else cbFilaFeito(a.ch);
+    cbFilaRender();cbFilaAbrir(cbFilaProx(a.ch))});
 }
 /* ----- janela "Pagar a conta da RGE" ----- */
 function cbRgeAbrir(x){
@@ -7446,8 +7567,9 @@ const CB_AC={emitida:'Marcar emitida',enviada:'Marcar enviada',paga:'Marcar paga
 function cbBotoes(x,comDesfazer){
   const p=cbProximo(x),a=x.and||{},tem=a.emitida||a.enviada||a.paga;
   const rot=p==='enviada'&&x.f==='tem_fatura'?'Cobrança enviada ✓':CB_AC[p];
-  const rg=x.e==='pago'&&cb.rgeOk&&x.vr&&!x.fora?cbRgeSt(x):null;
-  return (rg&&rg.aPagar?`<button type="button" class="cb-passo cb-rge" data-i="${x.i}" data-ac="rge" title="O cliente pagou: falta pagar a conta da RGE">💡 Pagar a RGE</button>`
+  const rg=x.e==='pago'&&cb.rgeOk&&x.vr&&!x.fora?cbRgeSt(x):null,rr=x.e!=='pago'?cbRgeRisco(x):null;
+  return (rr?`<button type="button" class="cb-passo cb-risco" data-i="${x.i}" data-ac="rge" title="A conta da RGE ${cbRiscoQuando(rr)} e o cliente ainda não pagou: veja a conta e decida se a OZZ paga antes">⏰ Conta da RGE</button>`:'')+
+    (rg&&rg.aPagar?`<button type="button" class="cb-passo cb-rge" data-i="${x.i}" data-ac="rge" title="O cliente pagou: falta pagar a conta da RGE">💡 Pagar a RGE</button>`
       :rg&&comDesfazer&&rg.cs.length?`<button type="button" class="cb-passo sec" data-i="${x.i}" data-ac="rge" title="A conta da RGE desta cobrança, o Pix e o comprovante">Conta da RGE</button>`:'')+
     (p?`<button type="button" class="cb-passo" data-i="${x.i}" data-ac="${p}"${x.f==='tem_fatura'?' title="Marca a cobrança como enviada ao cliente: ela passa para Aguardando pagamento"':''}>${rot}</button>`:'')+
     (comDesfazer&&tem?`<button type="button" class="cb-passo sec" data-i="${x.i}" data-ac="desfazer" title="Volta o último passo marcado no portal">Desfazer</button>`:'');
@@ -7506,7 +7628,7 @@ function cbDetalhe(k,volta){
   $('cbMSub').textContent=[c.uc&&'UC '+c.uc,c.ucA&&'UC antiga '+c.ucA,c.cid].filter(Boolean).join(' · ');
   const ab=c.abertos,atr=ab.filter(x=>x.e==='atrasado'||x.e==='vencida'),soma=l=>l.reduce((a,x)=>a+(x.v>0?x.v:0),0);
   const pagos=c.lista.filter(x=>x.e==='pago'),up=pagos[pagos.length-1];
-  let h=`<div class="ficha-kpis">
+  let h=cbFilaGuia(k)+`<div class="ficha-kpis">
     <div class="ficha-kpi${ab.length?' alerta':''}"><small>Em aberto</small><b>${ab.length?ab.length+(ab.length===1?' mês':' meses'):'nada'}</b></div>
     <div class="ficha-kpi${atr.length?' alerta':''}"><small>Atrasado</small><b>${atr.length?brl(soma(atr)):'—'}</b></div>
     <div class="ficha-kpi"><small>Última paga</small><b>${up?fxMesNome(up.c):'—'}</b></div>
@@ -7573,11 +7695,11 @@ function cbDetalhe(k,volta){
         x.pg&&'PGTO '+x.pg.toLowerCase()+(x.refPg?' ('+x.refPg.toLowerCase()+')':''),x.obs&&'obs.: '+x.obs].filter(Boolean).map(E).join(' · ');
       return `<tr><td data-l="Mês"><b>${fxMesNome(x.c)}</b><small>${x.fora?'fora das abas':'aba '+E(ab)+(x.l?', linha '+x.l:'')}</small></td><td class="num" data-l="Fatura">${x.v>0?brl(x.v):'—'}</td>
         <td data-l="Cobrança">${x.cob?anaDataBR(x.cob):'—'}</td><td><span class="cb-st ${x.f||x.e}">${CB_ST[x.f||x.e]||x.e}</span>${x.st?'<small>'+E(x.st)+'</small>':''}</td>
-        <td class="cb-motivo">${det||'—'}${(x.e!=='pago'||x.and)&&x.motBase?'<br>'+x.motBase:''}${cbRgeTxt(x)}</td><td>${cbBotoes(x,true)}</td></tr>`}).join('')+'</tbody></table></div></div></section>';
+        <td class="cb-motivo">${det||'—'}${(x.e!=='pago'||x.and)&&x.motBase?'<br>'+x.motBase:''}${cbRgeTxt(x)}${cbRiscoTxt(x)}</td><td>${cbBotoes(x,true)}</td></tr>`}).join('')+'</tbody></table></div></div></section>';
   $('cbMCorpo').innerHTML=h;
   $('cbEdSalvar').onclick=()=>cbSalvarCliente(c);
   $('cbMCorpo').querySelectorAll('.cb-ozz-bt').forEach(b=>b.onclick=()=>cbOzzSalvar(c,b));
-  cbLigaBotoes($('cbMCorpo'));cbLigaPdf($('cbMCorpo'));
+  cbLigaBotoes($('cbMCorpo'));cbLigaPdf($('cbMCorpo'));cbFilaLiga();
   $('cbMCorpo').querySelectorAll('.cb-calcbt').forEach(b=>b.onclick=e=>{e.stopPropagation();calcAbrir(b.dataset.k,b.dataset.ref)});
   $('cbMCorpo').querySelectorAll('button[data-aj]').forEach(b=>b.onclick=()=>cbAjustar(b.dataset.aj,c));
   posCarregar('cbPos',[c.uc,c.ucA],c.n);
