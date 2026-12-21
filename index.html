@@ -7837,13 +7837,29 @@ function astWa(tel,nome,link){let t=String(tel||'').replace(/\D/g,'');if(t.lengt
   const m='Olá'+(nome?', '+String(nome).trim().split(/\s+/)[0]:'')+'! Aqui é da OZZ Energia. Segue o link para assinar o seu Termo de Adesão:\n'+link+'\n\nO mesmo link também foi para o seu e-mail. Qualquer dúvida, é só chamar.';
   return 'https://wa.me/'+(t.length>=12?t:'')+'?text='+encodeURIComponent(m)}
 function astBotoes(x){const E=anaEsc,e=astPed.env[x.id],envia=astEnvia();
-  if(e)return `<span class="pd-ok" title="${E(e.sig||'')}${e.obs?' · '+E(e.obs):''}">✍️ Asten nº ${E(e.env)}: ${E(e.sit)}</span>${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}" title="Copia o link de assinatura do cliente">🔗 Link do cliente</button><a class="btn sec sm" href="${E(astWa(x.whats,x.repNome||x.cliente,e.linkCli))}" target="_blank" rel="noopener" title="Abre o WhatsApp com a mensagem e o link prontos">📲 WhatsApp</a>`:''}${envia?`<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button>`:''}${envia&&/Cancelado|Expirado/.test(e.sit)&&x.sit==='Aguardando assinatura'&&x.temTermoPdf?`<button class="btn sec sm" type="button" data-asten="${E(x.id)}">✍️ Enviar de novo</button>`:''}`;
+  if(e)return `<span class="pd-ok" title="${E(e.sig||'')}${e.obs?' · '+E(e.obs):''}">✍️ Asten nº ${E(e.env)}: ${E(e.sit)}</span>${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}" data-astenv="${E(e.env)}" title="Pede à Asten o link de assinatura atual do cliente e copia">🔗 Link do cliente</button><a class="btn sec sm" href="${E(astWa(x.whats,x.repNome||x.cliente,e.linkCli))}" data-astwa="${E(e.env)}" data-tel="${E(x.whats||'')}" data-nome="${E(x.repNome||x.cliente||'')}" target="_blank" rel="noopener" title="Pede à Asten o link atual e abre o WhatsApp com a mensagem pronta">📲 WhatsApp</a>`:''}${envia?`<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button>`:''}${envia&&/Cancelado|Expirado/.test(e.sit)&&x.sit==='Aguardando assinatura'&&x.temTermoPdf?`<button class="btn sec sm" type="button" data-asten="${E(x.id)}">✍️ Enviar de novo</button>`:''}`;
   if(x.sit!=='Aguardando assinatura')return '';
   return envia&&x.temTermoPdf?`<button class="btn pri sm" type="button" data-asten="${E(x.id)}" title="Cria o envelope na Asten com o termo e manda o link de assinatura para o cliente">✍️ Enviar pela Asten</button>`
     :''}
+/** O link de acesso da Asten vence antes do envelope ("O link utilizado para acesso ao documento expirou"): pede o link atual à Asten.
+ *  Se não der (portal desatualizado, Asten fora do ar), avisa e devolve o link guardado. */
+async function astLinkAtual(env,velho){
+  const r=await sheetApi('asten_link',{pedido:{env}},{espera:60000});
+  if(r&&r.ok&&r.linkCli){Object.values(astPed.env||{}).forEach(e=>{if(e.env===env)e.linkCli=r.linkCli});
+    return r.linkCli}
+  let er=(r&&r.erro)||'não consegui falar com a Asten';if(/ação desconhecida/.test(er))er='a planilha do portal ainda não tem esta função (atualize o Apps Script)';
+  alert('⚠️ Não consegui pegar um link novo: '+er+'.\n\nVou usar o link guardado no envio, que pode estar vencido. Se estiver, na plataforma da Asten: envelope nº '+env+' → Reenviar links de assinatura.');
+  return velho}
 function astLiga(raiz,depois){
   raiz.querySelectorAll('[data-asten]').forEach(b=>b.onclick=()=>astAbrir(b.dataset.asten,depois));
-  raiz.querySelectorAll('[data-astlink]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.astlink);b.textContent='Copiado ✓'}catch(e){prompt('Link de assinatura do cliente:',b.dataset.astlink)}});
+  raiz.querySelectorAll('[data-astlink]').forEach(b=>b.onclick=async()=>{const t0=b.textContent;let lk=b.dataset.astlink;
+    if(b.dataset.astenv){b.disabled=true;b.textContent='⏳ pedindo à Asten…';lk=await astLinkAtual(b.dataset.astenv,lk);b.dataset.astlink=lk;b.disabled=false;b.textContent=t0}
+    try{await navigator.clipboard.writeText(lk);b.textContent='Copiado ✓'}catch(e){prompt('Link de assinatura do cliente:',lk)}});
+  // WhatsApp: abre a janela já no clique (senão o celular bloqueia) e põe o link atual quando a Asten responder
+  raiz.querySelectorAll('[data-astwa]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();const w=window.open('about:blank','_blank');
+    const velho=(decodeURIComponent((a.href.split('text=')[1]||'')).match(/https?:\/\/\S+/)||[''])[0];
+    const lk=await astLinkAtual(a.dataset.astwa,velho),url=astWa(a.dataset.tel,a.dataset.nome,lk);a.href=url;
+    if(w&&!w.closed)w.location.href=url;else location.href=url});
   raiz.querySelectorAll('[data-astatu]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='⏳';
     const r=await sheetApi('asten_atualizar',{pedido:{env:b.dataset.astatu}},{espera:90000});
     if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não consegui consultar a Asten'));b.disabled=false;b.textContent='↻ Asten';return}
@@ -7945,7 +7961,7 @@ function astAvLista(box,depois){box=box&&box.nodeType?box:$('astAvLista');depois
   box.innerHTML=L.map(e=>`<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;margin-bottom:8px">
     <div style="min-width:220px;flex:1"><b>${E(e.cliente)}</b> <small class="muted">· envelope nº ${E(e.env)} · enviado ${E(e.em)}${e.por?' por '+E(e.por):''}</small>
       <div style="font-size:14px;margin-top:2px"><b>${E(e.sit)}</b>${e.sig?' · '+E(e.sig):''}</div>${e.obs?`<small class="muted">${E(e.obs)}</small>`:''}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}">🔗 Link do cliente</button><a class="btn sec sm" href="${E(astWa('',(e.sig||'').replace(/^1\.\s*/,'').split(' (')[0],e.linkCli))}" target="_blank" rel="noopener">📲 WhatsApp</a>`:''}<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button></div></div>`).join('');
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}" data-astenv="${E(e.env)}" title="Pede à Asten o link de assinatura atual do cliente e copia">🔗 Link do cliente</button><a class="btn sec sm" href="${E(astWa('',(e.sig||'').replace(/^1\.\s*/,'').split(' (')[0],e.linkCli))}" data-astwa="${E(e.env)}" data-tel="" data-nome="${E((e.sig||'').replace(/^1\.\s*/,'').split(' (')[0])}" target="_blank" rel="noopener">📲 WhatsApp</a>`:''}<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button></div></div>`).join('');
   astLiga(box,depois)}
 $('astOk').onclick=async()=>{const b=$('astOk');
   const aut=[...$('astModal').querySelectorAll('[data-aut]:checked')].map(k=>k.dataset.aut).join(',');

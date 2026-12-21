@@ -446,9 +446,9 @@ function doPost(e) {
       if (/^asten_(testar|consultar)$/.test(req.acao) && usuario.perfil !== 'ti') return json({ ok: false, erro: 'só o TI usa esta tela', perfil: true });
       if (req.acao === 'asten_testar') return json(astenTestar());
       if (req.acao === 'asten_consultar') return json(astenConsultar(req.servico, req.params));
-      if (/^asten_(previa|enviar|atualizar)$/.test(req.acao) && !soTI && !podeTermo_(usuario)) {
+      if (/^asten_(previa|enviar|atualizar|link)$/.test(req.acao) && !soTI && !podeTermo_(usuario)) {
         let id = String(req.pedido && req.pedido.id || '');
-        if (req.acao === 'asten_atualizar') { const e = astenLer_().find(x => x.env === String(req.pedido && req.pedido.env || '')); id = e ? e.pedido : ''; }
+        if (/^asten_(atualizar|link)$/.test(req.acao)) { const e = astenLer_().find(x => x.env === String(req.pedido && req.pedido.env || '')); id = e ? e.pedido : ''; }
         const o = id ? pedLer_().find(x => x.id === id) : null;
         const meu = o && (normNome_(o.vend) === normNome_(usuario.nome) || (usuario.email && o.email.toLowerCase() === String(usuario.email).toLowerCase()));
         if (!meu) return json({ ok: false, erro: 'você só mexe na Asten com os pedidos que você fez' });
@@ -457,6 +457,7 @@ function doPost(e) {
       if (req.acao === 'asten_enviar') return json(astenEnviar(req.pedido || {}, usuario));
       if (req.acao === 'asten_listar') return json(astenListar(usuario));
       if (req.acao === 'asten_atualizar') return json(astenAtualizar(req.pedido || {}));
+      if (req.acao === 'asten_link') return json(astenLinkNovo(req.pedido || {}));
     }
     if (/^asaas_uc_/.test(req.acao)) {   // só o TI: grava a UC na "Referência externa" do cliente no Asaas
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -3754,6 +3755,40 @@ function astenAtualizar(d) {
     if (lista.length) env.listaSignatarios = lista;
   }
   return astenAplicar_(x, env);
+}
+
+/** Link de assinatura atual de um envelope (o link de acesso da Asten vence antes do envelope: "O link utilizado para acesso ao documento
+ *  expirou"). Pede de novo à Asten (obterLinksDeAssinatura), guarda na aba e devolve { ok, linkCli, linkOzz, mudou }. Só leitura na Asten. */
+function astenLinkNovo(d) {
+  const x = astenLer_().find(e => e.env === String(d && d.env || ''));
+  if (!x) return { ok: false, erro: 'envelope não encontrado na aba ' + ABA_ASTEN };
+  if (/Concluído|Cancelado|Expirado|Arquivado/.test(x.sit)) return { ok: false, erro: 'o envelope está ' + x.sit + (/Expirado/.test(x.sit) ? ': o prazo do envelope acabou, mande o termo de novo' : '') };
+  let r; try { r = astenApi_('obterLinksDeAssinatura', { idEnvelope: Number(x.env) }); } catch (e) { return { ok: false, erro: e.message }; }
+  // os links na resposta (o formato pode variar): { email, link, ordem }
+  const achados = [];
+  (function anda(o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(anda);
+    const lk = String(o.linkAcesso || o.link || o.urlAcesso || '').trim();
+    if (/^https?:\/\//.test(lk)) achados.push({ email: String(o.email || o.emailSignatario || (o.ConfigAssinatura || {}).emailSignatario || '').trim().toLowerCase(), link: lk,
+      ordem: Number(o.ordem || o.ordemAssinatura) || 0, acesso: !!o.linkAcesso });
+    Object.keys(o).forEach(k => anda(o[k])); })(r);
+  const links = achados.some(l => l.acesso) ? achados.filter(l => l.acesso) : achados;   // linkAcesso primeiro (é o que vai para o signatário)
+  if (!links.length) return { ok: false, erro: 'a Asten não devolveu nenhum link para este envelope. Na plataforma da Asten: abra o envelope → Reenviar links de assinatura.' };
+  // quem é o cliente: o signatário de ordem 1 (getSignatariosPorEnvelope); sem isso, o 1º link
+  let emCli = '', emOzz = '';
+  const sg = astenSignatarios_(x.env), sigs = [];
+  (function anda(o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(anda);
+    const em = String((o.ConfigAssinatura || {}).emailSignatario || o.emailSignatario || '').trim().toLowerCase();
+    if (em && o.status != null) { sigs.push({ em: em, ordem: Number(o.ordem) || 0 }); return; }
+    Object.keys(o).forEach(k => anda(o[k])); })(sg.r);
+  sigs.sort((a, b) => a.ordem - b.ordem);
+  if (sigs[0]) emCli = sigs[0].em; if (sigs[1]) emOzz = sigs[1].em;
+  const de = em => (em && links.find(l => l.email === em)) || null;
+  const ord = links.slice().sort((a, b) => a.ordem - b.ordem);
+  const cli = de(emCli) || ord[0], ozz = de(emOzz) || (x.linkOzz && ord[1]) || null;
+  const campos = { 'Link do cliente': cli.link, 'Atualizado em': Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') };
+  if (ozz && ozz.link !== cli.link) campos['Link da OZZ'] = ozz.link;
+  astenPut_(x._linha, campos);
+  return { ok: true, linkCli: cli.link, linkOzz: ozz ? ozz.link : '', mudou: cli.link !== x.linkCli };
 }
 
 /** Aviso da Asten (webhook): confere a chave e atualiza o envelope. Responde rápido. */
