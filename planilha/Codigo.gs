@@ -9065,8 +9065,18 @@ function relInvDados(req) {
       const nome = String(tf.nome[i] || '').replace(/\s+/g, ' ').trim(), ucN = txt(tf.ucN ? tf.ucN[i] : ''), ucA = txt(tf.ucA ? tf.ucA[i] : '');
       if (!nome || (dig(ucN).length < 7 && dig(ucA).length < 7)) continue;
       const b = bloco[i] || [], pgMes = {};
-      const paga = b.some(x => typeof x === 'string' && /\bPAGA\b|\bPAGAM\b|PAGO PELO INVEST/.test(N(x)) && !/\bNOS PAGA|OZZ PAGA|NOS PAGAMOS/.test(N(x)));
-      refs.forEach(o => { const x = b[o.j + 1 - iSt]; const t = x instanceof Date ? 'PAGO ' + txt(x) : N(x); if (t) pgMes[o.comp] = t; });
+      // quem paga a conta: "O SR … PAGA" / "PAGO PELO INVESTIDOR" no VENC ou no PGTO de um mês vale para aquele mês (fica em pgMes);
+      // a usina inteira é "o investidor paga" quando está fora das colunas dos meses (STATUS) ou no mês mais recente preenchido
+      const invTx = x => typeof x === 'string' && /\bPAGA\b|\bPAGAM\b|PAGO PELO INVEST/.test(N(x)) && !/\bNOS PAGA|OZZ PAGA|NOS PAGAMOS/.test(N(x));
+      const doMes = {}; refs.forEach(o => { doMes[o.j - iSt] = 1; doMes[o.j + 1 - iSt] = 1; });
+      let ultInv = false;
+      refs.slice().sort((p, q) => p.comp < q.comp ? -1 : 1).forEach(o => {
+        const v1 = b[o.j - iSt], x = b[o.j + 1 - iSt], inv = [v1, x].filter(invTx)[0];
+        const t = inv ? N(inv) : x instanceof Date ? 'PAGO ' + txt(x) : N(x);
+        if (t) pgMes[o.comp] = t;
+        if (t || (v1 !== '' && v1 != null)) ultInv = !!inv;
+      });
+      const paga = ultInv || b.some((x, j) => !doMes[j] && invTx(x));
       usinas.push({ f: 'FATURAS GERADOR', nome: nome, doc: txt(tf.doc ? tf.doc[i] : ''), conc: txt(tf.conc ? tf.conc[i] : ''), ucN: ucN, ucA: ucA, invPaga: paga, pgMes: pgMes });
       marcaUc(ucN); marcaUc(ucA);
     }
