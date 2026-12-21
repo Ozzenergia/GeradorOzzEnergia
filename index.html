@@ -1456,9 +1456,13 @@ body.locked{overflow:hidden}
 <section id="tab-assin" class="hidden">
   <div class="ana-top">
     <div><h2>Assinaturas</h2><p id="asSub">Termos de Adesão enviados pela Asten esperando a assinatura do cliente e os já assinados</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="asAtualizar" type="button">↻ Atualizar</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="asLinksBt" type="button" title="Pede à Asten o link atual de cada termo esperando assinatura (pedidos e avulsos)">🔗 Pegar links de assinatura</button><button class="btn sec sm" id="asAtualizar" type="button">↻ Atualizar</button></div>
   </div>
   <div class="alert" id="asErro"></div>
+  <div id="asLinks" hidden style="border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin:0 0 12px">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><b>🔗 Links de assinatura (atuais, pedidos à Asten)</b>
+      <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sec sm" id="asLinksTodos" type="button" disabled>📋 Copiar todos</button><button class="btn sec sm" id="asLinksFechar" type="button" aria-label="Fechar os links">✕</button></span></div>
+    <div id="asLinksSt" class="muted" style="font-size:13px;margin:4px 0 8px" aria-live="polite"></div><div id="asLinksL"></div></div>
   <div class="as-kpis" id="asKpis"></div>
   <details class="as-como"><summary>Como o cliente assina pela Asten</summary><ol>
     <li>Com o termo pronto (pedido <b>Aguardando assinatura</b>), o vendedor clica em <b>✍️ Enviar pela Asten</b>, confere os dados do cliente e envia. O PDF do termo só fica disponível para ele depois de enviar a selfie do cliente (<b>📷 Enviar selfie</b>).</li>
@@ -7831,7 +7835,7 @@ const astPed={env:{},alvo:null,depois:null};
 const astTI=()=>areasPermitidas().includes('tix');
 const astEnvia=()=>areasPermitidas().some(a=>a==='ger'||a==='ter'||a==='tix');   // o vendedor manda os pedidos dele pela Asten (quem faz o termo também pode)
 async function astCarregar(depois){const r=await sheetApi('asten_listar',{},{espera:30000});if(!r||!r.ok)return;
-  astPed.env={};(r.envelopes||[]).forEach(e=>{astPed.env[e.pedido]=e});depois&&depois()}
+  astPed.env={};astPed.lista=r.envelopes||[];astPed.lista.forEach(e=>{astPed.env[e.pedido]=e});depois&&depois()}
 /* o plano da Asten não manda pelo WhatsApp: o portal abre o WhatsApp de quem está usando, com a mensagem e o link prontos */
 function astWa(tel,nome,link){let t=String(tel||'').replace(/\D/g,'');if(t.length===10||t.length===11)t='55'+t;
   const m='Olá'+(nome?', '+String(nome).trim().split(/\s+/)[0]:'')+'! Aqui é da OZZ Energia. Segue o link para assinar o seu Termo de Adesão:\n'+link+'\n\nO mesmo link também foi para o seu e-mail. Qualquer dúvida, é só chamar.';
@@ -10294,6 +10298,44 @@ function asRender(){
   $('asAvBox').hidden=!av&&!pode;$('asAvForm').hidden=!pode;if(pode)asAvRender();if(av)astAvLista($('asAvulsos'),asRender);else $('asAvulsos').innerHTML='';
 }
 $('asAtualizar').onclick=()=>asAbrir(true);
+/* Links de assinatura de todos os termos esperando assinatura (pedidos e avulsos): o link de acesso da Asten vence antes do envelope,
+   então pede o atual de cada envelope (asten_link), um por vez, e lista com Copiar e WhatsApp */
+let asLinksVez=0;
+$('asLinksBt').onclick=async()=>{const vez=++asLinksVez,b=$('asLinksBt'),E=anaEsc;
+  $('asLinks').hidden=false;$('asLinksL').innerHTML='';$('asLinksTodos').disabled=true;$('asLinksSt').textContent='Lendo os envelopes…';b.disabled=true;
+  try{
+    await astCarregar();if(vez!==asLinksVez)return;
+    const L=(astPed.lista||[]).filter(e=>/Aguardando/.test(e.sit)).reverse();
+    if(!L.length){$('asLinksSt').textContent='Nenhum termo esperando assinatura na Asten.';return}
+    const ped=id=>(pd.lista||[]).find(x=>x.id===id)||null,res=[];
+    $('asLinksL').innerHTML=L.map((e,i)=>{const p=ped(e.pedido),av=/^AVULSO/.test(e.pedido);
+      const nome=p?(p.repNome||p.cliente):(e.sig||'').replace(/^1\.\s*/,'').split(' (')[0]||e.cliente;
+      return `<div data-i="${i}" style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border-top:1px solid var(--line);padding:8px 0">
+        <div style="flex:1 1 220px;min-width:0"><b>${E(e.cliente||nome)}</b> <small class="muted">· ${av?'termo avulso':'pedido '+E(e.pedido.replace(/^PT-/,''))} · envelope nº ${E(e.env)}${nome&&nome!==e.cliente?' · assina: '+E(nome):''}</small>
+          <input readonly class="as-lk" aria-label="Link de assinatura de ${E(e.cliente||nome)}" value="" placeholder="⏳ pedindo à Asten…" style="width:100%;margin-top:4px;font-size:13px"></div>
+        <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sec sm" type="button" data-cp disabled>📋 Copiar</button><a class="btn sec sm" data-wa target="_blank" rel="noopener" aria-disabled="true" style="pointer-events:none;opacity:.5">📲 WhatsApp</a></span></div>`}).join('');
+    let ok=0,falha=0;
+    for(let i=0;i<L.length;i++){if(vez!==asLinksVez)return;const e=L[i],p=ped(e.pedido),row=$('asLinksL').querySelector(`[data-i="${i}"]`);
+      $('asLinksSt').textContent=`Pedindo à Asten: ${i+1} de ${L.length}…`;
+      const r=await sheetApi('asten_link',{pedido:{env:e.env}},{espera:60000});
+      const inp=row.querySelector('input'),cp=row.querySelector('[data-cp]'),wa=row.querySelector('[data-wa]');
+      let lk='',aviso='';
+      if(r&&r.ok&&r.linkCli){lk=r.linkCli;e.linkCli=lk;ok++}
+      else{falha++;let er=(r&&r.erro)||'a Asten não respondeu';if(/ação desconhecida/.test(er))er='a planilha do portal ainda não tem esta função (atualize o Apps Script)';
+        aviso=er;lk=/Expirado|Concluído|Cancelado/.test(er)?'':(e.linkCli||'');}
+      inp.value=lk;inp.placeholder=lk?'':'sem link';
+      if(aviso)inp.insertAdjacentHTML('afterend',`<small style="color:var(--err);display:block">⚠️ ${E(aviso)}${lk?' · este é o link guardado no envio (pode estar vencido)':''}</small>`);
+      if(lk){cp.disabled=false;cp.onclick=async()=>{try{await navigator.clipboard.writeText(lk);cp.textContent='Copiado ✓'}catch(x){inp.select();prompt('Link de assinatura:',lk)}};
+        const nome=p?(p.repNome||p.cliente):(e.sig||'').replace(/^1\.\s*/,'').split(' (')[0];
+        wa.href=astWa(p?p.whats:'',nome,lk);wa.removeAttribute('aria-disabled');wa.style.pointerEvents='';wa.style.opacity=''}
+      res.push({e,lk})}
+    if(vez!==asLinksVez)return;
+    $('asLinksSt').textContent=`${ok} link${ok===1?'':'s'} atualizado${ok===1?'':'s'} pela Asten`+(falha?` · ${falha} com problema (veja o aviso na linha; na plataforma da Asten: envelope → Reenviar links de assinatura)`:'')+'.';
+    const txt=res.filter(x=>x.lk).map(x=>(x.e.cliente||'')+' (envelope '+x.e.env+'): '+x.lk).join('\n');
+    $('asLinksTodos').disabled=!txt;$('asLinksTodos').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('asLinksTodos').textContent='Copiado ✓'}catch(x){prompt('Links de assinatura:',txt)}};
+    asRender();
+  }finally{if(vez===asLinksVez)b.disabled=false}};
+$('asLinksFechar').onclick=()=>{asLinksVez++;$('asLinks').hidden=true;$('asLinksBt').disabled=false;$('asLinksTodos').textContent='📋 Copiar todos'};
 const PD_F={abertos:'Abertos',alterar:'Alteração pedida',assinar:'Aguardando assinatura',feitos:'Termo feito / assinado',recusados:'Recusados',todos:'Todos'};
 const pdNoF=(x,f)=>f==='todos'||(f==='abertos'?x.sit==='Aberto'||x.sit==='Em andamento':f==='alterar'?x.sit==='Alteração pedida':f==='assinar'?x.sit==='Aguardando assinatura':f==='feitos'?x.sit==='Termo feito'||x.sit==='Assinado':x.sit==='Recusado');
 function pdRender(){
