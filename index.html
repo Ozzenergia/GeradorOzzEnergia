@@ -6032,11 +6032,9 @@ const RI_ST=['REGULAR','INADIMPLENTE','ATRASO RGE'];
 function riLinha(l,M,H){
   H=H||{};const pagas=H.pagas||new Map(),pend=H.pend||new Map();
   const deAntes=l.a!==M,nomeM=riN(RI_MES[+M.slice(5,7)-1]),mAnt=riMesAdd(M,-1),temRef=!!l.ref,ref=l.ref||l.a;
-  const x={k:riChave(l),ka:riChaveA(l),temRef,a:l.a,lin:l.l,cli:l.cli||'',uc:l.uc||'',ucN:l.ucN||'',ref,vl:l.vl,inj:l.inj,val:l.val,sal:l.sal,med:l.med,fat:l.fat,
+  const x={k:riChave(l),ka:riChaveA(l),temRef,a:l.a,lin:l.l,cli:l.cli||'',uc:l.uc||'',ucN:l.ucN||'',ref,vl:l.vl,inj:l.inj,val:l.val==null?l.val:riR2(l.val),sal:l.sal,med:l.med,fat:l.fat,
     stCli:l.st||'',pg:l.pg||'',rp:l.rp||'',st:'REGULAR',on:false,motivo:'',alerta:'',de:deAntes?l.a:''};
-  // o relatório usa o kWh inteiro (arredondado): 1.338,6 kWh vira 1.339 e o valor é R$/kWh × 1.339
-  // (só quando o VALOR da planilha é R$/kWh × kWh; o kWh da planilha fica guardado em injPla)
-  if(l.vl>0&&l.inj>0&&Math.abs(l.inj-Math.round(l.inj))>1e-9&&Math.abs((l.val||0)-l.vl*l.inj)<0.011){x.injPla=l.inj;x.inj=Math.round(l.inj);x.val=riR2(l.vl*x.inj)}
+  // o relatório usa o kWh EXATO da planilha (3.174,6 kWh × R$ 0,38 = R$ 1.206,35), sem arredondar para inteiro
   const ach=m=>riChaves(x).map(c=>m.get(c)).find(Boolean);
   const paga=ach(pagas);
   if(paga){if(deAntes)return null;x.naoVolta=true;x.motivo='esta fatura já entrou no relatório de '+riRefCurta(paga).toLowerCase()+' (portal)';return x}
@@ -6308,6 +6306,8 @@ function riMontar(d){
     // já salvo no portal neste mês: vale o que a pessoa salvou; o que apareceu depois na planilha entra desmarcado
     const s=ks.map(k=>d.salvos&&d.salvos[k]).find(x=>x&&x.dados&&Array.isArray(x.dados.linhas));
     if(s){
+      // rascunho salvo quando o portal arredondava o kWh (injPla): volta ao kWh exato da planilha, se a linha não foi mexida à mão
+      if(s.sit!=='pronto')s.dados.linhas.forEach(x=>{if(x.injPla!=null&&x.vl>0&&x.inj===Math.round(x.injPla)&&Math.abs((x.val||0)-riR2(x.vl*x.inj))<0.011){x.inj=x.injPla;x.val=riR2(x.vl*x.inj)}delete x.injPla});
       const sd=s.dados,tem=new Set(sd.linhas.map(x=>x.k)),temC=new Set(((sd.fm||{}).contas||[]).map(c=>c.k));
       const novas=linhas.filter(x=>!tem.has(x.k)).map(x=>Object.assign({},x,{on:false,nova:true,motivo:'apareceu na planilha depois que o relatório foi salvo'+(x.motivo?' ('+x.motivo+')':'')}));
       const novasC=contas.filter(c=>!temC.has(c.k)).map(c=>Object.assign({},c,{on:false,nova:true}));
@@ -6676,6 +6676,8 @@ const riMesPadrao=()=>{const d=new Date();return riMesAdd(d.getFullYear()+'-'+St
 const riFR=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const riFNeg=v=>'( - '+riFR(Math.abs(v))+' )';
 const riFInt=v=>v==null||v===''||!isFinite(v)?'':Math.round(Number(v)).toLocaleString('pt-BR');
+// kWh: mostra a casa decimal quando a planilha tem (3.174,6); inteiro continua inteiro (2.314)
+const riFKwh=v=>v==null||v===''||!isFinite(v)?'':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2});
 const riFVl=v=>v==null||v===''||!isFinite(v)?'':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4});
 const riIn=(v,d)=>v==null||v===''||!isFinite(v)?'':String(Math.round(Number(v)*Math.pow(10,d))/Math.pow(10,d)).replace('.',',');
 const riNumIn=s=>{s=String(s==null?'':s).replace(/[\u2212\u2013\u2014]/g,'-').trim();if(!s)return null;const n=num(s);return isFinite(n)?n:null};
@@ -6775,7 +6777,7 @@ function riEdRender(){
     <td data-l="REF"><select data-c="ref" aria-label="Mês da fatura">${optRef(x)}</select></td>
     <td data-l="Situação"><select data-c="st" aria-label="Situação">${optSt(x)}</select></td>
     <td class="num" data-l="R$/kWh"><input data-c="vl" inputmode="decimal" value="${riIn(x.vl,4)}" aria-label="R$ por kWh"></td>
-    <td class="num" data-l="Injetado (kWh)"><input data-c="inj" inputmode="decimal" value="${riIn(x.inj,0)}" aria-label="Injetado kWh"></td>
+    <td class="num" data-l="Injetado (kWh)"><input data-c="inj" inputmode="decimal" value="${riIn(x.inj,2)}" aria-label="Injetado kWh"></td>
     <td class="num" data-l="Valor (R$)"><input data-c="val" inputmode="decimal" value="${riIn(x.val,2)}" aria-label="Valor em reais"></td>
     <td class="num" data-l="Saldo (kWh)"><input data-c="sal" inputmode="decimal" value="${riIn(x.sal,0)}" aria-label="Saldo kWh"></td>
     <td>${x.st==='ATRASO RGE'&&x.med>0&&!x.media?`<button type="button" class="cb-passo" data-a="media" title="A RGE não emitiu a fatura: paga ${riFInt(x.med)} kWh (a média de consumo) × R$/kWh; a diferença é acertada quando a fatura chegar">Pagar pela média</button>`:''}${x.media?'<button type="button" class="cb-passo sec" data-a="media">Desfazer média</button>':''}${x.manual?'<button type="button" class="cb-passo sec" data-a="rm">Remover</button>':''}</td></tr>`;
@@ -6866,7 +6868,7 @@ function riEdTotais(){
   const kp=(tt,v,s,c)=>`<div class="ficha-kpi ${c||''}"><small>${tt}</small><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
   $('riEdKpis').innerHTML=kp('Adimplência',brl(t.adim),t.nReg+' regular'+(t.nReg===1?'':'es'))+kp('Inadimplência',brl(t.inad),t.nInad?t.nInad+' em aberto (não entra no pagamento)':'nenhuma')+
     kp('Fatura mínima',rel.fm&&rel.fm.inv?'paga pelo investidor':brl(t.fm),t.ad?'adesão: '+brl(t.ad):'')+kp('A pagar',brl(t.apagar),t.ac?'acertos: '+brl(t.ac):'',t.apagar<0?'alerta':'');
-  const tl=$('riEdTotLin');if(tl)tl.innerHTML=t.n?`<tr><td></td><td>TOTAL</td><td></td><td></td><td></td><td class="num">${riFInt(t.inj)}</td><td class="num">${brl(t.valor)}</td><td class="num">${riFInt(t.saldo)}</td><td></td></tr>`:'';
+  const tl=$('riEdTotLin');if(tl)tl.innerHTML=t.n?`<tr><td></td><td>TOTAL</td><td></td><td></td><td></td><td class="num">${riFKwh(t.inj)}</td><td class="num">${brl(t.valor)}</td><td class="num">${riFInt(t.saldo)}</td><td></td></tr>`:'';
   const ln=(a,b,c)=>`<span${c?' class="'+c+'"':''}>${a}</span><b${c?' class="'+c+'"':''}>${b}</b>`;
   $('riEdFecha').innerHTML=ln('Adimplência (UCs regulares)',brl(t.adim))+(rel.fm&&rel.fm.inv?ln('Fatura mínima','paga pelo investidor'):ln('(−) Fatura mínima',brl(-t.fm)))+(t.ad?ln('(−) Adesão',brl(-t.ad)):'')+
     (t.ac?ln('(±) Acertos',brl(t.ac)):'')+ln('A PAGAR',brl(t.apagar),'tot')+(t.inad?ln('Inadimplência (aparece no relatório, não é paga agora)',brl(t.inad),'inf'):'');
@@ -7059,7 +7061,7 @@ function riDocDados(rel){
   // ATRASO RGE: como nos relatórios, injetado, valor e saldo saem em traço (não entram no TOTAL; a UC volta quando for paga)
   const ben=on.map(x=>{const atr=x.st==='ATRASO RGE';
     return [(u=>({l:u,b:u.map(t=>riUc10(t)?0:1)}))(riUcsOrdem(x.uc,x.ucN)),riRefCurta(x.ref),riFVl(x.vl)||RI_TR,
-      atr?RI_TR:riFInt(x.inj)||RI_TR,atr?RI_TR:riFR(x.val),atr?RI_TR:(riFInt(x.sal)||RI_TR)]});
+      atr?RI_TR:riFKwh(x.inj)||RI_TR,atr?RI_TR:riFR(x.val),atr?RI_TR:(riFInt(x.sal)||RI_TR)]});
   const pag=on.map(x=>{const u=riUcPrin(x.uc,x.ucN),r=riRefCurta(x.ref);
     if(x.st==='REGULAR')return [u,r,'REGULAR',riFR(x.val),RI_TR,riFR(x.val)];
     if(x.st==='INADIMPLENTE')return [u,r,'INADIMPLENTE',RI_TR,riFR(x.val),riFR(x.val)];
@@ -7076,7 +7078,7 @@ function riDocDados(rel){
   if(t.ad)res.push(['ADESÃO',riFNeg(t.ad)]);
   if(t.ac)res.push(['ACERTOS',riFRs(t.ac)]);
   res.push(['A PAGAR',riFRs(t.apagar)]);
-  return {t,cab,ben,benTot:['TOTAL','','',riFInt(t.inj)||'0',riFR(t.valor),riFInt(t.saldo)||'0'],
+  return {t,cab,ben,benTot:['TOTAL','','',riFKwh(t.inj)||'0',riFR(t.valor),riFInt(t.saldo)||'0'],
     pag,pagTot:['','','TOTAL',riFR(t.adim),riFR(t.inad),riFR(riR2(t.adim+t.inad))],
     fm:fmL,fmTot:fmOn.length>1?['','','TOTAL',riFR(t.fm)]:null,ad:adL,ac:acL,res,
     obs:String(rel.obs||'').trim()||'N/A',titulo:'Relatório de locação - '+(c.emp||'')+' - '+riRefLonga(rel.mes)};
