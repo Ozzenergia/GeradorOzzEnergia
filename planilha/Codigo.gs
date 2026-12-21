@@ -99,6 +99,7 @@ function onOpen() {
     .addItem('Gerar novo código (bloqueia o antigo)', 'novoCodigo')
     .addItem('Juntar as faturas nas pastas dos pedidos de termo', 'pedidosJuntarFaturas')
     .addItem('Testar as faturas do GDASH (não grava nada)', 'gdashFaturasTestarMenu')
+    .addItem('Testar o link da Conta Digital da RGE (não grava nada)', 'contaDigitalTestarMenu')
     .addItem('Corrigir datas trocadas da aba Faturas Lidas', 'corrigirDatasFaturas')
     .addItem('Importar faturas do GDASH (mostra a prévia antes)', 'gdashImportarMenu')
     .addItem('Refazer do zero as ligações automáticas do Asaas (mostra a prévia antes)', 'asaasRefazerMenu')
@@ -4130,6 +4131,112 @@ function gdashFaturasTestarMenu() {
     SpreadsheetApp.getUi().showModalDialog(h, 'Faturas do GDASH × Faturas Lidas (só leitura)');
   } catch (e) {
     try { SpreadsheetApp.getUi().alert('Teste das faturas do GDASH', 'O resultado está na aba "Teste GDASH Faturas".\n\n' + t.slice(0, 1500), SpreadsheetApp.getUi().ButtonSet.OK); } catch (e2) {}
+  }
+  return t;
+}
+
+/* ===================== DIAGNÓSTICO: CONTA DIGITAL DA RGE/CPFL =====================
+ * Para saber se dá para baixar sozinho o PDF das contas pelo "LINK DE ACESSO A CONTA" da PROGRAMAÇÃO
+ * (contadigital.cpfl.com.br, que pede os 4 primeiros dígitos do CPF/CNPJ).
+ * Abre UM link (a conta mais recente que tem link e os 4 dígitos) e mostra como a página funciona: redirecionamentos,
+ * formulário e campos, captcha, se é um app em JavaScript e os endereços que o JavaScript chama.
+ * NÃO preenche nem envia os 4 dígitos, NÃO grava nada na planilha de controle nem no portal (só a aba do resultado).
+ * O resultado não mostra o nome do titular, o link inteiro (o código do link é escondido) nem valores de campos.
+ */
+function contaDigitalTestar() {
+  const L = [], log = x => L.push(x);
+  // esconde o código do link e qualquer pedaço longo (token) do endereço; nunca mostra a query
+  const esc = u => { const m = String(u || '').match(/^(https?:\/\/[^\/?#]+)([^?#]*)/i); if (!m) return String(u || '').slice(0, 60);
+    return m[1] + m[2].split('/').map(p => p.length >= 12 || /\d{5,}/.test(p) ? '…' : p).join('/') + (/[?]/.test(u) ? '?…' : ''); };
+  const p = lerProgramacao();
+  if (!p.ok) return 'Não consegui ler a PROGRAMAÇÃO: ' + p.erro;
+  const cs = p.contas.filter(c => /contadigital\.cpfl\.com\.br/i.test(c.link));
+  log('Contas na PROGRAMAÇÃO: ' + p.contas.length + ' · com link da Conta Digital: ' + cs.length + ' · com os 4 dígitos do CPF/CNPJ: ' + cs.filter(c => c.doc4).length);
+  const hosts = {}; p.contas.forEach(c => { const h = (String(c.link).match(/^https?:\/\/([^\/]+)/i) || [])[1]; if (h) hosts[h] = (hosts[h] || 0) + 1; });
+  log('Endereços dos links: ' + (Object.keys(hosts).map(h => h + ' (' + hosts[h] + ')').join(' · ') || 'nenhum'));
+  const c = cs.filter(c => c.doc4).sort((a, b) => a.venc < b.venc ? 1 : -1)[0] || cs.sort((a, b) => a.venc < b.venc ? 1 : -1)[0];
+  if (!c) return L.join('\n') + '\n\nNenhuma conta com link da Conta Digital.';
+  log('Conta usada no teste: linha ' + c.linha + ' da PROGRAMAÇÃO · vencimento ' + c.venc + ' · situação ' + c.situacao + ' · tem os 4 dígitos: ' + (c.doc4 ? 'sim' : 'não'));
+  log('Link (código escondido): ' + esc(c.link));
+  log('');
+  // 1) abre o link seguindo os redirecionamentos um a um
+  let url = c.link, r = null, cookies = {};
+  for (let i = 0; i < 6; i++) {
+    try { r = UrlFetchApp.fetch(url, { followRedirects: false, muteHttpExceptions: true, headers: Object.keys(cookies).length ? { Cookie: Object.keys(cookies).map(k => k + '=' + cookies[k]).join('; ') } : {} }); }
+    catch (e) { log('Erro ao abrir: ' + e.message); return L.join('\n'); }
+    const h = r.getAllHeaders(), cod = r.getResponseCode();
+    let sc = h['Set-Cookie'] || h['set-cookie'] || []; if (!Array.isArray(sc)) sc = [sc];
+    sc.forEach(x => { const m = String(x).match(/^([^=;\s]+)=([^;]*)/); if (m) cookies[m[1]] = m[2]; });
+    log('Passo ' + (i + 1) + ': ' + cod + ' · ' + esc(url) + ' · tipo ' + (h['Content-Type'] || h['content-type'] || '?') + ' · ' + r.getContent().length + ' bytes' + (sc.length ? ' · cookies: ' + sc.map(x => String(x).split('=')[0]).join(', ') : ''));
+    const loc = h['Location'] || h['location'];
+    if (cod >= 300 && cod < 400 && loc) { url = /^https?:/i.test(loc) ? loc : url.replace(/^(https?:\/\/[^\/]+).*$/i, '$1') + (loc.charAt(0) === '/' ? loc : '/' + loc); continue; }
+    break;
+  }
+  const tipo = String((r.getAllHeaders()['Content-Type'] || r.getAllHeaders()['content-type'] || '')).toLowerCase();
+  if (/pdf/.test(tipo) || r.getContent().slice(0, 4).map(b => String.fromCharCode(b)).join('') === '%PDF') {
+    log('\n✅ O link já devolve o PDF direto, sem pedir os 4 dígitos: dá para baixar todos sozinho.'); return L.join('\n');
+  }
+  const html = r.getContentText();
+  const tit = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1];
+  log('\nTítulo da página: ' + (tit ? tit.replace(/\s+/g, ' ').trim().slice(0, 120) : '—'));
+  // 2) captcha e tipo de página
+  const cap = [['reCAPTCHA', /recaptcha|g-recaptcha/i], ['hCaptcha', /hcaptcha/i], ['Cloudflare Turnstile', /turnstile|challenges\.cloudflare/i], ['captcha (outro)', /captcha/i]].filter(x => x[1].test(html)).map(x => x[0]);
+  log('Captcha: ' + (cap.length ? '⚠️ ' + cap.join(', ') : 'não achei'));
+  const spa = [['Angular', /ng-version|<app-root/i], ['React', /id="root"|__NEXT_DATA__|react/i], ['Vue', /id="app"|data-v-|vue/i], ['Blazor', /blazor/i], ['ASP.NET WebForms', /__VIEWSTATE/i]].filter(x => x[1].test(html)).map(x => x[0]);
+  log('Tecnologia da página: ' + (spa.join(', ') || 'HTML comum'));
+  // 3) formulários e campos (sem os valores)
+  const forms = html.match(/<form[\s\S]*?<\/form>/gi) || [];
+  log('Formulários: ' + forms.length);
+  forms.slice(0, 5).forEach((f, i) => {
+    const at = n => ((f.match(new RegExp('<form[^>]*\\s' + n + '="([^"]*)"', 'i')) || [])[1] || '');
+    log('  Formulário ' + (i + 1) + ': método ' + (at('method') || 'GET') + ' · envia para ' + (esc(at('action')) || '(a mesma página)'));
+    (f.match(/<(input|select|textarea|button)\b[^>]*>/gi) || []).slice(0, 25).forEach(t => {
+      const a = n => ((t.match(new RegExp('\\s' + n + '="([^"]*)"', 'i')) || [])[1] || '');
+      log('    ' + t.match(/^<(\w+)/)[1].toLowerCase() + ' · nome "' + a('name') + '" · id "' + a('id') + '" · tipo ' + (a('type') || '—') + (a('maxlength') ? ' · máx. ' + a('maxlength') : '') + (a('placeholder') ? ' · dica "' + a('placeholder').slice(0, 60) + '"' : ''));
+    });
+  });
+  const soltos = (html.replace(/<form[\s\S]*?<\/form>/gi, '').match(/<input\b[^>]*>/gi) || []);
+  if (soltos.length) log('Campos fora de formulário: ' + soltos.slice(0, 10).map(t => '"' + (((t.match(/\sname="([^"]*)"/i) || t.match(/\sid="([^"]*)"/i) || [])[1]) || '?') + '" (' + (((t.match(/\stype="([^"]*)"/i) || [])[1]) || 'text') + ')').join(', '));
+  // 4) textos que pedem o CPF/CNPJ
+  const txt = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const pede = (txt.match(/[^.]{0,80}(CPF|CNPJ|d[ií]gitos)[^.]{0,80}/gi) || []).slice(0, 3);
+  if (pede.length) log('Texto sobre CPF/CNPJ: ' + pede.map(x => '"' + x.trim().replace(/\d{3,}/g, '…').replace(/\b[A-ZÀ-Ú]{2,}(\s+(DE|DA|DO|DOS|DAS|E)?\s*[A-ZÀ-Ú]{2,})+\b/g, m => /^(CPF|CNPJ)( OU (CPF|CNPJ))?$/.test(m) ? m : '…') + '"').join(' | '));
+  // 5) os scripts da própria página: que endereços eles chamam (para o PDF)
+  const base = url.replace(/^(https?:\/\/[^\/]+).*$/i, '$1');
+  const srcs = (html.match(/<script[^>]+src="([^"]+)"/gi) || []).map(t => t.match(/src="([^"]+)"/i)[1]);
+  log('Scripts: ' + srcs.length + (srcs.length ? ' · ' + srcs.slice(0, 8).map(esc).join(' · ') : ''));
+  const inl = (html.match(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/gi) || []).join('\n');
+  const ends = {}, capJs = {};
+  const acha = js => { [['reCAPTCHA', /recaptcha/i], ['hCaptcha', /hcaptcha/i], ['Cloudflare Turnstile', /turnstile/i]].forEach(x => { if (x[1].test(js)) capJs[x[0]] = 1; }); return (js.match(/["'`](\/?[A-Za-z0-9_\-\/.]*(api|Api|API|boleto|Boleto|pdf|Pdf|PDF|fatura|Fatura|conta|Conta|segunda|valid|Valid|document|Document|cpf|Cpf|CPF)[A-Za-z0-9_\-\/.{}$]*)["'`]/g) || [])
+    .map(x => x.slice(1, -1)).filter(x => x.length >= 4 && x.length <= 90 && /\//.test(x)).forEach(x => { ends[esc(x)] = 1; }); };
+  acha(inl);
+  srcs.filter(u => !/^https?:/i.test(u) || u.indexOf(base) === 0).slice(0, 6).forEach(u => {
+    const full = /^https?:/i.test(u) ? u : base + (u.charAt(0) === '/' ? u : '/' + u);
+    try { const j = UrlFetchApp.fetch(full, { muteHttpExceptions: true }); if (j.getResponseCode() === 200) acha(j.getContentText()); } catch (e) {}
+  });
+  const le = Object.keys(ends);
+  if (Object.keys(capJs).length) log('Captcha dentro do JavaScript: ⚠️ ' + Object.keys(capJs).join(', '));
+  log('Endereços que o JavaScript chama (' + le.length + '): ' + (le.slice(0, 40).join(' · ') || 'nenhum'));
+  log('\nCookies recebidos: ' + (Object.keys(cookies).join(', ') || 'nenhum'));
+  log('\nNada foi enviado ao site além de abrir o link (os 4 dígitos NÃO foram usados).');
+  return L.join('\n');
+}
+function contaDigitalTestarMenu() {
+  const ss = SpreadsheetApp.getActive();
+  try { ss.toast('Abrindo um link da Conta Digital…', 'Teste Conta Digital', 60); } catch (e) {}
+  let t;
+  try { t = contaDigitalTestar(); } catch (e) { t = 'Erro no teste: ' + e.message; }
+  try {
+    let sh = ss.getSheetByName('Teste Conta Digital'); if (!sh) sh = ss.insertSheet('Teste Conta Digital'); else sh.clear();
+    const linhas = ('Teste feito em ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + ' (só leitura: nada foi gravado nem enviado)\n\n' + t).split('\n');
+    sh.getRange(1, 1, linhas.length, 1).setNumberFormat('@').setValues(linhas.map(x => [x]));
+    sh.setColumnWidth(1, 1100); ss.setActiveSheet(sh);
+  } catch (e) { console.error('Aba do teste: ' + e.message); }
+  try {
+    const h = HtmlService.createHtmlOutput('<pre style="white-space:pre-wrap;font:12px/1.45 monospace;margin:0">' + t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</pre>').setWidth(900).setHeight(600);
+    SpreadsheetApp.getUi().showModalDialog(h, 'Conta Digital da RGE: como o link funciona (só leitura)');
+  } catch (e) {
+    try { SpreadsheetApp.getUi().alert('Teste da Conta Digital', 'O resultado está na aba "Teste Conta Digital".\n\n' + t.slice(0, 1500), SpreadsheetApp.getUi().ButtonSet.OK); } catch (e2) {}
   }
   return t;
 }
