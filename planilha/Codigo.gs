@@ -3584,10 +3584,10 @@ function astenEnviar(d, usuario) {
   if (ozzAssina && (String(ozz.nome || '').trim().length < 3 || !em(ozz.email))) return { ok: false, erro: 'informe o nome e um e-mail válido de quem assina pela OZZ' };
   if (ozzAssina && String(cli.email).trim().toLowerCase() === String(ozz.email).trim().toLowerCase()) return { ok: false, erro: 'o cliente e a OZZ não podem ter o mesmo e-mail' };
   // 7 (código por WhatsApp) e o envio do link por WhatsApp só existem nos "ambientes exclusivos" da Asten: o plano da OZZ não tem
-  // vendedor (quem não faz o termo): o cliente só informa o CPF digitado, com nome e nascimento; SMS, selfie e Pix só quem faz o termo escolhe
+  // vendedor (quem não faz o termo): o cliente abre o link e já vê o termo (sem pedir nome, CPF e nascimento); SMS, selfie e Pix só quem faz o termo escolhe
   const soCpf = !avulso && !podeTermo_(usuario);
   const autent = soCpf ? '' : String(d.autent || '').split(',').filter(a => /^[1-6]$/.test(a)).join(',');
-  const ident = soCpf || !!d.ident;
+  const ident = !soCpf && !!d.ident;   // 12/2026: a tela "informe nome, CPF e nascimento" impedia o cliente de ler o termo antes; só quem faz o termo pode pedir
   if (/(^|,)(4|7)(,|$)/.test(autent) && !cel(cli.cel)) return { ok: false, erro: 'para o código por SMS, informe o celular do cliente com DDD' };
   const dias = Math.min(30, Math.max(1, Number(d.dias) || 7));
   let pdf;

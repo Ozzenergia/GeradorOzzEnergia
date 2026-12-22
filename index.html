@@ -1799,7 +1799,7 @@ body.locked{overflow:hidden}
       <label>Celular com DDD<input id="astCliCel" inputmode="tel" autocomplete="off" placeholder="55 99999-9999"></label>
       <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px">Como confirmar que é o cliente</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px;font-size:14px">
-        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="astIdent" checked style="padding:0">Pedir o número do CPF (digitado, com nome e nascimento)</label>
+        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="astIdent" style="padding:0">Pedir o número do CPF (digitado, com nome e nascimento)</label>
         <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="4" checked style="padding:0">Código por SMS</label>
         <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="3" style="padding:0">Documento com foto + selfie</label>
         <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="6" style="padding:0">Pix de R$ 0,01</label>
@@ -8082,13 +8082,13 @@ async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;as
   $('astCliNome').value=c.nome||'';$('astCliEmail').value=c.email||'';$('astCliCel').value=c.cel||'';
   $('astOzzNome').value=o.nome||'';$('astOzzEmail').value=o.email||'';$('astDias').value=o.dias||7;
   if(o.autent!=null)$('astModal').querySelectorAll('[data-aut]').forEach(k=>k.checked=String(o.autent).split(',').includes(k.dataset.aut));
-  if(o.ident!=null)$('astIdent').checked=!!o.ident;
-  /* vendedor (quem não faz o termo): só "Pedir o número do CPF", sempre marcado; SMS, selfie e Pix ficam para quem faz o termo (o script confere) */
+  $('astIdent').checked=false;   /* 12/2026: não pede mais nome, CPF e nascimento por padrão (o cliente não conseguia ler o termo antes); quem faz o termo pode marcar */
+  /* vendedor (quem não faz o termo): o cliente só recebe o link por e-mail; CPF, SMS, selfie e Pix ficam para quem faz o termo (o script confere) */
   const soCpf=!avulso&&!areasPermitidas().includes('ter');
   $('astModal').querySelectorAll('[data-aut]').forEach(k=>{if(soCpf)k.checked=false;k.closest('label').style.display=soCpf?'none':'flex'});
   /* vendedor também não pede documentos na assinatura (o script confere) */
   $('astDocsBox').hidden=soCpf;
-  if(soCpf)$('astIdent').checked=true;$('astIdent').onclick=soCpf?e=>e.preventDefault():null;   // fica marcado (azul, sem desmarcar)
+  $('astIdent').closest('label').style.display=soCpf?'none':'flex';
   if(o.campos!=null)$("astPosic").checked=!!o.campos;if(o.leitura!=null)$('astLeitura').checked=!!o.leitura;if(o.msg)$('astMsgCli').value=o.msg;
   /* documentos: o que ficou salvo da última vez. O contrato social não é pedido na assinatura (ele já vem no pedido do vendedor) */
   const dk=(o.docs||['foto']).filter(k=>k!=='social');$('astModal').querySelectorAll('[data-doc]').forEach(k=>k.checked=dk.includes(k.dataset.doc));
