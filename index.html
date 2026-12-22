@@ -2268,7 +2268,7 @@ body.locked{overflow:hidden}
     <li><b>Situação de cada linha:</b> o PGTO, quando alguém já marcou; senão, o STATUS do cliente (PAGO = regular; sem fatura = atraso RGE; atrasado ou aguardando = inadimplente: aparece, mas não é pago). Uma linha de outro mês entra quando o PGTO está marcado para este relatório ou quando um relatório anterior do portal a deixou pendente.</li>
     <li><b>Cabeçalho:</b> a aba INVESTIDORES (UC da usina, CPF/CNPJ, tipo, adesão); quem paga a conta da usina vem da FATURAS GERADOR.</li>
     <li><b>AC (acumulado):</b> o investidor com AC no nome ("FULANO (AC)") ou com tipo ACUMULADO na INVESTIDORES. Sai sempre num relatório separado do normal da mesma usina: tipo Acumulado, sem fatura mínima e sem adesão (A PAGAR = soma das linhas), com o cabeçalho da usina. A fatura mínima fica no relatório normal. Se você juntar os dois à mão, vira Acumulado/Recorrente e a fatura mínima é descontada uma vez só.</li>
-    <li><b>Fatura mínima:</b> a conta da RGE da própria usina do mês anterior, na PROGRAMAÇÃO ou lida no Leitor de faturas.</li>
+    <li><b>Fatura mínima:</b> a conta da RGE da própria usina do mês anterior, na PROGRAMAÇÃO ou lida no Leitor de faturas. Entra a conta que a OZZ já pagou ou que está AGENDADO e vence até o fim do mês do relatório; a que vence depois fica para o próximo.</li>
     <li><b>A PAGAR</b> = adimplência − fatura mínima − adesão ± acertos. A inadimplência aparece no relatório, mas só é paga quando o cliente quitar.</li>
     <li><b>Comparar com os enviados:</b> arraste o .zip dos relatórios que já foram mandados (Word). O portal mostra, por usina, as linhas que faltaram ou sobraram, os valores, a fatura mínima e o A PAGAR. Os arquivos são lidos só no seu navegador. O botão <b>📋 Baixar diagnóstico</b> gera um arquivo de texto sem nomes e sem números de UC (cada relatório vira R01, R02…; cada UC, U001…), com cada diferença e os dados da planilha que levaram o portal a decidir: serve para mandar para análise.</li>
     <li>O portal guarda cada relatório salvo: no mês seguinte ele já sabe o que foi pago e o que ficou pendente. Nada é escrito na planilha de controle.</li>
@@ -6113,7 +6113,8 @@ $('fcCsv').onclick=()=>{
      ou o que um relatório do portal deixou pendente); VALOR = a coluna INVESTIDOR (R$) da linha (= injetado × R$/kWh); REF = a coluna REF*.
    - situação de cada linha: o PGTO, quando alguém já marcou; se não, o STATUS do cliente (PAGO → REGULAR; ATRASADO/AGUARDANDO → INADIMPLENTE; sem fatura → ATRASO RGE).
    - usina (cabeçalho, tipo, adesão): aba INVESTIDORES; quem paga a conta da usina: FATURAS GERADOR;
-     fatura mínima: as contas da usina que a OZZ já pagou e ainda não foram descontadas (PROGRAMAÇÃO, contas lidas pelo Leitor, pagamentos à RGE no Asaas).
+     fatura mínima: as contas da usina que a OZZ já pagou (ou AGENDADO vencendo até o fim do mês do relatório) e ainda não foram descontadas
+       (PROGRAMAÇÃO, contas lidas pelo Leitor, pagamentos à RGE no Asaas).
    - A PAGAR = adimplência (linhas REGULAR) − fatura mínima − adesão ± acertos. A inadimplência aparece, mas não entra no pagamento. */
 const RI_MES=['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
 const riN=x=>String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -6226,11 +6227,16 @@ const riAcVale=(r,a)=>!a.lk||r.linhas.some(x=>x.k===a.lk&&x.on&&x.st==='REGULAR'
 /** A conta da usina já foi paga pela OZZ? 'sim' (PROGRAMAÇÃO PAGO, data de pagamento ou pagamento à RGE no Asaas),
  *  'semReg' (sem situação na PROGRAMAÇÃO nem pagamento no Asaas, ex.: só a conta lida pelo Leitor: a pessoa confere e marca)
  *  ou '' (agendada/não paga). Nunca se presume paga. */
-function riFmPaga(c){
+function riFmPaga(c,M){
   const s=riN(c.sit);
   if(/^PAGO/.test(s)||c.pago||/paga pelo Asaas/.test(c.fonte||''))return 'sim';
+  // AGENDADO que vence até o fim do mês do relatório: o pagamento já está programado e sai antes do repasse ao investidor
+  // (12/2026: os relatórios de dezembro descontaram as contas agendadas até 23/12 e deixaram a que vence em janeiro)
+  if(/^AGENDAD/.test(s)&&M){const v=riVencIso(c.venc);if(v&&v.slice(0,7)<=M)return 'agendada'}
   return s?'':'semReg';
 }
+/** vencimento em yyyy-mm-dd (aceita dd/mm/aaaa e aaaa-mm-dd) */
+function riVencIso(v){v=String(v||'').trim();let m=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(v);if(m)return m[3]+'-'+m[2]+'-'+m[1];m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v);return m?m[0]:''}
 /** Totais do relatório. */
 function riTot(r){
   const on=r.linhas.filter(x=>x.on),com=on.filter(x=>x.st!=='ATRASO RGE');
@@ -6425,7 +6431,8 @@ function riMontar(d){
       if(c.mes&&c.mes>mAnt)return;   // a conta deste mês entra no próximo relatório
       if(fmFeitas[c.k])return;
       const o={k:c.k,uc:String(c.uc||c.ucA||''),mes:c.mes||'',valor:c.valor,sit:c.sit||'',venc:c.venc||'',fonte:c.fonte,pdf:c.pdf||'',on:false,motivo:'',nota:c.nota||''};
-      let pg=riFmPaga(c);const ref=c.mes?riRefCurta(c.mes).toLowerCase():'',fg=fgMes(c);
+      let pg=riFmPaga(c,M);const ref=c.mes?riRefCurta(c.mes).toLowerCase():'',fg=fgMes(c);
+      if(pg==='agendada'){pg='sim';const v=riVencIso(c.venc);o.fonte=(o.fonte?o.fonte+' · ':'')+'agendada, vence '+v.slice(8,10)+'/'+v.slice(5,7)}
       // sem registro do pagamento (conta lida pelo Leitor, ou PROGRAMAÇÃO sem SITUAÇÃO): a FATURAS GERADOR (PGTO = PAGO ou a data) prova que a OZZ pagou.
       // Se a PROGRAMAÇÃO diz outra coisa (AGENDADO…), vale a PROGRAMAÇÃO e o motivo avisa da diferença. "PAGO PELO INVESTIDOR" naquele mês: não desconta
       const fgPago=/^PAGO\b/.test(fg)&&!fgInv(fg);
@@ -6823,7 +6830,7 @@ function riCmpRender0(){
    A planilha de controle só é lida (nada é escrito nela). */
 const ri={mes:'',cache:{},out:null,busca:'',f:'todos',carregando:false,erro:'',ed:null,timer:null,salvando:null,estado:'',erroSalvar:''};
 const RI_F={todos:'Todos',conferir:'Para conferir',rasc:'Falta fazer',prontos:'Feitos',zero:'Sem valor a pagar'};
-const riMesPadrao=()=>{const d=new Date();return riMesAdd(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),-1)};   // o relatório de um mês sai no mês seguinte
+const riMesPadrao=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};   // o relatório de dezembro é feito em dezembro (com as linhas de REF novembro e a conta da usina de novembro)
 const riFR=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const riFNeg=v=>'( - '+riFR(Math.abs(v))+' )';
 const riFInt=v=>v==null||v===''||!isFinite(v)?'':Math.round(Number(v)).toLocaleString('pt-BR');
@@ -6840,7 +6847,7 @@ async function riAbrir(){
   if(!ri.mes)ri.mes=riMesPadrao();
   const m1=riMesAdd(riMesPadrao(),1),ms=[];for(let k=0;k<14;k++)ms.push(riMesAdd(m1,-k));
   if(!ms.includes(ri.mes))ms.push(ri.mes);
-  $('riMes').innerHTML=ms.map(m=>`<option value="${m}">${riRefLonga(m)}${m===riMesPadrao()?' (mês passado)':''}</option>`).join('');$('riMes').value=ri.mes;
+  $('riMes').innerHTML=ms.map(m=>`<option value="${m}">${riRefLonga(m)}${m===riMesPadrao()?' (este mês)':''}</option>`).join('');$('riMes').value=ri.mes;
   if(ri.cache[ri.mes]){if(!ri.out||ri.out.mes!==ri.mes)riMontarMes();riRender();return}
   if(!ri.carregando)await riCarregar();
 }
