@@ -2067,7 +2067,7 @@ function lerFluxo() {
     if (h < 0) { avisos.push('aba ' + sh.getName() + ': sem cabeçalho CLIENTE'); return; }
     const cab = v[h].map(N), c = n => cab.indexOf(n);
     const C = { cli: c('CLIENTE'), fat: c('FATURA'), cob: c('COBRANCA') >= 0 ? c('COBRANCA') : cab.findIndex(x => /^COBRANCA\b/.test(x)), st: c('STATUS'), uc: c('NOVA UC'), ucA: c('UC'), vend: c('VENDEDOR'),
-      lucro: c('LUCRO'), rge: c('RGE') };
+      lucro: c('LUCRO'), rge: colRgeAba_(cab) };
     // valor do investidor: a coluna INVESTIDOR que vem depois de INJETADO (a primeira INVESTIDOR é o nome)
     const invs = cab.map((x, k) => x === 'INVESTIDOR' ? k : -1).filter(k => k >= 0), inj = c('INJETADO');
     C.inv = inj >= 0 ? (invs.find(k => k > inj) !== undefined ? invs.find(k => k > inj) : -1) : (invs.length > 1 ? invs[1] : -1);
@@ -2154,6 +2154,13 @@ function lerFluxo() {
 
   return { ok: true, hoje: Utilities.formatDate(agora, 'America/Sao_Paulo', 'yyyy-MM-dd'), lidoEm: Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'),
     entradas: entradas, contas: contas, repasses: repasses, custoMensal: custo, mesesAbas: meses, avisos: avisos };
+}
+
+/** Coluna do "PAGO" da conta da RGE numa aba de mês (cabeçalho já normalizado: sem acento e pontuação).
+ *  Até NOVEMBRO ela se chama "RGE"; na DEZEMBRO.26 virou "FATURA MÍNIMA (RGE)". Nunca é a VENCIMENTO RGE. */
+function colRgeAba_(cab) {
+  const i = cab.indexOf('RGE');
+  return i >= 0 ? i : cab.findIndex(x => / RGE$/.test(x) && !/VENC/.test(x));
 }
 
 /* =========================================================
@@ -6214,7 +6221,7 @@ function lerCobrancas(ssAberta) {
     if (h < 0) { avisos.push('aba ' + sh.getName() + ': sem cabeçalho CLIENTE'); return; }
     const cab = v[h].map(N), c = n => cab.indexOf(n);
     const C = { cli: c('CLIENTE'), uc: c('UC'), nova: c('NOVA UC'), fat: c('FATURA'), cob: c('COBRANCA') >= 0 ? c('COBRANCA') : cab.findIndex(x => /^COBRANCA\b/.test(x)), vr: c('VENCIMENTO RGE'), st: c('STATUS'),
-      vend: c('VENDEDOR'), conf: c('CONF'), rge: c('RGE'), ref: c('REF'), pg: c('PGTO'), refPg: c('REF PGTO'), obs: c('OBSERVACOES'), inv: c('INVESTIDOR'),
+      vend: c('VENDEDOR'), conf: c('CONF'), rge: colRgeAba_(cab), ref: c('REF'), pg: c('PGTO'), refPg: c('REF PGTO'), obs: c('OBSERVACOES'), inv: c('INVESTIDOR'),
       lu: c('LUCRO'), ivR: cab.lastIndexOf('INVESTIDOR') };   // a 2ª coluna INVESTIDOR (depois de INJETADO) é o valor em R$
     if (C.ivR === C.inv) C.ivR = -1;
     if (C.cli < 0 || (C.uc < 0 && C.nova < 0)) { avisos.push('aba ' + sh.getName() + ': sem coluna UC'); return; }
