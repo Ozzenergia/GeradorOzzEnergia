@@ -6847,7 +6847,7 @@ async function riAbrir(){
   if(!ri.mes)ri.mes=riMesPadrao();
   const m1=riMesAdd(riMesPadrao(),1),ms=[];for(let k=0;k<14;k++)ms.push(riMesAdd(m1,-k));
   if(!ms.includes(ri.mes))ms.push(ri.mes);
-  $('riMes').innerHTML=ms.map(m=>`<option value="${m}">${riRefLonga(m)}${m===riMesPadrao()?' (este mês)':''}</option>`).join('');$('riMes').value=ri.mes;
+  $('riMes').innerHTML=ms.map(m=>`<option value="${m}">${riRefLonga(m)} · cobranças de ${riMesNome(riMesAdd(m,-1)).toLowerCase()}${m===riMesPadrao()?' (este mês)':''}</option>`).join('');$('riMes').value=ri.mes;
   if(ri.cache[ri.mes]){if(!ri.out||ri.out.mes!==ri.mes)riMontarMes();riRender();return}
   if(!ri.carregando)await riCarregar();
 }
@@ -6869,7 +6869,7 @@ function riRender(){
   const avG=(o?o.avisos:[]).concat(ri.erro?[ri.erro]:[]);
   er.style.display=avG.length?'block':'none';er.className='alert '+(ri.erro?'err':'warn');er.innerHTML=avG.map(a=>'⚠️ '+E(a)).join('<br>');
   if(!o){$('riCorpo').innerHTML=`<tr><td colspan="7" class="ana-vazio">${ri.erro?'Não deu para montar os relatórios. Clique em Atualizar.':'Escolha o mês.'}</td></tr>`;['riKpis','riTipos','riTot','riRodape'].forEach(id=>$(id).innerHTML='');return}
-  $('riSub').textContent=`${riRefLonga(ri.mes)} · planilha lida em ${d.lidoEm}`+((d.abas||[]).length?' · abas: '+d.abas.map(a=>a.aba).join(', '):'');
+  $('riSub').textContent=`${riRefLonga(ri.mes)} (cobranças de ${riMesNome(riMesAdd(ri.mes,-1)).toLowerCase()}) · planilha lida em ${d.lidoEm}`+((d.abas||[]).length?' · abas: '+d.abas.map(a=>a.aba).join(', '):'');
   const todos=o.rels.map((r,i)=>({r,i,t:riTot(r)}));
   const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=sem(ri.busca),qd=soDig(ri.busca);
   const base=todos.filter(({r})=>!q||sem([r.cab.emp,r.cab.prop].concat(r.nomes).join(' ')).includes(q)||(qd.length>=4&&[r.cab.ucN,r.cab.ucA,r.cab.doc].concat(r.linhas.map(x=>x.ucN+' '+x.uc)).some(u=>soDig(u).includes(qd))));
