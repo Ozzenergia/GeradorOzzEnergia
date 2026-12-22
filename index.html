@@ -1100,6 +1100,10 @@ body.locked{overflow:hidden}
 }
 /* Relatórios dos investidores */
 .ri-lista tbody tr[data-i]{cursor:pointer}
+.ri-feito{font:inherit;font-size:12.5px;padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+.ri-feito.ok{border-color:var(--ok);color:var(--ok);font-weight:600}.ri-feito.pago{border-color:var(--ok);background:var(--ok);color:#fff;font-weight:600}
+.ri-lista tbody tr.ri-feitos-div td{padding:14px 8px 6px;background:none;border-bottom:2px solid var(--ok)}
+.ri-lista tbody tr.ri-feitos-div span{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}
 .ri-lista tbody tr[data-i]:hover td{background:var(--primary-soft)}
 .ri-ajuda{margin-top:14px;font-size:14px;color:var(--muted);line-height:1.5}
 .ri-ajuda summary{cursor:pointer;font-weight:600;color:var(--ink)}
@@ -6818,7 +6822,7 @@ function riCmpRender0(){
    O que a pessoa decide fica guardado no portal (aba "Relatórios Investidores"): no mês seguinte o portal sabe o que já foi pago e o que ficou pendente.
    A planilha de controle só é lida (nada é escrito nela). */
 const ri={mes:'',cache:{},out:null,busca:'',f:'todos',carregando:false,erro:'',ed:null,timer:null,salvando:null,estado:'',erroSalvar:''};
-const RI_F={todos:'Todos',conferir:'Para conferir',rasc:'Ainda não prontos',prontos:'Prontos',zero:'Sem valor a pagar'};
+const RI_F={todos:'Todos',conferir:'Para conferir',rasc:'Falta fazer',prontos:'Feitos',zero:'Sem valor a pagar'};
 const riMesPadrao=()=>{const d=new Date();return riMesAdd(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),-1)};   // o relatório de um mês sai no mês seguinte
 const riFR=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const riFNeg=v=>'( - '+riFR(Math.abs(v))+' )';
@@ -6826,7 +6830,9 @@ const riFInt=v=>v==null||v===''||!isFinite(v)?'':Math.round(Number(v)).toLocaleS
 const riFVl=v=>v==null||v===''||!isFinite(v)?'':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4});
 const riIn=(v,d)=>v==null||v===''||!isFinite(v)?'':String(Math.round(Number(v)*Math.pow(10,d))/Math.pow(10,d)).replace('.',',');
 const riNumIn=s=>{s=String(s==null?'':s).replace(/[\u2212\u2013\u2014]/g,'-').trim();if(!s)return null;const n=num(s);return isFinite(n)?n:null};
-const riSit=r=>r.salvo&&r.salvo.sit==='pronto'?'pronto':(r.salvo?'rasc':'novo');
+const riSit=r=>{const s=r.salvo&&r.salvo.sit;return s==='pronto'||s==='pago'?s:(r.salvo?'rasc':'novo')};
+/* feito = concluído (pronto) ou pago ao investidor: vai para "Relatórios feitos", no fim da lista */
+const riFeito=r=>{const s=riSit(r);return s==='pronto'||s==='pago'};
 const riConferir=(r,t)=>t.alertas>0||(r.avisos||[]).length>0||r.novas>0||t.apagar<0||r.orfao;
 const riNomeArq=r=>(String(r.cab.emp||r.nomes[0]||'Relatório').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,110)+' - '+riMesNome(r.mes)+' '+r.mes.slice(0,4));
 
@@ -6860,30 +6866,36 @@ function riRender(){
   const todos=o.rels.map((r,i)=>({r,i,t:riTot(r)}));
   const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=sem(ri.busca),qd=soDig(ri.busca);
   const base=todos.filter(({r})=>!q||sem([r.cab.emp,r.cab.prop].concat(r.nomes).join(' ')).includes(q)||(qd.length>=4&&[r.cab.ucN,r.cab.ucA,r.cab.doc].concat(r.linhas.map(x=>x.ucN+' '+x.uc)).some(u=>soDig(u).includes(qd))));
-  const no={todos:()=>true,conferir:o=>riConferir(o.r,o.t),rasc:o=>riSit(o.r)!=='pronto',prontos:o=>riSit(o.r)==='pronto',zero:o=>o.t.apagar<=0};
+  const no={todos:()=>true,conferir:o=>riConferir(o.r,o.t),rasc:o=>!riFeito(o.r),prontos:o=>riFeito(o.r),zero:o=>o.t.apagar<=0};
   $('riTipos').innerHTML=Object.keys(RI_F).map(f=>`<button type="button" data-f="${f}" class="${ri.f===f?'on':''}" aria-pressed="${ri.f===f}">${RI_F[f]} (${base.filter(no[f]).length})</button>`).join('');
   $('riTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{ri.f=b.dataset.f;riRender()});
   const l=base.filter(no[ri.f]),S=(a,k)=>riSoma(a.map(o=>o.t[k]));
   const kp=(t,v,s,c)=>`<div class="ana-kpi ${c||''}"><small>${t}</small><b>${v}</b><span>${s}</span></div>`;
-  const nPr=todos.filter(o=>riSit(o.r)==='pronto').length,nConf=todos.filter(o=>riConferir(o.r,o.t)).length;
-  $('riKpis').innerHTML=kp('Relatórios',todos.length,nPr+' pronto'+(nPr===1?'':'s')+' · '+(todos.length-nPr)+' faltando','k-apagar')+
+  const nPr=todos.filter(o=>riFeito(o.r)).length,nConf=todos.filter(o=>riConferir(o.r,o.t)).length;
+  $('riKpis').innerHTML=kp('Relatórios',todos.length,nPr+' feito'+(nPr===1?'':'s')+' · '+(todos.length-nPr)+' falta'+(todos.length-nPr===1?'':'m')+' fazer','k-apagar')+
     kp('A pagar aos investidores',brl(riSoma(todos.map(o=>Math.max(0,o.t.apagar)))),'adimplência '+brl(S(todos,'adim')),'k-pago')+
     kp('Fatura mínima e adesão',brl(riR2(S(todos,'fm')+S(todos,'ad'))),'inadimplência (não paga): '+brl(S(todos,'inad')))+
     kp('Para conferir',nConf,nConf?'com aviso, linha com alerta ou valor negativo':'nenhum com aviso',nConf?'k-venc':'');
-  const st=r=>{const s=riSit(r);return s==='pronto'?'<span class="cb-st pago">Pronto</span>':s==='rasc'?'<span class="cb-st aguardando">Rascunho salvo</span>':'<span class="cb-st sem_status">Não salvo</span>'};
-  $('riCorpo').innerHTML=l.length?l.map(({r,i,t})=>{
+  /* campo para marcar: Falta fazer / Concluído / Pago (o que está marcado desce para "Relatórios feitos") */
+  const st=(r,i)=>{const s=riSit(r);return `<select class="ri-feito ${s==='pago'?'pago':s==='pronto'?'ok':''}" data-feito="${i}" aria-label="Situação do relatório">${[['rascunho','Falta fazer'],['pronto','✓ Concluído'],['pago','💰 Pago']]
+    .map(([v,n])=>`<option value="${v}"${(s==='pago'||s==='pronto'?s:'rascunho')===v?' selected':''}>${n}</option>`).join('')}</select>${s==='rasc'?'<small>rascunho salvo</small>':s==='novo'?'<small>não salvo</small>':''}`};
+  const pend=l.filter(o=>!riFeito(o.r)),feitos=l.filter(o=>riFeito(o.r));
+  const linha=({r,i,t})=>{
     const ucU=riUcPrin(r.cab.ucA,r.cab.ucN),conf=riConferir(r,t);
     return `<tr data-i="${i}"${conf?' class="r-p3"':''}><td><b>${E(r.cab.emp||r.nomes[0])}</b><small>${r.nomes.length>1?E(r.nomes.join(' + '))+' · ':''}${ucU?'usina '+E(ucU):'sem a UC da usina'}</small></td>
       <td data-l="Linhas">${t.nReg} regular${t.nReg===1?'':'es'}${t.nInad?' · '+t.nInad+' inadimpl.':''}${t.nAtr?' · '+t.nAtr+' atraso RGE':''}${t.media?' · '+t.media+' pela média':''}<small>${t.decidir?t.decidir+' para decidir':'nada para decidir'}${t.alertas?' · ⚠️ '+t.alertas+' com alerta':''}</small></td>
       <td class="num" data-l="Adimplência">${brl(t.adim)}</td>
       <td class="num" data-l="Fatura mínima">${r.fm&&r.fm.inv?'<small>investidor paga</small>':(t.fm?brl(t.fm):'—')}${t.ad?`<small>adesão ${brl(t.ad)}</small>`:''}${t.ac?`<small>acertos ${brl(t.ac)}</small>`:''}</td>
       <td class="num" data-l="A pagar"><b${t.apagar<0?' style="color:var(--err)"':''}>${brl(t.apagar)}</b></td>
-      <td data-l="Situação">${st(r)}${conf?' <span class="cb-st enviar">Conferir</span>':''}${r.salvo&&r.salvo.em?`<small>${E(r.salvo.por||'')} · ${E(r.salvo.em)}</small>`:''}</td>
-      <td><div class="ana-acoes"><button type="button" data-b="pdf" data-i="${i}">PDF</button><button type="button" data-b="docx" data-i="${i}">Word</button></div></td></tr>`}).join('')
+      <td data-l="Situação">${st(r,i)}${conf?' <span class="cb-st enviar">Conferir</span>':''}${r.salvo&&r.salvo.em?`<small>${E(r.salvo.por||'')} · ${E(r.salvo.em)}</small>`:''}</td>
+      <td><div class="ana-acoes"><button type="button" data-b="pdf" data-i="${i}">PDF</button><button type="button" data-b="docx" data-i="${i}">Word</button></div></td></tr>`};
+  $('riCorpo').innerHTML=l.length?pend.map(linha).join('')
+    +(feitos.length?`<tr class="ri-feitos-div"><td colspan="7"><span>Relatórios feitos (${feitos.length})</span></td></tr>`+feitos.map(linha).join(''):'')
     :`<tr><td colspan="7" class="ana-vazio">${o.rels.length?'Nada aqui com esses filtros.':'Nenhuma linha com investidor na aba de '+riRefLonga(ri.mes)+'.'}</td></tr>`;
   $('riTot').innerHTML=l.length?`<tr><td>Total (${l.length})</td><td></td><td class="num">${brl(S(l,'adim'))}</td><td class="num">${brl(riR2(S(l,'fm')+S(l,'ad')))}</td><td class="num">${brl(S(l,'apagar'))}</td><td colspan="2"></td></tr>`:'';
   $('riRodape').innerHTML=`<span>${l.length} relatório${l.length===1?'':'s'}${ri.busca||ri.f!=='todos'?' (com os filtros)':''}</span><span>clique num relatório para conferir e ajustar</span>`;
-  $('riCorpo').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button'))return;riEdAbrir(+tr.dataset.i)});
+  $('riCorpo').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button,select'))return;riEdAbrir(+tr.dataset.i)});
+  $('riCorpo').querySelectorAll('select[data-feito]').forEach(sel=>sel.onchange=()=>riMarcarFeito(sel));
   $('riCorpo').querySelectorAll('button[data-b]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=ri.out.rels[+b.dataset.i];if(r)riBaixar(r,b.dataset.b,b)});
   riCmpRender();riFilaRender();
 }
@@ -6899,8 +6911,8 @@ function riFilaOrdem(){
 }
 const RI_FILA_POR=['para conferir','tem linhas para decidir','pronto para conferir o valor','sem valor a pagar'];
 function riFilaProx(atual){const pul=ri.fila?ri.fila.pulados:new Set();
-  return riFilaOrdem().find(o=>o.r!==atual&&riSit(o.r)!=='pronto'&&!pul.has(o.r.chave))||null}
-function riFilaConta(){const L=ri.out?ri.out.rels:[];return {n:L.length,pr:L.filter(r=>riSit(r)==='pronto').length}}
+  return riFilaOrdem().find(o=>o.r!==atual&&!riFeito(o.r)&&!pul.has(o.r.chave))||null}
+function riFilaConta(){const L=ri.out?ri.out.rels:[];return {n:L.length,pr:L.filter(r=>riFeito(r)).length}}
 function riFilaRender(){
   const el=$('riFila');if(!el)return;const E=anaEsc;
   if(!ri.out||!ri.out.rels.length){el.hidden=true;return}
@@ -6915,7 +6927,7 @@ function riFilaRender(){
 }
 // o passo a passo no topo do relatório aberto pela fila
 function riFilaGuia(rel,t,nDec){
-  if(!ri.fila)return '';const E=anaEsc,{n,pr}=riFilaConta(),pronto=riSit(rel)==='pronto',fm=rel.fm||{inv:false,contas:[]};
+  if(!ri.fila)return '';const E=anaEsc,{n,pr}=riFilaConta(),pronto=riFeito(rel),fm=rel.fm||{inv:false,contas:[]};
   const av=[];if(t.apagar<0)av.push('A PAGAR negativo ('+brl(t.apagar)+'): a fatura mínima, a adesão ou um acerto é maior que a adimplência');
   if(t.alertas)av.push(t.alertas+' linha'+(t.alertas===1?'':'s')+' com alerta (em amarelo)');
   if((rel.avisos||[]).length)av.push((rel.avisos.length===1?'1 aviso':rel.avisos.length+' avisos')+' logo abaixo');
@@ -6994,7 +7006,7 @@ function riEdRender(){
   const separado=ks.some(k=>aj[k]&&aj[k].grupo==='*');
   let h=riFilaGuia(rel,t,dec.length)+`<div class="ri-barra"><span class="ri-estado" id="riEdEstado"></span>
       <button class="btn sec sm" type="button" data-a="previa">👁️ Prévia</button><button class="btn sec sm" type="button" data-a="pdf">⬇️ PDF</button><button class="btn sec sm" type="button" data-a="docx">⬇️ Word</button>
-      ${sit==='pronto'?'<button class="btn sec sm" type="button" data-a="rasc">↩︎ Voltar para rascunho</button>':'<button class="btn sm" type="button" data-a="pronto">✓ Marcar como pronto</button>'}</div>
+      ${sit==='pronto'||sit==='pago'?`<span class="cb-st pago">${sit==='pago'?'💰 Pago':'✓ Concluído'}</span>${sit==='pronto'?'<button class="btn sec sm" type="button" data-a="pago">💰 Marcar como pago</button>':''}<button class="btn sec sm" type="button" data-a="rasc">↩︎ Voltar para falta fazer</button>`:'<button class="btn sm" type="button" data-a="pronto">✓ Marcar como concluído</button>'}</div>
     <div class="ficha-kpis" id="riEdKpis"></div>
     ${avisos.length?`<div class="alert warn" style="display:block">${avisos.map(a=>'⚠️ '+E(a)).join('<br>')}</div>`:''}
     <div class="ficha-bloco"><h3>Cabeçalho <span>${aj[rel.chave]&&aj[rel.chave].emp!=null?'guardado para os próximos meses':'da aba INVESTIDORES'}</span></h3>
@@ -7080,7 +7092,7 @@ function riEdEstado(){
   const el=$('riEdEstado');if(!el||!ri.ed)return;const rel=ri.ed.rel,E=anaEsc;
   el.className='ri-estado'+(ri.estado==='erro'?' erro':'');
   el.innerHTML=ri.estado==='salvando'?'Salvando…':ri.estado==='erro'?`⚠️ Não salvou: ${E(ri.erroSalvar)} <button type="button" class="cb-passo" data-a="salvar">Tentar de novo</button>`:
-    ri.estado==='alterado'?'Alterações ainda não salvas…':rel.salvo?`${riSit(rel)==='pronto'?'✓ Pronto':'Rascunho salvo'} · ${E(rel.salvo.por||'')} · ${E(rel.salvo.em||'')}`:'Rascunho montado pela planilha (ainda não salvo)';
+    ri.estado==='alterado'?'Alterações ainda não salvas…':rel.salvo?`${riSit(rel)==='pago'?'💰 Pago':riFeito(rel)?'✓ Concluído':'Rascunho salvo'} · ${E(rel.salvo.por||'')} · ${E(rel.salvo.em||'')}`:'Rascunho montado pela planilha (ainda não salvo)';
 }
 function riMudou(redesenha){const rel=ri.ed&&ri.ed.rel;if(!rel)return;rel.sujo=true;ri.estado='alterado';if(redesenha)riEdRender();else{riEdTotais();riEdEstado()}
   clearTimeout(ri.timer);ri.timer=setTimeout(()=>riSalvar(rel),2000)}
@@ -7109,6 +7121,18 @@ async function riSalvar(rel,sit){
   }else{rel.sujo=true;ri.erroSalvar=(r&&r.erro)||'sem conexão';if(ri.ed&&ri.ed.rel===rel)ri.estado='erro'}
   if(ri.ed&&ri.ed.rel===rel)riEdEstado();else riRender();
   return ok;
+}
+/* marca pela lista (sem abrir o relatório): Falta fazer / Concluído / Pago */
+async function riMarcarFeito(sel){
+  const rel=ri.out&&ri.out.rels[+sel.dataset.feito],v=sel.value;if(!rel)return;
+  const volta=()=>{sel.value=riFeito(rel)?riSit(rel):'rascunho'};
+  if(v!=='rascunho'&&!riFeito(rel)){const t=riTot(rel);
+    if(t.alertas&&!confirm('Este relatório tem linha com alerta. Marcar como feito assim mesmo?'))return volta();
+    if(t.apagar<0&&!confirm('O A PAGAR está negativo ('+brl(t.apagar)+'). Marcar como feito assim mesmo?'))return volta()}
+  sel.disabled=true;
+  const ok=await riSalvar(rel,v);
+  if(!ok){alert('Não consegui salvar: '+(ri.erroSalvar||'sem conexão')+'. Tente de novo.');volta();sel.disabled=false;return}
+  riRender();
 }
 function riSalvarJa(){const rel=ri.ed&&ri.ed.rel;if(rel&&rel.sujo)riSalvar(rel)}
 async function riAjuste(lista){
@@ -7161,7 +7185,7 @@ function riCsv(){
   const c=v=>{const t=String(v==null?'':v);return /[;"\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t},n=v=>v==null||v===''?'':String(riR2(v)).replace('.',',');
   const cab=['Empreendimento','Proprietário','CPF/CNPJ','UC da usina','Nomes na planilha','Tipo','UCs regulares','Inadimplentes','Atraso RGE','Para decidir','Adimplência','Inadimplência','Fatura mínima','Adesão','Acertos','A pagar','Situação','Salvo por','Salvo em'];
   const lin=o.rels.map(r=>{const t=riTot(r);return [r.cab.emp,r.cab.prop,riDocFmt(r.cab.doc),riUcsOrdem(r.cab.ucA,r.cab.ucN).join(' / '),r.nomes.join(' + '),r.cab.tipo,t.nReg,t.nInad,t.nAtr,t.decidir,n(t.adim),n(t.inad),r.fm&&r.fm.inv?'paga pelo investidor':n(t.fm),n(t.ad),n(t.ac),n(t.apagar),
-    {pronto:'pronto',rasc:'rascunho salvo',novo:'não salvo'}[riSit(r)],r.salvo?r.salvo.por:'',r.salvo?r.salvo.em:''].map(c).join(';')});
+    {pronto:'concluído',pago:'pago',rasc:'rascunho salvo',novo:'não salvo'}[riSit(r)],r.salvo?r.salvo.por:'',r.salvo?r.salvo.em:''].map(c).join(';')});
   rgBaixar(new Blob(['\ufeff'+[cab.join(';'),...lin].join('\r\n')],{type:'text/csv;charset=utf-8'}),'relatorios-investidores-'+o.mes+'.csv');
 }
 $('riMes').onchange=e=>{riSalvarJa();ri.mes=e.target.value;ri.out=null;ri.f='todos';ri.fila=null;riAbrir()};
@@ -7204,11 +7228,11 @@ $('riEdCorpo').addEventListener('click',async e=>{
   if(a==='filaIr'){const al=$(b.dataset.alvo);if(al){if(al.tagName==='DETAILS')al.open=true;al.scrollIntoView({behavior:'smooth',block:'start'})}return}
   if(a==='filaPular'){if(ri.fila)ri.fila.pulados.add(rel.chave);return riFilaSeguir(rel)}
   if(a==='filaPronto'){
-    if(riSit(rel)!=='pronto'){const t=riTot(rel);
+    if(!riFeito(rel)){const t=riTot(rel);
       if(t.alertas&&!confirm('Este relatório tem linha com alerta. Marcar como pronto assim mesmo?'))return;
       if(t.apagar<0&&!confirm('O A PAGAR está negativo ('+brl(t.apagar)+'). Marcar como pronto assim mesmo?'))return;
       b.disabled=true;await riSalvar(rel,'pronto');
-      if(riSit(rel)!=='pronto'){riEdRender();return}}
+      if(!riFeito(rel)){riEdRender();return}}
     if(ri.fila)ri.fila.pulados.delete(rel.chave);return riFilaSeguir(rel)}
   if(a==='on'&&x){x.on=b.checked;if(x.on&&x.st==='ATRASO RGE'&&x.val>0)x.st='REGULAR';return riMudou(true)}
   if(a==='media'&&x){
@@ -7242,8 +7266,8 @@ $('riEdCorpo').addEventListener('click',async e=>{
   if(a==='acRm'){rel.acertos.splice(+b.closest('[data-ac]').dataset.ac,1);return riMudou(true)}
   if(a==='obsSug'){rel.obsAuto=true;rel.obs=riObs(rel,M);return riMudou(true)}
   if(a==='salvar')return riSalvar(rel);
-  if(a==='pronto'||a==='rasc'){if(a==='pronto'&&riTot(rel).alertas&&!confirm('Este relatório tem linha com alerta. Marcar como pronto assim mesmo?'))return;
-    await riSalvar(rel,a==='pronto'?'pronto':'rascunho');return riEdRender()}
+  if(a==='pronto'||a==='pago'||a==='rasc'){if(a==='pronto'&&riTot(rel).alertas&&!confirm('Este relatório tem linha com alerta. Marcar como concluído assim mesmo?'))return;
+    await riSalvar(rel,a==='rasc'?'rascunho':a);return riEdRender()}
   if(a==='previa'||a==='pdf'||a==='docx')return riBaixar(rel,a,b);
   if(a==='cabGuardar'){const c=rel.cab;if(await riAjuste([{chave:rel.chave,nome:rel.cab.emp,aj:Object.assign({},aj[rel.chave],{emp:c.emp,prop:c.prop,doc:c.doc,ucN:c.ucN,ucA:c.ucA,tipo:c.tipo,conc:c.conc})}]))riEdRender();return}
   if(a==='separar'){const k=b.dataset.k;if(!confirm('Fazer um relatório separado para "'+k+'"? O portal lembra nos próximos meses.'))return;

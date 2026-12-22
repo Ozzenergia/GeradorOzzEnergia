@@ -9360,7 +9360,7 @@ function relInvSalvar(req, usuario) {
   try {
     const sh = relAba_(ABA_REL_INV, COLS_REL_INV), tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
     const em = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm'), por = String(usuario.nome || usuario.email || '');
-    const linha = [mes, chave, String(r.emp || '').slice(0, 300), r.sit === 'pronto' ? 'pronto' : 'rascunho', Math.round((Number(r.apagar) || 0) * 100) / 100, resumo, dados, em, por];
+    const linha = [mes, chave, String(r.emp || '').slice(0, 300), (r.sit === 'pronto' || r.sit === 'pago') ? r.sit : 'rascunho', Math.round((Number(r.apagar) || 0) * 100) / 100, resumo, dados, em, por];
     const n = relAchar_(sh, mes, chave);
     if (n) sh.getRange(n, 1, 1, linha.length).setValues([linha]);
     else { sh.appendRow(linha); sh.getRange(sh.getLastRow(), 1, 1, 2).setNumberFormat('@').setValues([[mes, chave]]); }
