@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], rge_pix_resolver: 'ana', asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger',
+  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_hist: 'lei', fat_conferir: 'lei', fat_ctl: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], rge_pix_resolver: 'ana', asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger',
   rel_inv_dados: ['ana', 'cob'], rel_inv_salvar: ['ana', 'cob'], rel_inv_excluir: ['ana', 'cob'], rel_inv_ajuste: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
@@ -378,6 +378,12 @@ function doPost(e) {
       if (req.acao === 'sec_salvar') return json(secSalvar(req.faturas, usuario));
       if (req.acao === 'sec_excluir') return json(secExcluir(req.fatura || {}, usuario));
       return json(secListar());
+    }
+    if (req.acao === 'fat_hist' || req.acao === 'fat_conferir' || req.acao === 'fat_ctl') {
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o histórico de faturas é só para TI, Admin e Administrativo', perfil: true });
+      if (req.acao === 'fat_hist') return json(fatHist(req.dados || {}));
+      if (req.acao === 'fat_conferir') return json(fatConferir(req.dados || {}, usuario));
+      return json(fatCtlDeNovo(req.dados || {}, usuario));
     }
     if (req.acao === 'fat_salvar') {
       if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
@@ -2241,6 +2247,7 @@ function cobStatus_(st, fat) {
   const s = String(st == null ? '' : st).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   if (/^PAGO/.test(s)) return 'pago';
   if (/ATRAS|INADIMP/.test(s)) return 'atrasado';
+  if (/UPLOAD/.test(s)) return 'nao_emitiu';   // AGUARDANDO UPLOAD (versão 90): a RGE emitiu, a cobrança ainda não
   if (/^AGUARD/.test(s)) return 'aguardando';
   if (/ENVIAR/.test(s)) return 'enviar';
   if (/NAO EMIT|N EMIT/.test(s)) return 'nao_emitiu';
@@ -6208,6 +6215,7 @@ function lerCobrancas(ssAberta) {
     const s = N(st);
     if (/^PAGO/.test(s)) return 'pago';
     if (/ATRAS|INADIMP/.test(s)) return 'atrasado';
+    if (/UPLOAD/.test(s)) return 'nao_emitiu';   // AGUARDANDO UPLOAD: a cobrança ainda não foi feita
     if (/^AGUARD/.test(s)) return 'aguardando';
     if (/ENVIAR/.test(s)) return 'enviar';
     if (/NAO EMIT|N EMIT/.test(s)) return 'nao_emitiu';
@@ -8080,7 +8088,9 @@ const COLS_FATURAS = ['Lido em', 'Lido por', 'Arquivo', 'UC', 'Titular', 'CPF/CN
   // a partir da versão 51: data da próxima leitura (o prazo da conta do mês seguinte, nas Cobranças)
   'Próxima Leitura',
   // a partir da versão 72: energia que veio de outra UC ("oUC") e, para quem tem geração própria externa, os kWh da OZZ informados à mão
-  'Injetada de outra UC kWh', 'Injetada de outra UC R$', 'kWh da OZZ (informado)', 'kWh da OZZ informado por'];
+  'Injetada de outra UC kWh', 'Injetada de outra UC R$', 'kWh da OZZ (informado)', 'kWh da OZZ informado por',
+  // a partir da versão 90: o upload preenche SALDO, RATEIO e VENCIMENTO RGE na aba do mês da planilha de controle; quem confere marca aqui
+  'Planilha de controle', 'Planilha (detalhe)', 'Conferido em', 'Conferido por'];
 
 /** Colunas de data (dd/MM/aaaa, lidas do PDF) da aba Faturas Lidas. */
 const FAT_COLS_DATA_ = ['Vencimento', 'Leitura Anterior', 'Leitura Atual', 'Data Emissão', 'Próxima Leitura'];
@@ -8448,6 +8458,16 @@ function faturaPdfLer(d) {
 }
 
 function faturasSalvar(lista, usuario) {
+  const r = faturasGravar_(lista, usuario);
+  // depois de guardar (fora do lock): SALDO, RATEIO e VENCIMENTO RGE na aba do mês da planilha de controle
+  if (r && r.ok && r._ctl && r._ctl.length) {
+    try { r.planilha = ctlPreencherFaturas_(r._ctl, usuario); }
+    catch (e) { r.planilhaErro = e.message; console.error('Upload → planilha de controle: ' + e.message); }
+  }
+  if (r) delete r._ctl;
+  return r;
+}
+function faturasGravar_(lista, usuario) {
   lista = Array.isArray(lista) ? lista.slice(0, 200) : [];
   if (!lista.length) return { ok: false, erro: 'nenhuma fatura para guardar' };
   const lock = LockService.getScriptLock();
@@ -8469,7 +8489,7 @@ function faturasSalvar(lista, usuario) {
     const vC = shC.getLastRow() > 1 ? shC.getRange(2, 1, shC.getLastRow() - 1, lc).getValues() : [];
     const idxC = {};
     vC.forEach((r, i) => { const m = r[1] instanceof Date ? Number(Utilities.formatDate(r[1], 'America/Sao_Paulo', 'yyyyMM')) : dig(r[1]); idxC[dig(r[0]) + '|' + m] = i; });
-    const novasF = [], novasC = [], forn = {}, res = { faturas: 0, atualizadas: 0, mesesConsumo: 0, historico: 0, ignoradas: [] };
+    const novasF = [], novasC = [], forn = {}, res = { faturas: 0, atualizadas: 0, mesesConsumo: 0, historico: 0, ignoradas: [], _ctl: [] };
     const agora = new Date(), quem = usuario.nome || usuario.email;
     lista.forEach(f => {
       const uc = String(f.uc || '').trim(), mes = am(f.mes);
@@ -8487,11 +8507,14 @@ function faturasSalvar(lista, usuario) {
       linha.push(nv(f.geracaoMed));
       linha.push(String(f.proxLeitura || ''));
       linha.push(nv(f.injOuc), nv(f.injOucValor), '', '');
+      linha.push('', '', '', '');   // Planilha de controle, detalhe, Conferido em/por (preenchidos depois, por ctlPreencherFaturas_)
       const kF = dig(uc) + '|' + mes, iOzz = COLS_FATURAS.indexOf('kWh da OZZ (informado)');
       if (idxF[kF] != null) { const ant = vF[idxF[kF]], pdfAntes = ant[iPdf]; linha[iOzz] = ant[iOzz] === undefined ? '' : ant[iOzz]; linha[iOzz + 1] = ant[iOzz + 1] === undefined ? '' : ant[iOzz + 1];
+        const iPl = COLS_FATURAS.indexOf('Planilha de controle'); for (let k = iPl; k < iPl + 4; k++) linha[k] = ant[k] === undefined ? '' : ant[k];
         vF[idxF[kF]] = linha; vF[idxF[kF]][iPdf] = pdfAntes; res.atualizadas++; }   // ler de novo não apaga o PDF nem os kWh da OZZ informados
       else { idxF[kF] = -1; novasF.push(linha); res.faturas++; }
       if (tp && tp[0] === 'usina') res.usinas = (res.usinas || 0) + 1;
+      else res._ctl.push({ uc: uc, mes: mes, venc: String(f.vencimento || ''), saldo: nv(f.saldo), part: nv(f.participacao), ocr: /^\[escaneado\]/.test(String(f.arquivo || '')) || f.ocr === true || f.ocr === 'true' });
       // mês da fatura → Rateio Consumo (a fatura sobrescreve consumo, injetada, saldo, mínimo e datas)
       const dados = { 2: nv(f.consumo), 3: nv(f.injetada), 4: nv(f.saldo), 5: nv(f.minimo), 6: String(f.leitura || ''), 7: String(f.emissao || ''), 8: String(f.leituraAnt || '') };
       const origem = 'Fatura PDF (' + Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy') + ')';
@@ -8538,6 +8561,214 @@ function faturasSalvar(lista, usuario) {
     console.log('Leitor de faturas: ' + lista.length + ' por ' + usuario.email + ' → ' + JSON.stringify(res).slice(0, 300));
     return Object.assign({ ok: true }, res);
   } finally { lock.releaseLock(); }
+}
+
+/* ===================== UPLOAD DA FATURA → PLANILHA DE CONTROLE (versão 90) =====================
+ * Quando a fatura da RGE de uma UC beneficiária é guardada no Leitor, o portal procura a linha dela na aba do mês da
+ * planilha de controle (mesma UC, pela UC antiga ou pela NOVA UC; REF* = mês de referência da conta; das abas do mês da
+ * conta e dos dois seguintes, a mais nova primeiro) e preenche:
+ *   SALDO          = "Saldo em Energia da Instalação" (kWh)
+ *   RATEIO         = "Participação na geração" (53% → 0,53)
+ *   VENCIMENTO RGE = o vencimento da conta
+ * Só preenche célula VAZIA. Se a célula já tem outro valor, não troca: fica "Diferente" para conferir.
+ * Fatura escaneada (OCR) não grava sozinha. A usina não entra (a linha dela não está nas abas dos meses).
+ * O resultado fica na aba Faturas Lidas (Planilha de controle / Planilha (detalhe)); quem confere marca "Conferido"
+ * no Leitor → Histórico de faturas. Cada célula preenchida ganha uma nota com a data e quem subiu a fatura. */
+const FAT_PLAN_ = { ok: 'Preenchida', igual: 'Já estava', dif: 'Diferente', sem: 'Linha não achada', ocr: 'Escaneada: confira', usina: 'Usina' };
+
+/** itens = [{ uc, mes (AAAAMM), venc ('dd/mm/aaaa'), saldo, part (%), ocr }] → { preenchidas, iguais, diferentes, semLinha, ocr, itens: [{ uc, mes, st, det }] } */
+function ctlPreencherFaturas_(itens, usuario) {
+  itens = (itens || []).filter(x => x && x.uc && Number(x.mes) > 200001);
+  const out = { preenchidas: 0, iguais: 0, diferentes: 0, semLinha: 0, ocr: 0, itens: [] };
+  if (!itens.length) return out;
+  const id = idPlanilhaControle_();
+  if (!id) throw new Error('a planilha de controle não está configurada (Config!B4)');
+  const ss = SpreadsheetApp.openById(id), tz = ss.getSpreadsheetTimeZone(), agora = new Date();
+  const N = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
+  const mAdd = (m, k) => { const d = new Date(Math.floor(m / 100), m % 100 - 1 + k, 1, 12); return d.getFullYear() * 100 + d.getMonth() + 1; };
+  const nomeMes = m => { const n = MESES_[m % 100 - 1] || ''; return (n === 'MARCO' ? 'MARÇO' : n) + '/' + Math.floor(m / 100); };
+  // abas que podem ter a linha: a do mês da conta e as dos dois meses seguintes
+  const quer = {}, mis = {};
+  itens.forEach(x => { x.mes = Number(x.mes); for (let k = 0; k <= 2; k++) { const m = mAdd(x.mes, k); quer[m] = true; mis[m % 100 - 1] = true; } });
+  const abas = [];
+  abasDosMeses_(ss).forEach(o => {
+    if (!mis[o.mi]) return;
+    const v = o.sh.getDataRange().getValues();
+    const h = v.slice(0, 6).findIndex(r => r.map(N).indexOf('CLIENTE') >= 0);
+    if (h < 0) return;
+    const cab = v[h].map(N), c = n => cab.indexOf(n);
+    const cCob = c('COBRANCA') >= 0 ? c('COBRANCA') : cab.findIndex(x => /^COBRANCA\b/.test(x));
+    const ano = o.anoAba || anoDaAbaMes_(v, h, cCob, o.mi, agora), comp = ano * 100 + o.mi + 1;
+    if (!quer[comp]) return;
+    const C = { cli: c('CLIENTE'), uc: c('UC'), nova: c('NOVA UC'), ref: c('REF'), saldo: c('SALDO'), rat: c('RATEIO'), venc: c('VENCIMENTO RGE') };
+    if ((C.uc < 0 && C.nova < 0) || C.ref < 0 || C.cli < 0) return;
+    abas.push({ sh: o.sh, nome: o.sh.getName(), comp: comp, ano: ano, mi: o.mi, v: v, h: h, C: C });
+  });
+  abas.sort((a, b) => b.comp - a.comp);   // a aba mais nova primeiro
+  const quem = usuario && (usuario.nome || usuario.email) || '', quando = Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+  const br = (n, c) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 });
+  const dataTxt = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'dd/MM/yyyy') : String(x == null ? '' : x).trim();
+  const MOSTRA = {
+    saldo: x => typeof x === 'number' ? br(x) + ' kWh' : String(x),
+    rat: x => typeof x === 'number' ? br(x > 1 ? x : x * 100, 2).replace(/,00$/, '') + '%' : String(x),
+    venc: dataTxt
+  };
+  const IGUAL = {
+    saldo: (a, b) => typeof a === 'number' && Math.abs(a - b) < 1,
+    rat: (a, b) => typeof a === 'number' && (Math.abs(a - b) < 0.0051 || Math.abs(a - b * 100) < 0.51),
+    venc: (a, b) => dataTxt(a) === dataTxt(b)
+  };
+  itens.forEach(x => {
+    const r = { uc: x.uc, mes: x.mes, st: '', det: '' };
+    out.itens.push(r);
+    if (x.ocr) { r.st = FAT_PLAN_.ocr; r.det = 'fatura escaneada: os números vieram da imagem. Confira com o PDF e clique em "Preencher a planilha"'; out.ocr++; return; }
+    const u = dig(x.uc);
+    let achou = null, dup = 0, vista = null;
+    for (const a of abas) {
+      for (let i = a.h + 1; i < a.v.length; i++) {
+        const row = a.v[i], cli = String(row[a.C.cli] == null ? '' : row[a.C.cli]).trim();
+        if (/^(TOTAL|INVESTIDOR)$/.test(N(cli))) break;
+        if (!cli || ![a.C.uc, a.C.nova].some(j => j >= 0 && dig(row[j]) === u)) continue;
+        const mr = MESES_.indexOf(N(row[a.C.ref]));
+        const ref = mr < 0 ? 0 : (mr > a.mi ? a.ano - 1 : a.ano) * 100 + mr + 1;
+        if (ref !== x.mes) { if (!vista) vista = { aba: a.nome, l: i + 1, ref: String(row[a.C.ref] == null ? '' : row[a.C.ref]).trim() }; continue; }
+        if (achou) dup++; else achou = { a: a, i: i };
+      }
+      if (achou) break;
+    }
+    if (!achou) {
+      r.st = FAT_PLAN_.sem; out.semLinha++;
+      r.det = vista ? 'a UC está na aba ' + vista.aba + ' (linha ' + vista.l + ') com REF* ' + (vista.ref || 'vazio') + ', e a fatura é de ' + nomeMes(x.mes)
+        : 'a UC não está ' + (abas.length ? 'nas abas ' + abas.map(a => a.nome).join(', ') : 'em nenhuma aba de mês de ' + nomeMes(x.mes) + ' a ' + nomeMes(mAdd(x.mes, 2)));
+      return;
+    }
+    const a = achou.a, row = a.v[achou.i], lin = achou.i + 1;
+    const vm = String(x.venc || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    const novo = {
+      saldo: typeof x.saldo === 'number' && isFinite(x.saldo) ? Math.round(x.saldo) : (x.saldo !== '' && x.saldo != null && isFinite(Number(x.saldo)) ? Math.round(Number(x.saldo)) : null),
+      rat: Number(x.part) > 0 && Number(x.part) <= 100 ? Math.round(Number(x.part) * 100) / 10000 : null,
+      venc: vm ? new Date(Number(vm[3]), Number(vm[2]) - 1, Number(vm[1])) : null
+    };
+    const NOME = { saldo: 'SALDO', rat: 'RATEIO', venc: 'VENCIMENTO RGE' }, fez = [], iguais = [], difs = [], semCol = [];
+    ['venc', 'saldo', 'rat'].forEach(k => {
+      const val = novo[k], j = a.C[k];
+      if (val == null) return;
+      if (j < 0) { semCol.push(NOME[k]); return; }
+      const atual = row[j];
+      if (atual === '' || atual == null) {
+        const cel = a.sh.getRange(lin, j + 1);
+        cel.setValue(val);
+        if (k === 'venc') cel.setNumberFormat('dd/MM/yyyy');
+        cel.setNote('Preenchido pelo portal com a fatura de ' + nomeMes(x.mes).toLowerCase() + ' (upload em ' + quando + (quem ? ' por ' + quem : '') + ')');
+        row[j] = val; fez.push(NOME[k] + ' ' + MOSTRA[k](val));
+      } else if (IGUAL[k](atual, val)) iguais.push(NOME[k]);
+      else difs.push(NOME[k] + ': planilha ' + MOSTRA[k](atual) + ' × fatura ' + MOSTRA[k](val));
+    });
+    const onde = a.nome + ', linha ' + lin + (dup ? ' (há mais ' + dup + ' linha' + (dup > 1 ? 's' : '') + ' com a mesma UC e REF*: confira)' : '');
+    const partes = [];
+    if (fez.length) partes.push('preenchi ' + fez.join(', '));
+    if (difs.length) partes.push('não troquei ' + difs.join('; '));
+    if (iguais.length) partes.push(iguais.join(', ') + ' já estava' + (iguais.length > 1 ? 'm' : '') + ' igual');
+    if (semCol.length) partes.push('a aba não tem a coluna ' + semCol.join(', '));
+    if (!fez.length && !difs.length && !iguais.length) partes.push('a fatura não trouxe saldo, participação nem vencimento');
+    r.det = onde + ': ' + partes.join(' · ');
+    r.aba = a.nome; r.l = lin;
+    if (difs.length) { r.st = FAT_PLAN_.dif; out.diferentes++; }
+    else if (fez.length) { r.st = FAT_PLAN_.ok; out.preenchidas++; }
+    else { r.st = FAT_PLAN_.igual; out.iguais++; }
+  });
+  fatPlanGravar_(out.itens);
+  return out;
+}
+
+/** Guarda o resultado na aba Faturas Lidas (por UC e mês). Mudou o resultado: a conferência anterior deixa de valer. */
+function fatPlanGravar_(res) {
+  if (!res || !res.length) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return;
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName('Faturas Lidas');
+    if (!sh || sh.getLastRow() < 2) return;
+    completaCabecalho_(sh, COLS_FATURAS);
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), col = n => cab.indexOf(n);
+    const cU = col('UC'), cM = col('Mês Ref (AAAAMM)'), cP = col('Planilha de controle');
+    if (cU < 0 || cM < 0 || cP < 0) return;
+    const n = sh.getLastRow() - 1, dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
+    const chaves = sh.getRange(2, 1, n, Math.max(cU, cM) + 1).getValues().map(r => dig(r[cU]) + '|' + dig(r[cM]));
+    const bloco = sh.getRange(2, cP + 1, n, 4).getValues();
+    let mudou = false;
+    res.forEach(x => {
+      const i = chaves.lastIndexOf(dig(x.uc) + '|' + dig(x.mes));
+      if (i < 0) return;
+      const b = bloco[i];
+      if (x.st === FAT_PLAN_.igual && (b[0] === FAT_PLAN_.ok || b[0] === FAT_PLAN_.igual)) return;   // a fatura subiu de novo e a planilha já tem os números dela
+      if (b[0] !== x.st || b[1] !== x.det) { b[0] = x.st; b[1] = limpa(String(x.det).slice(0, 900)); b[2] = ''; b[3] = ''; mudou = true; }
+    });
+    if (mudou) sh.getRange(2, cP + 1, n, 4).setValues(bloco);
+  } finally { lock.releaseLock(); }
+}
+
+/** Histórico de faturas (Leitor): as últimas lidas das UCs beneficiárias, com o que o upload fez na planilha. d = { max } */
+function fatHist(d) {
+  const sh = SpreadsheetApp.getActive().getSheetByName('Faturas Lidas');
+  if (!sh || sh.getLastRow() < 2) return { ok: true, linhas: [] };
+  const tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+  const txt = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x).replace(/^'/, '').trim();
+  const num = x => typeof x === 'number' && isFinite(x) ? x : (x !== '' && x != null && isFinite(Number(x)) ? Number(x) : null);
+  const max = Math.min(Math.max(Number(d && d.max) || 600, 50), 3000);
+  const linhas = lerAbaCob_(sh).filter(o => !/^Usina/i.test(String(o['Tipo da UC'] || ''))).map(o => ({
+    lido: txt(o['Lido em']), por: txt(o['Lido por']), arq: txt(o['Arquivo']).slice(0, 120), uc: txt(o['UC']), tit: txt(o['Titular']).slice(0, 80),
+    mes: String(o['Mês Ref (AAAAMM)'] || '').replace(/\.0+$/, ''), venc: txt(o['Vencimento']).slice(0, 10), valor: num(o['Valor Total (R$)']),
+    saldo: num(o['Saldo kWh']), part: num(o['Participação na Geração %']), pdf: /\/d\//.test(String(o['PDF (Drive)'] || '')),
+    plan: txt(o['Planilha de controle']), det: txt(o['Planilha (detalhe)']), confEm: txt(o['Conferido em']), confPor: txt(o['Conferido por']),
+    _t: o['Lido em'] instanceof Date ? o['Lido em'].getTime() : 0, _l: o._linha }));
+  linhas.sort((a, b) => (b._t - a._t) || (b._l - a._l));
+  return { ok: true, total: linhas.length, linhas: linhas.slice(0, max).map(x => { delete x._t; delete x._l; return x; }) };
+}
+
+/** Marca (ou desmarca) "Conferido" numa fatura do histórico. d = { uc, mes, desfazer } */
+function fatConferir(d, usuario) {
+  const dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
+  const uc = dig(d && d.uc), mes = dig(d && d.mes);
+  if (uc.length < 7 || mes.length !== 6) return { ok: false, erro: 'fatura não informada' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'outra gravação em andamento; tente de novo' };
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName('Faturas Lidas');
+    if (!sh || sh.getLastRow() < 2) return { ok: false, erro: 'a aba Faturas Lidas está vazia' };
+    completaCabecalho_(sh, COLS_FATURAS);
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), col = n => cab.indexOf(n);
+    const cU = col('UC'), cM = col('Mês Ref (AAAAMM)'), cE = col('Conferido em');
+    const v = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(cU, cM) + 1).getValues();
+    let i = -1; v.forEach((r, k) => { if (dig(r[cU]) === uc && dig(r[cM]) === mes) i = k; });
+    if (i < 0) return { ok: false, erro: 'não achei essa fatura na aba Faturas Lidas' };
+    const quando = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), quem = usuario.nome || usuario.email || '';
+    sh.getRange(i + 2, cE + 1, 1, 2).setValues([d.desfazer ? ['', ''] : ["'" + quando, quem]]);
+    return { ok: true, confEm: d.desfazer ? '' : quando, confPor: d.desfazer ? '' : quem };
+  } finally { lock.releaseLock(); }
+}
+
+/** "Preencher a planilha" de novo para faturas já guardadas (a aba do mês foi criada depois, o REF* foi corrigido,
+ *  ou a escaneada foi conferida). d = { itens: [{ uc, mes }], escaneada: true libera as escaneadas } */
+function fatCtlDeNovo(d, usuario) {
+  const dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
+  const pedidos = (Array.isArray(d && d.itens) ? d.itens : []).slice(0, 200).map(x => dig(x.uc) + '|' + dig(x.mes));
+  if (!pedidos.length) return { ok: false, erro: 'nenhuma fatura escolhida' };
+  const sh = SpreadsheetApp.getActive().getSheetByName('Faturas Lidas');
+  if (!sh || sh.getLastRow() < 2) return { ok: false, erro: 'a aba Faturas Lidas está vazia' };
+  const vistos = {};
+  lerAbaCob_(sh).forEach(o => {
+    const k = dig(o['UC']) + '|' + dig(o['Mês Ref (AAAAMM)']);
+    if (pedidos.indexOf(k) < 0 || /^Usina/i.test(String(o['Tipo da UC'] || ''))) return;
+    const ven = o['Vencimento'] instanceof Date ? Utilities.formatDate(o['Vencimento'], SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'dd/MM/yyyy') : String(o['Vencimento'] || '').replace(/^'/, '');
+    vistos[k] = { uc: String(o['UC']), mes: Number(dig(o['Mês Ref (AAAAMM)'])), venc: ven, saldo: o['Saldo kWh'], part: o['Participação na Geração %'],
+      ocr: !(d && d.escaneada) && /^\[escaneado\]/.test(String(o['Arquivo'] || '')) };
+  });
+  const itens = Object.keys(vistos).map(k => vistos[k]);
+  if (!itens.length) return { ok: false, erro: 'não achei essas faturas na aba Faturas Lidas' };
+  try { return Object.assign({ ok: true }, ctlPreencherFaturas_(itens, usuario)); }
+  catch (e) { return { ok: false, erro: e.message }; }
 }
 
 /* ===================== Quadro da equipe (versão 89) =====================
