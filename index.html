@@ -427,6 +427,22 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .lf-nl th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .lf-nl td small{display:block;color:var(--muted)}
 .rat-tag.warn{background:var(--warn-soft);color:var(--warn)}
+.rat-tag.ok{background:var(--ok-soft);color:var(--ok)}
+.lf-hist{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px}
+.lf-hist-top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end}
+.lf-hist-top h3{margin:0 0 4px;font-size:17px}.lf-hist-top p{margin:0;font-size:13.5px;color:var(--muted);max-width:720px}
+.lf-hist-filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lf-hist-filtros select,.lf-hist-filtros input{min-height:38px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;background:var(--bg);color:var(--text);font:inherit;font-size:14px}
+.lf-hist-vazio{margin:0;color:var(--muted);font-size:14px}
+.lf-hist table{width:100%;border-collapse:collapse;font-size:13.5px}
+.lf-hist th,.lf-hist td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.lf-hist th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.lf-hist td.num{text-align:right;white-space:nowrap}.lf-hist td small{display:block;color:var(--muted)}
+.lf-hist .lfh-det{font-size:12.5px;color:var(--muted);max-width:420px;white-space:normal}
+.lf-hist .lfh-acoes{display:flex;flex-wrap:wrap;gap:6px}
+.lf-hist .lfh-conf{color:var(--ok);font-size:12.5px;font-weight:600}
+@media (max-width:760px){.lf-hist thead{display:none}.lf-hist tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.lf-hist td{display:block;border:0;padding:3px 0}
+  .lf-hist td.num{text-align:left}.lf-hist td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:12px}.lf-hist .lfh-det{max-width:none}}
 .uc-tag{display:inline-block;font:700 10.5px Outfit,sans-serif;letter-spacing:.04em;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
 .uc-tag.usina{background:#fff1d6;color:#8a5300}.uc-tag.benef{background:var(--primary-soft);color:var(--primary)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .uc-tag.usina{background:#3a2a0d;color:#fbbf24}}
@@ -2061,12 +2077,24 @@ body.locked{overflow:hidden}
     <span class="rat-msg" id="lfMsg" role="status" aria-live="polite"></span>
     <button class="btn sec sm hidden" type="button" id="lfPdfDeNovo">↻ Tentar de novo os PDFs que faltaram</button>
   </div>
+  <section class="lf-hist" id="lfHist" aria-labelledby="lfhTit">
+    <div class="lf-hist-top">
+      <div><h3 id="lfhTit">Histórico de faturas</h3><p>As faturas que subiram e o que o portal preencheu na planilha de controle: <b>SALDO</b>, <b>RATEIO</b> e <b>VENCIMENTO RGE</b> na aba do mês (linha da UC com o REF* do mês da conta). Só célula vazia é preenchida.</p></div>
+      <div class="lf-hist-filtros">
+        <select id="lfhFiltro" aria-label="Quais faturas mostrar"><option value="conf">Para conferir</option><option value="prob">Diferente, sem linha ou escaneada</option><option value="todas">Todas</option></select>
+        <input id="lfhBusca" type="search" placeholder="Buscar cliente ou UC" aria-label="Buscar cliente ou UC">
+        <button class="btn sec sm" id="lfhAtualizar" type="button">↻ Atualizar</button>
+      </div>
+    </div>
+    <div id="lfhCorpo"><p class="lf-hist-vazio">Carregando…</p></div>
+  </section>
   <details class="rat-ajuda">
     <summary>Onde os dados ficam</summary>
     <ul>
       <li><b>Faturas Lidas</b> (aba nova na planilha do portal): tudo o que a fatura traz, uma linha por UC e mês. Ler de novo a mesma fatura atualiza a linha.</li>
       <li><b>Rateio Consumo</b>: o mês da fatura (consumo, energia injetada, saldo, mínimo e datas; a fatura vale mais que a planilha de controle) e os 12 meses do histórico que ainda faltam.</li>
       <li><b>Rateio Beneficiárias</b>: completa o tipo de fornecimento quando estiver vazio.</li>
+      <li><b>Planilha de controle</b> (aba do mês): na linha da UC com o REF* do mês da conta, preenche <b>SALDO</b> (saldo em energia, kWh), <b>RATEIO</b> (participação na geração: 53% vira 0,53) e <b>VENCIMENTO RGE</b>. Só célula vazia; valor diferente fica como está e aparece no Histórico de faturas para conferir. Fatura de usina e fatura escaneada não gravam sozinhas.</li>
       <li><b>Google Drive</b>: o PDF vai para a pasta <i>Faturas RGE (portal OZZ)</i>, uma subpasta por mês de referência, no Drive de quem implantou o script. A pasta é privada; no portal a fatura abre pelo botão <i>Ver PDF</i> (ficha do cliente e checklist de faturas).</li>
     </ul>
     <p>Custo mínimo: pelo tipo de fornecimento (monofásico 30, bifásico 50, trifásico 100 kWh).</p>
@@ -3433,7 +3461,7 @@ function calcCobranca(x,plano){
   return {semDesc:r2(semDesc),desconto:r2(desconto),cobranca:r2(cobranca),investidor:r2(investidor),repassado:r2(rep)};
 }
 const lf={itens:[],salvando:false};
-function lfAbrir(){lfRender();if(!lfnl.lista)lfNlCarregar();ucTiposCarregar().then(()=>{if(lf.itens.length)lfRender()})}
+function lfAbrir(){lfRender();if(!lfnl.lista)lfNlCarregar();if(!lfh.linhas)lfhCarregar();ucTiposCarregar().then(()=>{if(lf.itens.length)lfRender()})}
 /* PDF escaneado (só imagem): cada página vira imagem e passa pelo leitor de fotos (Tesseract, no próprio navegador).
    O texto lido vai para os mesmos leitores dos PDFs digitais; a fatura fica marcada para conferir antes de guardar. */
 async function lfOcrTexto(file,it){
@@ -3601,12 +3629,76 @@ $('lfNlBox').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-nl-tira]');if(!b)return;const x=lfnl.lista[+b.dataset.nlTira];if(!x)return;
   b.disabled=true;await sheetApi('fat_nl',{nl:{op:'tirar',chave:x.chave}},{espera:40000});lfNlCarregar();
 });
+/* ===== Upload → planilha de controle (script versão 90): o que foi preenchido e o histórico para conferir ===== */
+const lfDig=x=>String(x==null?'':x).replace(/\D/g,'');
+const LF_PLAN={'Preenchida':['ok','PLANILHA ✓'],'Já estava':['info','PLANILHA: JÁ ESTAVA'],'Diferente':['warn','PLANILHA: DIFERENTE'],'Linha não achada':['err','PLANILHA: SEM LINHA'],'Escaneada: confira':['warn','PLANILHA: CONFERIR']};
+function lfPlanTag(st,det){const t=LF_PLAN[st];return t?`<span class="rat-tag ${t[0]}" title="${anaEsc(det||'')}">${t[1]}</span>`:''}
+function lfPlanResumo(p){
+  if(p.erro)return ' · ⚠️ planilha de controle: '+p.erro;
+  const t=[p.preenchidas&&p.preenchidas+' preenchida'+(p.preenchidas>1?'s':''),p.iguais&&p.iguais+' já estava'+(p.iguais>1?'m':''),
+    p.diferentes&&p.diferentes+' com valor diferente (não troquei)',p.semLinha&&p.semLinha+' sem a linha na aba do mês',p.ocr&&p.ocr+' escaneada'+(p.ocr>1?'s':'')+' para conferir'].filter(Boolean);
+  return t.length?' · planilha de controle: '+t.join(', ')+(p.diferentes||p.semLinha||p.ocr?' (veja no Histórico de faturas, abaixo)':''):'';
+}
+const lfh={linhas:null,filtro:'conf',busca:''};
+async function lfhCarregar(){
+  if(!$('lfhCorpo'))return;
+  if(!lfh.linhas)$('lfhCorpo').innerHTML='<p class="lf-hist-vazio">Carregando…</p>';
+  const r=await sheetApi('fat_hist',{dados:{max:800}},{espera:60000});
+  if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler o histórico';if(/desconhecida/.test(e))e='atualize o script da planilha do portal (versão 90) para ver o histórico';$('lfhCorpo').innerHTML='<p class="lf-hist-vazio">⚠️ '+anaEsc(e)+'</p>';return}
+  lfh.linhas=r.linhas||[];lfhRender();
+}
+function lfhFiltradas(){
+  const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=sem(lfh.busca),qd=lfDig(lfh.busca);
+  return (lfh.linhas||[]).filter(x=>{
+    if(lfh.filtro==='conf'&&(!x.plan||x.confEm))return false;
+    if(lfh.filtro==='prob'&&!/^(Diferente|Linha|Escaneada)/.test(x.plan))return false;
+    return !q||sem(x.tit).includes(q)||(qd.length>=3&&lfDig(x.uc).includes(qd));
+  });
+}
+function lfhRender(){
+  const L=lfhFiltradas(),E=anaEsc,n=(v,d=0)=>v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:d});
+  const ref=m=>/^\d{6}$/.test(m)?m.slice(4)+'/'+m.slice(0,4):E(m||'—');
+  const todas=(lfh.linhas||[]).length,pend=(lfh.linhas||[]).filter(x=>x.plan&&!x.confEm).length;
+  $('lfhFiltro').options[0].textContent='Para conferir ('+pend+')';
+  if(!L.length){$('lfhCorpo').innerHTML='<p class="lf-hist-vazio">'+(todas?(lfh.filtro==='conf'?'Nada para conferir. ✓':'Nenhuma fatura com esse filtro.'):'Nenhuma fatura guardada ainda.')+'</p>';return}
+  $('lfhCorpo').innerHTML=`<div class="ana-scroll"><table><thead><tr><th>Subiu</th><th>Cliente</th><th>Ref.</th><th>Vencimento</th><th class="num">Saldo</th><th class="num">Rateio</th><th>Planilha de controle</th><th></th></tr></thead><tbody>`+
+    L.slice(0,200).map(x=>{const k=lfh.linhas.indexOf(x),pode=/^(Diferente|Linha|Escaneada)/.test(x.plan)||!x.plan;
+      return `<tr><td data-l="Subiu">${E(x.lido||'—')}<small>${E(x.por||'')}</small></td>
+      <td data-l="Cliente"><b>${E(x.tit||'—')}</b><small>UC ${E(x.uc)}</small></td><td data-l="Ref.">${ref(x.mes)}</td><td data-l="Vencimento">${E(x.venc||'—')}</td>
+      <td class="num" data-l="Saldo">${x.saldo!=null?n(x.saldo)+' kWh':'—'}</td><td class="num" data-l="Rateio">${x.part!=null?n(x.part,2)+'%':'—'}</td>
+      <td data-l="Planilha">${x.plan?lfPlanTag(x.plan,x.det):'<small>antes da versão 90</small>'}<div class="lfh-det">${E(x.det||'')}</div>${x.confEm?`<div class="lfh-conf">✓ Conferido · ${E(x.confPor)} · ${E(x.confEm)}</div>`:''}</td>
+      <td><div class="lfh-acoes">${x.pdf?`<button type="button" class="btn sec sm" data-h-pdf="${k}">Ver PDF</button>`:''}
+        ${pode?`<button type="button" class="btn sec sm" data-h-denovo="${k}" title="Procura a linha de novo na planilha de controle e preenche o que estiver vazio">Preencher a planilha</button>`:''}
+        ${x.plan?(x.confEm?`<button type="button" class="btn sec sm" data-h-desf="${k}">Desfazer conferido</button>`:`<button type="button" class="btn pri sm" data-h-conf="${k}">✓ Conferido</button>`):''}</div></td></tr>`}).join('')+
+    '</tbody></table></div>'+(L.length>200?`<p class="lf-hist-vazio">Mostrando 200 de ${L.length}: use a busca.</p>`:'');
+}
+$('lfhFiltro').onchange=e=>{lfh.filtro=e.target.value;lfhRender()};
+$('lfhBusca').oninput=e=>{lfh.busca=e.target.value;if(lfh.linhas)lfhRender()};
+$('lfhAtualizar').onclick=()=>lfhCarregar();
+$('lfhCorpo').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!lfh.linhas)return;
+  const ix=['hPdf','hDenovo','hConf','hDesf'].find(a=>b.dataset[a]!=null);if(!ix)return;
+  const x=lfh.linhas[+b.dataset[ix]];if(!x)return;
+  if(ix==='hPdf'){cbVerPdf(x.uc,x.mes,null);return}
+  const txt=b.textContent;b.disabled=true;b.textContent='…';
+  if(ix==='hDenovo'){
+    let esc=false;
+    if(/^Escaneada/.test(x.plan)){if(!confirm('Fatura escaneada: os números vieram da imagem.\n\nSaldo: '+(x.saldo!=null?x.saldo+' kWh':'—')+'\nRateio: '+(x.part!=null?x.part+'%':'—')+'\nVencimento: '+(x.venc||'—')+'\n\nConferiu com o PDF? Preencher a planilha com esses números?')){b.disabled=false;b.textContent=txt;return}esc=true}
+    const r=await sheetApi('fat_ctl',{dados:{itens:[{uc:x.uc,mes:x.mes}],escaneada:esc}},{espera:90000});
+    if(!r||!r.ok){alert('Não deu para preencher: '+((r&&r.erro)||'erro'));b.disabled=false;b.textContent=txt;return}
+    const p=(r.itens||[])[0];if(p){x.plan=p.st;x.det=p.det;x.confEm='';x.confPor=''}
+    lfhRender();return;
+  }
+  const r=await sheetApi('fat_conferir',{dados:{uc:x.uc,mes:x.mes,desfazer:ix==='hDesf'}},{espera:40000});
+  if(!r||!r.ok){alert('Não deu para marcar: '+((r&&r.erro)||'erro'));b.disabled=false;b.textContent=txt;return}
+  x.confEm=r.confEm||'';x.confPor=r.confPor||'';lfhRender();
+});
 function lfRender(){
   const L=lf.itens,ok=L.filter(i=>i.estado==='ok'),E=anaEsc,n=(v,d=0)=>v==null||v===''||isNaN(v)?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:d});
   $('lfTabela').hidden=!L.length;$('lfAcoes').hidden=!L.length;
   $('lfCorpo').innerHTML=L.map((i,k)=>i.estado==='lendo'?`<tr data-lendo><td class="tit"><b>${E(i.arquivo)}</b><small>${E(i.prog||'lendo…')}</small></td><td colspan="10"></td></tr>`
     :i.estado==='erro'?`<tr><td class="tit"><b>${E(i.arquivo)}</b><span class="rat-tag err">NÃO LIDA</span></td><td colspan="9" style="white-space:normal">${E(i.erro)}</td><td><div class="ana-acoes"><button type="button" data-lf-tira="${k}">Tirar</button></div></td></tr>`
-    :`<tr><td class="tit"><b>${E(i.uc)}</b>${ucTag(i.uc)}<small>${E(i.titular)}${(()=>{const t=ucTipo(i.uc);return t&&t.tipo==='usina'?(t.nome?' · usina '+E(t.nome):'')+(i.geracaoMed?' · gerou '+n(i.geracaoMed)+' kWh':''):''})()}</small>${i.salva?'<span class="rat-tag info">GUARDADA</span>':''}${i.ocr&&!i.conferido?`<span class="rat-tag warn" title="PDF escaneado: os números foram lidos da imagem. Abra em Ver tudo, confira com a fatura e clique em Conferi">CONFERIR · ESCANEADO</span>`:''}${i.ocr&&i.ucDuvida&&!i.conferido?'<small style="color:var(--err)">UC incompleta: corrija no "Conferi"</small>':''}${i.ocr&&!i.contaOk?'<small>linhas da conta não conferem: o cálculo da cobrança não usa esta fatura</small>':''}</td>
+    :`<tr><td class="tit"><b>${E(i.uc)}</b>${ucTag(i.uc)}<small>${E(i.titular)}${(()=>{const t=ucTipo(i.uc);return t&&t.tipo==='usina'?(t.nome?' · usina '+E(t.nome):'')+(i.geracaoMed?' · gerou '+n(i.geracaoMed)+' kWh':''):''})()}</small>${i.salva?'<span class="rat-tag info">GUARDADA</span>':''}${i.plan?lfPlanTag(i.plan.st,i.plan.det):''}${i.ocr&&!i.conferido?`<span class="rat-tag warn" title="PDF escaneado: os números foram lidos da imagem. Abra em Ver tudo, confira com a fatura e clique em Conferi">CONFERIR · ESCANEADO</span>`:''}${i.ocr&&i.ucDuvida&&!i.conferido?'<small style="color:var(--err)">UC incompleta: corrija no "Conferi"</small>':''}${i.ocr&&!i.contaOk?'<small>linhas da conta não conferem: o cálculo da cobrança não usa esta fatura</small>':''}</td>
       <td data-l="Ref.">${i.mes?String(i.mes%100).padStart(2,'0')+'/'+Math.floor(i.mes/100):'—'}</td><td class="num" data-l="Consumo">${n(i.consumo)}</td>
       <td class="num" data-l="Injetada" title="${E(i.injetadaMeses||'')}">${n(i.injetada)}</td><td class="num" data-l="Saldo">${n(i.saldo,1)}</td>
       <td class="num" data-l="Particip.">${i.participacao!=null?n(i.participacao,2)+'%':'—'}</td><td data-l="Fornecimento">${E(i.fornecimento||'—')}</td>
@@ -3689,21 +3781,24 @@ $('lfSalvar').onclick=async()=>{
   lf.salvando=true;lfRender();$('lfMsg').textContent='Guardando…';
   const campos=['arquivo','uc','titular','doc','distribuidora','classe','fornecimento','tensao','mes','vencimento','valor','consumo','injetada','injetadaMeses','saldo','saldoExpirar','participacao','minimo','leituraAnt','leitura','dias','proxLeitura','emissao','nf','historico','tusdTarifa','teTarifa','tusdValor','teValor','bandeira','bandeiraCred','cip','injKwh','outros','geracaoMed','injOuc','injOucValor'];
   // em lotes de 100 (uma pasta pode ter centenas de faturas)
-  const r={ok:true,faturas:0,atualizadas:0,historico:0,fornecimento:0,usinas:0,ignoradas:[]};
+  const r={ok:true,faturas:0,atualizadas:0,historico:0,fornecimento:0,usinas:0,ignoradas:[]},pl={preenchidas:0,iguais:0,diferentes:0,semLinha:0,ocr:0,erro:''};
   for(let k=0;k<pend.length;k+=100){
     const lote=pend.slice(k,k+100);if(pend.length>100)$('lfMsg').textContent=`Guardando… (${Math.min(k+100,pend.length)}/${pend.length})`;
     const rl=await sheetApi('fat_salvar',{faturas:lote.map(i=>Object.fromEntries(campos.map(c=>[c,i[c]==null?'':i[c]])))},{espera:120000});
     if(!rl||!rl.ok){lf.salvando=false;$('lfMsg').textContent='⚠️ '+((rl&&rl.erro)||'não foi possível guardar')+(k?` (as ${k} primeiras foram guardadas)`:'');lfRender();return}
-    lote.forEach(i=>{i.salva=true});['faturas','atualizadas','historico','fornecimento','usinas'].forEach(c=>{r[c]+=rl[c]||0});r.ignoradas=r.ignoradas.concat(rl.ignoradas||[]);
+    lote.forEach(i=>{i.salva=true});
+    if(rl.planilha)(rl.planilha.itens||[]).forEach(p=>{const it=lote.find(i=>lfDig(i.uc)===lfDig(p.uc)&&+i.mes===+p.mes);if(it)it.plan=p});
+    if(rl.planilha)['preenchidas','iguais','diferentes','semLinha','ocr'].forEach(c=>{pl[c]+=rl.planilha[c]||0});
+    if(rl.planilhaErro)pl.erro=rl.planilhaErro;['faturas','atualizadas','historico','fornecimento','usinas'].forEach(c=>{r[c]+=rl[c]||0});r.ignoradas=r.ignoradas.concat(rl.ignoradas||[]);
   }
   lf.salvando=false;
   // as que estavam na lista de não lidas e agora foram guardadas saem dela
   {const ch=pend.map(i=>i.chave).filter(Boolean);if(ch.length&&lfnl.lista&&lfnl.lista.some(x=>ch.includes(x.chave)))sheetApi('fat_nl',{nl:{op:'ok',chaves:ch}},{espera:60000}).then(()=>lfNlCarregar())}
   ucTiposCarregar(true);
-  $('lfMsg').textContent=`✓ ${r.faturas} nova${r.faturas===1?'':'s'}, ${r.atualizadas} atualizada${r.atualizadas===1?'':'s'} · ${r.historico} meses de histórico acrescentados`+(r.fornecimento?` · fornecimento preenchido em ${r.fornecimento} beneficiária${r.fornecimento>1?'s':''}`:'')+(r.usinas?` · ${r.usinas} de usina${r.usinas===1?'':'s'} (ficam separadas: pasta Usinas geradoras, fora das Cobranças)`:'')+(r.cobrancas&&(r.cobrancas.criadas||r.cobrancas.recalculadas)?` · cobranças do portal: ${r.cobrancas.criadas} criada${r.cobrancas.criadas===1?'':'s'}, ${r.cobrancas.recalculadas} recalculada${r.cobrancas.recalculadas===1?'':'s'}`+(r.cobrancas.faltaPlano?` (${r.cobrancas.faltaPlano} sem o % de desconto do cliente)`:''):'')+(r.ignoradas&&r.ignoradas.length?` · ignoradas: ${r.ignoradas.join('; ')}`:'');
+  $('lfMsg').textContent=`✓ ${r.faturas} nova${r.faturas===1?'':'s'}, ${r.atualizadas} atualizada${r.atualizadas===1?'':'s'} · ${r.historico} meses de histórico acrescentados`+(r.fornecimento?` · fornecimento preenchido em ${r.fornecimento} beneficiária${r.fornecimento>1?'s':''}`:'')+(r.usinas?` · ${r.usinas} de usina${r.usinas===1?'':'s'} (ficam separadas: pasta Usinas geradoras, fora das Cobranças)`:'')+(r.cobrancas&&(r.cobrancas.criadas||r.cobrancas.recalculadas)?` · cobranças do portal: ${r.cobrancas.criadas} criada${r.cobrancas.criadas===1?'':'s'}, ${r.cobrancas.recalculadas} recalculada${r.cobrancas.recalculadas===1?'':'s'}`+(r.cobrancas.faltaPlano?` (${r.cobrancas.faltaPlano} sem o % de desconto do cliente)`:''):'')+(r.ignoradas&&r.ignoradas.length?` · ignoradas: ${r.ignoradas.join('; ')}`:'')+lfPlanResumo(pl);
   if(typeof rat!=='undefined')rat.dados=null;   // o rateio relê as abas na próxima vez que abrir
   try{cb.dados=null}catch(e){}                   // as cobranças também (usam as faturas lidas)
-  lfRender();
+  lfRender();lfhCarregar();
   // depois dos dados, os PDFs vão para a pasta "Faturas RGE (portal OZZ)" no Drive de quem implantou o script
   await lfEnviarPdfs(pend.filter(i=>(i.file||i.driveId)&&!i.pdfOk),$('lfMsg').textContent);
 };
@@ -6184,6 +6279,7 @@ function riLinha(l,M,H){
   const paga=ach(pagas);
   if(paga){if(deAntes)return null;x.naoVolta=true;x.motivo='esta fatura já entrou no relatório de '+riRefCurta(paga).toLowerCase()+' (portal)';return x}
   const stc=riN(l.st),pg=riN(l.pg),rp=riN(l.rp),tem=l.val>0||l.inj>0;
+  const aguard=s=>/^AGUARD/.test(s)&&!/UPLOAD/.test(s);   // AGUARDANDO UPLOAD: a conta chegou, mas a cobrança ainda não foi feita (não é inadimplente)
   if(!deAntes){
     if(!tem){x.st='ATRASO RGE';x.on=true;x.semInj=l.fat>0;x.motivo=l.fat>0?'sem injeção de créditos neste mês':'a RGE ainda não emitiu a fatura';return x}
     if(pg){
@@ -6195,7 +6291,7 @@ function riLinha(l,M,H){
     }
     if(stc==='PAGO'){x.on=true;x.motivo='o cliente pagou';return x}
     // cliente ATRASADO ou AGUARDANDO: entra no relatório como INADIMPLENTE (aparece, mas não é pago; volta quando o cliente pagar)
-    if(/^(ATRAS|AGUARD)/.test(stc)){x.st='INADIMPLENTE';x.on=true;x.motivo='cliente '+(/^ATRAS/.test(stc)?'atrasado':'aguardando pagamento')+': entra como inadimplente';return x}
+    if(/^ATRAS/.test(stc)||aguard(stc)){x.st='INADIMPLENTE';x.on=true;x.motivo='cliente '+(/^ATRAS/.test(stc)?'atrasado':'aguardando pagamento')+': entra como inadimplente';return x}
     x.motivo=stc?'cliente: '+String(l.st).toLowerCase()+' (fica para quando pagar)':'sem o status do cliente na planilha';return x;
   }
   // de uma aba anterior
@@ -6215,7 +6311,7 @@ function riLinha(l,M,H){
   if(!pg){x.conf=true;x.motivo='aba de '+quando+' sem marcação no PGTO: confira se já foi paga';return x}
   if(velha){x.conf=true;x.motivo='pendente antiga da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): confira se já foi paga';return x}
   if(stc==='PAGO'){x.on=true;x.motivo='pendente da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): o cliente pagou';return x}
-  if(/^(INADIMPL|AGUARD)/.test(pg)||/^(ATRAS|AGUARD)/.test(stc)){x.on=true;x.motivo='em aberto desde a aba de '+quando;return x}
+  if(/^(INADIMPL|AGUARD)/.test(pg)||/^ATRAS/.test(stc)||aguard(stc)){x.on=true;x.motivo='em aberto desde a aba de '+quando;return x}
   x.motivo='pendente da aba de '+quando+' ('+String(l.pg).toLowerCase()+'): o cliente ainda não pagou';return x;
 }
 
