@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_hist: 'lei', fat_conferir: 'lei', fat_ctl: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], rge_pix_resolver: 'ana', asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger',
+  cli_listar: 'cli', contatos_wa: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_hist: 'lei', fat_conferir: 'lei', fat_ctl: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], rge_pix_resolver: 'ana', asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger',
   rel_inv_dados: ['ana', 'cob'], rel_inv_salvar: ['ana', 'cob'], rel_inv_excluir: ['ana', 'cob'], rel_inv_ajuste: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 
@@ -314,6 +314,10 @@ function doPost(e) {
       catch (e) { return json({ ok: false, erro: e.message }); }
     }
     if (req.acao === 'buscar') return json(buscarPorUC(req.uc, req.numero));
+    if (req.acao === 'contatos_wa') {
+      if (!usuario.email) return json({ ok: false, erro: 'faça login com Google para baixar os contatos', auth: true });
+      return json(contatosWa());
+    }
     if (req.acao === 'programacao') {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google para ver a análise', auth: true });
       const pr = programacaoComCache_(!!req.forcar);
@@ -7548,6 +7552,58 @@ function telefone_(x) {
   if (d.length === 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
   if (d.length === 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
   return m[0].trim();
+}
+
+/* =========================================================
+ * CONTATOS PARA O CELULAR (lista de transmissão do WhatsApp)
+ *   Só LÊ a planilha de controle: nome, telefone (coluna CONTATO/TELEFONE/CELULAR/WHATSAPP) e STATUS
+ *   das abas CLIENTES e INVESTIDORES, e o CONTATO dos investidores na aba LEITURA.
+ *   Nunca lê CPF/CNPJ, e-mail, login, senha ou CNH. O site monta o arquivo .vcf.
+ * ========================================================= */
+/** Todos os telefones de uma célula ("(51) 99999-0000 / 51 3333-0000"): +55 e DDD; celular de 8 dígitos ganha o 9. */
+function telefonesWa_(x) {
+  const s = typeof x === 'number' ? String(Math.round(x)) : String(x == null ? '' : x).replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, ' ');
+  const ok = [], ruins = [];
+  (s.match(/(?:\+?\s*55[\s.-]*)?(?:\(?0?\d{2}\)?[\s.-]*)?9?[\s.-]?\d{4}[\s.-]?\d{4}/g) || []).forEach(p => {
+    let d = p.replace(/\D/g, '');
+    if (d.length >= 12 && d.indexOf('55') === 0) d = d.slice(2);
+    if (d[0] === '0') d = d.replace(/^0+/, '');   // (051) 99999-0000
+    if (d.length === 10 && /[6-9]/.test(d[2])) d = d.slice(0, 2) + '9' + d.slice(2);
+    if (d.length === 11 && d[2] === '9' && Number(d.slice(0, 2)) >= 11) ok.push({ n: '+55' + d, fixo: false });
+    else if (d.length === 10 && /[2-5]/.test(d[2]) && Number(d.slice(0, 2)) >= 11) ok.push({ n: '+55' + d, fixo: true });
+    else ruins.push(d.length <= 9 ? d + ' (sem DDD)' : d);
+  });
+  const vistos = {};
+  return { tels: ok.filter(t => !vistos[t.n] && (vistos[t.n] = 1)), ruins: ruins };
+}
+
+function contatosWa() {
+  const id = idPlanilhaControle_();
+  if (!id) return { ok: false, erro: 'a planilha de controle não está configurada (Config!B4)' };
+  let ss;
+  try { ss = SpreadsheetApp.openById(id); } catch (e) { return { ok: false, erro: 'não consegui abrir a planilha de controle: ' + e.message }; }
+  const N = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const abas = {}; ss.getSheets().forEach(a => { abas[N(a.getName())] = a; });
+  const TEL = /^(CONTATO|TELEFONE|CELULAR|FONE|WHATSAPP)(?!.*MAIL)/;
+  const t = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+  const lista = [], avisos = [];
+  const ler = (tipo, aba, chaves, cols) => {
+    const tb = relColunas_(abas[aba], chaves, cols);
+    if (!tb) { avisos.push('aba ' + aba + ' não encontrada (ou sem as colunas ' + chaves.join(' e ') + ')'); return; }
+    if (!tb.tel) { avisos.push('a aba ' + aba + ' não tem coluna de telefone (CONTATO)'); return; }
+    for (let i = 0; i < tb._n; i++) {
+      const g = k => tb[k] ? tb[k][i] : '', nome = t(g('nome'));
+      if (!nome || !/[A-Z]{2}/.test(N(nome)) || N(nome) === N(chaves[0])) continue;
+      const tl = telefonesWa_(g('tel'));
+      lista.push({ tipo: tipo, aba: aba, linha: tb._ini + i, nome: nome, resp: t(g('resp')), fan: t(g('fan')), st: t(g('st')).toUpperCase(),
+        tels: tl.tels, ruins: tl.ruins });
+    }
+  };
+  ler('cliente', 'CLIENTES', ['CLIENTE', 'STATUS'], { nome: 'CLIENTE', resp: /^(RESPONSAVEL|SOCIO)/, fan: /FANTASIA/, tel: TEL, st: 'STATUS' });
+  ler('investidor', 'INVESTIDORES', ['INVESTIDOR'], { nome: 'INVESTIDOR', tel: TEL, st: 'STATUS' });
+  // aba LEITURA: o contato do investidor que a INVESTIDORES não tiver (o site junta pelo número e pelo nome)
+  if (abas['LEITURA']) ler('investidor', 'LEITURA', ['INVESTIDOR'], { nome: 'INVESTIDOR', tel: TEL });
+  return { ok: true, lista: lista, avisos: avisos };
 }
 
 /** Evita que um texto começando com = + - @ vire fórmula na planilha. */
