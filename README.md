@@ -131,7 +131,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
 - **Controle do mês** (Clientes → Controle do mês): a aba do mês da planilha dentro do site. Escolhe o mês e aparece uma
   linha por cliente: fatura, conta da RGE, investidor (R$), lucro, cobrança, vencimento da RGE, situação (com os botões
   emitida → enviada → paga), **RGE paga**, **PGTO**, **Conferido** e **observação**. Os quatro últimos são marcados ali
-  mesmo e ficam na aba Cobranças Andamento do portal; marcar "RGE paga" também marca PAGO na PROGRAMAÇÃO (mesma UC e
+  mesmo (o PGTO também é preenchido pelo relatório do investidor marcado como Pago) e ficam na aba Cobranças Andamento do portal; marcar "RGE paga" também marca PAGO na PROGRAMAÇÃO (mesma UC e
   vencimento). O que já está marcado na planilha aparece como "planilha". Totais do mês (faturado, recebido, contas da RGE
   pagas, lucro estimado), filtros e "Baixar o mês (Excel)". Sem fatura lida no portal, usa LUCRO e INVESTIDOR da aba.
 - **Enviar cobrança → Aguardando pagamento:** a situação "Enviar" das Cobranças agora se chama **Enviar cobrança** (a fatura da RGE já chegou ou o portal já calculou). O botão **Cobrança enviada ✓** marca a cobrança como enviada ao cliente (com o valor e o vencimento da linha, num clique) e ela passa para **Aguardando pagamento**. Sem valor ou vencimento na linha, abre a janela para preencher.
@@ -219,13 +219,14 @@ nada é apagado sozinho. A planilha de controle continua só sendo **lida**.
 
 | Mudou aqui | Acompanha |
 |---|---|
-| **Cadastro do cliente** (Registrar cliente ou ficha) | **Rateio:** usina, nome, CPF/CNPJ, UC nova, fornecimento, consumo e início. Trocou de usina: sai de uma (Término no mês anterior) e entra na outra. Cancelou: sai do Rateio. **Cobranças:** a entrada no rateio e o plano, com as cobranças recalculadas |
+| **Cadastro do cliente** (Registrar cliente ou ficha) | **Rateio:** usina, nome, CPF/CNPJ, UC nova, fornecimento, consumo e início. Trocou de usina: sai de uma (Término no mês anterior) e entra na outra. Cancelou: sai do Rateio. **Cobranças:** a entrada no rateio e o plano, com as cobranças recalculadas. **Contatos do WhatsApp:** o telefone e o status |
 | **Rateio** (incluir, ✏️, trocar de usina, encerrar, reabrir, nome da usina) | **Cadastro:** a usina e o que estava em branco; quem ainda não era cliente entra na tabela |
 | **Fatura da RGE** (Leitor, pasta do Drive, Tabela de faturas ou a usada para cadastrar um cliente) | Cobranças do portal, Fechamento, Tabela de faturas, aba do mês na planilha do portal, geração real da usina, saldo e % que vale na RGE no Rateio e, no cadastro, só o que está em branco (CPF/CNPJ válido, fornecimento e consumo médio). A **primeira conta com crédito** passa o status para **CONECTADO** |
 | **Planilha de controle** (status, investidor, nome, telefone, responsável, cidade, vendedor, Anexo G, plano, NOVA UC e cliente novo na CLIENTES) | **Cadastro** e, por ele, o Rateio e as Cobranças, na atualização de hora em hora |
 | **Termo** gerado ou assinado | Status do cadastro: EM ASSINATURA e depois CONTRATO ASSINADO |
 | **Anexo G** marcado como enviado | Entrada no rateio no cadastro e nas Cobranças, o Início no Rateio e o status **ANDAMENTO** (quem já está adiante ou cancelou não muda) |
 | **Pago, valor e vencimento** marcados nas Cobranças ou no Controle do mês | Fluxo de caixa, Contas a pagar, Relatórios dos investidores e O que fazer hoje |
+| **Relatório do investidor** marcado como **Concluído** ou **Pago** | **Fluxo de caixa:** o A PAGAR do relatório no lugar da estimativa. Se for **Pago**, também o **PGTO** no Controle do mês e nas Cobranças |
 
 - **Histórico do cadastro** (aba nova da planilha do portal, e a ficha do cliente): tudo o que mudou, quando, quem, de, para e por causa de quê.
 - **O que vem da planilha de controle:** só o que a equipe **mudou** desde a última leitura, e só quando o cadastro estava vazio ou igual ao
@@ -248,6 +249,22 @@ nada é apagado sozinho. A planilha de controle continua só sendo **lida**.
 - **Saldo de sobra no Rateio:** o % sai do consumo do último mês de cada UC. Quem tem saldo para **2 meses ou mais** (pela média de 3 meses) ganha uma
   sugestão de % menor, que guarda 1 mês de saldo e usa o resto em 6 meses: *fator = 1 − (saldo − 1 mês) ÷ 6 ÷ disponível*, de 0,05 em 0,05 e no mínimo
   0,1. Só vale depois de **Aceitar**, vai só para o rateio daquele mês e o total continua fechando 100%. Fator ou % digitado à mão vale mais.
+- **Saída da usina:** o Término no Rateio é o mês **anterior** ao da mudança. Saiu em dezembro: novembro foi o último mês, e o cliente já não entra no
+  rateio de dezembro.
+- **PGTO pelo relatório do investidor:** quando o relatório é marcado como **Pago**, quem foi pago fica **REGULAR** no Controle do mês e os outros ficam
+  **INADIMPLENTE** ou **ATRASO RGE**, como está no relatório. O mês é o da aba de cada linha: a conta de novembro que entrou no relatório de dezembro
+  muda o PGTO de novembro. **Só no portal:** a planilha de controle não muda. Embaixo do PGTO aparece o relatório de onde ele veio (clicar abre). O que
+  estava marcado à mão com outro valor muda, e o aviso diz de quem; o que alguém muda à mão **depois** fica. Se o relatório deixa de ser Pago ou é
+  refeito, o PGTO volta ao que era antes. Linha digitada à mão no relatório não diz de que aba é e não muda nada. O relatório que já estava Pago antes
+  desta ligação preenche sozinho na atualização de hora em hora, só onde ninguém marcou à mão. O PGTO que veio de um relatório não decide o que entra
+  nos próximos: quem decide continua sendo o histórico dos relatórios e o que foi marcado à mão.
+  As marcas ficam na coluna **PGTO (de onde veio)** da aba *Cobranças Andamento*; a última é a que vale.
+- **Repasses no Fluxo de caixa:** enquanto a aba PGTO INVEST. do mês está vazia, vale o A PAGAR dos relatórios feitos: **a pagar** quando Concluído, **pago**
+  quando Pago. Investidor sem relatório feito continua estimado pela aba do mês ("parte estimada"), e a linha que já está num relatório não é contada de
+  novo. Quando a PGTO INVEST. do mês é preenchida, vale só ela.
+- **Contatos do WhatsApp:** os clientes da aba CLIENTES e os do cadastro do portal, juntos. Quem está nos dois lugares (mesma UC, ou mesmo nome quando falta
+  a UC) aparece uma vez só, com o telefone e o status do portal; o que estiver diferente na planilha aparece embaixo do nome. Um telefone fixo no
+  portal não tira o celular da planilha. Sem a planilha de controle, a lista sai só com o portal. Investidores continuam vindo das abas INVESTIDORES e LEITURA.
 - **De uma tela para a outra:** nome, UC, tarefa do Quadro, lançamento do Fluxo e conta a pagar abrem a ficha, a cobrança ou a usina certa. Mudou
   algo numa tela, as outras leem de novo quando forem abertas (Propostas salvas também). Quando a fatura entra sozinha pela pasta do Drive, a tela que
   está aberta não muda no meio do uso: o aviso do canto traz **Atualizar esta tela**.

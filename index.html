@@ -164,6 +164,8 @@ main.wide.xl{max-width:1560px}
 .ctl-c{text-align:center}
 .ctl-chk{display:inline-flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);cursor:pointer}
 .ctl-chk input{width:18px;height:18px;cursor:pointer}
+.ctl-t .ctl-rel{display:block;margin-top:3px;font-size:12px;color:var(--muted)}
+@media(pointer:coarse),(max-width:760px){.ctl-t .ctl-rel .vai{padding:5px 0}}
 .ctl-t select{font:inherit;font-size:12.5px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:140px}
 .ctl-obs{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:180px;width:100%}
 #ctlMsg.erro{color:var(--err)}
@@ -2455,6 +2457,7 @@ body.locked{overflow:hidden}
       <button class="btn sec sm" id="ctwCsv" type="button">⬇️ Baixar a lista (Excel)</button>
       <input id="ctwBusca" type="search" placeholder="Buscar nome ou número" aria-label="Buscar nome ou número" autocomplete="off">
     </div>
+    <p class="cb-dica">Clientes: da aba CLIENTES da planilha de controle e do cadastro do portal. Quem está nos dois aparece uma vez só, com o telefone e o status do portal. Investidores: das abas INVESTIDORES e LEITURA.</p>
     <details class="rat-ajuda ctw-como"><summary>Como usar no celular da OZZ</summary><ol>
       <li><b>Baixe o arquivo .vcf</b> e mande para o celular da OZZ (WhatsApp para você mesmo, e-mail ou Google Drive).</li>
       <li><b>Android:</b> toque no arquivo → abrir com <b>Contatos</b> → <b>Importar</b> (salve na conta Google da OZZ). <b>iPhone:</b> toque no arquivo → <b>Adicionar todos os contatos</b>.</li>
@@ -2483,7 +2486,7 @@ body.locked{overflow:hidden}
     <select id="ctlVend" aria-label="Vendedor"></select>
   </div>
   <div class="fx-tipos" id="ctlTipos"></div>
-  <p class="cb-dica">Marque aqui o que antes era marcado na aba do mês: <b>RGE paga</b> (também marca PAGO na PROGRAMAÇÃO), <b>PGTO</b>, <b>Conferido</b> e a <b>observação</b>. Os botões da situação seguem o fluxo emitida → enviada → paga. Clique no nome para abrir a ficha. <span class="rat-msg" id="ctlMsg" role="status" aria-live="polite"></span></p>
+  <p class="cb-dica">Marque aqui o que antes era marcado na aba do mês: <b>RGE paga</b> (também marca PAGO na PROGRAMAÇÃO), <b>PGTO</b> (o relatório do investidor marcado como Pago preenche sozinho), <b>Conferido</b> e a <b>observação</b>. Os botões da situação seguem o fluxo emitida → enviada → paga. Clique no nome para abrir a ficha. <span class="rat-msg" id="ctlMsg" role="status" aria-live="polite"></span></p>
   <div class="ana-tabela ctl-t"><div class="ana-scroll"><table>
     <thead><tr><th>Cliente / investidor</th><th class="num">Fatura</th><th class="num">Conta RGE</th><th class="num">Investidor R$</th><th class="num">Lucro</th><th>Cobrança</th><th>Venc. RGE</th><th>Situação</th><th>RGE paga</th><th>PGTO</th><th>Conferido</th><th>Observação</th></tr></thead>
     <tbody id="ctlCorpo"><tr><td colspan="12" class="ana-vazio">Lendo as cobranças…</td></tr></tbody><tfoot id="ctlTot"></tfoot>
@@ -2537,6 +2540,8 @@ body.locked{overflow:hidden}
     <li><b>A PAGAR</b> = adimplência − fatura mínima − adesão ± acertos. A inadimplência aparece no relatório, mas só é paga quando o cliente quitar.</li>
     <li><b>Comparar com os enviados:</b> arraste o .zip dos relatórios que já foram mandados (Word). O portal mostra, por usina, as linhas que faltaram ou sobraram, os valores, a fatura mínima e o A PAGAR. Os arquivos são lidos só no seu navegador. O botão <b>📋 Baixar diagnóstico</b> gera um arquivo de texto sem nomes e sem números de UC (cada relatório vira R01, R02…; cada UC, U001…), com cada diferença e os dados da planilha que levaram o portal a decidir: serve para mandar para análise.</li>
     <li>O portal guarda cada relatório salvo: no mês seguinte ele já sabe o que foi pago e o que ficou pendente. Nada é escrito na planilha de controle.</li>
+    <li><b>Ao marcar como 💰 Pago:</b> o PGTO do Controle do mês é preenchido com o que está no relatório (quem foi pago fica REGULAR; os outros, INADIMPLENTE ou ATRASO RGE), no mês da aba de cada linha. Se o relatório deixar de ser Pago, o PGTO volta ao que era; o que alguém mudar à mão depois fica.</li>
+    <li><b>Fluxo de caixa:</b> o A PAGAR do relatório Concluído entra como "a pagar" e o do relatório Pago como "pago", enquanto a PGTO INVEST. do mês estiver vazia na planilha de controle.</li>
   </ul></details>
 </section>
 
@@ -3382,14 +3387,15 @@ const ucSemCad=uc=>{if(!ucT.mapa||!ucT.temId||soDig(uc).length<7)return false;co
      (a que está aberta por baixo de uma janela lê na hora). menos = as leituras que já ficaram com o valor novo (quem gravou acerta a própria tela).
    irPara(tipo, valor): abre a outra tela já no registro. Nos textos, irBt() monta o botão (some para quem não tem acesso). */
 const LIGA_LEITURA={cli:()=>{cli.lista=null},uct:()=>{ucT.em=0},rat:()=>{rat.dados=null},cb:()=>{cb.dados=null},ana:()=>{ana.dados=null},fx:()=>{fx.dados=null},tf:()=>{tf.velho=true},lfh:()=>{lfh.linhas=null},
-  ficha:()=>{ficha.cache={};ficha.lig={}},tq:()=>{tq.dados=null;tq.velho=true},dif:()=>{cdf.r=null},ri:()=>{ri.velho=true}};
+  ficha:()=>{ficha.cache={};ficha.lig={}},tq:()=>{tq.dados=null;tq.velho=true},dif:()=>{cdf.r=null},ri:()=>{ri.velho=true},ctw:()=>{ctw.d=null}};
 const LIGA_QUEM={
-  cadastro:['cli','uct','rat','cb','ana','fx','ficha','tq','dif'],        // cliente, UC, usina, status, desconto, contato
-  fatura:['cli','rat','cb','ana','fx','tf','lfh','ficha','tq','ri'],      // fatura lida (completa o cadastro, vira cobrança, consumo e % na RGE)
-  rateio:['cli','uct','rat','cb','ficha','tq'],                    // usina, rateio salvo ou enviado
-  cobranca:['cb','ficha','tq','fx','ri'],                          // emitida, enviada, paga
-  conta:['ana','cb','ficha','tq','fx','ri']};                      // conta da RGE paga ou importada (PROGRAMAÇÃO)
-const LIGA_TELA={hoje:['cb','ana','rat','cli'],uc:['cb','ana','rat','cli'],tabela:['cli','dif'],cobrancas:['cb'],mes:['cb'],fechamento:['cb'],contas:['ana'],fluxo:['fx'],tabfat:['tf'],rateio:['rat'],quadro:['tq']};   // o que cada tela mostra
+  cadastro:['cli','uct','rat','cb','ana','fx','ficha','tq','dif','ctw'],  // cliente, UC, usina, status, desconto, contato
+  fatura:['cli','rat','cb','ana','fx','tf','lfh','ficha','tq','ri','ctw'],   // fatura lida (completa o cadastro, vira cobrança, consumo e % na RGE)
+  rateio:['cli','uct','rat','cb','ficha','tq','ctw'],              // usina, rateio salvo ou enviado
+  cobranca:['cb','ficha','tq','fx','ri'],                          // emitida, enviada, paga, PGTO
+  conta:['ana','cb','ficha','tq','fx','ri'],                       // conta da RGE paga ou importada (PROGRAMAÇÃO)
+  relatorio:['fx']};                                               // relatório do investidor concluído ou pago (A PAGAR)
+const LIGA_TELA={hoje:['cb','ana','rat','cli'],uc:['cb','ana','rat','cli'],tabela:['cli','dif'],cobrancas:['cb'],mes:['cb'],fechamento:['cb'],contas:['ana'],fluxo:['fx'],tabfat:['tf'],rateio:['rat'],quadro:['tq'],contatos:['ctw']};   // o que cada tela mostra
 const ligaVez={};
 function mudou(oque,menos){
   (LIGA_QUEM[oque]||[]).forEach(k=>{ligaVez[k]=(ligaVez[k]||0)+1});
@@ -3437,6 +3443,8 @@ const IR={   // tipo: [área, abrir]
   leitor:['lei',uc=>{abrir('ana','leitor');if(uc)lfhIr(uc)}],
   tabfat:['lei',uc=>{tf.busca=uc||'';tf.ref='';$('tfBusca').value=tf.busca;abrir('ana','tabfat')}],
   ped:['ped',id=>{pd.foco=id;abrir('ger','pedidos')}],
+  mes:['ana',m=>{ctl.mes=m;ctl.f='todos';ctl.inv=ctl.vend='';ctl.busca=$('ctlBusca').value='';abrir('cli','mes')}],
+  rel:['cob',v=>{const [m,ch]=String(v).split('|');riIr(m,ch)}],   // mês do relatório|investidor
   contas:['ana',q=>{ana.busca=q||'';$('anaBusca').value=ana.busca;ana.filtro='todas';ana.mes='';ana.usina='';$('anaMes').value='';$('anaUsina').value='';abrir('cli','contas')}]};
 const irPode=t=>!!IR[t]&&areasPermitidas().includes(IR[t][0]);
 const irBt=(tipo,valor,texto,classe)=>irPode(tipo)?`<button type="button" class="${classe||'vai'}" data-vai="${tipo}:${anaEsc(valor)}">${anaEsc(texto)}</button>`:'';
@@ -5963,6 +5971,7 @@ $('tmComCliente').onclick=()=>{$('termoManual').click();setTimeout(()=>pickTermo
 const fx={dados:null,periodo:null,modo:'tudo',custos:true,tipo:'todos',carregando:false};
 const MESES_NOME=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 const fxMesNome=c=>MESES_NOME[+c.slice(5,7)-1]+'/'+c.slice(0,4);
+const fxFimMes=m=>m+'-'+String(new Date(+m.slice(0,4),+m.slice(5,7),0).getDate()).padStart(2,'0');
 async function fxCarregar(forcar){
   if(fx.carregando)return;fx.carregando=true;
   const bt=$('fxAtualizar');bt.disabled=true;bt.textContent='Carregando…';$('fxErro').style.display='none';
@@ -5984,14 +5993,19 @@ async function fxCarregar(forcar){
   r.repasses.forEach(p=>L.push({tipo:'rep',d:p.d,comp:p.d.slice(0,7),v:p.v,desc:p.n,det:(p.cli?'Cliente: '+p.cli:'')+' · sem dia definido',s:p.s||'—',ok:p.ok,semDia:true}));
   // meses em que a fonte oficial tem dados (PROGRAMAÇÃO para contas, PGTO INVEST. para repasses)
   const cob={ent:new Set(),rge:new Set(),rep:new Set()};L.forEach(x=>{if(!x.fora)cob[x.tipo].add(x.comp)});
+  // repasses de um mês sem a PGTO INVEST.: o A PAGAR dos relatórios dos investidores já feitos (Concluído = a pagar; Pago = pago)
+  const rel=new Set();(r.rels||[]).filter(x=>!cob.rep.has(x.mes)).forEach(x=>{
+    rel.add(x.mes);if(!(x.v>0))return;   // nada a pagar neste mês
+    L.push({tipo:'rep',d:fxFimMes(x.mes),comp:x.mes,v:x.v,desc:x.emp||x.chave,det:'A PAGAR do relatório do investidor · sem dia definido',s:x.ok?'PAGO':'A PAGAR',ok:x.ok,semDia:true,ir:['rel',x.mes+'|'+x.chave]})});
+  const noRel=riNoRel(r.rels||[],r.entradas);   // o que já está num relatório feito não entra de novo como estimativa
   // nos outros meses, estima pela aba do mês: repasse = coluna INVESTIDOR; conta RGE = fatura − lucro − investidor
   const est={rge:new Set(),rep:new Set()};
   r.entradas.forEach(e=>{const m=e.d.slice(0,7);
-    if(!cob.rep.has(m)&&e.inv>0){L.push({tipo:'rep',d:e.d,comp:m,v:e.inv,desc:e.invNome||'Investidor',det:'Cliente: '+e.n+' · estimado pela aba do mês',s:'Estimado',ok:e.ok,est:true,semDia:true});est.rep.add(m)}
+    if(!cob.rep.has(m)&&e.inv>0&&!noRel(e)){L.push({tipo:'rep',d:e.d,comp:m,v:e.inv,desc:e.invNome||'Investidor',det:'Cliente: '+e.n+' · estimado pela aba do mês',s:'Estimado',ok:e.ok,est:true,semDia:true});est.rep.add(m)}
     if(!cob.rge.has(m)&&e.lucro!=null&&e.inv!=null){const v=Math.round((e.v-e.lucro-e.inv)*100)/100;
       if(v>0){L.push({tipo:'rge',d:e.d,comp:m,v,desc:e.n,det:'Conta do cliente · estimada pela aba do mês (fatura − lucro − investidor)',s:'Estimado',ok:e.rgeOk||e.ok,est:true,ir:['cob',e.k]});est.rge.add(m)}}
   });
-  fx.dados=r;fx.L=L;fx.cob=cob;fx.est=est;fx.meses=[...new Set(L.map(x=>x.comp))].sort();
+  fx.dados=r;fx.L=L;fx.cob=cob;fx.est=est;fx.rel=rel;fx.meses=[...new Set(L.map(x=>x.comp))].sort();
   const anos=[...new Set(fx.meses.map(m=>m.slice(0,4)))].sort().reverse();
   if(!fx.periodo){const a=r.hoje.slice(0,4);fx.periodo=anos.includes(a)?a:(anos[0]||'')}
   $('fxPeriodo').innerHTML='<option value="">Todo o período</option><optgroup label="Ano">'+anos.map(a=>`<option value="${a}">${a}</option>`).join('')+
@@ -6011,8 +6025,7 @@ function fxRender(){
   const custoMes=fx.custos&&fx.dados.custoMensal&&!real?fx.dados.custoMensal:0;
   const vale=x=>!x.fora&&(!real||x.ok);
   // lançamentos de custo fixo: um por mês que tem dados
-  const custos=custoMes?fx.meses.map(m=>{const fim=new Date(+m.slice(0,4),+m.slice(5,7),0);
-    return {tipo:'cus',d:m+'-'+String(fim.getDate()).padStart(2,'0'),comp:m,v:custoMes,desc:'Custos fixos do mês',det:'CUSTO OPERAÇÃO · média mensal',s:'Estimado',ok:false,semDia:true}}):[];
+  const custos=custoMes?fx.meses.map(m=>({tipo:'cus',d:fxFimMes(m),comp:m,v:custoMes,desc:'Custos fixos do mês',det:'CUSTO OPERAÇÃO · média mensal',s:'Estimado',ok:false,semDia:true})):[];
   const todos=fx.L.concat(custos);
   // ---- mês a mês (o acumulado começa no primeiro mês mostrado)
   const meses=fx.meses.filter(noPer);
@@ -6020,9 +6033,10 @@ function fxRender(){
     const soma=t=>todos.filter(x=>x.comp===m&&x.tipo===t&&vale(x)).reduce((a,x)=>a+x.v,0);
     const o={m,ent:soma('ent'),rge:soma('rge'),rep:soma('rep'),cus:custos.length?soma('cus'):0};
     o.sal=o.ent-o.rge-o.rep-o.cus;acc+=o.sal;o.acc=acc;return o});
-  const cel=(m,t,v,neg)=>{const e=t!=='ent'&&fx.est[t].has(m)&&!fx.cob[t].has(m);
-    if(!e&&!fx.cob[t].has(m))return '<td class="num sem" title="Sem dados desta fonte neste mês">sem dados</td>';
-    return `<td class="num"${e?' title="Estimado pela aba do mês"':''}>${v?(neg?'−':'')+brl(v):'—'}${e?'<small class="fx-est">estimado</small>':''}</td>`};
+  const cel=(m,t,v,neg)=>{const of=fx.cob[t].has(m),e=t!=='ent'&&!of&&fx.est[t].has(m),rl=t==='rep'&&!of&&fx.rel.has(m);
+    if(!e&&!rl&&!of)return '<td class="num sem" title="Sem dados desta fonte neste mês">sem dados</td>';
+    const [tx,ti]=rl&&e?['parte estimada','A PAGAR dos relatórios já feitos; quem ainda não tem relatório está estimado pela aba do mês']:rl?['dos relatórios','A PAGAR dos relatórios dos investidores já feitos']:e?['estimado','Estimado pela aba do mês']:['',''];
+    return `<td class="num"${ti?` title="${ti}"`:''}>${v?(neg?'−':'')+brl(v):'—'}${tx?`<small class="fx-est">${tx}</small>`:''}</td>`};
   $('fxMeses').innerHTML=linhas.length?linhas.map(o=>`<tr data-m="${o.m}" class="${P===o.m?'on':''}"><td>${fxMesNome(o.m)}</td>${cel(o.m,'ent',o.ent)}${cel(o.m,'rge',o.rge,1)}${cel(o.m,'rep',o.rep,1)}<td class="num">${o.cus?'−'+brl(o.cus):'—'}</td><td class="num ${o.sal<0?'fx-neg':'fx-pos'}">${brl(o.sal)}</td><td class="num ${o.acc<0?'fx-neg':''}">${brl(o.acc)}</td></tr>`).join('')
     :'<tr><td colspan="7" class="ana-vazio">Nenhum mês nesse período.</td></tr>';
   const T=k=>linhas.reduce((a,o)=>a+o[k],0);
@@ -6039,8 +6053,8 @@ function fxRender(){
   // ---- avisos sobre lacunas e exclusões
   const nota=[];
   const estM=meses.filter(m=>(fx.est.rge.has(m)&&!fx.cob.rge.has(m))||(fx.est.rep.has(m)&&!fx.cob.rep.has(m)));
-  if(estM.length)nota.push(`"Estimado": nos meses em que a PROGRAMAÇÃO (contas) ou a PGTO INVEST. (repasses) não têm dados, o valor vem da aba do mês: repasse = coluna INVESTIDOR e conta da RGE = fatura − lucro − investidor.`);
-  const falta=meses.filter(m=>(!fx.cob.rge.has(m)&&!fx.est.rge.has(m))||(!fx.cob.rep.has(m)&&!fx.est.rep.has(m)));
+  if(estM.length)nota.push(`"Estimado": nos meses em que a PROGRAMAÇÃO (contas) ou a PGTO INVEST. (repasses) e os relatórios não têm dados, o valor vem da aba do mês: repasse = coluna INVESTIDOR e conta da RGE = fatura − lucro − investidor.`);
+  const falta=meses.filter(m=>(!fx.cob.rge.has(m)&&!fx.est.rge.has(m))||(!fx.cob.rep.has(m)&&!fx.est.rep.has(m)&&!fx.rel.has(m)));
   if(falta.length)nota.push(`Em ${falta.length} ${falta.length===1?'mês':'meses'} falta alguma saída ("sem dados"): o saldo desses meses fica maior que o real.`);
   const fora=fx.L.filter(x=>x.fora&&noPer(x.comp));
   if(fora.length)nota.push(`${fora.length} conta(s) de usina paga(s) pelo próprio investidor ficaram fora (${brl(sm(fora))}).`);
@@ -6278,7 +6292,7 @@ function cbMotivo(x,hoje){
     if(x.cob&&x.cob<=hoje){const d=cbDias(x.cob,hoje);p.push('<span class="alerta">Venceu em '+anaDataBR(x.cob)+' (há '+d+' dia'+(d===1?'':'s')+')</span>.')}
     else if(x.cob)p.push('Cobrança com data '+anaDataBR(x.cob)+'.');
     if(x.e==='vencida'&&!a.enviada)p.push('STATUS ainda está "aguardando".');
-    if(/INADIMP|ATRASO/.test(x.pg))p.push('PGTO: '+E(x.pg)+'.');
+    {const pg=cbPgto(x);if(/INADIMP|ATRASO/.test(pg.v))p.push('PGTO: '+E(pg.v)+(pg.rel?' ('+relDeMes(pg.rel.mes)+')':'')+'.')}
   }else if(x.e==='pago'){if(x.rge&&/^PAGO/.test(x.rge))p.push('Conta da RGE paga.')}
   x.motBase=p.join(' ');
   const outros=c.abertos.filter(o=>o!==x&&o.c!==x.c);
@@ -7566,7 +7580,8 @@ function riTot(r){
     decidir:r.linhas.filter(x=>!x.on&&!x.naoVolta).length,alertas:on.filter(x=>x.alerta||x.alertaA).length,media:on.filter(x=>x.media).length};
 }
 /** O que vai para o histórico (para os meses seguintes saberem o que já foi pago e o que ficou pendente).
- *  p = pagas; i = inadimplentes; t = atraso RGE; o = ficaram para depois; md = pagas pela média {chave: valor}; f = faturas mínimas; ad = adesão. */
+ *  p = pagas; i = inadimplentes; t = atraso RGE; o = ficaram para depois; md = pagas pela média {chave: valor}; f = faturas mínimas; ad = adesão;
+ *  n = os nomes do investidor nas abas (para o Fluxo de caixa). */
 function riResumo(r){
   const kk=x=>x.manual==='digitada'?(x.temRef?[riDig(x.ucN||x.uc)+'|'+x.ref]:[]):riChaves(x);
   const on=r.linhas.filter(x=>x.on),ch=a=>[...new Set(a.flatMap(kk))],md={};
@@ -7574,7 +7589,26 @@ function riResumo(r){
   // "ficou para depois" (volta no mês seguinte): só o que estava em aberto; a linha antiga que talvez já tenha sido paga (conf) não volta sozinha
   return {p:ch(on.filter(x=>x.st==='REGULAR'&&!x.media)),i:ch(on.filter(x=>x.st==='INADIMPLENTE')),t:ch(on.filter(x=>x.st==='ATRASO RGE')),
     o:ch(r.linhas.filter(x=>!x.on&&!x.naoVolta&&!x.manual&&!x.conf)),md,
-    f:r.fm&&!r.fm.inv?r.fm.contas.filter(c=>c.on).map(c=>c.k):[],ad:r.ad&&r.ad.on?1:0}}
+    f:r.fm&&!r.fm.inv?r.fm.contas.filter(c=>c.on).map(c=>c.k):[],ad:r.ad&&r.ad.on?1:0,
+    n:[...new Set([r.chave].concat(r.ks||[],r.invs||[]).map(riN).filter(Boolean))]}}
+
+/** O nome do investidor numa aba (b) é um destes (l)? Igual; sem o CNPJ do MEI ou o sufixo; ou com 1 ou 2 letras de diferença.
+ *  O AC é sempre outro relatório, e número diferente (US1, US2) é outra usina. */
+function riMesmoInv(l,b){
+  const lim=x=>riN(x).replace(/^\d{2} \d{3} \d{3} /,''),nu=x=>(x.match(/\d+/g)||[]).join(' '),ac=x=>/ AC$/.test(x),k=lim(b);if(!k)return false;
+  return l.some(x=>{x=lim(x);if(x===k)return true;if(!x||ac(x)!==ac(k)||nu(x)&&nu(k)&&nu(x)!==nu(k))return false;
+    return riBase(x)===riBase(k)||k.length>=10&&Math.abs(x.length-k.length)<=2&&riLev(x,k)<=2});
+}
+/** Fluxo de caixa: quais linhas das abas dos meses já estão num relatório feito (não entram de novo como estimativa)? Devolve f(linha).
+ *  rels = [{ mes, chave, nomes }] (Concluído ou Pago); L = [{ uc, ucA, comp, invNome, rels: [os relatórios que têm esta UC neste mês] }].
+ *  Pela UC e o mês; se a mesma UC está duas vezes no mês (recebe de duas usinas), também pelo nome. E o mês todo de quem já tem o relatório do mês feito,
+ *  pelo nome do investidor: o igual ao da aba ou, se nenhum for igual, o parecido. */
+function riNoRel(rels,L){
+  const uc=e=>riDig(e.uc||e.ucA)+'|'+e.comp,vezes={},aba={},nomes=rels.map(x=>[x.chave].concat(x.nomes||[]).map(riN).filter(Boolean)),ja={};
+  L.forEach(e=>{vezes[uc(e)]=(vezes[uc(e)]||0)+1;(aba[e.comp]=aba[e.comp]||new Set()).add(riN(e.invNome))});
+  const dele=(i,e)=>{const b=riN(e.invNome),c=i+'|'+e.comp+'|'+b;if(c in ja)return ja[c];const ig=nomes[i].filter(n=>aba[e.comp].has(n));return ja[c]=!!b&&(ig.length?ig.includes(b):riMesmoInv(nomes[i],b))};
+  return e=>(e.rels||[]).some(i=>rels[i]&&(vezes[uc(e)]===1||dele(i,e)))||rels.some((x,i)=>x.mes===e.comp&&dele(i,e));
+}
 
 /** Observações sugeridas pelo que está marcado no relatório. */
 function riObs(r,M){
@@ -7778,7 +7812,8 @@ function riMontar(d){
     if(!relAC&&!invPaga&&!contas.some(c=>c.mes===mAnt))info.fm=`A conta da usina de ${riRefCurta(mAnt).toLowerCase()} não está na PROGRAMAÇÃO, nas contas lidas pelo Leitor nem nos pagamentos à RGE pelo Asaas. Se ela já chegou, inclua o valor aqui (ou leia a conta da usina no Leitor de faturas).`;
     contas.filter(c=>c.on&&c.valor==null).forEach(c=>av.push(`A conta da usina de ${riRefCurta(c.mes).toLowerCase()} está sem valor: preencha em "Fatura mínima".`));
     const ucsLin=[...new Set(linhas.map(x=>riDig(x.ucN||x.uc)).filter(Boolean))];
-    const rel={v:1,mes:M,chave:k0,ks:ks.slice(),nomes:ks.map(k=>us[k]?us[k].nome:(L.find(l=>riN(l.inv)===k)||{}).inv||k),cab,linhas,fm:{inv:invPaga,contas},ad,acertos,obs:'',obsAuto:true,avisos:av,info,ucsG,ucsLin,vlUs:u0&&u0.vl||null,ac:relAC};
+    const invs=[...new Set(minhas.map(l=>riN(l.inv)).filter(Boolean))];   // como está escrito nas abas dos meses
+    const rel={v:1,mes:M,chave:k0,ks:ks.slice(),invs,nomes:ks.map(k=>us[k]?us[k].nome:(L.find(l=>riN(l.inv)===k)||{}).inv||k),cab,linhas,fm:{inv:invPaga,contas},ad,acertos,obs:'',obsAuto:true,avisos:av,info,ucsG,ucsLin,vlUs:u0&&u0.vl||null,ac:relAC};
     rel.obs=riObs(rel,M);
     ks.forEach(k=>usados.add(k));
     // já salvo no portal neste mês: vale o que a pessoa salvou; o que apareceu depois na planilha entra desmarcado
@@ -7787,7 +7822,7 @@ function riMontar(d){
       const sd=s.dados,tem=new Set(sd.linhas.map(x=>x.k)),temC=new Set(((sd.fm||{}).contas||[]).map(c=>c.k));
       const novas=linhas.filter(x=>!tem.has(x.k)).map(x=>Object.assign({},x,{on:false,nova:true,motivo:'apareceu na planilha depois que o relatório foi salvo'+(x.motivo?' ('+x.motivo+')':'')}));
       const novasC=contas.filter(c=>!temC.has(c.k)).map(c=>Object.assign({},c,{on:false,nova:true}));
-      const sv=Object.assign({},sd,{v:1,mes:M,chave:k0,ks:ks.slice(),nomes:rel.nomes,linhas:sd.linhas.concat(novas),
+      const sv=Object.assign({},sd,{v:1,mes:M,chave:k0,ks:ks.slice(),invs,nomes:rel.nomes,linhas:sd.linhas.concat(novas),
         fm:Object.assign({inv:false,contas:[]},sd.fm,{contas:((sd.fm||{}).contas||[]).concat(novasC)}),acertos:sd.acertos||[],avisos:av,info,ucsG,ucsLin,vlUs:sd.vlUs||rel.vlUs,
         salvo:{sit:s.sit,em:s.em,por:s.por,chave:s.chave},novas:novas.length+novasC.length});
       rels.push(sv);
@@ -8168,14 +8203,23 @@ async function riAbrir(){
   const m1=riMesAdd(riMesPadrao(),1),ms=[];for(let k=0;k<14;k++)ms.push(riMesAdd(m1,-k));
   if(!ms.includes(ri.mes))ms.push(ri.mes);
   $('riMes').innerHTML=ms.map(m=>`<option value="${m}">${riRefLonga(m)} · cobranças de ${riMesNome(riMesAdd(m,-1)).toLowerCase()}${m===riMesPadrao()?' (este mês)':''}</option>`).join('');$('riMes').value=ri.mes;
-  if(ri.cache[ri.mes]){if(!ri.out||ri.out.mes!==ri.mes)riMontarMes();riRender();return}
-  if(!ri.carregando)await riCarregar();
+  if(ri.cache[ri.mes]){if(!ri.out||ri.out.mes!==ri.mes)riMontarMes();riRender();riFoco();return}
+  if(!ri.carregando){await riCarregar();riFoco()}
+}
+/** Abre o relatório de um investidor a partir de outra tela. */
+function riIr(mes,chave){
+  ri.mes=mes;ri.f='todos';ri.fila=null;ri.busca=$('riBusca').value='';if(ri.out&&ri.out.mes!==mes)ri.out=null;
+  ri.foco=chave;abrir('cli','relinv');
+}
+function riFoco(){
+  if(!ri.foco||!ri.out||ri.out.mes!==ri.mes)return;const i=ri.out.rels.findIndex(r=>r.chave===ri.foco||(r.ks||[]).includes(ri.foco));ri.foco='';
+  if(i>=0)riEdAbrir(i);
 }
 async function riCarregar(){
   const mes=ri.mes;ri.carregando=true;ri.erro='';riRender();
   const r=await ligaLer('ri','rel_inv_dados',{mes},{espera:120000});
-  if(mes!==ri.mes)return;   // trocou de mês enquanto lia
   ri.carregando=false;
+  if(mes!==ri.mes){if(r&&r.ok)ri.cache[mes]=r;return riAbrir()}   // trocou de mês enquanto lia: agora o outro
   if(!r||!r.ok){ri.erro=(r&&r.erro)||'não consegui ler a planilha de controle';ri.out=null;riRender();return}
   ri.cache[mes]=r;riMontarMes();riRender();
 }
@@ -8437,17 +8481,32 @@ async function riSalvar(rel,sit){
   if(!rel)return true;clearTimeout(ri.timer);
   while(ri.salvando)await ri.salvando.catch(()=>{});
   if(!rel.sujo&&!sit)return true;
-  const t=riTot(rel),dados=riParaGuardar(rel),s=sit||(rel.salvo&&rel.salvo.sit)||'rascunho';
+  const t=riTot(rel),dados=riParaGuardar(rel),s=sit||(rel.salvo&&rel.salvo.sit)||'rascunho',era=riFeito(rel),velha=rel.salvo&&rel.salvo.chave!==rel.chave?rel.salvo.chave:'';   // velha: salvo com outro nome do investidor
   rel.sujo=false;if(ri.ed&&ri.ed.rel===rel){ri.estado='salvando';riEdEstado()}
-  ri.salvando=sheetApi('rel_inv_salvar',{rel:{mes:rel.mes,chave:rel.chave,emp:rel.cab.emp,sit:s,apagar:t.apagar,resumo:riResumo(rel),dados}},{espera:40000});
+  ri.salvando=sheetApi('rel_inv_salvar',{rel:{mes:rel.mes,chave:rel.chave,chaveAntes:velha,emp:rel.cab.emp,sit:s,apagar:t.apagar,resumo:riResumo(rel),dados}},{espera:40000});
   let r;try{r=await ri.salvando}finally{ri.salvando=null}
   const ok=!!(r&&r.ok);
   if(ok){rel.salvo={sit:r.sit,em:r.em,por:r.por,chave:rel.chave};rel.novas=0;
-    const d=ri.cache[rel.mes];if(d){d.salvos=d.salvos||{};d.salvos[rel.chave]={mes:rel.mes,chave:rel.chave,emp:rel.cab.emp,sit:r.sit,apagar:t.apagar,em:r.em,por:r.por,dados:JSON.parse(JSON.stringify(dados))}}
+    const d=ri.cache[rel.mes];if(d){d.salvos=d.salvos||{};d.salvos[rel.chave]={mes:rel.mes,chave:rel.chave,emp:rel.cab.emp,sit:r.sit,apagar:t.apagar,em:r.em,por:r.por,dados:JSON.parse(JSON.stringify(dados))};if(velha)delete d.salvos[velha]}
     if(ri.ed&&ri.ed.rel===rel&&!rel.sujo)ri.estado='';
+    if(era||riFeito(rel))mudou('relatorio');riPgtoAviso(r.pgto,rel.mes,riSit(rel)==='pago');
   }else{rel.sujo=true;ri.erroSalvar=(r&&r.erro)||'sem conexão';if(ri.ed&&ri.ed.rel===rel)ri.estado='erro'}
   if(ri.ed&&ri.ed.rel===rel)riEdEstado();else riRender();
   return ok;
+}
+/** O relatório pago preencheu o PGTO do Controle do mês (ou deixou de ser pago, e o PGTO voltou ao que era): avisa, e as outras telas leem de novo. */
+function riPgtoAviso(p,mes,pago){
+  if(!p)return;
+  if(p.erro)return avisa('⚠️ '+(pago?'O relatório foi salvo, mas o PGTO do Controle do mês não foi preenchido':'O relatório não está mais como Pago, mas o PGTO do Controle do mês não voltou ao que era')+': '+anaEsc(p.erro)+'. O portal tenta de novo sozinho, de hora em hora.',{fica:true});
+  if(!p.n&&!p.tirou)return;
+  mudou('cobranca',['ri']);   // os relatórios já sabem o que cada um pagou
+  const el=$('avisoGTx'),naTela=riPgtoAviso.tx&&!$('avisoG').classList.contains('hidden')&&el.innerHTML===riPgtoAviso.tx;   // marcando vários em seguida: os nomes do aviso anterior, que ninguém fechou, continuam na lista
+  const l=[],cl=q=>q+' cliente'+(q===1?'':'s'),tr=(naTela?riPgtoAviso.tr:[]).concat(p.trocou||[]);
+  if(p.n)l.push(`💰 O PGTO de ${cl(p.n)} foi preenchido no Controle do mês: ${['REGULAR','INADIMPLENTE','ATRASO RGE'].filter(s=>(p.st||{})[s]).map(s=>p.st[s]+' '+s).join(', ')}.`);
+  if(p.tirou)l.push(pago?`${p.tirou===1?'1 cliente saiu do relatório: o PGTO dele voltou':cl(p.tirou)+' saíram do relatório: o PGTO deles voltou'} ao que era antes.`
+    :`O relatório não está mais como Pago: no Controle do mês, o PGTO de ${cl(p.tirou)} voltou ao que era antes.`);
+  if(tr.length)l.push((tr.length===1?'Estava marcado à mão e mudou: ':'Estavam marcados à mão e mudaram: ')+tambemTxt(tr,true)+'.');
+  avisa(l.join('<br>'),Object.assign({fica:tr.length>0},irPode('mes')?{bt:['Ver',()=>{avisa('');irPara('mes',mes)}]}:{}));riPgtoAviso.tr=tr;riPgtoAviso.tx=el.innerHTML;
 }
 /* marca pela lista (sem abrir o relatório): Falta fazer / Concluído / Pago */
 async function riMarcarFeito(sel){
@@ -8467,11 +8526,17 @@ async function riAjuste(lista){
   if(!r||!r.ok){alert('Não consegui guardar: '+((r&&r.erro)||'sem conexão'));return false}
   const d=ri.cache[ri.mes];if(d)d.ajustes=r.ajustes||{};return true;
 }
+/** Apaga o relatório salvo, para montar de novo pela planilha. O que estava Pago devolve o PGTO do Controle do mês. */
+async function riExcluir(rel){
+  const era=riFeito(rel),r=await sheetApi('rel_inv_excluir',{mes:rel.mes,chave:rel.salvo.chave||rel.chave},{espera:30000});
+  if(r&&r.ok){if(era)mudou('relatorio');riPgtoAviso(r.pgto,rel.mes,false)}
+  return r;
+}
 // junta/separa nomes: o relatório salvo de quem muda de grupo é refeito pela planilha (senão as linhas ficariam em dois relatórios)
 async function riReagrupar(lista,rels){
   const salvos=rels.filter(r=>r&&r.salvo);
   if(salvos.length&&!confirm('O relatório salvo de '+salvos.map(r=>r.cab.emp).join(' e ')+' vai ser montado de novo pela planilha (os ajustes feitos nele se perdem). Continuar?'))return;
-  for(const r of salvos){const x=await sheetApi('rel_inv_excluir',{mes:r.mes,chave:r.chave},{espera:30000});if(!x||!x.ok){alert('Não consegui refazer: '+((x&&x.erro)||'sem conexão'));return}}
+  for(const r of salvos){const x=await riExcluir(r);if(!x||!x.ok){alert('Não consegui refazer: '+((x&&x.erro)||'sem conexão'));return}}
   if(!(await riAjuste(lista)))return;
   const chave=ri.ed&&ri.ed.rel.chave;ri.ed&&(ri.ed.rel.sujo=false);
   await riCarregar();
@@ -8601,7 +8666,7 @@ $('riEdCorpo').addEventListener('click',async e=>{
     return riReagrupar([{chave:k,nome:k,aj:Object.assign({},aj[k],{grupo:'*'})}],[rel])}
   if(a==='desseparar'){return riReagrupar(rel.ks.filter(k=>aj[k]&&aj[k].grupo==='*').map(k=>{const o=Object.assign({},aj[k]);delete o.grupo;return {chave:k,nome:k,aj:Object.keys(o).length?o:null}}),[rel])}
   if(a==='refazer'){if(!confirm('Descartar os ajustes deste relatório e montar de novo pela planilha?'))return;
-    if(rel.salvo){const r=await sheetApi('rel_inv_excluir',{mes:M,chave:rel.salvo.chave||rel.chave},{espera:30000});if(!r||!r.ok){alert('Não consegui: '+((r&&r.erro)||'sem conexão'));return}}
+    if(rel.salvo){const r=await riExcluir(rel);if(!r||!r.ok){alert('Não consegui: '+((r&&r.erro)||'sem conexão'));return}}
     const d=ri.cache[M];if(d&&d.salvos){delete d.salvos[rel.chave];(rel.ks||[]).forEach(k=>delete d.salvos[k])}
     rel.sujo=false;const chave=rel.chave;riMontarMes();const i=ri.out.rels.findIndex(r=>r.chave===chave);ri.ed=null;if(i>=0)riEdAbrir(i);else{riEdFechar()}return}
 });
@@ -9051,9 +9116,9 @@ function cbDetalhe(k,volta){
   h+=posBlocoHtml('cbPos');
   h+=`<section class="ficha-bloco"><h3>Todos os meses<span>${c.lista.length} linha${c.lista.length===1?'':'s'}</span></h3><div class="ana-tabela cb-hist"><div class="ana-scroll"><table>
     <thead><tr><th>Mês</th><th class="num">Fatura</th><th>Cobrança</th><th>Situação</th><th>Detalhes</th><th></th></tr></thead><tbody>`+
-    lista.map(x=>{const ab=(cb.dados.meses.find(m=>m.comp===x.c)||{}).aba||'';
+    lista.map(x=>{const ab=(cb.dados.meses.find(m=>m.comp===x.c)||{}).aba||'',pg=cbPgto(x);
       const det=[x.ref&&'ref. RGE '+cbRef(x.ref),x.vr&&'venc. RGE '+anaDataBR(x.vr),x.rge&&'conta RGE: '+x.rge.toLowerCase(),x.conf&&'conf. '+(/^\d{4}-/.test(x.conf)?anaDataBR(x.conf):x.conf),
-        x.pg&&'PGTO '+x.pg.toLowerCase()+(x.refPg?' ('+x.refPg.toLowerCase()+')':''),x.obs&&'obs.: '+x.obs].filter(Boolean).map(E).join(' · ');
+        pg.v&&'PGTO '+pg.v.toLowerCase()+(pg.rel?' ('+relDeMes(pg.rel.mes)+')':pg.portal?' (marcado no portal)':x.refPg?' ('+x.refPg.toLowerCase()+')':''),x.obs&&'obs.: '+x.obs].filter(Boolean).map(E).join(' · ');
       return `<tr><td data-l="Mês"><b>${fxMesNome(x.c)}</b><small>${x.fora?'fora das abas':'aba '+E(ab)+(x.l?', linha '+x.l:'')}</small></td><td class="num" data-l="Fatura">${x.v>0?brl(x.v):'—'}</td>
         <td data-l="Cobrança">${x.cob?anaDataBR(x.cob):'—'}</td><td><span class="cb-st ${x.f||x.e}">${CB_ST[x.f||x.e]||x.e}</span>${x.st?'<small>'+E(x.st)+'</small>':''}</td>
         <td class="cb-motivo">${det||'—'}${(x.e!=='pago'||x.and)&&x.motBase?'<br>'+x.motBase:''}${cbRgeTxt(x)}${cbRiscoTxt(x)}</td><td>${cbBotoes(x,true)}</td></tr>`}).join('')+'</tbody></table></div></div></section>';
@@ -9129,9 +9194,9 @@ function cbCsv(){
   const n=v=>v>0?String(v.toFixed(2)).replace('.',','):'';
   const semHtml=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
   const cab=['Mês (aba)','Aba','Linha','Mês ref. RGE','Cliente','UC','UC antiga','Investidor','Vendedor','Status na CLIENTES','Entrada no rateio','Fatura (R$)','Cobrança','Vencimento RGE','STATUS (planilha)','Situação','Conta RGE','CONF','PGTO','REF PGTO','Observações','Anotação do cliente','O que está acontecendo'];
-  const linhas=cb.L.slice().sort((a,b)=>a.c<b.c?-1:a.c>b.c?1:a.cli.n.localeCompare(b.cli.n,'pt-BR')).map(x=>{const c=x.cli,ab=(cb.dados.meses.find(m=>m.comp===x.c)||{}).aba||'';
+  const linhas=cb.L.slice().sort((a,b)=>a.c<b.c?-1:a.c>b.c?1:a.cli.n.localeCompare(b.cli.n,'pt-BR')).map(x=>{const c=x.cli,ab=(cb.dados.meses.find(m=>m.comp===x.c)||{}).aba||'',pg=cbPgto(x);
     return [x.c.slice(5,7)+'/'+x.c.slice(0,4),x.fora?'(fora das abas)':ab,x.l||'',cbRef(x.ref),c.n,c.uc,c.ucA,c.inv,c.vend,c.stCli,c.anexo?anaDataBR(c.anexo):c.anexoTxt,n(x.v),x.cob?anaDataBR(x.cob):'',x.vr?anaDataBR(x.vr):'',
-      x.st,CB_ST[x.f||x.e]||x.e,x.rge,/^\d{4}-/.test(x.conf)?anaDataBR(x.conf):x.conf,x.pg,x.refPg,x.obs,c.nota||'',semHtml(x.mot)].map(q).join(';')});
+      x.st,CB_ST[x.f||x.e]||x.e,x.rge,/^\d{4}-/.test(x.conf)?anaDataBR(x.conf):x.conf,pg.v,pg.rel?riMesNome(pg.rel.mes).toUpperCase():x.refPg,x.obs,c.nota||'',semHtml(x.mot)].map(q).join(';')});
   const blob=new Blob(['﻿'+cab.join(';')+'\r\n'+linhas.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cobrancas_'+cb.hoje+'.csv';document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
@@ -9151,9 +9216,16 @@ function ctlAbrir(){
   if(!cb.dados||(cb.doCache&&!cb.carregando)){$('ctlCarr').textContent='Lendo as cobranças…';cbCarregar().then(()=>{$('ctlCarr').textContent='';ctlRender()})}
   ctlRender();
 }
+/** O PGTO que vale numa linha: o marcado no portal (à mão, ou por um relatório de investidor pago); sem marca, o da planilha.
+    O que o relatório deixou em aberto e a aba do mês já diz REGULAR foi pago depois: vale a aba. → { v, rel: relatório que marcou, portal } */
+function cbPgto(x){
+  const a=x.and||{},p=x.pg||'';if(!a.pgto||a.pgtoRel&&a.pgto!=='REGULAR'&&/^(REGULAR|PAGO)/.test(p))return {v:p,rel:null,portal:false};
+  return {v:a.pgto,rel:a.pgtoRel||null,portal:true};
+}
+const relDeMes=m=>'relatório de '+riRefCurta(m).toLowerCase();
 // os números de uma linha: o que foi marcado no portal vale mais que a planilha
 function ctlLinha(x){
-  const a=x.and||{},f=cbFaturaDa(x),pc=x.pc,cc=!pc&&f?cbCalcFatura(f,x.cli.plano):null;
+  const a=x.and||{},pg=cbPgto(x),f=cbFaturaDa(x),pc=x.pc,cc=!pc&&f?cbCalcFatura(f,x.cli.plano):null;
   // sem fatura lida no portal, valem as colunas LUCRO e INVESTIDOR (R$) da aba do mês (conta da RGE = fatura − lucro − investidor)
   const r2=v=>Math.round(v*100)/100;
   let conta=f&&f.valor!=null?f.valor:(pc&&pc.conta!=null?pc.conta:null);
@@ -9162,7 +9234,7 @@ function ctlLinha(x){
   const lucro=x.v>0&&conta!=null?r2(x.v-conta-(inv||0)):(x.lu!=null?x.lu:null);
   const rgePlan=/^PAGO/i.test(String(x.rge||'').trim());
   const rs=!a.rgePaga&&!rgePlan&&cb.rgeOk&&x.vr?cbRgeSt(x):null,rgeProg=!!(rs&&rs.paga&&rs.como==='prog');   // a conta está PAGO na PROGRAMAÇÃO
-  return {conta,inv,lucro,rgePortal:!!a.rgePaga,rgePlan,rgeProg,rgeProgEm:rgeProg?rs.em:'',rgePaga:!!a.rgePaga||rgePlan||rgeProg,pgto:a.pgto||x.pg||'',conf:a.conf||'',confPor:a.confPor||'',confPlan:x.conf||'',
+  return {conta,inv,lucro,rgePortal:!!a.rgePaga,rgePlan,rgeProg,rgeProgEm:rgeProg?rs.em:'',rgePaga:!!a.rgePaga||rgePlan||rgeProg,pgto:pg.v,pgRel:pg.rel,conf:a.conf||'',confPor:a.confPor||'',confPlan:x.conf||'',
     obs:a.obs?a.obs:(x.obs||''),obsPlan:!a.obs&&!!x.obs};
 }
 const CTL_F={todos:'Todos',nemit:'Não emitidas',env:'A enviar',agu:'Aguardando pagamento',atr:'Atrasadas',pago:'Pagas',rge:'Conta RGE a pagar',conf:'Sem conferir'};
@@ -9210,7 +9282,7 @@ function ctlRender(){
       <td data-l="Situação">${pill(x.f||x.e)}<div class="ctl-bts">${cbBotoes(x)}</div></td>
       <td data-l="RGE paga" class="ctl-c"><label class="ctl-chk" title="${L.rgePlan&&!L.rgePortal?'Marcado PAGO na coluna RGE da planilha':L.rgePortal?'Marcado no portal: '+E(x.and.rgePor)+' em '+anaDataBR(x.and.rgePaga):L.rgeProg?'A conta está PAGO na PROGRAMAÇÃO'+(L.rgeProgEm?' (paga em '+anaDataBR(L.rgeProgEm)+')':''):'Marque quando a conta da RGE for paga (também marca PAGO na PROGRAMAÇÃO)'}">
         <input type="checkbox" data-ctl="rge"${L.rgePaga?' checked':''}${(L.rgePlan||L.rgeProg)&&!L.rgePortal||!x.vr||x.noNome?' disabled':''}><span>${L.rgePaga?(L.rgePortal?anaDataBR(x.and.rgePaga).slice(0,5):L.rgePlan?'planilha':'PROGR.'):''}</span></label></td>
-      <td data-l="PGTO"><select data-ctl="pgto" aria-label="PGTO de ${E(c.n)}"${x.noNome?' disabled':''}><option value=""></option>${CTL_PGTO.map(p=>`<option${p===L.pgto?' selected':''}>${p}</option>`).join('')}${L.pgto&&!CTL_PGTO.includes(L.pgto)?`<option selected>${E(L.pgto)}</option>`:''}</select></td>
+      <td data-l="PGTO"><select data-ctl="pgto" aria-label="PGTO de ${E(c.n)}"${x.noNome?' disabled':''}><option value=""></option>${CTL_PGTO.map(p=>`<option${p===L.pgto?' selected':''}>${p}</option>`).join('')}${L.pgto&&!CTL_PGTO.includes(L.pgto)?`<option selected>${E(L.pgto)}</option>`:''}</select>${L.pgRel?`<small class="ctl-rel">${irNome('rel',L.pgRel.mes+'|'+L.pgRel.chave,relDeMes(L.pgRel.mes).replace(' de ',' '))}</small>`:''}</td>
       <td data-l="Conferido" class="ctl-c"><label class="ctl-chk" title="${L.conf?'Conferido por '+E(L.confPor)+' em '+anaDataBR(L.conf):L.confPlan?'CONF na planilha: '+E(/^\d{4}-/.test(L.confPlan)?anaDataBR(L.confPlan):L.confPlan):'Marque quando conferir'}">
         <input type="checkbox" data-ctl="conf"${L.conf||L.confPlan?' checked':''}${L.confPlan&&!L.conf||x.noNome?' disabled':''}><span>${L.conf?anaDataBR(L.conf).slice(0,5):L.confPlan?E(/^\d{4}-/.test(L.confPlan)?anaDataBR(L.confPlan).slice(0,5):L.confPlan.split(' ')[0]):''}</span></label></td>
       <td data-l="Observação"><input class="ctl-obs" data-ctl="obs" maxlength="500" value="${E(L.obs)}" placeholder="—"${L.obsPlan?' title="Da planilha (OBSERVAÇÕES)"':''}${x.noNome?' disabled':''}></td></tr>`}).join('')
@@ -9264,8 +9336,8 @@ function ctwBonito(s){
 }
 async function ctwAbrir(){if(!ctw.d&&!ctw.carregando)await ctwCarregar()}
 async function ctwCarregar(){
-  ctw.carregando=true;$('ctwCarr').textContent='Lendo a planilha de controle…';
-  const r=await sheetApi('contatos_wa',{},{espera:60000});ctw.carregando=false;
+  ctw.carregando=true;$('ctwCarr').textContent='Lendo a planilha de controle e o cadastro do portal…';
+  const r=await ligaLer('ctw','contatos_wa',{},{espera:60000});ctw.carregando=false;
   if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha de controle';if(/desconhecida/.test(e))e='atualize o script da planilha do portal para usar esta tela';$('ctwCarr').textContent='⚠️ '+e;return}
   ctw.d=r;$('ctwCarr').textContent=(r.avisos||[]).length?'⚠️ '+r.avisos.join(' · '):'';
   // investidores: junta INVESTIDORES e LEITURA pelo nome (o status vem da INVESTIDORES)
@@ -9280,14 +9352,14 @@ async function ctwCarregar(){
   });
   Object.values(inv).forEach(o=>{if(o.tels.length)o.ruins=[]});
   ctw.L=cli.concat(Object.values(inv));
-  ['cliente','investidor'].forEach(tp=>{if(ctw.st[tp])return;const s={};
-    ctw.L.filter(x=>x.tipo===tp).forEach(x=>{const k=x.st||'(sem status)';if(s[k]==null)s[k]=tp==='cliente'?/^CONECTAD/.test(k):!CTW_FORA_INV.test(k)});ctw.st[tp]=s});
+  ['cliente','investidor'].forEach(tp=>{const s=ctw.st[tp]=ctw.st[tp]||{};   // o que a pessoa já marcou ou desmarcou fica
+    ctw.L.filter(x=>x.tipo===tp).forEach(x=>{const k=x.st||'(sem status)';if(s[k]==null)s[k]=tp==='cliente'?/^CONECTAD/.test(k):!CTW_FORA_INV.test(k)})});
   $('ctwCorpo').hidden=false;ctwRender();
 }
 function ctwStChips(tp,el){
   const c={};ctw.L.filter(x=>x.tipo===tp).forEach(x=>{const k=x.st||'(sem status)';c[k]=(c[k]||0)+1});
   const ks=Object.keys(c).sort((a,b)=>c[b]-c[a]),E=anaEsc;
-  el.innerHTML=ks.length?ks.map(k=>`<label class="${ctw.st[tp][k]?'on':''}"><input type="checkbox" data-tp="${tp}" data-st="${E(k)}"${ctw.st[tp][k]?' checked':''}> ${E(k)} <small>${c[k]}</small></label>`).join(''):'<small>nenhum na planilha</small>';
+  el.innerHTML=ks.length?ks.map(k=>`<label class="${ctw.st[tp][k]?'on':''}"><input type="checkbox" data-tp="${tp}" data-st="${E(k)}"${ctw.st[tp][k]?' checked':''}> ${E(k)} <small>${c[k]}</small></label>`).join(''):'<small>nenhum</small>';
 }
 function ctwEntra(x){return $(x.tipo==='cliente'?'ctwCli':'ctwInv').checked&&ctw.st[x.tipo][x.st||'(sem status)']}
 /** Um contato por número: o mesmo celular de vários clientes (ou cliente e investidor) vira um só. */
@@ -9310,6 +9382,10 @@ function ctwContatos(){
   }).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   return {cs,sem};
 }
+/** Quem é: o nome abre a ficha de quem está no cadastro do portal. */
+const ctwQuem=x=>(x.id?irNome('ficha',x.id,ctwBonito(x.nome)):anaEsc(ctwBonito(x.nome)))+' <small>'+anaEsc(x.st||'')+'</small>'+
+  (x.stPla!=null?` <small>(na planilha: ${anaEsc(x.stPla||'sem status')})</small>`:'')+(x.telPla?`<br><small>telefone do portal; na planilha: ${x.telPla.map(n=>anaEsc(ctwFone(n))).join(', ')}</small>`:'');
+const ctwOnde=x=>x.aba==='CADASTRO'?'cadastro do portal':anaEsc(x.aba)+', linha '+x.linha;
 function ctwFone(n){const d=n.replace(/^\+55/,'');return '('+d.slice(0,2)+') '+(d.length===11?d.slice(2,7)+'-'+d.slice(7):d.slice(2,6)+'-'+d.slice(6))}
 function ctwRender(){
   ctwStChips('cliente',$('ctwStCli'));ctwStChips('investidor',$('ctwStInv'));
@@ -9323,11 +9399,11 @@ function ctwRender(){
   const q=ctwN(ctw.busca),qd=ctw.busca.replace(/\D/g,'');
   const vis=cs.filter(c=>!q||ctwN(c.nome+' '+c.nota).indexOf(q)>=0||(qd.length>=3&&c.n.indexOf(qd)>=0));
   let h=`<table><thead><tr><th style="width:34px" title="Desmarque para tirar do arquivo">✓</th><th>Nome no celular</th><th>Telefone</th><th>Quem é</th></tr></thead><tbody>`+
-    vis.map(c=>`<tr class="${ctw.fora[c.n]?'fora':''}"><td><input type="checkbox" data-n="${E(c.n)}"${ctw.fora[c.n]?'':' checked'} aria-label="Incluir ${E(c.nome)}"></td><td>${E(c.nome)}</td><td class="n">${E(ctwFone(c.n))}${c.fixo?' <span class="rat-tag">fixo</span>':''}${c.extra.map(n=>'<br><small>'+E(ctwFone(n))+' (fixo)</small>').join('')}</td><td>${c.quem.map(x=>E(ctwBonito(x.nome))+' <small>'+E(x.st||'')+'</small>').join('<br>')}</td></tr>`).join('')+
+    vis.map(c=>`<tr class="${ctw.fora[c.n]?'fora':''}"><td><input type="checkbox" data-n="${E(c.n)}"${ctw.fora[c.n]?'':' checked'} aria-label="Incluir ${E(c.nome)}"></td><td>${E(c.nome)}</td><td class="n">${E(ctwFone(c.n))}${c.fixo?' <span class="rat-tag">fixo</span>':''}${c.extra.map(n=>'<br><small>'+E(ctwFone(n))+' (fixo)</small>').join('')}</td><td>${c.quem.map(ctwQuem).join('<br>')}</td></tr>`).join('')+
     (vis.length?'':'<tr><td colspan="4"><small>Nenhum contato com esse filtro.</small></td></tr>')+'</tbody></table>';
   const semV=sem.filter(x=>!q||ctwN(x.nome).indexOf(q)>=0);
-  if(semV.length)h+=`<h4>Sem telefone que dê para usar (${semV.length})</h4><p><small>Corrija a coluna CONTATO na planilha de controle e clique em Atualizar.</small></p><table><thead><tr><th>Nome</th><th>Onde</th><th>O que tem na planilha</th></tr></thead><tbody>`+
-    semV.map(x=>`<tr><td>${E(ctwBonito(x.nome))} <small>${E(x.st||'')}</small></td><td>${E(x.aba)}, linha ${x.linha}</td><td>${x.ruins.length?E(x.ruins.join(', ')):x.tels.length?'só telefone fixo':'vazio'}</td></tr>`).join('')+'</tbody></table>';
+  if(semV.length)h+=`<h4>Sem telefone que dê para usar (${semV.length})</h4><p><small>Corrija o telefone no cadastro do portal (clique no nome) ou na coluna CONTATO da planilha de controle e clique em Atualizar.</small></p><table><thead><tr><th>Nome</th><th>Onde</th><th>O que está escrito</th></tr></thead><tbody>`+
+    semV.map(x=>`<tr><td>${ctwQuem(x)}</td><td>${ctwOnde(x)}</td><td>${x.ruins.length?E(x.ruins.join(', ')):x.tels.length?'só telefone fixo':'vazio'}</td></tr>`).join('')+'</tbody></table>';
   $('ctwTab').innerHTML=h;
 }
 function ctwBaixar(nome,txt,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}

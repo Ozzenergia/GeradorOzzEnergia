@@ -521,7 +521,7 @@ function doPost(e) {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
       if (req.acao === 'rel_inv_dados') return json(relInvDados(req));
       if (req.acao === 'rel_inv_salvar') return json(relInvSalvar(req, usuario));
-      if (req.acao === 'rel_inv_excluir') return json(relInvExcluir(req));
+      if (req.acao === 'rel_inv_excluir') return json(relInvExcluir(req, usuario));
       if (req.acao === 'rel_inv_ajuste') return json(relInvAjuste(req, usuario));
     }
     if (req.acao === 'cob_marcar') {
@@ -2044,12 +2044,14 @@ function lerClientesExternos_(semCache) {
  * FLUXO DE CAIXA — só LÊ a planilha de controle (não escreve nada nela)
  *   Entradas: abas dos meses (JANEIRO…DEZEMBRO): FATURA, na data da COBRANÇA; recebida se STATUS = PAGO
  *   Contas RGE: aba PROGRAMAÇÃO (clientes e usinas), pelo vencimento; paga se SITUAÇÃO = PAGO
- *   Repasses: aba PGTO INVEST. (valor do investidor, mês do REF PGTO); pago se PGTO = PAGO
+ *   Repasses: aba PGTO INVEST. (valor do investidor, mês do REF PGTO); pago se PGTO = PAGO.
+ *     Mês em que ela ainda está vazia (12/2026): o A PAGAR dos relatórios dos investidores feitos no portal (Concluído = a pagar; Pago = pago);
+ *     investidor sem relatório feito continua estimado. Quando a PGTO INVEST. do mês for preenchida, vale só ela.
  *   Custos fixos: CUSTO OPERAÇÃO (CUSTO MÉDIO MENSAL)
  *   Contas das usinas que o próprio investidor paga ("Ele paga" etc. na FATURAS GERADOR) ficam de fora.
  *
  *   Regras da tela (o portal não mostra estes avisos; ficam registrados aqui):
- *   - "Estimado": nos meses em que a PROGRAMAÇÃO (contas) ou a PGTO INVEST. (repasses) não têm dados,
+ *   - "Estimado": nos meses em que a PROGRAMAÇÃO (contas) ou a PGTO INVEST. (repasses) e os relatórios não têm dados,
  *     o valor vem da aba do mês: repasse = coluna INVESTIDOR e conta da RGE = fatura − lucro − investidor
  *     (resultado negativo é ignorado). "sem dados" = nem fonte oficial nem estimativa.
  *   - Contas de usina pagas pelo próprio investidor não entram nas saídas.
@@ -2093,6 +2095,7 @@ function fluxoPortal_(r) {
       if (a.rgePaga) e.rgeOk = true;
       if (a.valor > 0 && Math.abs(a.valor - e.v) > 0.009) { if (e.lucro != null) e.lucro = cent(e.lucro + a.valor - e.v); e.v = a.valor; }   // a conta da RGE e a parte do investidor não mudam
     });
+    const rl = relFluxo_(); r.rels = rl.rels;
     const pc = {}; cobPortalLer_().forEach(p => { pc[p.ch] = p; });
     let cad = null; const doCad = us => { if (!cad) try { cad = cadastroPorUc_(); } catch (e) { cad = {}; } return us.map(u => cad[ligDig_(u)]).filter(Boolean)[0] || {}; };   // nome, vendedor e usina: a mesma regra das Cobranças
     Object.keys(and).concat(Object.keys(pc).filter(ch => !and[ch] && pc[ch].planoDe === 'GDASH')).forEach(ch => {   // GDASH: o boleto já foi para o cliente
@@ -2103,8 +2106,24 @@ function fluxoPortal_(r) {
       r.entradas.push({ d: venc || c + '-15', est: !venc, comp: c, v: cent(v), n: String(o['Cliente'] || q.nome || p.n || k.replace(/^N:/, '')), s: a.paga ? 'PAGO' : 'AGUARDANDO', ok: !!a.paga, vend: String(q.vendedor || o['Vendedor'] || ''),
         inv: p.inv == null ? null : p.inv, lucro: null, rgeOk: !!a.rgePaga, invNome: String(q.usina || o['Investidor'] || ''), uc: String(o['UC'] || q.uc || p.uc || ''), ucA: String(o['UC antiga'] || q.ucAntiga || ''), k: k, portal: a.paga || (feita ? 'cobranca' : 'gdash') });
     });
+    r.entradas.forEach(e => { const l = [e.uc, e.ucA].reduce((a, u) => a.concat(rl.em[ligDig_(u) + '|' + e.comp] || []), []).filter((i, k, a) => a.indexOf(i) === k); if (l.length) e.rels = l; });   // os relatórios que têm esta linha
   } catch (e) { console.error('Fluxo de caixa × portal: ' + e.message); }
   return r;
+}
+
+/** Os relatórios dos investidores já feitos (Concluído ou Pago): rels = [{ mes, chave, emp, ok: pago, v: A PAGAR, nomes: [como está nas abas] }];
+ *  em['UC|AAAA-MM da aba'] = [os relatórios (índice em rels) que têm aquela linha, paga ou pendente]. */
+function relFluxo_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_REL_INV), out = { rels: [], em: {} };
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(r => {   // sem a coluna do relatório inteiro (JSON), que é grande
+    const mes = relMesTxt_(r[0]), chave = String(r[1]).trim(), sit = String(r[3]).trim(); if (!mes || !chave || (sit !== 'pronto' && sit !== 'pago')) return;
+    let res = {}; try { res = JSON.parse(String(r[5] || '{}')) || {}; } catch (e) {}
+    const i = out.rels.push({ mes: mes, chave: chave, emp: String(r[2] || ''), ok: sit === 'pago', v: Math.round((Number(r[4]) || 0) * 100) / 100, nomes: res.n || [] }) - 1;
+    [].concat(res.p || [], res.i || [], res.t || [], res.o || [], Object.keys(res.md || {})).forEach(k => {
+      const m = /^(\d{7,})\|a(\d{4}-\d{2})$/.exec(k), c = m && m[1] + '|' + m[2]; if (c && (out.em[c] = out.em[c] || []).indexOf(i) < 0) out.em[c].push(i);
+    });
+  });
+  return out;
 }
 
 function lerFluxo() {
@@ -2281,7 +2300,8 @@ const ABA_COB_AND = 'Cobranças Andamento';   // o que o portal marcou em cada c
 const COLS_COB_AND = ['Chave', 'UC (chave)', 'Mês', 'Cliente', 'Emitida em', 'Emitida por', 'Valor cobrado (R$)', 'Enviada em', 'Enviada por',
   'Vencimento', 'Paga em', 'Paga por', 'Atualizado em',
   // Controle do mês (versão 50): o que a equipe marcava nas colunas RGE, PGTO, CONF e OBSERVAÇÕES da aba do mês
-  'RGE paga em', 'RGE paga por', 'PGTO', 'Conferido em', 'Conferido por', 'Observação do mês'];
+  'RGE paga em', 'RGE paga por', 'PGTO', 'Conferido em', 'Conferido por', 'Observação do mês',
+  'PGTO (de onde veio)'];   // 12/2026: o relatório do investidor marcado como Pago preenche o PGTO (relPgto_)
 const ABA_COB_US = 'Cobranças Usinas';   // UCs geradoras da planilha de controle (INVESTIDORES, FATURAS GERADOR, GERADORES - CONSÓRCIO)
 const COLS_COB_US = ['UC', 'UC antiga', 'Usina / investidor', 'Origem'];
 /* Cobrança criada pelo portal (versão 45): cada fatura da RGE lida de um cliente vira a cobrança do mês (o mesmo padrão
@@ -2364,6 +2384,11 @@ function lerAndamento_() {
       enviada: iso(o['Enviada em']), enviadaPor: t(o['Enviada por']), venc: iso(o['Vencimento']), paga: iso(o['Paga em']), pagaPor: t(o['Paga por']), _linha: o._linha,
       rgePaga: iso(o['RGE paga em']), rgePor: t(o['RGE paga por']), pgto: t(o['PGTO']), conf: iso(o['Conferido em']), confPor: t(o['Conferido por']), obs: t(o['Observação do mês']) };
     const a = m[ch];
+    if (t(o['PGTO (de onde veio)'])) {   // algum relatório pago marcou: pgtoRel = o que está valendo; pgtoMao = o que foi marcado à mão
+      const l = pgtoMarcas_(o), u = l[l.length - 1] || {}, mao = l.filter(x => !x.mes)[0];
+      if (u.mes) a.pgtoRel = { mes: u.mes, chave: u.chave };
+      a.pgtoMao = mao ? mao.v : '';
+    }
     if (!a.emitida && !a.enviada && !a.paga && !a.rgePaga && !a.pgto && !a.conf && !a.obs) delete m[ch];
   });
   return m;
@@ -2498,7 +2523,11 @@ function ctlMarcar(d, usuario) {
       if (valor) { put('Conferido em', hoje, 'dd/MM/yyyy'); put('Conferido por', quem); }
       else { put('Conferido em', ''); put('Conferido por', ''); }
     }
-    if (campo === 'pgto') put('PGTO', valor);
+    if (campo === 'pgto') {   // à mão, por cima do que um relatório pago marcou (se o relatório mudar de situação, a marca à mão fica)
+      const l = o ? pgtoMarcas_(o).filter(m => m.mes) : [];
+      put('PGTO', valor);
+      if (l.length) put('PGTO (de onde veio)', pgtoTexto_(l.concat({ v: valor, mes: '', chave: '' })));
+    }
     if (campo === 'obs') put('Observação do mês', valor);
     put('Atualizado em', Utilities.formatDate(hoje, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + ' · ' + quem);
   } finally { lock.releaseLock(); }
@@ -8388,6 +8417,8 @@ function atualizarCacheProgramacao(e) {
     try { const r = astenConferirPendentes_(); if (r) Logger.log('Asten: ' + r); } catch (err) { Logger.log('Asten: ' + err.message); }
     // GDASH: faturas novas da distribuidora entram sozinhas na Faturas Lidas (no máximo a cada 3 h; leva 1 a 2 min)
     if (Date.now() - t0 < 2.5 * 60000) try { const r = gdashFaturasAuto_(); if (r) Logger.log('Faturas do GDASH: ' + r); } catch (err) { Logger.log('Faturas do GDASH: ' + err.message); }
+    // relatórios dos investidores pagos × PGTO do Controle do mês (em dia, só lê)
+    try { const r = relPgtoConfere_(); if (r.pagos || r.orfas || r.nomes) Logger.log('PGTO dos relatórios pagos: ' + JSON.stringify(r)); } catch (err) { Logger.log('PGTO dos relatórios pagos: ' + err.message); }
     // Quadro da equipe: fecha as tarefas resolvidas e abre as novas (assim a hora do "feito" fica certa mesmo sem ninguém abrir o quadro)
     try { const r = tarefasSincronizar_(); Logger.log('Tarefas: ' + JSON.stringify(r)); } catch (err) { Logger.log('Tarefas: ' + err.message); }
   } finally { cache.remove('ATUALIZANDO'); }
@@ -8627,8 +8658,9 @@ function telefone_(x) {
 /* =========================================================
  * CONTATOS PARA O CELULAR (lista de transmissão do WhatsApp)
  *   Só LÊ a planilha de controle: nome, telefone (coluna CONTATO/TELEFONE/CELULAR/WHATSAPP) e STATUS
- *   das abas CLIENTES e INVESTIDORES, e o CONTATO dos investidores na aba LEITURA.
- *   Nunca lê CPF/CNPJ, e-mail, login, senha ou CNH. O site monta o arquivo .vcf.
+ *   das abas CLIENTES (e a UC) e INVESTIDORES, e o CONTATO dos investidores na aba LEITURA.
+ *   Os clientes do cadastro do portal entram junto (12/2026, contatosPortal_).
+ *   Nunca lê CPF/CNPJ, e-mail, login, senha ou CNH da planilha de controle. O site monta o arquivo .vcf.
  * ========================================================= */
 /** Todos os telefones de uma célula ("(51) 99999-0000 / 51 3333-0000"): +55 e DDD; celular de 8 dígitos ganha o 9. */
 function telefonesWa_(x) {
@@ -8649,11 +8681,10 @@ function telefonesWa_(x) {
 
 function contatosWa() {
   const id = idPlanilhaControle_();
-  if (!id) return { ok: false, erro: 'a planilha de controle não está configurada (Config!B4)' };
-  let ss;
-  try { ss = SpreadsheetApp.openById(id); } catch (e) { return { ok: false, erro: 'não consegui abrir a planilha de controle: ' + e.message }; }
+  let ss = null, erro = id ? '' : 'a planilha de controle não está configurada (Config!B4)';
+  if (id) try { ss = SpreadsheetApp.openById(id); } catch (e) { erro = 'não consegui abrir a planilha de controle: ' + e.message; }
   const N = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-  const abas = {}; ss.getSheets().forEach(a => { abas[N(a.getName())] = a; });
+  const abas = {}; if (ss) ss.getSheets().forEach(a => { abas[N(a.getName())] = a; });
   const TEL = /^(CONTATO|TELEFONE|CELULAR|FONE|WHATSAPP)(?!.*MAIL)/;
   const t = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
   const lista = [], avisos = [];
@@ -8666,14 +8697,54 @@ function contatosWa() {
       if (!nome || !/[A-Z]{2}/.test(N(nome)) || N(nome) === N(chaves[0])) continue;
       const tl = telefonesWa_(g('tel'));
       lista.push({ tipo: tipo, aba: aba, linha: tb._ini + i, nome: nome, resp: t(g('resp')), fan: t(g('fan')), st: t(g('st')).toUpperCase(),
-        tels: tl.tels, ruins: tl.ruins });
+        tels: tl.tels, ruins: tl.ruins, ucs: [g('uc'), g('ucA')].map(ligDig_).filter(u => u.length >= 7) });
     }
   };
-  ler('cliente', 'CLIENTES', ['CLIENTE', 'STATUS'], { nome: 'CLIENTE', resp: /^(RESPONSAVEL|SOCIO)/, fan: /FANTASIA/, tel: TEL, st: 'STATUS' });
-  ler('investidor', 'INVESTIDORES', ['INVESTIDOR'], { nome: 'INVESTIDOR', tel: TEL, st: 'STATUS' });
+  if (ss) {
+    ler('cliente', 'CLIENTES', ['CLIENTE', 'STATUS'], { nome: 'CLIENTE', resp: /^(RESPONSAVEL|SOCIO)/, fan: /FANTASIA/, tel: TEL, st: 'STATUS', uc: /^(NOV[AO] )?UC$/, ucA: /^ANTIG[AO] UC$/ });
+    ler('investidor', 'INVESTIDORES', ['INVESTIDOR'], { nome: 'INVESTIDOR', tel: TEL, st: 'STATUS' });
+  }
   // aba LEITURA: o contato do investidor que a INVESTIDORES não tiver (o site junta pelo número e pelo nome)
   if (abas['LEITURA']) ler('investidor', 'LEITURA', ['INVESTIDOR'], { nome: 'INVESTIDOR', tel: TEL });
+  try { contatosPortal_(lista); } catch (e) { avisos.push('não consegui juntar os clientes do cadastro do portal: ' + e.message); }
+  if (erro && !lista.length) return { ok: false, erro: erro };
+  if (erro) avisos.push(erro + ' (aqui só estão os clientes do cadastro do portal)');
+  lista.forEach(x => { delete x.ucs; });
   return { ok: true, lista: lista, avisos: avisos };
+}
+/** Junta os clientes do cadastro do portal aos da aba CLIENTES (lista: muda ela mesma). Quem só está no portal entra com o telefone e o status dele.
+ *  Quem está nos dois lugares (a mesma UC, nova ou antiga) aparece uma vez só, com o nome e o status do portal e, se o telefone for diferente, o do portal
+ *  (telPla e stPla = o que está na planilha). A linha de quem cancelou e passou a UC para outra pessoa continua sendo dele. */
+function contatosPortal_(lista) {
+  const N = normAba_, t = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim(), cli = lista.filter(x => x.tipo === 'cliente'), porUc = {}, feito = {};
+  const cad = cadLidas_().filter(r => String(r[0]).trim()).map(cadastroObj_).filter(c => /[A-Z]{2}/.test(N(c.nome))).map(c => {
+    const o = { id: c.id, nome: t(c.nome), resp: t(c.responsavel), st: t(c.status).toUpperCase(), tl: telefonesWa_(c.telefone), ucs: [c.uc, c.ucAntiga].map(ligDig_).filter(u => u.length >= 7) };
+    o.ucs.forEach(u => { const l = porUc[u] = porUc[u] || []; if (l.indexOf(o) < 0) l.push(o); });
+    return o;
+  });
+  // o telefone do portal vale quando não é nenhum dos que estão na planilha (mas um fixo não tira o celular, que é o que serve para o WhatsApp)
+  const fone = (x, c) => {
+    const v = c.tl.tels, novos = v.filter(n => !x.tels.some(m => m.n === n.n)); x.id = c.id; if (!x.resp) x.resp = c.resp;
+    if (!v.length) { if (!x.tels.length && !x.ruins.length) x.ruins = c.tl.ruins; return; }
+    if (!novos.length) return;
+    if (v.every(n => n.fixo) && x.tels.some(m => !m.fixo)) { x.tels = x.tels.concat(novos); return; }
+    if (x.tels.length) x.telPla = x.tels.map(m => m.n);
+    x.tels = v; x.ruins = [];
+  };
+  const outroSt = (a, b) => { const p = statusNivel_(a), q = statusNivel_(b); return p < 0 || q < 0 ? N(a) !== N(b) : p !== q; };   // "CONECTADA" e "CONECTADO" são o mesmo
+  const junta = (x, c) => { feito[c.id] = true; x.nome = c.nome; if (c.st) { if (outroSt(c.st, x.st)) x.stPla = x.st; x.st = c.st; } fone(x, c); };
+  const sobra = cli.filter(x => {
+    const l = x.ucs.reduce((a, u) => a.concat(porUc[u] || []), []); if (!l.length) return true;
+    const c = l.reduce((a, b) => nomeParece_(b.nome, x.nome) > nomeParece_(a.nome, x.nome) || (nomeParece_(b.nome, x.nome) === nomeParece_(a.nome, x.nome) && ligCanc_(a.st)) ? b : a);
+    if (ligCanc_(x.st) && !ligCanc_(c.st) && outraPessoa_(c, x.nome)) return true;   // é de quem saiu; o cliente de hoje entra na lista dele
+    junta(x, c); return false;
+  });
+  cad.filter(c => !feito[c.id]).forEach(c => {
+    const l = sobra.filter(x => N(x.nome) === N(c.nome)), mesmo = l.filter(x => !x.ucs.length || !c.ucs.length)[0];
+    if (mesmo) { junta(mesmo, c); return; }   // sem a UC de um dos lados, o nome igual basta
+    l.forEach(x => fone(x, c));   // outra UC do mesmo cliente: o contato é o mesmo
+    lista.push({ tipo: 'cliente', aba: 'CADASTRO', linha: 0, id: c.id, nome: c.nome, resp: c.resp, fan: '', st: c.st, tels: c.tl.tels, ruins: c.tl.ruins, ucs: c.ucs });
+  });
 }
 
 /** Evita que um texto começando com = + - @ vire fórmula na planilha. */
@@ -11430,7 +11501,8 @@ function relInvDados(req) {
     daAba.forEach(x => {
       const a = doPortal([x.ucN, x.uc], x.cli, x.a).a; if (!a) return;
       if (a.paga) { x.pagouEm = a.paga; if (N(x.st) !== 'PAGO') { x.stPla = x.st; x.st = 'PAGO'; } }
-      if (a.pgto && a.pgto !== x.pg) { x.pg = N(a.pgto); x.pgPortal = true; }
+      const pg = a.pgtoMao != null ? a.pgtoMao : a.pgto;   // o PGTO que veio de um relatório pago não conta: o que cada relatório decidiu já está no histórico
+      if (pg && pg !== x.pg) { x.pg = N(pg); x.pgPortal = true; }
     });
     abas.push({ aba: sh.getName(), comp: comp, pgto: C.pg >= 0, marcada: abaMarcada });
     const curta = (x, por) => ({ a: x.a, l: x.l, cli: x.cli, uc: x.uc, ucN: x.ucN, inv: x.inv, pg: x.pg, rp: x.rp, vl: x.vl, inj: x.inj, val: x.val, sal: x.sal, st: x.st, ref: x.ref, x: por });
@@ -11618,10 +11690,113 @@ function relInvSalvar(req, usuario) {
     const sh = relAba_(ABA_REL_INV, COLS_REL_INV), tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
     const em = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm'), por = String(usuario.nome || usuario.email || '');
     const linha = [mes, chave, String(r.emp || '').slice(0, 300), (r.sit === 'pronto' || r.sit === 'pago') ? r.sit : 'rascunho', Math.round((Number(r.apagar) || 0) * 100) / 100, resumo, dados, em, por];
-    const n = relAchar_(sh, mes, chave);
-    if (n) sh.getRange(n, 1, 1, linha.length).setValues([linha]);
+    // o investidor deste relatório estava salvo com outro nome (entrou num grupo, ou o nome foi corrigido na planilha): fica um relatório só no mês
+    const velha = String(r.chaveAntes || '').trim().slice(0, 200), n0 = relAchar_(sh, mes, chave), nv = velha && velha !== chave ? relAchar_(sh, mes, velha) : 0;
+    const eraPago = l => !!l && String(sh.getRange(l, 4).getValue()).trim() === 'pago', antes = eraPago(n0), antesV = eraPago(nv), pago = linha[3] === 'pago';
+    if (n0) sh.getRange(n0, 1, 1, linha.length).setValues([linha]);
     else { sh.appendRow(linha); sh.getRange(sh.getLastRow(), 1, 1, 2).setNumberFormat('@').setValues([[mes, chave]]); }
-    return { ok: true, sit: linha[3], em: em, por: por };
+    if (nv) sh.deleteRow(nv);   // por último: se a gravação falhar, o relatório antigo continua guardado
+    const out = { ok: true, sit: linha[3], em: em, por: por };
+    if (pago || antes || antesV) out.pgto = relPgtoSeguro_(mes, chave, pago ? (r.dados || {}).linhas : null, por, antesV ? velha : '');
+    if (pago && out.pgto.erro) try { sh.getRange(relAchar_(sh, mes, chave), 6).setValue(JSON.stringify(Object.assign({}, r.resumo, { rp: 1 }))); } catch (e) {}   // rp: a atualização automática refaz o PGTO
+    return out;
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- relatório do investidor Pago → PGTO do Controle do mês (12/2026) ----------
+ * Só no portal (aba Cobranças Andamento): a planilha de controle não muda. Quando o relatório é marcado como Pago, quem foi pago nele fica REGULAR e
+ * os outros ficam INADIMPLENTE ou ATRASO RGE, como está no relatório. O mês é o da aba de cada linha: a conta de novembro que entrou no relatório
+ * de dezembro muda o PGTO de novembro. (Linha digitada à mão no relatório não diz de que aba é: não muda nada.)
+ * A coluna "PGTO (de onde veio)" guarda as marcas em ordem, e vale a última: "INADIMPLENTE [2026-11 FULANO] > REGULAR [2026-12 FULANO]".
+ * Sem colchetes = à mão, no Controle do mês; coluna vazia = só foi marcado à mão. Quando o relatório deixa de ser Pago (ou é refeito), sai só a
+ * marca dele e volta a que estava antes; o que alguém mudou à mão depois fica. */
+/** As marcas do PGTO de uma linha do andamento, em ordem: [{ v, mes, chave }] (mes '' = à mão). O que mudou direto na aba conta como à mão. */
+function pgtoMarcas_(o) {
+  const t = x => String(x == null ? '' : x).trim(), cel = t(o['PGTO']);
+  const l = t(o['PGTO (de onde veio)']).split(' > ').map(x => /^(.*?)(?: \[(\d{4}-\d{2}) ([^\]]+)\])?$/.exec(x.trim())).filter(m => m && (m[1] || m[2]))
+    .map(m => ({ v: m[1] === '(vazio)' ? '' : m[1], mes: m[2] || '', chave: m[3] || '' }));
+  if (!l.length) return cel ? [{ v: cel, mes: '', chave: '' }] : [];
+  return l[l.length - 1].v === cel ? l : l.filter(m => m.mes).concat({ v: cel, mes: '', chave: '' });
+}
+const pgtoTexto_ = l => l.some(m => m.mes) ? l.map(m => (m.v || '(vazio)') + (m.mes ? ' [' + m.mes + ' ' + m.chave + ']' : '')).join(' > ') : '';
+
+/** Marca no andamento o que o relatório (mes + chave) pagou. linhas = as do relatório; null = o relatório não está mais Pago: tira as marcas dele.
+ *  o.porBaixo: o relatório já estava Pago antes desta ligação: preenche só onde ninguém marcou à mão. o.velha = o nome do investidor com que ele estava
+ *  salvo antes: as marcas passam para o nome novo no mesmo lugar. Supõe a trava do script.
+ *  → { n: clientes com o PGTO preenchido agora, st: { REGULAR: 10, … }, tirou: PGTO que voltou ao que era antes,
+ *      trocou: ["FULANO (12/2026): AGUARDANDO PGTO → REGULAR"], digitadas, gravou: linhas da aba que mudaram } */
+function relPgto_(mes, chave, linhas, quem, o) {
+  const op = o || {}, out = { n: 0, st: {}, tirou: 0, trocou: [], digitadas: 0, gravou: 0 }, quer = {}, nomes = {}, PESO = { 'REGULAR': 1, 'ATRASO RGE': 2, 'INADIMPLENTE': 3 };
+  let de = null;
+  (Array.isArray(linhas) ? linhas : []).forEach(x => {
+    if (!x || !x.on || !PESO[x.st]) return;
+    if (x.manual === 'digitada' || !/^\d{4}-\d{2}$/.test(String(x.a || ''))) { out.digitadas++; return; }
+    if (!de) de = andDaLinha_();
+    const ch = de([x.ucN, x.uc], x.cli, x.a).k + '|' + x.a;
+    if (!quer[ch] || PESO[x.st] > PESO[quer[ch]]) quer[ch] = x.st;   // a mesma UC em duas linhas da aba: vale a que ainda falta pagar
+    if (x.cli) nomes[ch] = String(x.cli);
+  });
+  if (!Object.keys(quer).length && !SpreadsheetApp.getActive().getSheetByName(ABA_COB_AND)) return out;
+  const sh = abaCob_(ABA_COB_AND, COLS_COB_AND), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), col = n => cab.indexOf(n) + 1;
+  const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + ' · ' + quem + ' (relatório de ' + mes.slice(5) + '/' + mes.slice(0, 4) + ')', tem = {};
+  const poe = (l, m) => { const j = l.findIndex(x => op.porBaixo && !x.mes || x.mes > m.mes); if (j >= 0) l.splice(j, 0, m); else l.push(m); };   // o relatório de um mês mais novo vale mais
+  const conta = (ch, v, antes) => { out.n++; out.st[v] = (out.st[v] || 0) + 1; if (antes) out.trocou.push((nomes[ch] || ch.split('|')[0]) + ' (' + ch.slice(-2) + '/' + ch.slice(-7, -3) + '): ' + antes + ' → ' + v); };
+  const dele = m => !!m && m.mes === mes && (m.chave === chave || !!op.velha && m.chave === op.velha);
+  lerAbaCob_(sh).forEach(o => {
+    const ch = String(o['Chave']).trim(), v = quer[ch]; let l = ch ? pgtoMarcas_(o) : [];
+    const u = l[l.length - 1], meus = l.filter(dele), m = meus[meus.length - 1];
+    if (v) tem[ch] = true;
+    if (m ? m.v === v && m.chave === chave && meus.length === 1 : !v) return;   // nada deste relatório aqui, ou já está marcado assim (o que alguém mudou à mão depois fica)
+    if (m && m.v === v) { l = l.filter(x => x === m || !dele(x)); m.chave = chave; }   // só o nome do investidor mudou: a marca fica no lugar dela
+    else {
+      l = l.filter(x => !dele(x));
+      if (v) { const nova = { v: v, mes: mes, chave: chave }; poe(l, nova); if (l[l.length - 1] === nova) conta(ch, v, u && !u.mes && u.v && u.v !== v ? u.v : ''); }
+      else if (dele(u)) out.tirou++;   // se alguém mudou à mão depois, o PGTO não volta: fica o que a pessoa pôs
+    }
+    const vale = l.length ? l[l.length - 1].v : '';
+    if (vale !== String(o['PGTO']).trim()) sh.getRange(o._linha, col('PGTO')).setValue(vale);
+    sh.getRange(o._linha, col('PGTO (de onde veio)')).setValue(pgtoTexto_(l));
+    sh.getRange(o._linha, col('Atualizado em')).setValue(agora); out.gravou++;
+  });
+  const novas = Object.keys(quer).filter(ch => !tem[ch]).map(ch => {
+    const i = ch.lastIndexOf('|'), k = ch.slice(0, i), c = ch.slice(i + 1), v = quer[ch];
+    conta(ch, v, '');
+    const x = { 'Chave': ch, 'UC (chave)': "'" + k, 'Mês': "'" + c, 'Cliente': limpa(nomes[ch] || (de.cli[k] || {})['Cliente'] || ''), 'PGTO': v, 'PGTO (de onde veio)': pgtoTexto_([{ v: v, mes: mes, chave: chave }]), 'Atualizado em': agora };
+    return cab.map(t => x[t] === undefined ? '' : x[t]);
+  });
+  if (novas.length) { sh.getRange(sh.getLastRow() + 1, 1, novas.length, cab.length).setValues(novas); out.gravou += novas.length; }
+  return out;
+}
+/** relPgto_ sem derrubar quem salvou o relatório. velha = o outro nome com que ele estava salvo (e Pago). */
+function relPgtoSeguro_(mes, chave, linhas, quem, velha) {
+  try { return relPgto_(mes, chave, linhas, quem, { velha: velha }); } catch (e) { console.error('PGTO do relatório ' + mes + ' ' + chave + ': ' + e.message); return { erro: e.message }; }
+}
+/** Roda na atualização automática: o relatório que já estava Pago antes desta ligação preenche o PGTO (só onde ninguém marcou à mão), e a marca de um
+ *  relatório que não está mais Pago (alguém mudou direto na aba) sai. Também completa, no resumo dos relatórios antigos, os nomes do investidor
+ *  (o Fluxo de caixa usa). Quando está tudo em dia, só lê. No máximo uns 12 s por vez, para não segurar quem está salvando (o resto fica para a
+ *  próxima hora). Pega a trava. */
+function relPgtoConfere_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_REL_INV), out = { pagos: 0, orfas: 0, nomes: 0 };
+  if (!sh || sh.getLastRow() < 2) return out;
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return out;
+  const t0 = Date.now();
+  try {
+    const v = sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues(), json = i => { try { return JSON.parse(String(sh.getRange(i + 2, 7).getValue() || '{}')); } catch (e) { return {}; } };
+    const id = r => relMesTxt_(r[0]) + '|' + String(r[1]).trim(), pagos = {}, marcas = {};
+    v.forEach(r => { if (relMesTxt_(r[0]) && String(r[3]).trim() === 'pago') pagos[id(r)] = true; });
+    lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_COB_AND)).forEach(o => { if (String(o['PGTO (de onde veio)'] || '').trim()) pgtoMarcas_(o).forEach(m => { if (m.mes) marcas[m.mes + '|' + m.chave] = true; }); });
+    Object.keys(marcas).filter(x => !pagos[x]).forEach(x => { relPgto_(x.slice(0, 7), x.slice(8), null, 'portal'); out.orfas++; });
+    v.forEach((r, i) => {
+      if (!relMesTxt_(r[0]) || !String(r[1]).trim() || Date.now() - t0 > 12000) return;
+      let res = null; try { res = JSON.parse(String(r[5] || '{}')); } catch (e) {}
+      const s = res || {}, era = JSON.stringify(s), falta = pagos[id(r)] && (s.rp || !marcas[id(r)] && !s.sm); if (!falta && (!res || s.n)) return;
+      const d = json(i), marcou = falta && relPgto_(relMesTxt_(r[0]), String(r[1]).trim(), d.linhas, 'portal', { porBaixo: true }).gravou > 0;
+      if (marcou) out.pagos++;
+      if (falta) { delete s.rp; if (!marcou) s.sm = 1; }   // sm: ninguém para marcar (só linhas digitadas à mão); não lê de novo a cada hora
+      if (!s.n) { s.n = [String(r[1]).trim()].concat(d.ks || [], d.nomes || []).map(normAba_).filter((x, k, l) => x && l.indexOf(x) === k); if (res) out.nomes++; }
+      if (res && JSON.stringify(s) !== era) sh.getRange(i + 2, 6).setValue(JSON.stringify(s));
+    });
+    return out;
   } finally { lock.releaseLock(); }
 }
 
@@ -11634,14 +11809,18 @@ function relAchar_(sh, mes, chave) {
 }
 
 /** Apaga o relatório guardado (para refazer pela planilha). */
-function relInvExcluir(req) {
-  const mes = String(req.mes || ''), chave = String(req.chave || '').trim();
+function relInvExcluir(req, usuario) {
+  const mes = String(req.mes || ''), chave = String(req.chave || '').trim(), u = usuario || {};
   const sh = SpreadsheetApp.getActive().getSheetByName(ABA_REL_INV);
   if (!sh) return { ok: true };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'outra gravação está em andamento; tente de novo' };
-  try { const n = relAchar_(sh, mes, chave); if (n) sh.deleteRow(n); return { ok: true }; }
-  finally { lock.releaseLock(); }
+  try {
+    const n = relAchar_(sh, mes, chave), out = { ok: true }, pago = !!n && String(sh.getRange(n, 4).getValue()).trim() === 'pago';
+    if (n) sh.deleteRow(n);
+    if (pago) out.pgto = relPgtoSeguro_(mes, chave, null, String(u.nome || u.email || ''));   // não está mais Pago: o PGTO volta ao que era
+    return out;
+  } finally { lock.releaseLock(); }
 }
 
 /** Ajustes que valem para os próximos meses (um por nome de investidor). req.ajustes = [{ chave, nome, aj }] (aj = null apaga). */
