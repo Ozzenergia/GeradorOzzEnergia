@@ -2072,23 +2072,26 @@ function fluxoComCache_(forcar) {
   if (r.ok) gravarCacheGrande_(CACHE_FLUXO_, r);
   return r.ok ? fluxoPortal_(r) : r;
 }
-/** O Fluxo lê as abas dos meses; o que o portal já sabe entra por cima: o cliente que pagou (Asaas, GDASH ou marcado à mão) antes de alguém
- *  mudar o STATUS na planilha, o vencimento de quem está sem data e a cobrança já feita aqui que a aba do mês ainda não tem. */
+/** O Fluxo lê as abas dos meses; o que o portal já sabe entra por cima, com a mesma regra das Cobranças: o valor e o vencimento marcados aqui,
+ *  o cliente que pagou (Asaas, GDASH ou à mão) antes de alguém mudar o STATUS na planilha, e a cobrança já feita que a aba do mês ainda não tem. */
 function fluxoPortal_(r) {
   try {
-    const de = andDaLinha_(), tem = {};
+    const de = andDaLinha_(), and = de.and, tem = {}, cent = v => Math.round(v * 100) / 100;
     r.entradas.forEach(e => {
       const x = de([e.uc, e.ucA], e.n, e.comp), a = x.a; e.k = x.k; tem[x.k + '|' + e.comp] = true;
       if (!a) return;
       if (a.paga && !e.ok) { e.ok = true; e.s = 'PAGO'; e.portal = a.paga; }
-      if (e.est && a.venc) { e.d = a.venc; e.est = false; }
+      if (a.venc) { e.d = a.venc; e.est = false; }
+      if (a.valor > 0 && Math.abs(a.valor - e.v) > 0.009) { if (e.lucro != null) e.lucro = cent(e.lucro + a.valor - e.v); e.v = a.valor; }   // a conta da RGE e a parte do investidor não mudam
     });
-    const and = lerAndamento_();
-    cobPortalLer_().forEach(p => {
-      const a = and[p.ch], v = a && (a.valor > 0 ? a.valor : p.aj != null ? p.aj : p.calc != null ? p.calc : p.gdv.reduce((t, x) => t + x, 0));
-      if (!a || !(a.emitida || a.enviada || a.paga) || !(v > 0) || tem[p.ch] || (r.mesesAbas || []).indexOf(p.c) < 0) return;
-      const venc = a.venc || p.venc;
-      r.entradas.push({ d: venc || p.c + '-15', est: !venc, comp: p.c, v: Math.round(v * 100) / 100, n: p.n, s: a.paga ? 'PAGO' : 'AGUARDANDO', ok: !!a.paga, vend: '', inv: p.inv, lucro: null, rgeOk: !!a.rgePaga, invNome: '', uc: p.uc, ucA: '', k: p.k, portal: a.paga || 'cobranca' });
+    const pc = {}; cobPortalLer_().forEach(p => { pc[p.ch] = p; });
+    Object.keys(and).concat(Object.keys(pc).filter(ch => !and[ch] && pc[ch].planoDe === 'GDASH')).forEach(ch => {   // GDASH: o boleto já foi para o cliente
+      const a = and[ch] || {}, p = pc[ch] || {}, i = ch.lastIndexOf('|'), k = ch.slice(0, i), c = ch.slice(i + 1), feita = a.emitida || a.enviada || a.paga;
+      if (tem[ch] || !(feita || p.planoDe === 'GDASH') || (r.mesesAbas || []).indexOf(c) < 0) return;
+      const v = a.valor > 0 ? a.valor : p.aj != null ? p.aj : p.calc != null ? p.calc : (p.gdv || []).reduce((t, x) => t + x, 0), o = de.cli[k] || {}, venc = a.venc || p.venc || '';
+      if (!(v > 0)) return;
+      r.entradas.push({ d: venc || c + '-15', est: !venc, comp: c, v: cent(v), n: String(o['Cliente'] || p.n || k.replace(/^N:/, '')), s: a.paga ? 'PAGO' : 'AGUARDANDO', ok: !!a.paga, vend: String(o['Vendedor'] || ''),
+        inv: p.inv == null ? null : p.inv, lucro: null, rgeOk: !!a.rgePaga, invNome: String(o['Investidor'] || ''), uc: String(o['UC'] || p.uc || ''), ucA: String(o['UC antiga'] || ''), k: k, portal: a.paga || (feita ? 'cobranca' : 'gdash') });
     });
   } catch (e) { console.error('Fluxo de caixa × portal: ' + e.message); }
   return r;
@@ -2357,17 +2360,18 @@ function lerAndamento_() {
 /**
  * As abas dos meses da planilha de controle × o que já foi marcado aqui no portal (cliente pagou, PGTO…), para as telas que leem direto as abas.
  * Devolve f(UCs da linha, nome do cliente, 'AAAA-MM' da aba) → { k, a } (a = linha do andamento, ou null). A chave é a mesma das Cobranças.
+ * f.and = o andamento todo; f.cli = os clientes das Cobranças, pela chave.
  */
 function andDaLinha_() {
-  const and = lerAndamento_(), chave = {};
+  const and = lerAndamento_(), chave = {}, cli = {};
   lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_COB_CLI)).forEach(o => {
-    const k = String(o['UC (chave)'] == null ? '' : o['UC (chave)']).trim();
+    const k = String(o['UC (chave)'] == null ? '' : o['UC (chave)']).trim(); cli[k] = o;
     [k, o['UC'], o['UC antiga']].map(ligDig_).forEach(u => { if (u.length >= 7 && !chave[u]) chave[u] = k; });
   });
-  return (ucs, nome, comp) => {
+  return Object.assign((ucs, nome, comp) => {
     const u = ucs.map(ligDig_).filter(x => x.length >= 7), k = u.length ? u.map(x => chave[x]).filter(Boolean)[0] || u[0] : 'N:' + normAba_(nome);
     return { k: k, a: and[k + '|' + comp] || null };
-  };
+  }, { and: and, cli: cli });
 }
 
 /** Recalcula a coluna Situação das linhas de um cliente na aba Cobranças (depois de mudar a entrada no rateio ou o andamento). */
@@ -7039,7 +7043,7 @@ function cadastroStatus_(uc, status, usuario, causa) {
 /** O que uma fatura lida sabe e está em branco neste cadastro: { doc, fornecimento, consumo } (só o que falta). */
 function cadastroFaltaNa_(o, f) {
   const t = x => String(x == null ? '' : x).trim(), doc = t(f.doc).replace(/^(CPF|CNPJ)\s*/i, ''), campos = {}, hist = historicoValido_(f.historico).slice(-12).filter(h => h.kwh > 0);
-  if (!t(o.doc) && !/\*/.test(doc) && [11, 14].indexOf(ligDig_(doc).length) >= 0) campos.doc = doc;
+  if (!t(o.doc) && !/\*/.test(doc) && (cpfValido_(doc) || cnpjValido_(doc))) campos.doc = doc;   // número lido errado não entra (o cadastro não deixaria mais salvar)
   if (!t(o.fornecimento) && t(f.fornecimento)) campos.fornecimento = t(f.fornecimento);
   if (!ligNum_(o.consumo) && hist.length >= 6) campos.consumo = String(Math.round(hist.reduce((s, h) => s + h.kwh, 0) / hist.length));
   return campos;
@@ -8543,16 +8547,21 @@ function fatResumo_() {
   }).filter(Boolean);
 }
 
-/** Contas da RGE dos últimos 3 meses que já foram lidas no portal e não estão na PROGRAMAÇÃO (ninguém vai pagar se não entrarem lá). */
+/** Contas da RGE dos últimos 3 meses que já foram lidas no portal e não estão na PROGRAMAÇÃO (ninguém vai pagar se não entrarem lá).
+ *  De cliente, só as que a OZZ paga: a conta já veio com energia injetada ou o cadastro diz CONECTADO (antes disso, quem paga é o próprio cliente). */
 function fatForaDaProg_(contas) {
   const tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone(), tem = {}, t = x => String(x == null ? '' : x).trim();
   const desde = mesSoma_(Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMM')), -2);
-  contas.forEach(c => { const m = t(c.mes).match(/^(\d{1,2})\/(\d{4})$/); if (m) [c.uc, c.ucAntiga].map(ligDig_).forEach(u => { if (u.length >= 7) tem[u + '|' + (Number(m[2]) * 100 + Number(m[1]))] = true; }); });
+  contas.forEach(c => { const m = t(c.mes).match(/^(\d{1,2})\/(\d{4})$/); if (!m) return; const am = Number(m[2]) * 100 + Number(m[1]);
+    [c.uc, c.ucAntiga].map(ligDig_).forEach(u => { if (u.length >= 7) tem[u + '|' + am] = true; });
+    if (c.valor > 0) tem['R$' + Number(c.valor).toFixed(2) + '|' + am] = true; });   // a mesma conta com a UC escrita de outro jeito: mesmo valor no mesmo mês
   const cad = cadastroPorUc_();
   return lerAbaCob_(SpreadsheetApp.getActive().getSheetByName('Faturas Lidas')).map(o => {
     const uc = ligDig_(o['UC']), mes = Number(ligDig_(o['Mês Ref (AAAAMM)'])), v = o['Valor Total (R$)'], vc = o['Vencimento'];
     if (uc.length < 7 || !(mes >= desde) || !(v > 0) || o['Lido por'] === GDASH_LIDO_POR) return null;
-    const c = cad[uc]; if ([uc, c && ligDig_(c.uc), c && ligDig_(c.ucAntiga)].some(u => u && tem[u + '|' + mes])) return null;
+    const c = cad[uc], usina = /usina/i.test(t(o['Tipo da UC']));
+    if (!usina && (c && ligCanc_(c.status) || !(o['Energia Injetada kWh'] > 0 || o['Injetada (TE) kWh'] > 0 || c && /^CONECTADO/i.test(t(c.status))))) return null;
+    if ([uc, c && ligDig_(c.uc), c && ligDig_(c.ucAntiga), 'R$' + v.toFixed(2)].some(u => u && tem[u + '|' + mes])) return null;
     return { uc: t(o['UC']), tit: t(o['Titular']), mes: mes, valor: v, venc: vc instanceof Date ? Utilities.formatDate(vc, tz, 'yyyy-MM-dd') : t(vc).replace(/^'?(\d{2})\/(\d{2})\/(\d{4}).*/, '$3-$2-$1'), pdf: /\/d\//.test(t(o['PDF (Drive)'])) };
   }).filter(Boolean).sort((a, b) => a.venc < b.venc ? -1 : 1);
 }
