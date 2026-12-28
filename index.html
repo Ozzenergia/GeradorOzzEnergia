@@ -2238,7 +2238,7 @@ body.locked{overflow:hidden}
       <div class="pf-corpo" id="pfCorpo"></div>
     </section>
     <section class="pf" aria-labelledby="abTit">
-      <div><h3 id="abTit">📊 Aba do mês</h3><p>As faturas preenchem <b>SALDO</b>, <b>RATEIO</b> e <b>VENCIMENTO RGE</b> na cópia da aba que fica na <b>planilha do portal</b>.</p></div>
+      <div><h3 id="abTit">📊 Aba do mês</h3><p id="abDesc">As faturas preenchem <b>SALDO</b>, <b>RATEIO</b> e <b>VENCIMENTO RGE</b> na cópia da aba que fica na <b>planilha do portal</b>.</p></div>
       <div class="pf-corpo" id="abCorpo"></div>
     </section>
   </div>
@@ -4285,47 +4285,65 @@ $('pfCorpo').addEventListener('click',async e=>{
   pf.parou=false;await pfPainel();
 });
 /* ===== Aba do mês na planilha do portal (script: aba_mes): onde as faturas preenchem SALDO, RATEIO e VENCIMENTO RGE ===== */
-const ab={s:null,ver:false,op:null,faz:'',msg:''};
+const ab={s:null,ver:false,op:null,pv:null,faz:'',msg:''};
 async function abCarregar(){
   const r=await sheetApi('aba_mes',{dados:{op:'situacao'}},{espera:60000});
-  if(r&&r.ok){ab.s=r;abRender()}
+  if(r&&(r.ok||r.destino==='controle')){ab.s=r;abRender()}   // com a planilha principal ligada, o erro também mostra o botão de voltar
   else if(!ab.s)$('abCorpo').innerHTML='<p>⚠️ '+anaEsc(/desconhecida/.test(r&&r.erro||'')?'atualize o script da planilha do portal para preencher a aba do mês aqui':(r&&r.erro)||'não consegui ler a aba do mês')+'</p>';
 }
 function abRender(){
   const r=ab.s,E=anaEsc,a=r&&r.aba;if(!r)return;
   const pode=r.podeCopiar&&['ti','admin'].includes(perfilVisto()),mm=m=>String(m).slice(4)+'/'+String(m).slice(0,4),dis=ab.faz?' disabled':'';
   $('abTit').textContent='📊 Aba do mês'+(a?': '+a.nome:'');let h='';
-  if(r.destino==='controle')h+='<p class="pf-aviso">As faturas estão preenchendo a <b>planilha de controle</b>. Para voltar a preencher aqui: na planilha do portal, menu OZZ Gerador, <i>Faturas: escolher onde preencher</i>.</p>';
-  if(!a)h+=`<p class="pf-aviso">A planilha do portal ainda não tem a aba do mês, então SALDO, RATEIO e VENCIMENTO RGE não têm onde entrar. ${pode?'Copie a aba da planilha de controle: ela só é lida, nada muda nela.':'Peça para o TI ou o Admin copiar a aba do mês aqui, nesta tela.'}</p>`;
+  const pr=r.destino==='controle',P=E(r.principal||'');
+  $('abDesc').innerHTML='As faturas preenchem <b>SALDO</b>, <b>RATEIO</b> e <b>VENCIMENTO RGE</b> na '+(pr?`aba <b>${P}</b> da <b>planilha principal</b>.`:'cópia da aba que fica na <b>planilha do portal</b>.');
+  if(pr)h+=`<p class="pf-aviso">Preenchendo a <b>planilha principal</b>, só na aba <b>${P}</b>. Nenhuma outra aba dela recebe dados das faturas, e só célula vazia é preenchida.</p>`;
+  if(!a&&r.erro)h+=`<p class="pf-aviso">⚠️ ${E(r.erro)}</p>`;
+  else if(!a)h+=`<p class="pf-aviso">A planilha do portal ainda não tem a aba do mês, então SALDO, RATEIO e VENCIMENTO RGE não têm onde entrar. ${pode?'Copie a aba da planilha de controle: ela só é lida, nada muda nela.':'Peça para o TI ou o Admin copiar a aba do mês aqui, nesta tela.'}</p>`;
   else{
     h+=`<ul class="pf-refs">${a.refs.map(g=>g.mes?`<li><span>REF* ${E(g.ref)} <small>contas de ${mm(g.mes)}</small></span><b>${g.completas} de ${g.linhas}</b><i class="pf-barra"><i style="width:${g.linhas?g.completas/g.linhas*100:0}%"></i></i></li>`
       :`<li><span>Sem REF* <small>preencha o REF* na planilha para a fatura achar a linha</small></span><b>${g.linhas}</b></li>`).join('')}</ul>`;
   }
   h+=`<div class="pf-bts">${a?`<a class="btn sec sm" href="${E(a.url)}" target="_blank" rel="noopener">Abrir a planilha</a>`:''}${a&&a.faltam.length?`<button class="btn sec sm" type="button" data-ab="ver" aria-expanded="${ab.ver}">${ab.ver?'Esconder as que faltam':'Ver as '+a.faltam.length+' que faltam'}</button>`:''}${
-    a&&r.destino!=='controle'?`<button class="btn sec sm" type="button" data-ab="preencher"${dis} title="Preenche as células vazias com as faturas que o portal já leu">${ab.faz==='preencher'?'Preenchendo…':'Preencher com as já lidas'}</button>`:''}${
-    pode&&!ab.op?`<button class="btn ${a?'sec':'pri'} sm" type="button" data-ab="opcoes"${dis}>${ab.faz==='opcoes'?'Abrindo a planilha de controle…':a?'Copiar a aba de novo':'Copiar a aba do mês'}</button>`:''}</div>`;
+    a?`<button class="btn sec sm" type="button" data-ab="preencher"${dis} title="Preenche as células vazias com as faturas que o portal já leu">${ab.faz==='preencher'?'Preenchendo…':'Preencher com as já lidas'}</button>`:''}${
+    pode&&!pr&&!ab.op?`<button class="btn ${a?'sec':'pri'} sm" type="button" data-ab="opcoes"${dis}>${ab.faz==='opcoes'?'Abrindo a planilha de controle…':a?'Copiar a aba de novo':'Copiar a aba do mês'}</button>`:''}${
+    pode&&r.principal&&!pr&&!ab.op&&!ab.pv?`<button class="btn sec sm" type="button" data-ab="previa"${dis}>${ab.faz==='previa'?'Montando a prévia…':'Preencher a planilha principal'}</button>`:''}${
+    pode&&pr?`<button class="btn sec sm" type="button" data-ab="voltar"${dis}>${ab.faz==='voltar'?'Voltando…':'Voltar a preencher só a cópia'}</button><button class="btn sec sm" type="button" data-ab="desfazer"${dis}>${ab.faz==='desfazer'?'Desfazendo…':'Desfazer o que foi preenchido'}</button>`:''}</div>`;
+  if(ab.pv)h+=abPrevia(ab.pv,P,dis);
   if(ab.op)h+=`<div class="pf-copia"><label for="abQual">Aba da planilha de controle</label><select id="abQual">${ab.op.map(n=>`<option>${E(n)}</option>`).join('')}</select><button class="btn pri sm" type="button" data-ab="copiar"${dis}>${ab.faz==='copiar'?'Copiando…':'Copiar'}</button><button class="btn sec sm" type="button" data-ab="cancela"${dis}>Cancelar</button>
     <small>Vêm iguais o formato, as notas e as fórmulas da própria aba. MÉDIA, FATURA, LUCRO e INJETADO, que buscam CLIENTES e ASSINATURA, vêm com o valor de agora.${a?' A cópia que já existe fica guardada com outro nome.':''}</small></div>`;
   if(ab.msg)h+=`<p class="pf-st" role="status">${E(ab.msg)}</p>`;
   if(a&&ab.ver)h+=`<div class="pf-rola"><table><thead><tr><th>Linha</th><th>Cliente</th><th>Falta</th></tr></thead><tbody>${a.faltam.map(x=>`<tr><td>${x.l}</td><td><b>${E(x.n)}</b><small>${E(x.uc)} · ${x.ref?'REF* '+E(x.ref):'sem REF*'}</small></td><td>${E(x.falta.length===3?'tudo':x.falta.join(', '))}</td></tr>`).join('')}</tbody></table></div>`;
   $('abCorpo').innerHTML=h;
 }
-const abConta=p=>!p?'':p.faturas?`${pfN(p.faturas,'fatura que o portal já tinha','faturas que o portal já tinha')}: `+[p.preenchidas&&pfN(p.preenchidas,'preenchida','preenchidas'),p.iguais&&pfN(p.iguais,'já estava','já estavam'),p.diferentes&&pfN(p.diferentes,'com valor diferente, que não troquei','com valor diferente, que não troquei'),p.ocr&&pfN(p.ocr,'escaneada para conferir','escaneadas para conferir'),p.semLinha&&p.semLinha+' sem linha'].filter(Boolean).join(', ')+'.':'O portal ainda não tinha lido nenhuma fatura das linhas dela.';
+/** A prévia da planilha principal: o que entraria agora, linha por linha. Nada foi gravado. */
+function abPrevia(p,P,dis){
+  const E=anaEsc,L=p.itens.filter(x=>x.st!=='Já estava'),SF=p.semFatura||[];
+  return `<div class="pf-copia"><div><b>Prévia: aba ${P} da planilha principal</b><p>${E(p.faturas?`${pfN(p.faturas,'fatura já lida','faturas já lidas')}: ${pfN(p.preenchidas,'linha para preencher','linhas para preencher')}, ${p.iguais} já estão iguais, ${p.diferentes} com valor diferente (não troca)${p.semLinha?`, ${p.semLinha} sem linha`:''}${p.ocr?`, ${p.ocr} escaneadas para conferir`:''}.`:'O portal ainda não leu nenhuma fatura das linhas desta aba.')} ${SF.length?E(pfN(SF.length,'linha ainda sem fatura lida','linhas ainda sem fatura lida'))+'.':''} ${p.semRef?E(pfN(p.semRef,'linha está sem REF* e não recebe fatura até ele ser preenchido','linhas estão sem REF* e não recebem fatura até ele ser preenchido'))+'.':''}</p><p>Nada foi gravado ainda. Se confirmar, preenche estas e, daqui para frente, as próximas faturas entram direto nela. Só nesta aba.</p></div>
+    ${L.length?`<div class="pf-rola"><table><thead><tr><th>Cliente</th><th>O que acontece</th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${E(x.cli||x.uc)}</b><small>${E(x.uc)}</small></td><td>${E(x.det)}</td></tr>`).join('')}</tbody></table></div>`:''}
+    ${SF.length?`<details class="pf-det"><summary>Sem fatura lida (${SF.length})</summary><p>${SF.map(E).join(' · ')}</p></details>`:''}
+    <button class="btn pri sm" type="button" data-ab="usar"${dis}>${ab.faz==='usar'?'Preenchendo… (pode levar alguns minutos)':'Preencher na planilha principal'}</button><button class="btn sec sm" type="button" data-ab="cancela"${dis}>Cancelar</button></div>`;
+}
+const abConta=p=>!p?'':p.faturas?`${pfN(p.faturas,'fatura que o portal já tinha','faturas que o portal já tinha')}: `+[p.preenchidas&&pfN(p.preenchidas,'preenchida','preenchidas'),p.iguais&&pfN(p.iguais,'já estava','já estavam'),p.diferentes&&pfN(p.diferentes,'com valor diferente, que não troquei','com valor diferente, que não troquei'),p.ocr&&pfN(p.ocr,'escaneada para conferir','escaneadas para conferir'),p.semLinha&&p.semLinha+' sem linha'].filter(Boolean).join(', ')+'.'+(p.resta?` Faltaram ${p.resta}: clique em "Preencher com as já lidas".`:''):'O portal ainda não tinha lido nenhuma fatura das linhas dela.';
 $('abCorpo').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-ab]');if(!b||ab.faz)return;const op=b.dataset.ab;
   if(op==='ver'){ab.ver=!ab.ver;abRender();return}
-  if(op==='cancela'){ab.op=null;abRender();return}
+  if(op==='cancela'){ab.op=ab.pv=null;abRender();return}
+  if(op==='desfazer'&&!confirm('Limpar da aba '+ab.s.principal+' da planilha principal o que o portal preencheu?\n\nO que alguém mudou depois fica como está. As próximas faturas voltam a preencher só a cópia na planilha do portal.'))return;
   const nome=op==='copiar'?$('abQual').value:'';
   ab.faz=op;ab.msg='';const lista=ab.op;abRender();if(nome)$('abQual').value=nome;
   const r=await sheetApi('aba_mes',{dados:{op,nome}},{espera:330000});ab.faz='';
   if(!r||!r.ok)ab.msg='⚠️ '+((r&&r.erro)||'sem resposta da planilha');
   else if(op==='opcoes'){ab.op=r.abas.length?r.abas:null;if(!r.abas.length)ab.msg='⚠️ Não achei nenhuma aba de mês visível na planilha de controle.'}
-  else{ab.op=null;ab.msg=op==='copiar'?`✓ ${r.nome} copiada.${r.antiga?' A anterior ficou como "'+r.antiga+'".':''} ${abConta(r.preenchido)}${r.preenchidoErro?'⚠️ '+r.preenchidoErro:''}`:'✓ '+abConta(r)}
-  if(op==='opcoes'||!r||!r.ok){if(!r||!r.ok)ab.op=lista;abRender();return}
+  else if(op==='previa')ab.pv=r;
+  else if(op==='voltar')ab.msg='✓ As próximas faturas voltam a preencher só a cópia. O que já entrou na planilha principal continua lá.';
+  else if(op==='desfazer')ab.msg=`✓ ${pfN(r.limpas,'célula limpa','células limpas')} na planilha principal${r.mantidas?`, ${pfN(r.mantidas,'mantida porque alguém mudou','mantidas porque alguém mudou')}`:''}${r.sumiram?`, ${pfN(r.sumiram,'linha não encontrada','linhas não encontradas')}`:''}. As próximas faturas voltam a preencher só a cópia.${r.resta?` ⚠️ Faltaram ${r.resta}: troque de novo para a planilha principal e desfaça outra vez.`:''}`;
+  else{ab.op=ab.pv=null;ab.msg=op==='copiar'?`✓ ${r.nome} copiada.${r.antiga?' A anterior ficou como "'+r.antiga+'".':''} ${abConta(r.preenchido)}${r.preenchidoErro?'⚠️ '+r.preenchidoErro:''}`:'✓ '+abConta(r)}
+  if(op==='opcoes'||op==='previa'||!r||!r.ok){if(!r||!r.ok)ab.op=lista;abRender();return}
   await abCarregar();lfhCarregar();
 });
 /* quem sai do portal (ou entra com outra conta) não deixa a pasta dele na tela */
-function pfEsquece(){pf.vez++;pf.p=null;pf.parou=false;pf.sujo=false;pf.abriu=false;ab.s=null;ab.op=null;ab.ver=false;ab.msg='';lfh.linhas=null;lfnl.lista=null;$('pfCorpo').innerHTML='';$('abCorpo').innerHTML='';pfDiz('')}
+function pfEsquece(){pf.vez++;pf.p=null;pf.parou=false;pf.sujo=false;pf.abriu=false;ab.s=null;ab.op=null;ab.pv=null;ab.ver=false;ab.msg='';lfh.linhas=null;lfnl.lista=null;$('pfCorpo').innerHTML='';$('abCorpo').innerHTML='';pfDiz('')}
 /* ===== Upload → aba do mês (script versão 90): o que foi preenchido e o histórico para conferir ===== */
 const lfDig=x=>String(x==null?'':x).replace(/\D/g,'');
 const LF_PLAN={'Preenchida':['ok','PLANILHA ✓'],'Já estava':['info','PLANILHA: JÁ ESTAVA'],'Diferente':['warn','PLANILHA: DIFERENTE'],'Linha não achada':['err','PLANILHA: SEM LINHA'],'Escaneada: confira':['warn','PLANILHA: CONFERIR']};
