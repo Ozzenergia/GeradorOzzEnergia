@@ -38,6 +38,7 @@ const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter',
   cli_listar: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_hist: 'lei', fat_conferir: 'lei', fat_ctl: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], rge_pix_resolver: 'ana', asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger',
   rel_inv_dados: ['ana', 'cob'], rel_inv_salvar: ['ana', 'cob'], rel_inv_excluir: ['ana', 'cob'], rel_inv_ajuste: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
+AREA_DA_ACAO_.fat_pastas = AREA_DA_ACAO_.aba_mes = 'lei';   // pastas da equipe no Google Drive e aba do mês na planilha do portal
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
 const ABA_CADASTRO = 'Clientes';
@@ -103,6 +104,8 @@ function onOpen() {
     .addItem('Corrigir datas trocadas da aba Faturas Lidas', 'corrigirDatasFaturas')
     .addItem('Importar faturas do GDASH (mostra a prévia antes)', 'gdashImportarMenu')
     .addItem('Refazer do zero as ligações automáticas do Asaas (mostra a prévia antes)', 'asaasRefazerMenu')
+    .addItem('Copiar a aba do mês para esta planilha (as faturas preenchem aqui)', 'abaMesCopiarMenu')
+    .addItem('Faturas: escolher onde preencher (esta planilha ou a de controle)', 'fatDestinoMenu')
     .addToUi();
 }
 
@@ -384,6 +387,14 @@ function doPost(e) {
       if (req.acao === 'fat_hist') return json(fatHist(req.dados || {}));
       if (req.acao === 'fat_conferir') return json(fatConferir(req.dados || {}, usuario));
       return json(fatCtlDeNovo(req.dados || {}, usuario));
+    }
+    if (req.acao === 'fat_pastas') {   // pastas da equipe no Google Drive: as faturas que entram sozinhas
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
+      return json(fatPastas(req.dados || {}, usuario));
+    }
+    if (req.acao === 'aba_mes') {   // a cópia da aba do mês nesta planilha, que as faturas preenchem
+      if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
+      return json(abaMes(req.dados || {}, usuario));
     }
     if (req.acao === 'fat_salvar') {
       if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
@@ -8178,7 +8189,7 @@ const ABA_SEC = 'Tabela de Faturas';
 const SEC_MESES_ = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 const COLS_SEC = ['Cliente', 'UC', 'Ref. (mês/ano)', 'Vencimento', 'Total a pagar (R$)', 'CNPJ/CPF']
   .concat(SEC_MESES_.map(m => 'Consumo ' + m + ' (kWh)'), ['Média 12 meses (kWh)', 'Energia injetada (kWh)', 'Lido em', 'Lido por', 'Arquivo']);
-function secSalvar(lista, usuario) {
+function secSalvar(lista, usuario, quemDe) {   // quemDe: quem trouxe cada fatura (pastas da equipe)
   if (!Array.isArray(lista) || !lista.length) return { ok: false, erro: 'nenhuma fatura' };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
@@ -8188,16 +8199,17 @@ function secSalvar(lista, usuario) {
     const idx = {}; v.forEach((r, i) => { idx[dig(r[1]) + '|' + String(r[2]).trim()] = i; });
     const num = x => { const n = Number(x); return x === '' || x == null || !isFinite(n) ? '' : n; };
     const agora = new Date(), quem = usuario.nome || usuario.email, novas = []; let novos = 0, atual = 0;
-    lista.slice(0, 300).forEach(f => {
+    lista.slice(0, 300).forEach((f, iF) => {
       const uc = String(f.uc || '').trim(), ref = String(f.ref || '').trim();
       if (dig(uc).length < 7 || !/^\d{2}\/\d{4}$/.test(ref)) return;
       const cons = SEC_MESES_.map(m => num((f.consumo || {})[m]));
       const ok = cons.filter(x => x !== '' && x > 0);
       const linha = [limpa(String(f.cliente || '')), "'" + uc, "'" + ref, String(f.venc || ''), num(f.total), "'" + String(f.doc || '')]
-        .concat(cons, [ok.length ? Math.round(ok.reduce((a, b) => a + b, 0) / ok.length) : '', num(f.injetada), agora, quem, limpa(String(f.arquivo || '').slice(0, 120))]);
+        .concat(cons, [ok.length ? Math.round(ok.reduce((a, b) => a + b, 0) / ok.length) : '', num(f.injetada), agora, (quemDe && quemDe[iF]) || quem, limpa(String(f.arquivo || '').slice(0, 120))]);
       const k = dig(uc) + '|' + ref;
       if (idx[k] != null) { v[idx[k]] = linha; atual++; } else { idx[k] = -1; novas.push(linha); novos++; }
     });
+    datasComoTexto_(v, [3]); datasComoTexto_(novas, [3]);   // vencimento como texto: com a planilha no padrão dos EUA, "05/01/2027" virava 1º de maio
     if (v.length) sh.getRange(2, 1, v.length, larg).setValues(v.map(r => r.map((x, j) => (j === 1 || j === 2 || j === 5) && x !== '' && String(x)[0] !== "'" ? "'" + x : x)));
     if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, larg).setValues(novas);
     const n = sh.getLastRow() - 1;
@@ -8242,10 +8254,12 @@ function pastaFaturas_() {
 /* Usinas geradoras e unidades consumidoras ficam separadas: "Faturas RGE (portal OZZ)/Usinas geradoras/AAAA-MM" e
    ".../Unidades consumidoras/AAAA-MM" (UC que o portal não reconhece vai para Unidades consumidoras). */
 const PASTA_USINAS = 'Usinas geradoras', PASTA_CONSUMIDORAS = 'Unidades consumidoras';
-function subpasta_(pai, nome) { const it = pai.getFoldersByName(nome); return it.hasNext() ? it.next() : pai.createFolder(nome); }
-function pastaFaturaMes_(uc, mesAAAA_MM) {
-  const tp = tipoUc_(uc);
-  return subpasta_(subpasta_(pastaFaturas_(), tp && tp[0] === 'usina' ? PASTA_USINAS : PASTA_CONSUMIDORAS), mesAAAA_MM);
+function subpasta_(pai, nome) { const it = pai.getFoldersByName(nome); while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) return f; } return pai.createFolder(nome); }
+function pastaFaturaMes_(uc, mesAAAA_MM, memo) {   // memo (opcional): as pastas já achadas neste pedido, para não procurar a cada PDF
+  const tp = tipoUc_(uc), tipo = tp && tp[0] === 'usina' ? PASTA_USINAS : PASTA_CONSUMIDORAS, k = tipo + '/' + mesAAAA_MM;
+  const p = memo && memo[k] || subpasta_(subpasta_(pastaFaturas_(), tipo), mesAAAA_MM);
+  if (memo) memo[k] = p;
+  return p;
 }
 /** Organiza os PDFs já guardados: move os que estão nas pastas de mês antigas (ou na pasta errada) para Usinas geradoras /
     Unidades consumidoras. Mover não muda o link do arquivo. Pastas de mês que ficarem vazias vão para a lixeira. */
@@ -8284,15 +8298,17 @@ function linhaFatura_(sh, uc, mes) {   // linha (1-based) da UC e mês AAAAMM na
   for (let i = v.length - 1; i >= 0; i--) if (dig(v[i][3]) === dig(uc) && dig(v[i][10]) === String(mes)) return i + 2;
   return 0;
 }
-/** Guarda o PDF de uma fatura já gravada pelo Leitor (d = { uc, mes: AAAAMM, titular, b64 }). */
-function faturaPdfSalvar(d, usuario) {
+/** Guarda o PDF de uma fatura já gravada pelo Leitor (d = { uc, mes: AAAAMM, titular, b64 }).
+ *  daPasta (só o script usa, nas pastas da equipe): { arq: File, p: de quem é a pasta, res: o que anotar, memo }. */
+function faturaPdfSalvar(d, usuario, daPasta) {
   const uc = String(d && d.uc || '').trim(), mes = String(d && d.mes || '').replace(/\D/g, '');
   if (uc.replace(/\D/g, '').length < 7 || !/^20\d{2}(0[1-9]|1[0-2])$/.test(mes)) return { ok: false, erro: 'fatura sem UC ou mês' };
   // veio de uma pasta do Drive (importação): copia o arquivo, sem mandar os bytes de novo
-  let origem = null;
-  if (d.driveId) {
+  let origem = daPasta ? daPasta.arq : null, equipe = daPasta ? daPasta.p : null;
+  if (!origem && d.driveId) {
     try { origem = DriveApp.getFileById(String(d.driveId)); } catch (e) { return { ok: false, erro: 'não achei o arquivo no Drive' }; }
     if (!dentroDaPasta_(origem, idDrive_(d.pasta))) return { ok: false, erro: 'o arquivo não está na pasta escolhida' };
+    equipe = pastaDe_(origem, pastasLer_());   // estava em "Não lidas" de alguém da equipe ("Tentar de novo"): sai de lá depois de guardado
   }
   const b64 = String(d.b64 || '');
   let bytes = null;
@@ -8301,8 +8317,8 @@ function faturaPdfSalvar(d, usuario) {
     try { bytes = Utilities.base64Decode(b64); } catch (e) { return { ok: false, erro: 'PDF inválido' }; }
     if (String.fromCharCode.apply(null, bytes.slice(0, 4).map(b => (b + 256) % 256)) !== '%PDF') return { ok: false, erro: 'o arquivo não é um PDF' };
   }
-  const sh = SpreadsheetApp.getActive().getSheetByName('Faturas Lidas'), linha = linhaFatura_(sh, uc, mes);
-  if (!linha) return { ok: false, erro: 'guarde os dados da fatura antes do PDF' };
+  const sh = SpreadsheetApp.getActive().getSheetByName('Faturas Lidas');
+  if (!linhaFatura_(sh, uc, mes)) return { ok: false, erro: 'guarde os dados da fatura antes do PDF' };
   const nome = (uc + ' - ' + String(d.titular || '').replace(/[\\/:*?"<>|]+/g, ' ').trim()).slice(0, 120) + '.pdf';
   let url;
   // o portal manda vários PDFs ao mesmo tempo: achar/criar a pasta do mês e trocar o PDF antigo fica numa fila,
@@ -8310,19 +8326,23 @@ function faturaPdfSalvar(d, usuario) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(60000)) return { ok: false, ocupado: true, erro: 'a planilha está ocupada agora; tente de novo' };
   try {
-    const sub = mes.slice(0, 4) + '-' + mes.slice(4), pasta = pastaFaturaMes_(uc, sub);
-    // substitui o PDF anterior da mesma UC neste mês (o nome pode ter mudado se o titular mudou)
-    const velhos = pasta.searchFiles('title contains "' + uc.replace(/"/g, '') + ' - "');
-    while (velhos.hasNext()) velhos.next().setTrashed(true);
+    const sub = mes.slice(0, 4) + '-' + mes.slice(4), pasta = pastaFaturaMes_(uc, sub, daPasta && daPasta.memo);
+    // substitui o PDF anterior da mesma UC neste mês (o nome pode ter mudado se o titular mudou); o antigo só sai depois que o novo foi guardado
+    const velhos = [], it = pasta.searchFiles('title contains "' + uc.replace(/"/g, '') + ' - " and trashed = false');
+    while (it.hasNext()) { const f = it.next(); if (f.getName().indexOf(uc + ' - ') === 0) velhos.push(f); }
     const arq = origem ? origem.makeCopy(nome, pasta) : pasta.createFile(Utilities.newBlob(bytes, 'application/pdf', nome));
-    if (origem) fatImportadaMarcar_(origem, d, uc, mes, usuario);
-    arq.setDescription('Lido no portal por ' + (usuario.nome || usuario.email || '?') + ' em ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
+    if (origem) fatImportadaMarcar_(origem, d, uc, mes, usuario, equipe ? (daPasta ? daPasta.res : 'Nova (lida no Leitor)') : '', equipe ? equipe.nome : '');
+    arq.setDescription((equipe ? 'Trazido por ' + equipe.nome + ' (pasta do Google Drive), lido no portal' : 'Lido no portal') + ' por ' + (usuario.nome || usuario.email || '?') + ' em ' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
     url = arq.getUrl();
+    velhos.forEach(f => f.setTrashed(true));
+    // o link entra ainda na fila: outra gravação de faturas ao mesmo tempo regrava a aba inteira e apagaria o link
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), c = cab.indexOf('PDF (Drive)') + 1, linha = linhaFatura_(sh, uc, mes);
+    if (c > 0 && linha) sh.getRange(linha, c).setValue(url);
+    SpreadsheetApp.flush();
   } catch (e) {
     return { ok: false, drive: true, erro: 'não consegui gravar no Google Drive (' + e.message + '). Rode a função "configurar" no editor do Apps Script uma vez para autorizar o Drive.' };
   } finally { lock.releaseLock(); }
-  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), c = cab.indexOf('PDF (Drive)') + 1;
-  if (c > 0) sh.getRange(linha, c).setValue(url);
+  if (equipe) pastaRetirar_(origem, daPasta && daPasta.memo);
   return { ok: true, url: url, v: 48 };
 }
 /* ---------- Importar faturas de uma pasta do Google Drive ----------
@@ -8330,7 +8350,8 @@ function faturaPdfSalvar(d, usuario) {
    (com as subpastas), baixa um por um, lê no navegador com o mesmo Leitor e, ao guardar, o script COPIA o arquivo para a pasta
    "Faturas RGE (portal OZZ)". Os arquivos já importados ficam na aba "Faturas Importadas" e são pulados da próxima vez. */
 const ABA_FAT_IMP = 'Faturas Importadas';
-const COLS_FAT_IMP = ['ID do arquivo', 'Nome do arquivo', 'Pasta de origem', 'Importado em', 'Importado por', 'UC', 'Mês Ref (AAAAMM)'];
+const COLS_FAT_IMP = ['ID do arquivo', 'Nome do arquivo', 'Pasta de origem', 'Importado em', 'Importado por', 'UC', 'Mês Ref (AAAAMM)',
+  'Resultado', 'Trazida por'];   // 12/2026: só nas pastas da equipe (nova, repetida, zip aberto…) e quem pôs o arquivo na pasta
 function idDrive_(x) {
   const t = String(x || '').trim(), m = t.match(/\/folders\/([\w-]{20,})/) || t.match(/[?&]id=([\w-]{20,})/) || t.match(/\/d\/([\w-]{20,})/) || t.match(/^([\w-]{20,})$/);
   return m ? m[1] : '';
@@ -8350,10 +8371,12 @@ function fatImportadas_() {
   if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(r => { if (r[0]) m[String(r[0])] = true; });
   return m;
 }
-function fatImportadaMarcar_(arq, d, uc, mes, usuario) {
-  const sh = abaCob_(ABA_FAT_IMP, COLS_FAT_IMP);
-  if (fatImportadas_()[arq.getId()]) return;
-  sh.appendRow([arq.getId(), arq.getName(), String(d.pastaNome || ''), new Date(), usuario.nome || usuario.email || '', "'" + uc, mes]);
+function fatImportadaMarcar_(arq, d, uc, mes, usuario, res, trouxe) {   // res e trouxe: pastas da equipe
+  const sh = abaCob_(ABA_FAT_IMP, COLS_FAT_IMP), id = arq.getId(), linha = [id, limpa(arq.getName()), String(d.pastaNome || ''), new Date(), usuario.nome || usuario.email || '', uc ? "'" + uc : '', mes || '', res || '', trouxe || ''];
+  if (!fatImportadas_()[id]) { sh.appendRow(linha); return; }
+  if (!res) return;
+  const k = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().findIndex(r => String(r[0]) === id);   // já estava anotado (não tinha dado para ler): vale o resultado novo
+  if (k >= 0) sh.getRange(k + 2, 1, 1, linha.length).setValues([linha]);
 }
 /** Lista os PDFs da pasta (e subpastas). d = { pasta: link ou ID } */
 function fatPastaListar(d) {
@@ -8405,7 +8428,7 @@ function fatNaoLidas(d, usuario) {
     return { ok: true, lista: lin.filter(o => t(o['Chave']) && !t(o['Resolvida em'])).map(o => ({ chave: t(o['Chave']), arquivo: t(o['Arquivo']), origem: t(o['Origem']),
       driveId: t(o['ID no Drive']), pasta: t(o['Pasta (ID)']), motivo: t(o['Motivo']), tentativas: Number(o['Tentativas']) || 1, primeira: fmt(o['Primeira vez']), ultima: fmt(o['Última tentativa']) })) };
   }
-  const lock = LockService.getScriptLock();
+  const lock = LockService.getScriptLock(), tirados = [];
   if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando outra coisa agora; tente de novo' };
   try {
     const agora = new Date();
@@ -8429,18 +8452,26 @@ function fatNaoLidas(d, usuario) {
       if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, COLS_FAT_NL.length).setValues(novas);
       return { ok: true, registradas: novas.length };
     }
-    if (op === 'ok' || op === 'tirar') {   // ok = foi lida e guardada; tirar = alguém tirou da lista
+    if (op === 'ok' || op === 'tirar' || op === 'sumiu') {   // ok = foi lida e guardada; tirar = alguém tirou da lista; sumiu = apagaram o arquivo da pasta
       let n = 0;
       (Array.isArray(d.chaves) ? d.chaves : [d.chave]).forEach(ch => {
         const o = porChave[t(ch)]; if (!o || o._linha < 0 || t(o['Resolvida em'])) return;
-        sh.getRange(o._linha, c('Resolvida em')).setValue(op === 'ok' ? Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + ' (lida e guardada)'
+        if (op === 'tirar' && t(o['ID no Drive'])) tirados.push(t(o['ID no Drive']));
+        sh.getRange(o._linha, c('Resolvida em')).setValue(op !== 'tirar' ? Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') + (op === 'ok' ? ' (lida e guardada)' : ' (o arquivo saiu da pasta)')
           : 'tirada da lista por ' + quem + ' em ' + Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
         n++;
       });
       return { ok: true, resolvidas: n };
     }
     return { ok: false, erro: 'operação inválida' };
-  } finally { lock.releaseLock(); }
+  } finally {
+    lock.releaseLock();
+    // o arquivo estava em "Não lidas" na pasta de alguém da equipe: sai de lá também
+    const ps = tirados.length ? pastasLer_() : [], memo = {};
+    if (ps.length) tirados.slice(0, 40).forEach(id => {
+      try { const f = DriveApp.getFileById(id), p = pastaDe_(f, ps); if (p) { fatImportadaMarcar_(f, { pastaNome: 'Pasta de ' + p.nome }, '', '', usuario, 'Tirada da lista', p.nome); pastaRetirar_(f, memo); } } catch (e) {}
+    });
+  }
 }
 
 /** Devolve o PDF guardado de uma fatura (d = { uc, ref: AAAA-MM }) em base64, para o portal abrir sem compartilhar a pasta. */
@@ -8457,17 +8488,382 @@ function faturaPdfLer(d) {
   } catch (e) { return { ok: false, erro: 'não consegui abrir o PDF no Drive: ' + e.message }; }
 }
 
-function faturasSalvar(lista, usuario) {
-  const r = faturasGravar_(lista, usuario);
-  // depois de guardar (fora do lock): SALDO, RATEIO e VENCIMENTO RGE na aba do mês da planilha de controle
+/* ===================== PASTAS DA EQUIPE (12/2026): as faturas chegam pelo Google Drive =====================
+ * Cada pessoa que usa o Leitor tem uma pasta no Google Drive da conta que implantou o script, compartilhada com o e-mail com que ela
+ * entra no portal. Ela baixa as faturas da RGE nessa pasta. Quando alguém do Leitor abre o portal, o navegador pega as faturas de
+ * todas as pastas, lê com o mesmo Leitor e devolve para cá (fat_pastas: pegar → guardar), e o script decide:
+ *   - o portal não tinha a fatura (UC + mês de referência): grava como o Leitor (Faturas Lidas, rateio, cobranças, Tabela de Faturas
+ *     e a aba do mês) e guarda uma cópia do PDF no arquivo único, a pasta "Faturas RGE (portal OZZ)";
+ *   - já tinha: descarta a repetida;
+ *   - não deu para ler, ou já tinha com outro valor ou vencimento: vai para "Não lidas", dentro da pasta da pessoa, com o motivo na
+ *     aba Faturas não lidas (no Leitor: "Tentar de novo" ou "Tirar"). Apagar o arquivo de lá também tira da lista.
+ * Pasta vazia = tudo entrou. O original sai da pasta para a lixeira; quando o arquivo é da pessoa e o Google não deixa (só o dono
+ * manda para a lixeira), ele vai para "Já lidas", uma pasta interna que a equipe não vê. Se a página fechar no meio, o arquivo que
+ * sobrou na pasta é lido na próxima vez. A aba Faturas Importadas guarda o que aconteceu com cada arquivo e quem trouxe. */
+const ABA_PASTAS = 'Pastas de Faturas';
+const COLS_PASTAS = ['E-mail', 'Nome', 'Pasta (ID)', 'Link da pasta', 'Não lidas (ID)', 'Acesso', 'Criada em', 'Criada por'];   // Acesso: ok · retirado · erro: …
+const PASTA_ENTRADA_NOME = 'Entrada de faturas (portal OZZ)', PASTA_NL_NOME = 'Não lidas', PASTA_LIDAS_NOME = 'Já lidas (originais da equipe)';
+const PASTA_LOTE_ = 8, PASTA_LOTE_BYTES_ = 12 * 1024 * 1024, PASTA_RESERVA_S_ = 600;   // por pedido: até 8 PDFs ou 12 MB, reservados por 10 min
+const PASTA_ESPERA_S_ = 90;   // o que foi para "Não lidas" espera isto para poder ser lido de novo: a busca do Google demora a notar que ele mudou de pasta
+const PASTA_LIMITE_MS_ = 230000;   // o Google encerra a execução em 6 min: perto de 4 o resto fica para o próximo pedido
+const ARQ_TEMP_ = /^(?:~\$|\.)|\.(?:crdownload|part|partial|download|tmp)$|^(?:desktop\.ini|thumbs\.db)$/i;   // download no meio e arquivos do Windows
+
+/** Rota do site (fat_pastas). d = { op: painel | criar | pegar | guardar | soltar, … } */
+function fatPastas(d, usuario) {
+  const op = String(d && d.op || '');
+  if (op === 'painel') return pastasPainel_(usuario);
+  if (op === 'pegar') return pastasPegar_(usuario);
+  if (op === 'guardar') return pastasGuardar_(d, usuario);
+  if (op === 'soltar') { const ids = (Array.isArray(d.ids) ? d.ids : []).slice(0, 50).map(i => 'pfat_' + i); if (ids.length) CacheService.getScriptCache().removeAll(ids); return { ok: true }; }
+  if (op === 'criar') return tqGestor_(usuario) ? pastasCriar_(usuario) : { ok: false, erro: 'só TI e Admin criam as pastas da equipe', perfil: true };
+  return { ok: false, erro: 'operação inválida' };
+}
+
+/** Quem usa o Leitor hoje: ativo na aba Usuários e com perfil que tem o Leitor. [{ email, nome }] */
+function pastasGente_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_USUARIOS), vistos = {};
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
+    .filter(r => /^(sim|s|x|ativo|true)$/i.test(String(r[3]).trim()) && temLei_({ perfil: perfil_(r[2]) }))
+    .map(r => ({ email: String(r[0]).trim().toLowerCase(), nome: String(r[1] || r[0]).trim() }))
+    .filter(u => /@/.test(u.email) && !vistos[u.email] && (vistos[u.email] = true));
+}
+/** As pastas já criadas (também a de quem saiu: o que ficou nela ainda é lido). */
+function pastasLer_() {
+  const t = x => String(x == null ? '' : x).trim();
+  return lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_PASTAS)).filter(o => t(o['Pasta (ID)'])).map(o => ({ email: t(o['E-mail']).toLowerCase(), nome: t(o['Nome']),
+    id: t(o['Pasta (ID)']), url: t(o['Link da pasta']), nl: t(o['Não lidas (ID)']), acesso: t(o['Acesso']), _linha: o._linha }));
+}
+/** O que falta fazer nas pastas: quem ainda não tem, quem tem com o acesso por acertar e quem saiu e continua com acesso. */
+function pastasPlano_(ps) {
+  const gente = pastasGente_(), tem = {}; ps.forEach(p => { tem[p.email] = p; });
+  return { novas: gente.filter(g => !tem[g.email]), acertar: ps.filter(p => p.acesso !== 'ok' && gente.some(g => g.email === p.email)),
+    sairam: ps.filter(p => p.acesso !== 'retirado' && !gente.some(g => g.email === p.email)) };
+}
+function donoScript_() { try { return String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) { return ''; } }
+/** A pasta que guarda as pastas da equipe (na conta do script). criar = false devolve null se ela ainda não existe. */
+function pastaEntrada_(criar) {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_ENTRADA');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  if (!criar) return null;
+  const f = DriveApp.createFolder(PASTA_ENTRADA_NOME);
+  props.setProperty('PASTA_ENTRADA', f.getId());
+  return f;
+}
+
+/** Cria a pasta de quem ainda não tem e compartilha (o Google avisa a pessoa por e-mail); quem saiu perde o acesso. Todas as faturas
+ *  guardadas (o arquivo único) ficam abertas só para ver às mesmas pessoas. Pode rodar de novo: continua de onde parou. */
+function pastasCriar_(usuario) {
+  const cache = CacheService.getScriptCache(), lock = LockService.getScriptLock(), t0 = Date.now();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'outra gravação em andamento; tente de novo' };
+  try {
+    if (cache.get('pastas_criando')) return { ok: false, erro: 'as pastas já estão sendo criadas agora; espere 1 minuto e abra esta tela de novo' };
+    cache.put('pastas_criando', '1', 300);
+  } finally { lock.releaseLock(); }
+  const out = { ok: true, criadas: 0, compartilhadas: 0, retiradas: 0, erros: [] };
+  try {
+    const raiz = pastaEntrada_(true), arquivo = pastaFaturas_(), dono = donoScript_(), sh = abaCob_(ABA_PASTAS, COLS_PASTAS);
+    const acesso = (linha, v) => sh.getRange(linha, COLS_PASTAS.indexOf('Acesso') + 1).setValue(v);
+    const tarde = () => Date.now() - t0 > PASTA_LIMITE_MS_ && (out.resta = true);
+    let ps = pastasLer_();
+    // pasta apagada do Google Drive: a linha dela sai, e a pessoa ganha outra (confere duas vezes: o Google às vezes falha num instante)
+    const viva = id => { try { return !DriveApp.getFolderById(id).isTrashed(); } catch (e) { return false; } };
+    ps.slice().reverse().forEach(p => { if (viva(p.id)) return; Utilities.sleep(1500); if (!viva(p.id)) sh.deleteRow(p._linha); });
+    ps = pastasLer_();
+    pastasPlano_(ps).novas.forEach(g => {
+      if (tarde()) return;
+      const nome = g.nome.replace(/[\\/:*?"<>|]+/g, ' ').trim(), repete = ps.some(p => normNome_(p.nome) === normNome_(g.nome));
+      const pasta = subpasta_(raiz, 'Faturas para o portal - ' + nome + (repete ? ' (' + g.email.split('@')[0] + ')' : '')), nl = subpasta_(pasta, PASTA_NL_NOME);
+      sh.appendRow([g.email, g.nome, pasta.getId(), pasta.getUrl(), nl.getId(), '', new Date(), usuario.nome || usuario.email || '']);
+      ps.push({ nome: g.nome }); out.criadas++;
+    });
+    const plano = pastasPlano_(pastasLer_());
+    plano.acertar.forEach(p => {
+      if (tarde()) return;
+      if (p.email === dono) { acesso(p._linha, 'ok'); return; }   // a conta do script já é a dona de tudo
+      try { DriveApp.getFolderById(p.id).addEditor(p.email); arquivo.addViewer(p.email); acesso(p._linha, 'ok'); out.compartilhadas++; }
+      catch (e) { acesso(p._linha, 'erro: ' + String(e.message).slice(0, 150)); out.erros.push({ nome: p.nome, email: p.email, erro: e.message }); }
+    });
+    plano.sairam.forEach(p => {
+      if (tarde()) return;
+      if (p.email !== dono) [() => DriveApp.getFolderById(p.id).removeEditor(p.email), () => arquivo.removeViewer(p.email)].forEach(f => { try { f(); } catch (e) {} });   // já não tinha acesso: segue
+      acesso(p._linha, 'retirado'); out.retiradas++;
+    });
+  } catch (e) { out.ok = false; out.erro = 'não consegui mexer nas pastas do Google Drive: ' + e.message; }
+  finally { cache.remove('pastas_criando'); }
+  console.log('Pastas da equipe por ' + (usuario.email || '?') + ': ' + JSON.stringify(out).slice(0, 300));
+  return out;
+}
+
+/** O que há nas pastas (e subpastas), menos "Não lidas": [{ f: File, id, p: de quem, pai: pasta em que está }].
+ *  Uma pasta que não abre fica com p.sumiu. */
+function pastasVarrer_(ps, max) {
+  const out = [], fora = {}, q = ids => '(' + ids.map(i => "'" + i + "' in parents").join(' or ') + ') and trashed = false';
+  ps.forEach(p => { if (p.nl) fora[p.nl] = true; });
+  let nivel = ps.map(p => ({ id: p.id, p: p }));
+  for (let n = 0; n < 5 && nivel.length && out.length < max; n++) {
+    const abertas = nivel.filter(x => {
+      try { const it = DriveApp.searchFiles(q([x.id])); while (it.hasNext() && out.length < max) { const f = it.next(); out.push({ f: f, id: f.getId(), p: x.p, pai: x.id }); } return true; }
+      catch (e) { if (!n) x.p.sumiu = true; return false; }
+    }), de = {}, prox = [];
+    abertas.forEach(x => { de[x.id] = x.p; });
+    for (let k = 0; k < abertas.length; k += 20) {
+      const it = DriveApp.searchFolders(q(abertas.slice(k, k + 20).map(x => x.id)));
+      while (it.hasNext()) {
+        const s = it.next(); if (fora[s.getId()] || s.getName() === PASTA_NL_NOME) continue;
+        const pais = s.getParents(); while (pais.hasNext()) { const p = de[pais.next().getId()]; if (p) { prox.push({ id: s.getId(), p: p }); break; } }
+      }
+    }
+    nivel = prox;
+  }
+  return out;
+}
+/** A pasta "Não lidas" de cada um × a aba Faturas não lidas: o arquivo que a pessoa pôs lá dentro por conta própria também é lido, e o
+ *  que ela apagou de lá sai da lista. todos = o que pastasVarrer_ achou fora dela. → os que faltam ler, no mesmo formato */
+function pastasNaoLidas_(ps, ja, todos, usuario) {
+  const t = x => String(x == null ? '' : x).trim(), de = {}, nls = ps.filter(p => p.nl).map(p => { de[p.nl] = p; return p.nl; }), la = [];
+  const busca = ids => { const l = [], it = DriveApp.searchFiles('(' + ids.map(i => "'" + i + "' in parents").join(' or ') + ') and trashed = false'); while (it.hasNext() && l.length < 400) l.push(it.next()); return l; };
+  let falhou = false;
+  for (let k = 0; k < nls.length; k += 20) {
+    const g = nls.slice(k, k + 20);
+    try { la.push.apply(la, busca(g)); }
+    catch (e) { g.forEach(id => { try { la.push.apply(la, busca([id])); } catch (x) { falhou = true; } }); }   // uma delas foi apagada: as outras valem
+  }
+  const daEquipe = {}; ps.forEach(p => { daEquipe[p.id] = true; });
+  const pend = lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_FAT_NL)).filter(o => t(o['Chave']) && !t(o['Resolvida em']) && daEquipe[t(o['Pasta (ID)'])]), naLista = {}, visto = {};
+  pend.forEach(o => { naLista[t(o['ID no Drive'])] = true; });
+  la.forEach(f => { visto[f.getId()] = true; }); todos.forEach(x => { visto[x.id] = true; });
+  // apagado de "Não lidas": confere um por um, porque a busca do Google demora a mostrar o que acabou de ser movido
+  const foi = falhou ? [] : pend.filter(o => !visto[t(o['ID no Drive'])]).slice(0, 10).filter(o => { try { const f = DriveApp.getFileById(t(o['ID no Drive'])); return f.isTrashed() || !pastaDe_(f, ps); } catch (e) { return true; } });
+  if (foi.length) fatNaoLidas({ op: 'sumiu', chaves: foi.map(o => o['Chave']) }, usuario);
+  return la.filter(f => !naLista[f.getId()] && !ja[f.getId()] && !ARQ_TEMP_.test(f.getName())).map(f => {
+    let p = null, pai = ''; const it = f.getParents(); while (it.hasNext() && !p) { pai = it.next().getId(); p = de[pai] || null; }
+    return { f: f, id: f.getId(), p: p, pai: pai };
+  }).filter(x => x.p);
+}
+/** De quem é a pasta em que o arquivo está (ele pode estar numa subpasta ou em "Não lidas"). null = em nenhuma pasta da equipe. */
+function pastaDe_(arq, ps) {
+  const por = {}; ps.forEach(p => { por[p.id] = p; });
+  let nivel = ps.length ? [arq] : [];
+  for (let n = 0; n < 6 && nivel.length; n++) {
+    const prox = [];
+    for (const x of nivel) { const it = x.getParents(); while (it.hasNext()) { const p = it.next(); if (por[p.getId()]) return por[p.getId()]; prox.push(p); } }
+    nivel = prox;
+  }
+  return null;
+}
+/** Tira o arquivo da pasta da pessoa, depois que ele já foi anotado em Faturas Importadas. false = continua lá (o portal pula e tenta tirar de novo). */
+function pastaRetirar_(arq, memo) {
+  try { arq.setTrashed(true); if (arq.isTrashed()) return true; } catch (e) {}   // só o dono do arquivo manda para a lixeira
+  memo = memo || {};
+  try { arq.moveTo(memo.lidas = memo.lidas || subpasta_(pastaEntrada_(true), PASTA_LIDAS_NOME)); return true; }
+  catch (e) { console.warn('Pastas: não consegui tirar "' + arq.getName() + '": ' + e.message); return false; }
+}
+
+/** O painel das pastas, no Leitor. */
+function pastasPainel_(usuario) {
+  const ps = pastasLer_(), gestor = tqGestor_(usuario), eu = String(usuario.email || '').toLowerCase(), t = x => String(x == null ? '' : x).trim();
+  const ss = SpreadsheetApp.getActive(), tz = 'America/Sao_Paulo', dh = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'dd/MM/yyyy HH:mm') : t(x);
+  const out = { ok: true, gestor: gestor, criadas: ps.length > 0, pastas: [], ultimas: [], hoje: { novas: 0, repetidas: 0 } }, dono = donoScript_();
+  if (gestor) {
+    const pl = pastasPlano_(ps), so = l => l.map(x => ({ nome: x.nome, email: x.email, erro: /^erro/.test(x.acesso || '') ? x.acesso.replace(/^erro: /, '') : '' }));
+    out.plano = { novas: so(pl.novas), acertar: so(pl.acertar), sairam: so(pl.sairam), dono: dono };
+  }
+  if (!ps.length) return out;
+  const ja = fatImportadas_(), espera = {}, nl = {};
+  pastasVarrer_(ps, 1000).forEach(x => { if (!ja[x.id] && !ARQ_TEMP_.test(x.f.getName())) espera[x.p.id] = (espera[x.p.id] || 0) + 1; });
+  lerAbaCob_(ss.getSheetByName(ABA_FAT_NL)).forEach(o => { if (t(o['Chave']) && !t(o['Resolvida em'])) { const k = t(o['Pasta (ID)']); nl[k] = (nl[k] || 0) + 1; } });
+  out.pastas = ps.filter(p => p.acesso !== 'retirado' || espera[p.id] || nl[p.id]).map(p => ({ nome: p.nome, url: p.email === eu || eu === dono ? p.url : '', minha: p.email === eu,   // cada um só abre a dele; a conta do script abre todas
+    espera: espera[p.id] || 0, naoLidas: nl[p.id] || 0,
+    saiu: p.acesso === 'retirado', erro: p.sumiu ? 'a pasta não foi encontrada no Google Drive' : /^erro/.test(p.acesso) ? 'o Google não aceitou compartilhar com o e-mail desta pessoa' : '' }))
+    .sort((a, b) => (b.minha ? 1 : 0) - (a.minha ? 1 : 0) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  try { out.arquivo = pastaFaturas_().getUrl(); } catch (e) {}
+  try { const u = JSON.parse(CacheService.getScriptCache().get('pastas_ultima') || 'null'); if (u) out.verificado = { em: dh(new Date(u.t)), por: u.por }; } catch (e) {}
+  // as últimas que chegaram pelas pastas
+  const sh = ss.getSheetByName(ABA_FAT_IMP), dia = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy');
+  if (sh && sh.getLastRow() > 1 && sh.getLastColumn() >= COLS_FAT_IMP.length) {
+    const n = Math.min(sh.getLastRow() - 1, 500), v = sh.getRange(sh.getLastRow() - n + 1, 1, n, COLS_FAT_IMP.length).getValues(), c = nome => COLS_FAT_IMP.indexOf(nome);
+    v.reverse().forEach(r => {
+      const res = t(r[c('Resultado')]); if (!res) return;
+      const em = dh(r[c('Importado em')]);
+      if (em.slice(0, 10) === dia) { if (/^(Nova|Completou)/.test(res)) out.hoje.novas++; else if (/^Repetida/.test(res)) out.hoje.repetidas++; }
+      if (out.ultimas.length < 30) out.ultimas.push({ arq: t(r[c('Nome do arquivo')]).slice(0, 90), quem: t(r[c('Trazida por')]), em: em, uc: t(r[c('UC')]).replace(/^'/, ''), mes: t(r[c('Mês Ref (AAAAMM)')]), res: res });
+    });
+  }
+  return out;
+}
+
+/** Reserva e entrega o próximo lote de PDFs das pastas, para o navegador ler. O que não é PDF já sai daqui: .zip é aberto na própria
+ *  pasta e o resto vai para "Não lidas". → { itens: [{ id, nome, quem, b64 }], resta, naoLidas } */
+function pastasPegar_(usuario) {
+  const ps = pastasLer_(), t0 = Date.now(), cache = CacheService.getScriptCache(), eu = String(usuario.email || '').toLowerCase();
+  if (!ps.length) return { ok: true, semPastas: true, itens: [], resta: 0 };
+  ps.sort((a, b) => (b.email === eu ? 1 : 0) - (a.email === eu ? 1 : 0));   // a pasta de quem abriu o portal primeiro
+  const ja = fatImportadas_(), out = { ok: true, itens: [], resta: 0, naoLidas: 0 };
+  const todos = pastasVarrer_(ps, 400).filter(x => !ARQ_TEMP_.test(x.f.getName()));
+  const memo = {}; todos.filter(x => ja[x.id]).slice(0, 5).forEach(x => pastaRetirar_(x.f, memo));   // já tratados que não tinham saído da pasta
+  const livres = todos.filter(x => !ja[x.id]).concat(pastasNaoLidas_(ps, ja, todos, usuario)), ch = x => 'pfat_' + x.id, lote = [];
+  cache.put('pastas_ultima', JSON.stringify({ t: Date.now(), por: usuario.nome || '' }), 21600);
+  if (!livres.length) return out;
+  // reserva: duas pessoas com o portal aberto ao mesmo tempo não leem o mesmo arquivo
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return Object.assign(out, { ocupado: true, resta: livres.length });
+  try {
+    const tem = cache.getAll(livres.map(ch)), soltos = livres.filter(x => !tem[ch(x)]), pega = {};
+    let bytes = 0;
+    for (const x of soltos) {
+      const tam = x.f.getSize();
+      if (lote.length >= PASTA_LOTE_ || (lote.length && bytes + tam > PASTA_LOTE_BYTES_)) break;
+      x.tam = tam; bytes += tam; lote.push(x); pega[ch(x)] = eu || '1';
+    }
+    if (lote.length) cache.putAll(pega, PASTA_RESERVA_S_);
+    out.resta = soltos.length - lote.length; out.outros = livres.length - soltos.length;   // outros = já estão sendo lidos em outro computador
+  } finally { lock.releaseLock(); }
+  const falhas = [], solta = [];
+  lote.forEach(x => {
+    const nome = x.f.getName(), ext = (nome.match(/\.([a-z0-9]{1,5})$/i) || [])[1] || '', pdf = /^pdf$/i.test(ext) || x.f.getMimeType() === 'application/pdf';
+    try {
+      if (/^application\/vnd\.google-apps/.test(x.f.getMimeType())) falhas.push({ x: x, motivo: /shortcut/.test(x.f.getMimeType()) ? 'é um atalho do Google Drive: coloque o próprio PDF na pasta' : 'não é um PDF (arquivo do Google): baixe a fatura em PDF' });
+      else if (!x.tam) { if (Date.now() - x.f.getDateCreated().getTime() > 600000) falhas.push({ x: x, motivo: 'o arquivo está vazio (0 bytes): baixe a fatura de novo' }); }   // recém-criado pode ainda estar subindo: espera
+      else if (x.tam > 15 * 1024 * 1024) falhas.push({ x: x, motivo: 'arquivo grande demais (máx. 15 MB)' });
+      else if (pdf) { if (Date.now() - t0 > PASTA_LIMITE_MS_) solta.push(ch(x)); else out.itens.push({ id: x.id, nome: nome, quem: x.p.nome, b64: Utilities.base64Encode(x.f.getBlob().getBytes()) }); }
+      else if (/^zip$/i.test(ext)) { const z = pastaAbrirZip_(x, t0, usuario); if (z.motivo) falhas.push({ x: x, motivo: z.motivo }); else { out.resta += z.n; if (z.falta) solta.push(ch(x)); } }
+      else falhas.push({ x: x, motivo: 'não é um PDF' + (ext ? ' (arquivo .' + ext.toLowerCase() + ')' : '') + ': baixe a fatura em PDF' + (/^(rar|7z)$/i.test(ext) ? ', fora do arquivo compactado' : '') });
+    } catch (e) { console.warn('Pastas: ' + nome + ': ' + e.message); out.aviso = 'não consegui abrir ' + nome + ' no Google Drive'; }   // fica reservado 10 min e é tentado de novo
+  });
+  if (falhas.length) {
+    const foi = {}; pastaParaNaoLidas_(falhas, usuario).forEach((ok, k) => { if (ok) { foi[ch(falhas[k].x)] = '1'; out.naoLidas++; } else solta.push(ch(falhas[k].x)); });
+    if (out.naoLidas) cache.putAll(foi, PASTA_ESPERA_S_);
+    if (out.naoLidas < falhas.length && !out.itens.length) out.ocupado = true;
+  }
+  if (solta.length) cache.removeAll(solta);
+  return out;
+}
+/** Abre um .zip na própria pasta: cada PDF de dentro vira um arquivo (lido no próximo pedido) e o .zip sai. */
+function pastaAbrirZip_(x, t0, usuario) {
+  let dentro;
+  try { dentro = Utilities.unzip(x.f.getBlob().setContentType('application/zip')); } catch (e) { return { motivo: 'não consegui abrir o .zip: extraia e coloque os PDFs na pasta' }; }
+  const pdfs = dentro.filter(b => /\.pdf$/i.test(b.getName()) && !/(?:^|\/)(?:__MACOSX|\.)/.test(b.getName()));
+  if (!pdfs.length) return { motivo: 'o .zip não tem nenhum PDF dentro' };
+  // zip grande: anota até onde foi e continua no próximo pedido
+  const cache = CacheService.getScriptCache(), k0 = 'pzip_' + x.id, pai = DriveApp.getFolderById(x.pai), zip = x.f.getName(), ini = Number(cache.get(k0)) || 0;
+  let k = ini;
+  try { for (; k < pdfs.length && Date.now() - t0 < PASTA_LIMITE_MS_; k++) pai.createFile(pdfs[k].setContentType('application/pdf').setName(zip + ' › ' + pdfs[k].getName().split('/').pop())); }
+  finally { if (k < pdfs.length) cache.put(k0, String(k), 21600); }
+  if (k < pdfs.length) return { n: k - ini, falta: true };
+  fatImportadaMarcar_(x.f, { pastaNome: 'Pasta de ' + x.p.nome }, '', '', usuario, 'Zip aberto: ' + pdfs.length + ' PDF' + (pdfs.length > 1 ? 's' : ''), x.p.nome);
+  pastaRetirar_(x.f);
+  return { n: k - ini };
+}
+/** Anota em Faturas não lidas (com o motivo) e põe os arquivos em "Não lidas", dentro da pasta da pessoa. → [deu certo?] */
+function pastaParaNaoLidas_(falhas, usuario) {
+  const r = fatNaoLidas({ op: 'reg', lista: falhas.map(({ x, motivo }) => ({ chave: x.id, arquivo: x.f.getName(), origem: 'Pasta de ' + x.p.nome, driveId: x.id, pasta: x.p.id, motivo: motivo })) }, usuario);
+  if (!r || !r.ok) return falhas.map(() => false);   // a planilha está ocupada: o arquivo fica na pasta e volta no próximo pedido
+  const nls = {};
+  return falhas.map(({ x }) => {
+    try {
+      if (!nls[x.p.id]) { let nl = null; try { nl = x.p.nl ? DriveApp.getFolderById(x.p.nl) : null; if (nl && nl.isTrashed()) nl = null; } catch (e) {} nls[x.p.id] = nl || subpasta_(DriveApp.getFolderById(x.p.id), PASTA_NL_NOME); }
+      x.f.moveTo(nls[x.p.id]);
+    } catch (e) {   // não saiu do lugar: anota para não ler de novo a cada verificação (o "Tentar de novo" do Leitor continua valendo)
+      console.warn('Pastas: não consegui mover "' + x.f.getName() + '" para Não lidas: ' + e.message);
+      fatImportadaMarcar_(x.f, { pastaNome: 'Pasta de ' + x.p.nome }, '', '', usuario, 'Não lida (continua na pasta)', x.p.nome);
+    }
+    return true;
+  });
+}
+
+/** Guarda o que o navegador leu. d.itens = [{ id, fatura (como no Leitor), tabela (como na Tabela de faturas) } ou { id, motivo }]
+ *  → itens: [{ id, nome, quem, uc, mes, st: nova | completada | repetida | naolida | erro | depois | saiu, msg }]. Repetir o pedido não duplica nada. */
+function pastasGuardar_(d, usuario) {
+  const t0 = Date.now(), ps = pastasLer_(), ja = fatImportadas_(), cache = CacheService.getScriptCache();
+  const dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, ''), out = { ok: true, itens: [] };
+  const dinheiro = v => v == null || v === '' ? 'sem valor' : 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const falhas = [], repetidas = [], novas = [], tem = faturasIndice_();
+  (Array.isArray(d.itens) ? d.itens : []).slice(0, 30).forEach(i => {
+    const r = { id: String(i.id || ''), nome: '', quem: '', uc: '', mes: '', st: 'saiu', msg: '' }, f = i.fatura; out.itens.push(r);
+    let arq; try { arq = DriveApp.getFileById(r.id); r.nome = arq.getName(); } catch (e) { return; }
+    const p = ja[r.id] ? null : pastaDe_(arq, ps); if (!p) return;   // outra pessoa já guardou, ou tiraram da pasta enquanto lia
+    const x = { f: arq, id: r.id, p: p, r: r, i: i }; r.quem = p.nome;
+    const mes = Number(dig(f && f.mes)), uc = String(f && f.uc || '').trim();
+    if (!f || dig(uc).length < 7 || !(mes > 200001 && mes % 100 >= 1 && mes % 100 <= 12)) { falhas.push({ x: x, motivo: String(i.motivo || 'não achei a UC ou o mês de referência') }); return; }
+    r.uc = uc; r.mes = mes; x.k = dig(uc) + '|' + mes;
+    const a = tem[x.k];
+    if (!a) { novas.push(x); tem[x.k] = { valor: f.valor === '' || f.valor == null ? null : Number(f.valor), venc: String(f.vencimento || ''), pdf: true }; return; }   // a 2ª cópia do mesmo lote cai na regra da repetida
+    const igual = (a.valor == null || f.valor === '' || f.valor == null || Math.abs(a.valor - Number(f.valor)) < 0.006) && (!a.venc || !f.vencimento || a.venc === String(f.vencimento));
+    if (a.fraca || (igual && !a.pdf)) { x.completa = true; novas.push(x); tem[x.k] = { valor: Number(f.valor), venc: String(f.vencimento || ''), pdf: true }; }   // o que havia veio do GDASH, de imagem ou sem o PDF: o PDF completa
+    else if (igual) repetidas.push(x);
+    else falhas.push({ x: x, motivo: 'já está no portal com outro valor: lá ' + dinheiro(a.valor) + ', venc. ' + (a.venc || '?') + '; neste PDF ' + dinheiro(f.valor) + ', venc. ' + (f.vencimento || '?') + '. Se a certa é esta, use "Tentar de novo" e guarde; se não, "Tirar".' });
+  });
+  const erro = (l, msg) => l.forEach(x => { x.r.st = 'erro'; x.r.msg = msg; });
+  let vale = novas;
+  if (novas.length) {
+    const grava = l => { try { return faturasSalvar(l.map(x => Object.assign({}, x.i.fatura, { arquivo: 'Pasta de ' + x.p.nome + ' › ' + x.f.getName() })), usuario, l.map(x => x.p.nome)); } catch (e) { return { ok: false, quebrou: true, erro: e.message }; } };
+    const r = grava(novas);
+    if (r.ok) ['planilha', 'planilhaErro', 'cobrancas', 'usinas'].forEach(k => { if (r[k] !== undefined) out[k] = r[k]; });
+    else if (!r.quebrou) { erro(novas, r.erro); vale = []; }   // planilha ocupada
+    else {   // alguma fatura do lote quebra a gravação: grava uma por uma, e só a que quebra vai para "Não lidas" (senão ela segurava a fila inteira)
+      console.error('Pastas: o lote não gravou (' + r.erro + '); gravando uma por uma');
+      vale = novas.filter(x => {
+        const u = grava([x]); if (u.ok) return true;
+        if (u.quebrou) falhas.push({ x: x, motivo: 'li a fatura, mas o portal não conseguiu guardar (' + String(u.erro).slice(0, 120) + ')' }); else erro([x], u.erro);
+        return false;
+      });
+    }
+  }
+  // Tabela de faturas: as novas e as repetidas que ainda não estavam nela
+  const naTab = {}; lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_SEC)).forEach(o => { naTab[dig(o['UC']) + '|' + String(o['Ref. (mês/ano)']).trim()] = true; });
+  const lt = vale.concat(repetidas).filter(x => x.i.tabela && (vale.indexOf(x) >= 0 || !naTab[dig(x.i.tabela.uc) + '|' + x.i.tabela.ref]));
+  if (lt.length) {
+    let r; try { r = secSalvar(lt.map(x => Object.assign({}, x.i.tabela, { arquivo: x.f.getName() })), usuario, lt.map(x => x.p.nome)); }
+    catch (e) { r = { ok: true }; console.error('Pastas: Tabela de faturas: ' + e.message); }   // os dados e o PDF valem mais: segue sem a linha na tabela
+    if (!r.ok) { erro(lt, r.erro); vale = vale.filter(x => lt.indexOf(x) < 0); }   // ocupada: os arquivos ficam na pasta e o pedido é repetido
+  }
+  // o PDF vai para o arquivo único e o original sai da pasta da pessoa
+  const memo = {}; let parou = '';
+  vale.forEach(x => {
+    if (parou) { x.r.st = 'erro'; x.r.msg = parou; return; }
+    if (Date.now() - t0 > PASTA_LIMITE_MS_) { x.r.st = 'depois'; return; }
+    const r = faturaPdfSalvar({ uc: x.r.uc, mes: x.r.mes, titular: x.i.fatura.titular, pastaNome: 'Pasta de ' + x.p.nome }, usuario, { arq: x.f, p: x.p, memo: memo, res: x.completa ? 'Completou a que já estava' : 'Nova' });
+    if (r.ok) x.r.st = x.completa ? 'completada' : 'nova';
+    else { x.r.st = 'erro'; x.r.msg = r.erro; if (r.drive) parou = r.erro; }
+  });
+  repetidas.filter(x => !x.r.msg).forEach(x => {
+    fatImportadaMarcar_(x.f, { pastaNome: 'Pasta de ' + x.p.nome }, x.r.uc, x.r.mes, usuario, 'Repetida: o portal já tinha', x.p.nome);
+    pastaRetirar_(x.f, memo); x.r.st = 'repetida';
+  });
+  if (falhas.length) pastaParaNaoLidas_(falhas, usuario).forEach((ok, k) => { const { x, motivo } = falhas[k]; x.r.st = ok ? 'naolida' : 'erro'; x.r.msg = ok ? motivo : 'a planilha está gravando outra coisa agora'; });
+  // o que não terminou volta para a fila
+  const solta = out.itens.filter(r => r.st === 'erro' || r.st === 'depois').map(r => 'pfat_' + r.id);
+  if (solta.length) cache.removeAll(solta);
+  const foi = {}; out.itens.forEach(r => { if (r.st === 'naolida') foi['pfat_' + r.id] = '1'; });
+  if (Object.keys(foi).length) cache.putAll(foi, PASTA_ESPERA_S_);
+  if (parou) out.drive = parou;
+  console.log('Pastas da equipe (' + (usuario.email || '?') + '): ' + out.itens.map(r => r.st).join(', '));
+  return out;
+}
+/** As faturas que o portal já tem: { 'UC|AAAAMM': { valor, venc, pdf, fraca } }. fraca = veio do GDASH ou de uma imagem: o PDF vale mais. */
+function faturasIndice_() {
+  const m = {}, ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
+  lerAbaCob_(ss.getSheetByName('Faturas Lidas')).forEach(o => {
+    const v = o['Valor Total (R$)'], d = o['Vencimento'];
+    m[dig(o['UC']) + '|' + dig(o['Mês Ref (AAAAMM)'])] = { valor: typeof v === 'number' ? v : null, venc: d instanceof Date && !isNaN(d) ? Utilities.formatDate(d, tz, 'dd/MM/yyyy') : String(d == null ? '' : d).replace(/^'/, '').trim(),
+      pdf: /\/d\//.test(String(o['PDF (Drive)'] || '')), fraca: o['Lido por'] === GDASH_LIDO_POR || /^\[escaneado\]/.test(String(o['Arquivo'] || '')) };
+  });
+  return m;
+}
+
+/** quemDe (opcional): o nome de quem trouxe cada fatura, na ordem da lista (pastas da equipe). Sem ele, vale quem está logado. */
+function faturasSalvar(lista, usuario, quemDe) {
+  const r = faturasGravar_(lista, usuario, quemDe);
+  // depois de guardar (fora do lock): SALDO, RATEIO e VENCIMENTO RGE na aba do mês (por enquanto a da planilha do portal: fatDestino_)
   if (r && r.ok && r._ctl && r._ctl.length) {
     try { r.planilha = ctlPreencherFaturas_(r._ctl, usuario); }
-    catch (e) { r.planilhaErro = e.message; console.error('Upload → planilha de controle: ' + e.message); }
+    catch (e) { r.planilhaErro = e.message; console.error('Fatura → aba do mês: ' + e.message); }
   }
   if (r) delete r._ctl;
   return r;
 }
-function faturasGravar_(lista, usuario) {
+function faturasGravar_(lista, usuario, quemDe) {
   lista = Array.isArray(lista) ? lista.slice(0, 200) : [];
   if (!lista.length) return { ok: false, erro: 'nenhuma fatura para guardar' };
   const lock = LockService.getScriptLock();
@@ -8491,11 +8887,13 @@ function faturasGravar_(lista, usuario) {
     vC.forEach((r, i) => { const m = r[1] instanceof Date ? Number(Utilities.formatDate(r[1], 'America/Sao_Paulo', 'yyyyMM')) : dig(r[1]); idxC[dig(r[0]) + '|' + m] = i; });
     const novasF = [], novasC = [], forn = {}, res = { faturas: 0, atualizadas: 0, mesesConsumo: 0, historico: 0, ignoradas: [], _ctl: [] };
     const agora = new Date(), quem = usuario.nome || usuario.email;
-    lista.forEach(f => {
+    const ultima = {}; lista.forEach((f, i) => { ultima[dig(f.uc) + '|' + am(f.mes)] = i; });
+    lista.forEach((f, iF) => {
       const uc = String(f.uc || '').trim(), mes = am(f.mes);
       if (dig(uc).length < 7 || !mes) { res.ignoradas.push((f.arquivo || '?') + ' (sem UC ou mês de referência)'); return; }
+      if (ultima[dig(uc) + '|' + mes] !== iF) return;   // a mesma UC e mês duas vezes no mesmo lote: fica a última
       const hist = historicoValido_(f.historico);
-      const linha = [agora, quem, String(f.arquivo || '').slice(0, 120), uc, String(f.titular || ''), String(f.doc || ''), String(f.distribuidora || ''),
+      const linha = [agora, (quemDe && quemDe[iF]) || quem, String(f.arquivo || '').slice(0, 120), uc, String(f.titular || ''), String(f.doc || ''), String(f.distribuidora || ''),
         String(f.classe || ''), String(f.fornecimento || ''), nv(f.tensao), mes, String(f.vencimento || ''), nv(f.valor), nv(f.consumo), nv(f.injetada),
         String(f.injetadaMeses || ''), nv(f.saldo), nv(f.saldoExpirar), nv(f.participacao), nv(f.minimo), String(f.leituraAnt || ''), String(f.leitura || ''),
         nv(f.dias), String(f.emissao || ''), String(f.nf || ''),
@@ -8514,7 +8912,7 @@ function faturasGravar_(lista, usuario) {
         vF[idxF[kF]] = linha; vF[idxF[kF]][iPdf] = pdfAntes; res.atualizadas++; }   // ler de novo não apaga o PDF nem os kWh da OZZ informados
       else { idxF[kF] = -1; novasF.push(linha); res.faturas++; }
       if (tp && tp[0] === 'usina') res.usinas = (res.usinas || 0) + 1;
-      else res._ctl.push({ uc: uc, mes: mes, venc: String(f.vencimento || ''), saldo: nv(f.saldo), part: nv(f.participacao), ocr: /^\[escaneado\]/.test(String(f.arquivo || '')) || f.ocr === true || f.ocr === 'true' });
+      else res._ctl.push({ uc: uc, mes: mes, venc: String(f.vencimento || ''), saldo: nv(f.saldo), part: nv(f.participacao), ocr: /^\[escaneado\]/.test(String(f.arquivo || '')) || f.ocr === true || f.ocr === 'true', quem: (quemDe && quemDe[iF]) || '' });
       // mês da fatura → Rateio Consumo (a fatura sobrescreve consumo, injetada, saldo, mínimo e datas)
       const dados = { 2: nv(f.consumo), 3: nv(f.injetada), 4: nv(f.saldo), 5: nv(f.minimo), 6: String(f.leitura || ''), 7: String(f.emissao || ''), 8: String(f.leituraAnt || '') };
       const origem = 'Fatura PDF (' + Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy') + ')';
@@ -8563,9 +8961,12 @@ function faturasGravar_(lista, usuario) {
   } finally { lock.releaseLock(); }
 }
 
-/* ===================== UPLOAD DA FATURA → PLANILHA DE CONTROLE (versão 90) =====================
- * Quando a fatura da RGE de uma UC beneficiária é guardada no Leitor, o portal procura a linha dela na aba do mês da
- * planilha de controle (mesma UC, pela UC antiga ou pela NOVA UC; REF* = mês de referência da conta; das abas do mês da
+/* ===================== UPLOAD DA FATURA → ABA DO MÊS (versão 90) =====================
+ * ONDE PREENCHE (12/2026): por enquanto numa CÓPIA da aba do mês dentro desta planilha (a do portal), para testar sem mexer na
+ * planilha de controle. A cópia é feita por abaMesCopiar_ (Leitor de faturas ou menu OZZ Gerador). Quando for a hora de usar a
+ * planilha de controle, é só trocar no menu OZZ Gerador → "Faturas: escolher onde preencher" (propriedade FAT_DESTINO).
+ * Quando a fatura da RGE de uma UC beneficiária é guardada no Leitor (ou chega pela pasta de alguém da equipe), o portal procura
+ * a linha dela na aba do mês (mesma UC, pela UC antiga ou pela NOVA UC; REF* = mês de referência da conta; das abas do mês da
  * conta e dos dois seguintes, a mais nova primeiro) e preenche:
  *   SALDO          = "Saldo em Energia da Instalação" (kWh)
  *   RATEIO         = "Participação na geração" (53% → 0,53)
@@ -8576,15 +8977,39 @@ function faturasGravar_(lista, usuario) {
  * no Leitor → Histórico de faturas. Cada célula preenchida ganha uma nota com a data e quem subiu a fatura. */
 const FAT_PLAN_ = { ok: 'Preenchida', igual: 'Já estava', dif: 'Diferente', sem: 'Linha não achada', ocr: 'Escaneada: confira', usina: 'Usina' };
 
-/** itens = [{ uc, mes (AAAAMM), venc ('dd/mm/aaaa'), saldo, part (%), ocr }] → { preenchidas, iguais, diferentes, semLinha, ocr, itens: [{ uc, mes, st, det }] } */
+/** 'portal' = a cópia da aba do mês nesta planilha (padrão) · 'controle' = a planilha de controle. */
+function fatDestino_() { return PropertiesService.getScriptProperties().getProperty('FAT_DESTINO') === 'controle' ? 'controle' : 'portal'; }
+const normAba_ = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** Lê uma aba de mês (item de abasDosMeses_) e acha as colunas que as faturas preenchem. null = não é uma aba dessas.
+ *  → { sh, nome, comp (AAAAMM), ano, mi, v (valores), h (linha do cabeçalho, base 0), C: { cli, uc, nova, ref, saldo, rat, venc } } */
+function abaMesLer_(o, agora) {
+  const N = normAba_, v = o.sh.getDataRange().getValues();
+  const h = v.slice(0, 6).findIndex(r => r.map(N).indexOf('CLIENTE') >= 0);
+  if (h < 0) return null;
+  const cab = v[h].map(N), c = n => cab.indexOf(n);
+  const cCob = c('COBRANCA') >= 0 ? c('COBRANCA') : cab.findIndex(x => /^COBRANCA\b/.test(x));
+  const ano = o.anoAba || anoDaAbaMes_(v, h, cCob, o.mi, agora || new Date());
+  const C = { cli: c('CLIENTE'), uc: c('UC'), nova: c('NOVA UC'), ref: c('REF'), saldo: c('SALDO'), rat: c('RATEIO'), venc: c('VENCIMENTO RGE') };
+  if ((C.uc < 0 && C.nova < 0) || C.ref < 0) return null;
+  return { sh: o.sh, nome: o.sh.getName(), comp: ano * 100 + o.mi + 1, ano: ano, mi: o.mi, v: v, h: h, C: C };
+}
+/** Mês de referência (AAAAMM) de uma linha da aba do mês, pela coluna REF*: na aba de janeiro, DEZEMBRO é do ano anterior. 0 = vazio. */
+function abaMesRef_(a, row) {
+  const mr = MESES_.indexOf(normAba_(row[a.C.ref]));
+  return mr < 0 ? 0 : (mr > a.mi ? a.ano - 1 : a.ano) * 100 + mr + 1;
+}
+/** As linhas de clientes da aba terminam no TOTAL (ou na tabela dos investidores). */
+const abaMesFim_ = cli => /^(TOTAL|INVESTIDOR)$/.test(normAba_(cli));
+
+/** itens = [{ uc, mes (AAAAMM), venc ('dd/mm/aaaa'), saldo, part (%), ocr, quem }] → { destino, preenchidas, iguais, diferentes, semLinha, ocr, itens: [{ uc, mes, st, det }] } */
 function ctlPreencherFaturas_(itens, usuario) {
   itens = (itens || []).filter(x => x && x.uc && Number(x.mes) > 200001);
-  const out = { preenchidas: 0, iguais: 0, diferentes: 0, semLinha: 0, ocr: 0, itens: [] };
+  const noPortal = fatDestino_() === 'portal', out = { destino: noPortal ? 'portal' : 'controle', preenchidas: 0, iguais: 0, diferentes: 0, semLinha: 0, ocr: 0, itens: [] };
   if (!itens.length) return out;
-  const id = idPlanilhaControle_();
-  if (!id) throw new Error('a planilha de controle não está configurada (Config!B4)');
-  const ss = SpreadsheetApp.openById(id), tz = ss.getSpreadsheetTimeZone(), agora = new Date();
-  const N = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const id = noPortal ? '' : idPlanilhaControle_();
+  if (!noPortal && !id) throw new Error('a planilha de controle não está configurada (Config!B4)');
+  const ss = noPortal ? SpreadsheetApp.getActive() : SpreadsheetApp.openById(id), tz = ss.getSpreadsheetTimeZone(), agora = new Date();
   const dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
   const mAdd = (m, k) => { const d = new Date(Math.floor(m / 100), m % 100 - 1 + k, 1, 12); return d.getFullYear() * 100 + d.getMonth() + 1; };
   const nomeMes = m => { const n = MESES_[m % 100 - 1] || ''; return (n === 'MARCO' ? 'MARÇO' : n) + '/' + Math.floor(m / 100); };
@@ -8592,20 +9017,13 @@ function ctlPreencherFaturas_(itens, usuario) {
   const quer = {}, mis = {};
   itens.forEach(x => { x.mes = Number(x.mes); for (let k = 0; k <= 2; k++) { const m = mAdd(x.mes, k); quer[m] = true; mis[m % 100 - 1] = true; } });
   const abas = [];
-  abasDosMeses_(ss).forEach(o => {
+  abasDosMeses_(ss, noPortal).forEach(o => {
     if (!mis[o.mi]) return;
-    const v = o.sh.getDataRange().getValues();
-    const h = v.slice(0, 6).findIndex(r => r.map(N).indexOf('CLIENTE') >= 0);
-    if (h < 0) return;
-    const cab = v[h].map(N), c = n => cab.indexOf(n);
-    const cCob = c('COBRANCA') >= 0 ? c('COBRANCA') : cab.findIndex(x => /^COBRANCA\b/.test(x));
-    const ano = o.anoAba || anoDaAbaMes_(v, h, cCob, o.mi, agora), comp = ano * 100 + o.mi + 1;
-    if (!quer[comp]) return;
-    const C = { cli: c('CLIENTE'), uc: c('UC'), nova: c('NOVA UC'), ref: c('REF'), saldo: c('SALDO'), rat: c('RATEIO'), venc: c('VENCIMENTO RGE') };
-    if ((C.uc < 0 && C.nova < 0) || C.ref < 0 || C.cli < 0) return;
-    abas.push({ sh: o.sh, nome: o.sh.getName(), comp: comp, ano: ano, mi: o.mi, v: v, h: h, C: C });
+    const a = abaMesLer_(o, agora);
+    if (a && quer[a.comp]) abas.push(a);
   });
   abas.sort((a, b) => b.comp - a.comp);   // a aba mais nova primeiro
+  if (noPortal && !abas.length) out.semAba = true;   // a aba do mês ainda não foi copiada para cá
   const quem = usuario && (usuario.nome || usuario.email) || '', quando = Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
   const br = (n, c) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 });
   const dataTxt = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'dd/MM/yyyy') : String(x == null ? '' : x).trim();
@@ -8628,11 +9046,9 @@ function ctlPreencherFaturas_(itens, usuario) {
     for (const a of abas) {
       for (let i = a.h + 1; i < a.v.length; i++) {
         const row = a.v[i], cli = String(row[a.C.cli] == null ? '' : row[a.C.cli]).trim();
-        if (/^(TOTAL|INVESTIDOR)$/.test(N(cli))) break;
+        if (abaMesFim_(cli)) break;
         if (!cli || ![a.C.uc, a.C.nova].some(j => j >= 0 && dig(row[j]) === u)) continue;
-        const mr = MESES_.indexOf(N(row[a.C.ref]));
-        const ref = mr < 0 ? 0 : (mr > a.mi ? a.ano - 1 : a.ano) * 100 + mr + 1;
-        if (ref !== x.mes) { if (!vista) vista = { aba: a.nome, l: i + 1, ref: String(row[a.C.ref] == null ? '' : row[a.C.ref]).trim() }; continue; }
+        if (abaMesRef_(a, row) !== x.mes) { if (!vista) vista = { aba: a.nome, l: i + 1, ref: String(row[a.C.ref] == null ? '' : row[a.C.ref]).trim() }; continue; }
         if (achou) dup++; else achou = { a: a, i: i };
       }
       if (achou) break;
@@ -8640,7 +9056,8 @@ function ctlPreencherFaturas_(itens, usuario) {
     if (!achou) {
       r.st = FAT_PLAN_.sem; out.semLinha++;
       r.det = vista ? 'a UC está na aba ' + vista.aba + ' (linha ' + vista.l + ') com REF* ' + (vista.ref || 'vazio') + ', e a fatura é de ' + nomeMes(x.mes)
-        : 'a UC não está ' + (abas.length ? 'nas abas ' + abas.map(a => a.nome).join(', ') : 'em nenhuma aba de mês de ' + nomeMes(x.mes) + ' a ' + nomeMes(mAdd(x.mes, 2)));
+        : abas.length ? 'a UC não está na' + (abas.length > 1 ? 's abas ' : ' aba ') + abas.map(a => a.nome).join(', ') + (noPortal ? ' da planilha do portal' : '')
+          : (noPortal ? 'a planilha do portal não tem uma aba de mês' : 'não há uma aba de mês') + ' de ' + nomeMes(x.mes).toLowerCase() + ' a ' + nomeMes(mAdd(x.mes, 2)).toLowerCase() + (noPortal ? ': copie a aba do mês no Leitor de faturas' : '');
       return;
     }
     const a = achou.a, row = a.v[achou.i], lin = achou.i + 1;
@@ -8648,7 +9065,7 @@ function ctlPreencherFaturas_(itens, usuario) {
     const novo = {
       saldo: typeof x.saldo === 'number' && isFinite(x.saldo) ? Math.round(x.saldo) : (x.saldo !== '' && x.saldo != null && isFinite(Number(x.saldo)) ? Math.round(Number(x.saldo)) : null),
       rat: Number(x.part) > 0 && Number(x.part) <= 100 ? Math.round(Number(x.part) * 100) / 10000 : null,
-      venc: vm ? new Date(Number(vm[3]), Number(vm[2]) - 1, Number(vm[1])) : null
+      venc: vm ? Utilities.parseDate(vm[3] + '-' + vm[2] + '-' + vm[1], tz, 'yyyy-MM-dd') : null   // no fuso da planilha de destino, senão vira o dia anterior
     };
     const NOME = { saldo: 'SALDO', rat: 'RATEIO', venc: 'VENCIMENTO RGE' }, fez = [], iguais = [], difs = [], semCol = [];
     ['venc', 'saldo', 'rat'].forEach(k => {
@@ -8660,12 +9077,12 @@ function ctlPreencherFaturas_(itens, usuario) {
         const cel = a.sh.getRange(lin, j + 1);
         cel.setValue(val);
         if (k === 'venc') cel.setNumberFormat('dd/MM/yyyy');
-        cel.setNote('Preenchido pelo portal com a fatura de ' + nomeMes(x.mes).toLowerCase() + ' (upload em ' + quando + (quem ? ' por ' + quem : '') + ')');
+        cel.setNote('Preenchido pelo portal com a fatura de ' + nomeMes(x.mes).toLowerCase() + ' (upload em ' + quando + (x.quem || quem ? ' por ' + (x.quem || quem) : '') + ')');
         row[j] = val; fez.push(NOME[k] + ' ' + MOSTRA[k](val));
       } else if (IGUAL[k](atual, val)) iguais.push(NOME[k]);
       else difs.push(NOME[k] + ': planilha ' + MOSTRA[k](atual) + ' × fatura ' + MOSTRA[k](val));
     });
-    const onde = a.nome + ', linha ' + lin + (dup ? ' (há mais ' + dup + ' linha' + (dup > 1 ? 's' : '') + ' com a mesma UC e REF*: confira)' : '');
+    const onde = a.nome + (noPortal ? ' (planilha do portal)' : '') + ', linha ' + lin + (dup ? ' (há mais ' + dup + ' linha' + (dup > 1 ? 's' : '') + ' com a mesma UC e REF*: confira)' : '');
     const partes = [];
     if (fez.length) partes.push('preenchi ' + fez.join(', '));
     if (difs.length) partes.push('não troquei ' + difs.join('; '));
@@ -8769,6 +9186,146 @@ function fatCtlDeNovo(d, usuario) {
   if (!itens.length) return { ok: false, erro: 'não achei essas faturas na aba Faturas Lidas' };
   try { return Object.assign({ ok: true }, ctlPreencherFaturas_(itens, usuario)); }
   catch (e) { return { ok: false, erro: e.message }; }
+}
+
+/* ---------- A cópia da aba do mês dentro da planilha do portal ---------- */
+/** A fórmula busca outra aba ou outra planilha? (Na cópia ela daria erro, ou pior: CLIENTES!… acharia a aba "Clientes" do portal, que é outra coisa.) */
+function formulaDeFora_(f, nomeAba) {
+  const s = String(f || '').replace(/"(?:[^"]|"")*"/g, '""');   // sem os textos entre aspas
+  if (/\b(IMPORTRANGE|IMPORTDATA|IMPORTHTML|IMPORTXML|IMPORTFEED|INDIRECT|INDIRETO)\s*\(/i.test(s)) return true;
+  return (s.match(/'(?:[^']|'')+'!|[^\s'"!=(),;:+\-*\/&<>^{}]+!/g) || []).some(r => r.slice(0, -1).replace(/^'|'$/g, '').replace(/''/g, "'").toLowerCase() !== String(nomeAba).toLowerCase());
+}
+/** As abas de mês visíveis da planilha de controle que dá para copiar, a mais nova primeiro (as sem o ano no nome ficam depois). */
+function abaMesOpcoes_() {
+  const id = idPlanilhaControle_();
+  if (!id) return { ok: false, erro: 'a planilha de controle não está configurada (Config!B4)' };
+  let ss; try { ss = SpreadsheetApp.openById(id); } catch (e) { return { ok: false, erro: 'não consegui abrir a planilha de controle: ' + e.message }; }
+  const L = abasDosMeses_(ss).filter(o => !o.sh.isSheetHidden()).map(o => ({ nome: o.sh.getName(), k: (o.anoAba || 0) * 100 + o.mi + 1 })).sort((a, b) => b.k - a.k);
+  return { ok: true, planilha: ss.getName(), abas: L.map(x => x.nome) };
+}
+/** Copia uma aba de mês da planilha de controle para esta planilha, para as faturas preencherem aqui. A planilha de controle só é lida.
+ *  Formato, notas, colunas escondidas e as fórmulas da própria aba (INVESTIDOR = INJETADO × VL KWH, STATUS, totais) vêm iguais; fórmula
+ *  que busca outra aba (PROCV em CLIENTES e ASSINATURA) vira o valor que mostrava lá. Se já havia uma cópia, ela fica guardada com o
+ *  nome "JANEIRO.27 antiga 28-12 10h05". */
+function abaMesCopiar_(nome, usuario) {
+  nome = String(nome || '').trim();
+  const id = idPlanilhaControle_(), ss = SpreadsheetApp.getActive();
+  if (!id) return { ok: false, erro: 'a planilha de controle não está configurada (Config!B4)' };
+  let de; try { de = SpreadsheetApp.openById(id); } catch (e) { return { ok: false, erro: 'não consegui abrir a planilha de controle: ' + e.message }; }
+  if (de.getId() === ss.getId()) return { ok: false, erro: 'a planilha de controle da Config!B4 é esta mesma planilha' };
+  const o = abasDosMeses_(de).filter(x => x.sh.getName() === nome)[0], agora = new Date(), a0 = o && abaMesLer_(o, agora);
+  if (!a0) return { ok: false, erro: 'não achei na planilha de controle a aba de mês "' + nome + '" com as colunas CLIENTE, UC e REF*' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, erro: 'outra gravação em andamento; tente de novo' };
+  let nova = null, viraram = 0, mantidas = 0, antiga = '';
+  try {
+    const rg = o.sh.getDataRange(), V = rg.getValues(), F = rg.getFormulas(), tzDe = de.getSpreadsheetTimeZone(), tz = ss.getSpreadsheetTimeZone();
+    const erroCel = x => typeof x === 'string' && /^#(?:[A-ZÀ-Ú]+[!?]|N\/[AD]|DIV\/0!)$/i.test(x.trim());
+    // texto que a planilha converteria em número ou data ganha apóstrofo; erro (#N/D) vira vazio
+    const valor = x => x instanceof Date ? (isNaN(x) ? '' : Utilities.parseDate(Utilities.formatDate(x, tzDe, 'yyyy-MM-dd HH:mm'), tz, 'yyyy-MM-dd HH:mm'))
+      : erroCel(x) ? '' : typeof x === 'string' && (/^\s*[=+\-@.,\d$]/.test(x) || /^\s*[a-zç]{3,9}[\s\/.-]*\d/i.test(x)) ? "'" + x : x;
+    nova = o.sh.copyTo(ss);
+    // grava os valores por coluna, em blocos de linhas seguidas (não toca nas outras células)
+    const gravar = cel => Object.keys(cel).forEach(j => {
+      const ls = cel[j];
+      for (let k = 0; k < ls.length;) {
+        let n = 1; while (k + n < ls.length && ls[k + n] === ls[k] + n) n++;
+        nova.getRange(ls[k] + 1, Number(j) + 1, n, 1).setValues(ls.slice(k, k + n).map(i => [valor(V[i][j])]));
+        k += n;
+      }
+    });
+    const fora = {}, dentro = [];
+    F.forEach((l, i) => l.forEach((f, j) => { if (!f) return; if (formulaDeFora_(f, nome)) { (fora[j] = fora[j] || []).push(i); viraram++; } else dentro.push([i, j]); }));
+    gravar(fora);
+    // se já havia uma cópia desta aba, ela muda de nome (não se perde o que foi testado nela)
+    const semCopia = x => normAba_(x).replace(/^(?:COPIA DE|COPY OF) /, ''), hora = f => Utilities.formatDate(agora, 'America/Sao_Paulo', f);
+    ss.getSheets().filter(s => s.getSheetId() !== nova.getSheetId() && semCopia(s.getName()) === semCopia(nome)).forEach((s, k) => {
+      antiga = nome + ' antiga ' + hora('dd-MM HH') + 'h' + hora('mm') + (k ? ' (' + (k + 1) + ')' : '');
+      if (ss.getSheetByName(antiga)) antiga += 'm' + hora('ss');
+      s.setName(antiga);
+    });
+    nova.setName(nome);
+    // conferência: fórmula da própria aba que aqui deu erro e lá não dava também fica com o valor
+    SpreadsheetApp.flush();
+    const V2 = nova.getRange(1, 1, V.length, V[0].length).getValues(), quebrou = {};
+    dentro.forEach(([i, j]) => { if (erroCel(V2[i][j]) && !erroCel(V[i][j])) { (quebrou[j] = quebrou[j] || []).push(i); viraram++; } else mantidas++; });
+    gravar(quebrou);
+    nova.showSheet(); nova.setTabColor('#7c3aed');
+    nova.getRange(a0.h + 1, a0.C.cli + 1).setNote('Cópia feita pelo portal em ' + hora('dd/MM/yyyy HH:mm') + (usuario && usuario.nome ? ' por ' + usuario.nome : '')
+      + ', a partir da aba ' + nome + ' da planilha de controle. As faturas preenchem SALDO, RATEIO e VENCIMENTO RGE aqui; a planilha de controle não é alterada.');
+  } catch (e) {
+    if (nova) { try { ss.deleteSheet(nova); } catch (x) {} }   // não deixa uma cópia pela metade
+    return { ok: false, erro: 'não consegui copiar a aba: ' + e.message };
+  } finally { lock.releaseLock(); }
+  const out = { ok: true, nome: nome, formulas: mantidas, valores: viraram, antiga: antiga };
+  // as faturas que o portal já leu entram na cópia nova
+  if (fatDestino_() === 'portal') { try { out.preenchido = abaMesPreencher_(usuario, nome); } catch (e) { out.preenchidoErro = e.message; } }
+  console.log('Aba do mês copiada por ' + (usuario && (usuario.nome || usuario.email) || 'menu') + ': ' + JSON.stringify(out).slice(0, 300));
+  return out;
+}
+/** Preenche a aba do mês desta planilha com as faturas que o portal já tinha lido (UC + REF*). Escaneada que ninguém conferiu fica de fora. */
+function abaMesPreencher_(usuario, nome) {
+  const ss = SpreadsheetApp.getActive(), agora = new Date(), dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
+  const a = abasDosMeses_(ss, true).filter(o => !nome || o.sh.getName() === nome).map(o => abaMesLer_(o, agora)).filter(Boolean).sort((x, y) => y.comp - x.comp)[0];
+  if (!a) return { ok: false, erro: 'a planilha do portal ainda não tem a aba do mês' };
+  const quer = {};
+  for (let i = a.h + 1; i < a.v.length; i++) {
+    const row = a.v[i]; if (abaMesFim_(row[a.C.cli])) break;
+    const ref = abaMesRef_(a, row); if (!ref || !String(row[a.C.cli]).trim()) continue;
+    [a.C.uc, a.C.nova].forEach(j => { const u = j >= 0 ? dig(row[j]) : ''; if (u.length >= 7) quer[u + '|' + ref] = true; });
+  }
+  const tz = ss.getSpreadsheetTimeZone(), ja = [FAT_PLAN_.ok, FAT_PLAN_.igual, FAT_PLAN_.dif];
+  const itens = lerAbaCob_(ss.getSheetByName('Faturas Lidas')).filter(o => !/^Usina/i.test(String(o['Tipo da UC'] || '')) && quer[dig(o['UC']) + '|' + dig(o['Mês Ref (AAAAMM)'])]).map(o => ({
+    uc: String(o['UC']), mes: Number(dig(o['Mês Ref (AAAAMM)'])),
+    venc: o['Vencimento'] instanceof Date ? Utilities.formatDate(o['Vencimento'], tz, 'dd/MM/yyyy') : String(o['Vencimento'] || '').replace(/^'/, ''),
+    saldo: o['Saldo kWh'], part: o['Participação na Geração %'], quem: String(o['Lido por'] || ''),
+    ocr: /^\[escaneado\]/.test(String(o['Arquivo'] || '')) && ja.indexOf(String(o['Planilha de controle'] || '')) < 0 }));
+  return Object.assign({ ok: true, faturas: itens.length }, ctlPreencherFaturas_(itens, usuario));
+}
+/** Quantas linhas da aba do mês (desta planilha) já têm os dados da fatura, por mês de referência, e quais faltam. */
+function abaMesSituacao_(nome) {
+  const ss = SpreadsheetApp.getActive(), agora = new Date(), t = x => String(x == null ? '' : x).trim();
+  const L = abasDosMeses_(ss, true).map(o => abaMesLer_(o, agora)).filter(Boolean).sort((x, y) => y.comp - x.comp);
+  const out = { ok: true, destino: fatDestino_(), abas: L.map(a => a.nome), aba: null }, a = L.filter(x => x.nome === nome)[0] || L[0];
+  if (!a) return out;
+  const r = { nome: a.nome, url: ss.getUrl() + '#gid=' + a.sh.getSheetId(), linhas: 0, completas: 0, refs: [], faltam: [] }, refs = {};
+  const NOME = { venc: 'VENCIMENTO RGE', saldo: 'SALDO', rat: 'RATEIO' };
+  for (let i = a.h + 1; i < a.v.length; i++) {
+    const row = a.v[i], cli = t(row[a.C.cli]); if (abaMesFim_(cli)) break; if (!cli) continue;
+    const mes = abaMesRef_(a, row), g = refs[mes] = refs[mes] || { ref: mes ? t(row[a.C.ref]) : '', mes: mes, linhas: 0, completas: 0 };
+    const falta = ['venc', 'saldo', 'rat'].filter(k => a.C[k] >= 0 && (row[a.C[k]] === '' || row[a.C[k]] == null)).map(k => NOME[k]);
+    r.linhas++; g.linhas++;
+    if (!falta.length) { r.completas++; g.completas++; }
+    else r.faltam.push({ l: i + 1, n: cli.slice(0, 80), uc: t(a.C.nova >= 0 && row[a.C.nova] !== '' ? row[a.C.nova] : a.C.uc >= 0 ? row[a.C.uc] : ''), ref: g.ref, mes: mes, falta: falta });
+  }
+  r.refs = Object.keys(refs).map(k => refs[k]).sort((x, y) => (x.mes ? 0 : 1) - (y.mes ? 0 : 1) || x.mes - y.mes);
+  out.aba = r;
+  return out;
+}
+/** Rota do site (aba_mes). d = { op: situacao | opcoes | copiar | preencher, nome } */
+function abaMes(d, usuario) {
+  const op = String(d && d.op || 'situacao');
+  if (op === 'situacao') return Object.assign(abaMesSituacao_(String(d && d.nome || '')), { podeCopiar: tqGestor_(usuario) });
+  if (op === 'preencher') return abaMesPreencher_(usuario, String(d.nome || ''));
+  if (op !== 'opcoes' && op !== 'copiar') return { ok: false, erro: 'operação inválida' };
+  if (!tqGestor_(usuario)) return { ok: false, erro: 'só TI e Admin copiam a aba do mês', perfil: true };
+  return op === 'opcoes' ? abaMesOpcoes_() : abaMesCopiar_(d.nome, usuario);
+}
+/** Menu: copia a aba de mês mais nova da planilha de controle para cá (pergunta antes). */
+function abaMesCopiarMenu() {
+  const ui = SpreadsheetApp.getUi(), l = abaMesOpcoes_();
+  if (!l.ok || !l.abas.length) { ui.alert(l.erro || 'Não achei nenhuma aba de mês na planilha de controle.'); return; }
+  if (ui.alert('Copiar a aba ' + l.abas[0], 'Copiar a aba ' + l.abas[0] + ' da planilha de controle para esta planilha?\n\nA planilha de controle não é alterada. As faturas passam a preencher SALDO, RATEIO e VENCIMENTO RGE na cópia.', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  const r = abaMesCopiar_(l.abas[0], { nome: '' }), p = r.preenchido || {};
+  ui.alert(r.ok ? 'Aba ' + r.nome + ' copiada.' + (r.antiga ? ' A cópia anterior ficou guardada como "' + r.antiga + '".' : '') + '\n\n' + (p.faturas ? 'Faturas que o portal já tinha para ela: ' + p.faturas + ' (' + (p.preenchidas || 0) + ' preenchidas, ' + (p.diferentes || 0) + ' com valor diferente).' : 'O portal ainda não tinha lido nenhuma fatura das linhas dela.') : r.erro);
+}
+/** Menu: onde as faturas preenchem SALDO, RATEIO e VENCIMENTO RGE (nesta planilha ou na planilha de controle). */
+function fatDestinoMenu() {
+  const ui = SpreadsheetApp.getUi(), portal = fatDestino_() === 'portal';
+  const r = ui.alert('Onde as faturas preenchem', portal ? 'Hoje: na cópia da aba do mês DESTA planilha (teste).\n\nPassar a preencher na PLANILHA DE CONTROLE?' : 'Hoje: na PLANILHA DE CONTROLE.\n\nVoltar a preencher só na cópia desta planilha?', ui.ButtonSet.YES_NO);
+  if (r !== ui.Button.YES) return;
+  PropertiesService.getScriptProperties().setProperty('FAT_DESTINO', portal ? 'controle' : 'portal');
+  ui.alert('Pronto. As próximas faturas preenchem ' + (portal ? 'na planilha de controle.' : 'na cópia desta planilha.'));
 }
 
 /* ===================== Quadro da equipe (versão 89) =====================
@@ -9295,11 +9852,10 @@ const REL_ASSIN_LINHAS_ = 9000;   // quantas linhas do fim da ASSINATURA o relat
 
 /** Abas dos meses da planilha de controle ("NOVEMBRO", "DEZEMBRO.26", "DEZEMBRO 2026"…): [{ sh, mi, anoAba }].
  *  anoAba = o ano escrito no nome (26 → 2026) ou null (aí o ano sai das datas da aba). No mesmo mês, as com o ano no nome vêm primeiro. */
-function abasDosMeses_(ss) {
-  const N = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+function abasDosMeses_(ss, copiaVale) {   // copiaVale: "Cópia de JANEIRO.27" (copiada à mão para a planilha do portal) também conta
   const out = [];
   ss.getSheets().forEach(sh => {
-    const m = N(sh.getName()).match(/^([A-Z]+)(?: (\d{2}|\d{4}))?$/), mi = m ? MESES_.indexOf(m[1]) : -1;
+    const nm = normAba_(sh.getName()), m = (copiaVale ? nm.replace(/^(?:COPIA DE|COPY OF) /, '') : nm).match(/^([A-Z]+)(?: (\d{2}|\d{4}))?$/), mi = m ? MESES_.indexOf(m[1]) : -1;
     if (mi < 0) return;
     out.push({ sh: sh, mi: mi, anoAba: m[2] ? (m[2].length === 2 ? 2000 + Number(m[2]) : Number(m[2])) : null });
   });

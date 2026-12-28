@@ -84,13 +84,30 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   cliente (% de desconto, base e R$/kWh do investidor) vem do último bloco dele na ASSINATURA e pode ser ajustado na ficha.
   A ficha mostra a conta passo a passo e compara com o valor da planilha de controle; "Marcar emitida" já vem preenchido.
   **PDFs das faturas:** ao guardar no Leitor, o PDF vai para a pasta **Faturas RGE (portal OZZ)** no Google Drive de quem
-  implantou o script (uma subpasta por mês de referência; ler de novo substitui o arquivo). A pasta fica privada: no portal,
-  o botão **Ver PDF** (ficha do cliente e checklist de faturas) abre o arquivo pelo próprio script.
+  implantou o script (uma subpasta por mês de referência; ler de novo substitui o arquivo). Só quem tem uma pasta da equipe
+  (abaixo) pode ver essa pasta, sem editar; no portal, o botão **Ver PDF** (ficha do cliente e checklist de faturas) abre o
+  arquivo pelo próprio script.
   **Importar de uma pasta do Google Drive:** no Leitor, cole o link de uma pasta (precisa estar no Drive, ou compartilhada
   com, a conta que implantou o script). O portal lista os PDFs (com subpastas), lê um por um e, ao guardar, copia cada PDF
   para "Faturas RGE (portal OZZ)". Os arquivos importados ficam na aba **Faturas Importadas** e são pulados da próxima vez.
   Também dá para **arrastar uma pasta inteira** (com subpastas) ou o **.zip** baixado do Drive direto no Leitor (o .zip é
   aberto no próprio navegador), ou usar "escolher uma pasta". Só os PDFs entram.
+  **Pastas da equipe (12/2026):** cada pessoa que usa o Leitor (TI, Admin e Administrativo, na aba Usuários) tem uma pasta no
+  Google Drive da conta que implantou o script, dentro de **Entrada de faturas (portal OZZ)**, compartilhada com o e-mail com que
+  ela entra no portal. TI ou Admin cria todas de uma vez no Leitor, em "Criar e compartilhar as pastas"; quem entra ou sai da
+  equipe depois aparece ali para acertar. A pessoa baixa as faturas da RGE na pasta dela. Com o portal aberto num computador, o
+  navegador confere as pastas (10 segundos depois de abrir e a cada 10 minutos, ou em "Verificar agora"), lê os PDFs com o mesmo
+  Leitor e o script decide: fatura que o portal não tinha (UC + mês de referência) é guardada como no Leitor, e o PDF vai para
+  "Faturas RGE (portal OZZ)"; repetida é descartada; a que não deu para ler, ou que já estava com outro valor ou vencimento,
+  vai para **Não lidas**, dentro da pasta da pessoa, com o motivo na aba Faturas não lidas. Pasta vazia = tudo entrou. O que
+  aconteceu com cada arquivo, e quem trouxe, fica na aba **Faturas Importadas**; as pastas ficam na aba **Pastas de Faturas**.
+  Se a página fechar no meio, nada se perde: o que sobrou na pasta é lido na próxima vez, e repetir não duplica.
+  **Aba do mês na planilha do portal (12/2026):** cada fatura guardada preenche **SALDO**, **RATEIO** e **VENCIMENTO RGE** na
+  linha da UC com o REF* do mês da conta. Só célula vazia é preenchida; valor diferente fica como está e aparece no Histórico de
+  faturas; fatura de usina e escaneada não gravam sozinhas. Por enquanto isso acontece numa **cópia da aba do mês dentro da
+  planilha do portal** (Leitor → "Copiar a aba do mês"; a planilha de controle só é lida). Na cópia, as fórmulas da própria aba
+  continuam fórmulas, e as que buscam outras abas (CLIENTES, ASSINATURA) ficam com o valor daquele momento. Para passar a
+  preencher a planilha de controle: menu OZZ Gerador → "Faturas: escolher onde preencher".
   **Faturas não lidas:** o que o Leitor não consegue ler vai para a aba **Faturas não lidas** (arquivo, origem, motivo,
   tentativas), aparece no botão "Faturas não lidas guardadas" e não se perde quando a página fecha. As que vieram do Drive
   podem ser lidas de novo com um clique; quando uma é lida e guardada, sai da lista.
