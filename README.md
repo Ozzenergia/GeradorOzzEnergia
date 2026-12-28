@@ -64,6 +64,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   também entram no motivo da cobrança ("a fatura de 10/2026 já foi lida: dá para emitir") e na ficha do cliente.
   Cada cliente que "chegou no e-mail" tem o link **Abrir conta ↗** (o link da CPFL que está na PROGRAMAÇÃO): baixar o PDF e
   arrastar no Leitor.
+  Conta com SITUAÇÃO **SUBSTITUÍDA** na PROGRAMAÇÃO (a RGE corrigiu e mandou outra) não entra em nenhuma tela: vale só a nova.
   **Fluxo da cobrança no portal:** botões *Marcar emitida* (com o valor), *Marcar enviada* (com o vencimento) e *Marcar paga*
   (com o dia), e *Desfazer* na ficha do cliente. Fica na aba **Cobranças Andamento** da planilha do portal, que a cópia nunca
   apaga, e vale quando está mais adiantado que o STATUS da planilha de controle.
