@@ -327,7 +327,10 @@ function doPost(e) {
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google para ver a análise', auth: true });
       const pr = programacaoComCache_(!!req.forcar);
       // faturas lidas no Leitor: Contas a pagar confere o valor e mostra o PDF
-      if (pr && pr.ok) { try { pr.faturas = fatResumo_().map(f => ({ uc: f.uc, mes: f.mes, valor: f.valor, pdf: f.pdf })); } catch (e) {} }
+      if (pr && pr.ok) {
+        try { pr.faturas = fatResumo_().map(f => ({ uc: f.uc, mes: f.mes, valor: f.valor, pdf: f.pdf })); } catch (e) {}
+        try { pr.fora = fatForaDaProg_(pr.contas); } catch (e) {}
+      }
       return json(pr);
     }
     if (/^cli_/.test(req.acao)) {
@@ -2064,9 +2067,30 @@ function fluxoSituacao_(l) {
   } catch (e) { console.error('Fluxo de caixa guardado: ' + e.message); }
 }
 function fluxoComCache_(forcar) {
-  if (!forcar) { const c = lerCacheGrande_(CACHE_FLUXO_); if (c) { c.doCache = true; return c; } }
+  if (!forcar) { const c = lerCacheGrande_(CACHE_FLUXO_); if (c) { c.doCache = true; return fluxoPortal_(c); } }
   const r = lerFluxo();
   if (r.ok) gravarCacheGrande_(CACHE_FLUXO_, r);
+  return r.ok ? fluxoPortal_(r) : r;
+}
+/** O Fluxo lê as abas dos meses; o que o portal já sabe entra por cima: o cliente que pagou (Asaas, GDASH ou marcado à mão) antes de alguém
+ *  mudar o STATUS na planilha, o vencimento de quem está sem data e a cobrança já feita aqui que a aba do mês ainda não tem. */
+function fluxoPortal_(r) {
+  try {
+    const de = andDaLinha_(), tem = {};
+    r.entradas.forEach(e => {
+      const x = de([e.uc, e.ucA], e.n, e.comp), a = x.a; e.k = x.k; tem[x.k + '|' + e.comp] = true;
+      if (!a) return;
+      if (a.paga && !e.ok) { e.ok = true; e.s = 'PAGO'; e.portal = a.paga; }
+      if (e.est && a.venc) { e.d = a.venc; e.est = false; }
+    });
+    const and = lerAndamento_();
+    cobPortalLer_().forEach(p => {
+      const a = and[p.ch], v = a && (a.valor > 0 ? a.valor : p.aj != null ? p.aj : p.calc != null ? p.calc : p.gdv.reduce((t, x) => t + x, 0));
+      if (!a || !(a.emitida || a.enviada || a.paga) || !(v > 0) || tem[p.ch] || (r.mesesAbas || []).indexOf(p.c) < 0) return;
+      const venc = a.venc || p.venc;
+      r.entradas.push({ d: venc || p.c + '-15', est: !venc, comp: p.c, v: Math.round(v * 100) / 100, n: p.n, s: a.paga ? 'PAGO' : 'AGUARDANDO', ok: !!a.paga, vend: '', inv: p.inv, lucro: null, rgeOk: !!a.rgePaga, invNome: '', uc: p.uc, ucA: '', k: p.k, portal: a.paga || 'cobranca' });
+    });
+  } catch (e) { console.error('Fluxo de caixa × portal: ' + e.message); }
   return r;
 }
 
@@ -2135,7 +2159,8 @@ function lerFluxo() {
       const st = N(C.st >= 0 ? r[C.st] : '');
       const inv = C.inv >= 0 ? num(r[C.inv]) : null, lucro = C.lucro >= 0 ? num(r[C.lucro]) : null;
       entradas.push({ d: iso(d), est: estimada, comp: comp, v: valor, n: cli, s: st || '', ok: st === 'PAGO', vend: C.vend >= 0 ? String(r[C.vend] || '').trim() : '',
-        inv: inv, lucro: lucro, rgeOk: C.rge >= 0 && N(r[C.rge]) === 'PAGO', invNome: C.inv >= 0 && invs[0] >= 0 ? limparNome(r[invs[0]]) : '' });
+        inv: inv, lucro: lucro, rgeOk: C.rge >= 0 && N(r[C.rge]) === 'PAGO', invNome: C.inv >= 0 && invs[0] >= 0 ? limparNome(r[invs[0]]) : '',
+        uc: C.uc >= 0 && dig(r[C.uc]).length >= 7 ? dig(r[C.uc]) : '', ucA: C.ucA >= 0 && dig(r[C.ucA]).length >= 7 ? dig(r[C.ucA]) : '' });
     }
   });
 
@@ -2262,21 +2287,21 @@ const SIT_COB_ = { pago: 'Pago', atrasado: 'Atrasado', vencida: 'Vencida', aguar
  * Tipo de cada UC, numa regra só para o site inteiro (só lê abas da planilha do portal):
  *   usina       = está no Rateio Usinas ou na lista de usinas da planilha de controle (aba Cobranças Usinas)
  *   beneficiaria = está no cadastro do portal, na aba Cobranças Clientes ou no Rateio Beneficiárias (com a usina de onde recebe)
- * Usina vale mais que beneficiária. Devolve { dígitos da UC: [tipo, nome, usina] }. Fica 5 min no cache.
+ * Usina vale mais que beneficiária. Devolve { dígitos da UC: [tipo, nome, usina, ID do cadastro ('' = não está no cadastro)] }. Fica 5 min no cache.
  */
 function tiposUc_() {
   const cache = CacheService.getScriptCache();
-  try { const c = cache.get('tipos_uc_v1'); if (c) return JSON.parse(c); } catch (e) {}
+  try { const c = cache.get('tipos_uc_v2'); if (c) return JSON.parse(c); } catch (e) {}
   const ss = SpreadsheetApp.getActive(), m = {}, dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
   const t = x => String(x == null ? '' : x).trim();
-  const usina = (ucs, nome) => ucs.map(dig).filter(u => u.length >= 7).forEach(u => { m[u] = ['usina', t(nome), '']; });
-  const benef = (ucs, nome, us) => ucs.map(dig).filter(u => u.length >= 7).forEach(u => { if (!m[u]) m[u] = ['beneficiaria', t(nome), t(us)]; else if (m[u][0] === 'beneficiaria' && !m[u][2] && us) m[u][2] = t(us); });
+  const usina = (ucs, nome) => ucs.map(dig).filter(u => u.length >= 7).forEach(u => { m[u] = ['usina', t(nome), '', '']; });
+  const benef = (ucs, nome, us) => ucs.map(dig).filter(u => u.length >= 7).forEach(u => { if (!m[u]) m[u] = ['beneficiaria', t(nome), t(us), '']; else if (m[u][0] === 'beneficiaria' && !m[u][2] && us) m[u][2] = t(us); });
   lerAbaCob_(ss.getSheetByName(ABA_COB_US)).forEach(o => usina([o['UC'], o['UC antiga']], o['Usina / investidor']));
   try { ratLer_('usinas').forEach(u => usina([u.ug], u.nome)); } catch (e) {}
-  try { cadastroLinhas_(abaCadastro_()).forEach(r => { if (!t(r[0])) return; const o = cadastroObj_(r); benef([o.uc, o.ucAntiga], o.nome, o.usina); }); } catch (e) {}
+  try { const cad = cadastroPorUc_(); Object.keys(cad).forEach(u => { benef([u], cad[u].nome, cad[u].usina); m[u][3] = cad[u].id; }); } catch (e) {}
   lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).forEach(o => benef([o['UC (chave)'], o['UC'], o['UC antiga']], o['Cliente'], o['Investidor']));
   try { ratLer_('benef').forEach(b => benef([b.uc], b.titular || b.favorecido, b.nomeUg)); } catch (e) {}
-  try { cache.put('tipos_uc_v1', JSON.stringify(m), 300); } catch (e) {}
+  try { cache.put('tipos_uc_v2', JSON.stringify(m), 300); } catch (e) {}
   return m;
 }
 const tipoUc_ = uc => { const d = String(uc == null ? '' : uc).replace(/\.0+$/, '').replace(/\D/g, ''); return d.length >= 7 ? (tiposUc_()[d] || null) : null; };
@@ -2327,6 +2352,22 @@ function lerAndamento_() {
     if (!a.emitida && !a.enviada && !a.paga && !a.rgePaga && !a.pgto && !a.conf && !a.obs) delete m[ch];
   });
   return m;
+}
+
+/**
+ * As abas dos meses da planilha de controle × o que já foi marcado aqui no portal (cliente pagou, PGTO…), para as telas que leem direto as abas.
+ * Devolve f(UCs da linha, nome do cliente, 'AAAA-MM' da aba) → { k, a } (a = linha do andamento, ou null). A chave é a mesma das Cobranças.
+ */
+function andDaLinha_() {
+  const and = lerAndamento_(), chave = {};
+  lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_COB_CLI)).forEach(o => {
+    const k = String(o['UC (chave)'] == null ? '' : o['UC (chave)']).trim();
+    [k, o['UC'], o['UC antiga']].map(ligDig_).forEach(u => { if (u.length >= 7 && !chave[u]) chave[u] = k; });
+  });
+  return (ucs, nome, comp) => {
+    const u = ucs.map(ligDig_).filter(x => x.length >= 7), k = u.length ? u.map(x => chave[x]).filter(Boolean)[0] || u[0] : 'N:' + normAba_(nome);
+    return { k: k, a: and[k + '|' + comp] || null };
+  };
 }
 
 /** Recalcula a coluna Situação das linhas de um cliente na aba Cobranças (depois de mudar a entrada no rateio ou o andamento). */
@@ -5549,7 +5590,7 @@ function cobGravarAbas_(r) {
     // usinas (UCs geradoras) da planilha de controle: a regra do tipo de UC usa
     const shU = abaCob_(ABA_COB_US, COLS_COB_US);
     escreveAbaCob_(shU, COLS_COB_US, (r.usinas || []).map(u => [u.uc, u.ucA, u.nome, u.origem]), [], {}, [1, 2]);
-    try { CacheService.getScriptCache().remove('tipos_uc_v1'); } catch (e) {}
+    try { CacheService.getScriptCache().remove('tipos_uc_v2'); } catch (e) {}
     const props = PropertiesService.getScriptProperties();
     props.setProperty('COB_SYNC', JSON.stringify({ em: Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), avisos: r.avisos || [] }));
   } finally { lock.releaseLock(); }
@@ -5684,7 +5725,7 @@ function fatLidasCob_() {
     if (uc.length < 7 || m.length !== 6) return null;
     const n = x => typeof x === 'number' && isFinite(x) ? x : null, vc = o['Vencimento'];
     return { uc: uc, ucTxt: t(o['UC']), ref: m.slice(0, 4) + '-' + m.slice(4), venc: vc instanceof Date ? Utilities.formatDate(vc, tz, 'yyyy-MM-dd') : String(vc || '').trim().replace(/^(\d{2})\/(\d{2})\/(\d{4}).*/, '$3-$2-$1'),
-      prox: proxLeitura_(o, tz),
+      prox: proxLeitura_(o, tz), tit: tipos[uc] ? undefined : t(o['Titular']),   // de ninguém: o nome é o da conta
       tipo: /usina/i.test(t(o['Tipo da UC'])) ? 'usina' : ((tipos[uc] || [])[0] || ''), pdf: /\/d\//.test(t(o['PDF (Drive)'])), valor: n(o['Valor Total (R$)']), cons: n(o['Consumo kWh']), inj: n(o['Energia Injetada kWh']), saldo: n(o['Saldo kWh']), lido: iso(o['Lido em']), por: t(o['Lido por']),
       // linhas da conta (faturas lidas a partir da versão 34): o cálculo da cobrança usa
       itens: n(o['TUSD R$']) != null && n(o['TE R$']) != null ? { tusdTarifa: n(o['TUSD R$/kWh']), teTarifa: n(o['TE R$/kWh']), tusd: n(o['TUSD R$']), te: n(o['TE R$']),
@@ -6810,7 +6851,7 @@ function ligGravar_(mem) {
 }
 function ligFim_(mem) {
   ligGravar_(mem);
-  try { CacheService.getScriptCache().remove('tipos_uc_v1'); } catch (e) {}   // a etiqueta USINA/BENEFICIÁRIA e a usina de cada UC
+  try { CacheService.getScriptCache().remove('tipos_uc_v2'); } catch (e) {}   // a etiqueta USINA/BENEFICIÁRIA e a usina de cada UC
   if (mem.regerar && !mem.semGerar) { mem.regerar = false; try { cobPortalGerar_(); } catch (e) { console.error('Cobranças do portal: ' + e.message); } }   // o plano ou a UC mudou: recalcula
 }
 
@@ -6995,6 +7036,42 @@ function cadastroStatus_(uc, status, usuario, causa) {
   return 'ok';
 }
 
+/** O que uma fatura lida sabe e está em branco neste cadastro: { doc, fornecimento, consumo } (só o que falta). */
+function cadastroFaltaNa_(o, f) {
+  const t = x => String(x == null ? '' : x).trim(), doc = t(f.doc).replace(/^(CPF|CNPJ)\s*/i, ''), campos = {}, hist = historicoValido_(f.historico).slice(-12).filter(h => h.kwh > 0);
+  if (!t(o.doc) && !/\*/.test(doc) && [11, 14].indexOf(ligDig_(doc).length) >= 0) campos.doc = doc;
+  if (!t(o.fornecimento) && t(f.fornecimento)) campos.fornecimento = t(f.fornecimento);
+  if (!ligNum_(o.consumo) && hist.length >= 6) campos.consumo = String(Math.round(hist.reduce((s, h) => s + h.kwh, 0) / hist.length));
+  return campos;
+}
+/**
+ * Cliente novo: o que o portal já sabe desta UC entra nos campos que ficaram em branco (a última fatura lida e a usina de quem já está no Rateio).
+ * c = os campos digitados (muda ele mesmo). Devolve os textos para a tela.
+ */
+function cadastroJaSabe_(c) {
+  const ucs = [c.uc, c.ucAntiga].map(ligDig_).filter(u => u.length >= 7), txt = [], nomes = { doc: 'CPF/CNPJ', fornecimento: 'fornecimento', consumo: 'consumo médio' };
+  if (!ucs.length) return txt;
+  try {
+    const l = lerAbaCob_(SpreadsheetApp.getActive().getSheetByName('Faturas Lidas')).filter(o => ucs.indexOf(ligDig_(o['UC'])) >= 0 && !/^\[escaneado\]/.test(String(o['Arquivo'] || '')) && !/^usina/i.test(String(o['Tipo da UC'] || '')))
+      .sort((a, b) => Number(ligDig_(b['Mês Ref (AAAAMM)'])) - Number(ligDig_(a['Mês Ref (AAAAMM)'])))[0];
+    if (l) {
+      const hist = []; String(l['Histórico 12 meses (kWh)'] || '').replace(/(\d{2})\/(\d{4}): ([\d.]+)/g, (x, m, a, k) => { hist.push({ mes: Number(a + m), kwh: Number(k) }); });
+      const f = cadastroFaltaNa_(c, { doc: l['CPF/CNPJ'], fornecimento: l['Tipo Fornecimento'], historico: hist }), ks = Object.keys(f);
+      Object.assign(c, f);
+      if (ks.length) txt.push('Cadastro: ' + ks.map(k => nomes[k]).join(', ') + ' pela fatura de ' + mesBR_(ligDig_(l['Mês Ref (AAAAMM)'])));
+    }
+  } catch (e) { console.error('Cliente novo × faturas lidas: ' + e.message); }
+  try {
+    const us = ligDig_(c.ug).length >= 7 || ligCanc_(c.status) ? [] : ratOndeEsta_(ucs).filter((x, i, a) => x.ug.length >= 7 && a.findIndex(y => y.ug === x.ug) === i);
+    if (us.length === 1) {
+      const u = ratLer_('usinas').find(x => ligDig_(x.ug) === us[0].ug) || {};
+      c.ug = String(u.ug || us[0].ug).trim(); c.usina = String(u.nome || us[0].usina || '').trim();
+      txt.push('Rateio: ele já recebe da usina ' + (c.usina || c.ug) + ' (ficou no cadastro)');
+    }
+  } catch (e) { console.error('Cliente novo × Rateio: ' + e.message); }
+  return txt;
+}
+
 /**
  * Fatura da RGE lida → cadastro do cliente: só o que está em branco (CPF/CNPJ quando a conta mostra inteiro, fornecimento e consumo médio).
  * Fatura escaneada não preenche nada (os números vieram da imagem) e usina não é cliente. Roda dentro da trava do Leitor.
@@ -7002,18 +7079,15 @@ function cadastroStatus_(uc, status, usuario, causa) {
  */
 function cadastroDaFatura_(lista, usuario) {
   const sh = abaCadastro_(), base = { sh: sh, linhas: cadastroLinhas_(sh) }, out = { completou: 0, sem: [] }, visto = {}, t = x => String(x == null ? '' : x).trim();
+  let tipos = {}; try { tipos = tiposUc_(); } catch (e) {}
   const mem = ligMem_(usuario, 'fatura da RGE lida'); mem.lote = mem.soCompleta = mem.semEntrar = mem.curto = mem.semManual = mem.semGerar = true;
   lista.slice().sort((a, b) => Number(b.mes) - Number(a.mes)).forEach(f => {   // a fatura mais nova de cada UC
-    const uc = ligDig_(f.uc), tp = tipoUc_(f.uc); if (uc.length < 7 || !(Number(f.mes) > 200000) || visto[uc] || (tp && tp[0] === 'usina')) return;
+    const uc = ligDig_(f.uc), tp = tipos[uc]; if (uc.length < 7 || !(Number(f.mes) > 200000) || visto[uc] || (tp && tp[0] === 'usina')) return;
     visto[uc] = true;
     const i = cadastroAcha_(base.linhas, uc);
     if (i < 0) { out.sem.push({ uc: t(f.uc), nome: t(f.titular), mes: Number(f.mes) }); return; }
     if (/^\[escaneado\]/.test(t(f.arquivo)) || f.ocr === true || f.ocr === 'true') return;
-    const o = cadastroObj_(base.linhas[i]), doc = t(f.doc).replace(/^(CPF|CNPJ)\s*/i, ''), campos = {}, hist = historicoValido_(f.historico).slice(-12).filter(h => h.kwh > 0);
-    if (!o.doc && !/\*/.test(doc) && [11, 14].indexOf(ligDig_(doc).length) >= 0) campos.doc = doc;
-    if (!o.fornecimento && t(f.fornecimento)) campos.fornecimento = t(f.fornecimento);
-    if (!ligNum_(o.consumo) && hist.length >= 6) campos.consumo = String(Math.round(hist.reduce((s, h) => s + h.kwh, 0) / hist.length));
-    if (cadastroMudar_(base, i, campos, mem)) out.completou++;
+    if (cadastroMudar_(base, i, cadastroFaltaNa_(cadastroObj_(base.linhas[i]), f), mem)) out.completou++;
   });
   ligFim_(mem);
   return out;
@@ -7082,7 +7156,6 @@ function cadastroSalvar(d, usuario) {
       return { ok: false, erro: 'o vendedor precisa ser alguém da aba Usuários (escolha na lista)' };
 
     const agora = new Date(), quem = usuario.nome || usuario.email;
-    const valores = CAMPOS_CADASTRO.map(c => limpa(novo[c]));
     // R$/kWh do investidor: quem não é TI/Admin não vê o campo, então o valor gravado continua
     if (!contrato) ex.vlKwh = iAtual >= 0 ? String(linhas[iAtual][CAD_X_ + CAMPOS_CADASTRO_EXTRA.indexOf('vlKwh')]) : '';
     // usina e entrada no rateio: quem não tem o Rateio (Administrativo) não vê nem muda; o que estava gravado continua
@@ -7092,6 +7165,9 @@ function cadastroSalvar(d, usuario) {
     });
     if (iAtual >= 0 && !ex.origem) ex.origem = String(linhas[iAtual][CAD_X_ + CAMPOS_CADASTRO_EXTRA.indexOf('origem')] || '');
     if (iAtual < 0 && !ex.origem) ex.origem = 'Portal';
+    let jaSabia = [];
+    if (iAtual < 0) { const c = Object.assign({}, novo, ex); jaSabia = cadastroJaSabe_(c); novo.doc = c.doc; ['fornecimento', 'consumo', 'ug', 'usina'].forEach(k => { ex[k] = String(c[k] == null ? '' : c[k]); }); }
+    const valores = CAMPOS_CADASTRO.map(c => limpa(novo[c]));
     const extras = CAMPOS_CADASTRO_EXTRA.map(c => {
       const v = ex[c];
       if (c === 'entrada') return v ? new Date(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, Number(v.slice(8, 10)), 12) : '';
@@ -7117,7 +7193,8 @@ function cadastroSalvar(d, usuario) {
     }
     saida = cadastroObj_(sh.getRange(linha, 1, 1, COLS_CADASTRO.length).getValues()[0]);
     // o que mudou vai para o Rateio e as Cobranças, e fica no histórico
-    const mem = ligMem_(usuario, iAtual < 0 ? 'cliente cadastrado no portal' : 'cadastro do cliente'), rateio = cadastroLigar_(antes, saida, mem);
+    const mem = ligMem_(usuario, iAtual < 0 ? 'cliente cadastrado no portal' : 'cadastro do cliente'); mem.tambem = jaSabia;
+    const rateio = cadastroLigar_(antes, saida, mem);
     if (!contrato) delete saida.vlKwh;
     if (temRat_(usuario)) try { saida.noRateio = ratOndeEsta_([saida.uc, saida.ucAntiga]).map(x => ({ ug: x.ug, usina: x.usina || x.ug })); } catch (e) {}
     return { ok: true, cliente: saida, criado: iAtual < 0, rateio: rateio, tambem: ligAvisos_(mem, usuario) };
@@ -7472,6 +7549,7 @@ function importador_(acao, usuario) {
     if (String(props.getProperty('IMPORT_CACHE_FIM') || '') !== String(est.fimEm)) {
       props.setProperty('IMPORT_CACHE_FIM', String(est.fimEm));
       try { programacaoComCache_(true); } catch (e) { console.error('Cache após importar: ' + e.message); }
+      try { CacheService.getScriptCache().remove(CACHE_FLUXO_ + '_n'); } catch (e) {}   // o Fluxo de caixa lê as contas novas quando abrir
     }
   }
   if (acao === 'importar') console.log('Importação de contas pedida pelo portal por ' + (usuario.email || '?'));
@@ -8465,6 +8543,20 @@ function fatResumo_() {
   }).filter(Boolean);
 }
 
+/** Contas da RGE dos últimos 3 meses que já foram lidas no portal e não estão na PROGRAMAÇÃO (ninguém vai pagar se não entrarem lá). */
+function fatForaDaProg_(contas) {
+  const tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone(), tem = {}, t = x => String(x == null ? '' : x).trim();
+  const desde = mesSoma_(Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMM')), -2);
+  contas.forEach(c => { const m = t(c.mes).match(/^(\d{1,2})\/(\d{4})$/); if (m) [c.uc, c.ucAntiga].map(ligDig_).forEach(u => { if (u.length >= 7) tem[u + '|' + (Number(m[2]) * 100 + Number(m[1]))] = true; }); });
+  const cad = cadastroPorUc_();
+  return lerAbaCob_(SpreadsheetApp.getActive().getSheetByName('Faturas Lidas')).map(o => {
+    const uc = ligDig_(o['UC']), mes = Number(ligDig_(o['Mês Ref (AAAAMM)'])), v = o['Valor Total (R$)'], vc = o['Vencimento'];
+    if (uc.length < 7 || !(mes >= desde) || !(v > 0) || o['Lido por'] === GDASH_LIDO_POR) return null;
+    const c = cad[uc]; if ([uc, c && ligDig_(c.uc), c && ligDig_(c.ucAntiga)].some(u => u && tem[u + '|' + mes])) return null;
+    return { uc: t(o['UC']), tit: t(o['Titular']), mes: mes, valor: v, venc: vc instanceof Date ? Utilities.formatDate(vc, tz, 'yyyy-MM-dd') : t(vc).replace(/^'?(\d{2})\/(\d{2})\/(\d{4}).*/, '$3-$2-$1'), pdf: /\/d\//.test(t(o['PDF (Drive)'])) };
+  }).filter(Boolean).sort((a, b) => a.venc < b.venc ? -1 : 1);
+}
+
 /** O que o Rateio mostra do cadastro de cada cliente (e usa para ligar a UC nova à antiga). */
 function ratCadastro_(linhas) {
   return linhas.filter(r => String(r[0]).trim()).map(r => { const o = cadastroObj_(r);
@@ -9151,6 +9243,7 @@ function secSalvar(lista, usuario, quemDe, soConta) {   // quemDe: quem trouxe c
       if (i == null) { idx[k] = -1 - novas.length; novas.push(linha); novos++; }
       else if (i >= 0) { v[i] = linha; atual++; } else novas[-1 - i] = linha;   // a mesma fatura duas vezes no lote: fica a última
     });
+    const fora = secFora_(); if (fora.some(k => idx[k] != null)) secFora_(fora.filter(k => idx[k] == null));   // tinham tirado e a fatura foi lida de novo: volta a valer
     datasComoTexto_(v, [3]); datasComoTexto_(novas, [3]);   // vencimento como texto: com a planilha no padrão dos EUA, "05/01/2027" virava 1º de maio
     if (v.length) sh.getRange(2, 1, v.length, larg).setValues(v.map(r => r.map((x, j) => (j === 1 || j === 2 || j === 5) && x !== '' && String(x)[0] !== "'" ? "'" + x : x)));
     if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, larg).setValues(novas);
@@ -9169,11 +9262,18 @@ function secDoLeitor_(faturas, usuario) {
   try { const r = secSalvar((Array.isArray(faturas) ? faturas : []).map(secDaFatura_), usuario, null, true); return r.ok ? { novos: r.novos, atualizados: r.atualizados } : { erro: r.erro }; }
   catch (e) { console.error('Leitor → Tabela de faturas: ' + e.message); return { erro: e.message }; }
 }
-/** As faturas em PDF que o Leitor já guardou (aba Faturas Lidas) e não estão nesta tabela: [{ f, quem }]. */
-function secFaltam_() {
+/** As que a equipe tirou da tabela ('UC|MM/AAAA', só dígitos na UC): "Trazer as do Leitor" não traz de volta. Com lista: grava (as 300 últimas). */
+function secFora_(lista) {
+  const p = PropertiesService.getScriptProperties();
+  if (lista) { lista = lista.slice(-300); if (lista.length) p.setProperty('SEC_FORA', JSON.stringify(lista)); else p.deleteProperty('SEC_FORA'); return lista; }
+  try { const l = JSON.parse(p.getProperty('SEC_FORA') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+}
+/** As faturas em PDF que o Leitor já guardou (aba Faturas Lidas) e não estão nesta tabela: [{ f, quem }]. tab e lidas: as duas abas, se já foram lidas. */
+function secFaltam_(tab, lidas) {
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), tem = {}, t = x => x instanceof Date ? Utilities.formatDate(x, tz, 'dd/MM/yyyy') : String(x == null ? '' : x).trim();
-  lerAbaCob_(ss.getSheetByName(ABA_SEC)).forEach(o => { tem[ligDig_(o['UC']) + '|' + String(o['Ref. (mês/ano)']).trim()] = true; });
-  return lerAbaCob_(ss.getSheetByName('Faturas Lidas')).map(o => {
+  secFora_().forEach(k => { tem[k] = true; });
+  (tab || lerAbaCob_(ss.getSheetByName(ABA_SEC))).forEach(o => { tem[ligDig_(o['UC']) + '|' + String(o['Ref. (mês/ano)']).trim()] = true; });
+  return (lidas || lerAbaCob_(ss.getSheetByName('Faturas Lidas'))).map(o => {
     const mes = ligDig_(o['Mês Ref (AAAAMM)']), uc = ligDig_(o['UC']); if (uc.length < 7 || mes.length !== 6 || o['Lido por'] === GDASH_LIDO_POR || tem[uc + '|' + mes.slice(4) + '/' + mes.slice(0, 4)]) return null;
     const hist = []; String(o['Histórico 12 meses (kWh)'] || '').replace(/(\d{2})\/(\d{4}): ([\d.]+)/g, (x, m, a, k) => { hist.push({ mes: Number(a + m), kwh: Number(k) }); });
     return { quem: t(o['Lido por']), f: secDaFatura_({ titular: t(o['Titular']), uc: t(o['UC']), mes: mes, vencimento: t(o['Vencimento']), valor: o['Valor Total (R$)'], doc: t(o['CPF/CNPJ']), historico: hist,
@@ -9188,14 +9288,18 @@ function secTrazer(usuario) {
   return Object.assign(secListar(), { novos: novos, atualizados: 0 });
 }
 function secListar() {
-  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_SEC); let faltam = 0; try { faltam = secFaltam_().length; } catch (e) {}
+  const ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(ABA_SEC), tab = lerAbaCob_(sh), pdf = {}; let faltam = 0;
+  try {
+    const lidas = lerAbaCob_(ss.getSheetByName('Faturas Lidas')); faltam = secFaltam_(tab, lidas).length;
+    lidas.forEach(o => { const m = ligDig_(o['Mês Ref (AAAAMM)']); if (/\/d\//.test(String(o['PDF (Drive)'] || ''))) pdf[ligDig_(o['UC']) + '|' + m.slice(4) + '/' + m.slice(0, 4)] = true; });
+  } catch (e) { console.error('Tabela de faturas × Leitor: ' + e.message); }
   if (!sh || sh.getLastRow() < 2) return { ok: true, linhas: [], meses: SEC_MESES_, faltam: faltam };
   const tz = 'America/Sao_Paulo', t = x => x instanceof Date ? Utilities.formatDate(x, tz, 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x).trim();
-  return { ok: true, meses: SEC_MESES_, faltam: faltam, linhas: lerAbaCob_(sh).filter(o => t(o['UC'])).map(o => ({
+  return { ok: true, meses: SEC_MESES_, faltam: faltam, linhas: tab.filter(o => t(o['UC'])).map(o => ({
     cliente: t(o['Cliente']), uc: t(o['UC']), ref: t(o['Ref. (mês/ano)']), venc: t(o['Vencimento']), total: typeof o['Total a pagar (R$)'] === 'number' ? o['Total a pagar (R$)'] : null,
     doc: t(o['CNPJ/CPF']), consumo: SEC_MESES_.reduce((a, m) => { const x = o['Consumo ' + m + ' (kWh)']; a[m] = typeof x === 'number' ? x : null; return a; }, {}),
     media: typeof o['Média 12 meses (kWh)'] === 'number' ? o['Média 12 meses (kWh)'] : null, injetada: typeof o['Energia injetada (kWh)'] === 'number' ? o['Energia injetada (kWh)'] : null,
-    lido: t(o['Lido em']), por: t(o['Lido por']), arquivo: t(o['Arquivo']) })) };
+    lido: t(o['Lido em']), por: t(o['Lido por']), arquivo: t(o['Arquivo']), pdf: !!pdf[ligDig_(o['UC']) + '|' + t(o['Ref. (mês/ano)'])] })) };
 }
 function secExcluir(d, usuario) {
   const dig = v => String(v == null ? '' : v).replace(/\D/g, ''), uc = dig(d.uc), ref = String(d.ref || '').trim();
@@ -9206,6 +9310,7 @@ function secExcluir(d, usuario) {
     const o = lerAbaCob_(sh).find(x => dig(x['UC']) === uc && String(x['Ref. (mês/ano)']).trim() === ref);
     if (!o) return { ok: false, erro: 'linha não encontrada' };
     sh.deleteRow(o._linha);
+    secFora_(secFora_().filter(k => k !== uc + '|' + ref).concat(uc + '|' + ref));
     return secListar();
   } finally { lock.releaseLock(); }
 }
@@ -10906,6 +11011,7 @@ function relInvDados(req) {
 
   /* ---------- linhas: abas dos meses (o mês do relatório e os anteriores, para as pendências) ---------- */
   const abas = [], linhas = [], outras = [], feitos = {}, nomeM = MESES_[Number(M.slice(5, 7)) - 1];
+  let doPortal = () => ({ a: null }); try { doPortal = andDaLinha_(); } catch (e) { avisos.push('Cobranças Andamento: ' + e.message); }
   abasDosMeses_(ss).forEach(o => {
     if (!precisa[o.mi]) return;
     const sh = o.sh, v = sh.getDataRange().getValues();
@@ -10946,6 +11052,12 @@ function relInvDados(req) {
     // Sem marcação no PGTO só conta se a aba já é marcada (as abas antigas, de antes do PGTO, ficam de fora).
     // O que fica de fora vai, resumido, em "outras": a tela deixa a pessoa procurar e incluir uma linha à mão.
     const abaMarcada = C.pg >= 0 && comValor > 0 && marcadas / comValor >= 0.3;
+    // o que já foi marcado no portal: o cliente pagou (o STATUS da planilha pode demorar a mudar) e o PGTO do Controle do mês
+    daAba.forEach(x => {
+      const a = doPortal([x.ucN, x.uc], x.cli, x.a).a; if (!a) return;
+      if (a.paga) { x.pagouEm = a.paga; if (N(x.st) !== 'PAGO') { x.stPla = x.st; x.st = 'PAGO'; } }
+      if (a.pgto && a.pgto !== x.pg) { x.pg = N(a.pgto); x.pgPortal = true; }
+    });
     abas.push({ aba: sh.getName(), comp: comp, pgto: C.pg >= 0, marcada: abaMarcada });
     const curta = (x, por) => ({ a: x.a, l: x.l, cli: x.cli, uc: x.uc, ucN: x.ucN, inv: x.inv, pg: x.pg, rp: x.rp, vl: x.vl, inj: x.inj, val: x.val, sal: x.sal, st: x.st, ref: x.ref, x: por });
     daAba.forEach(x => {

@@ -515,6 +515,8 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .ctw-tab tr.fora td{opacity:.5;text-decoration:line-through}
 .ctw-tab h4{margin:18px 0 6px;font-size:14px}
 .ctw-tab small{color:var(--muted)}
+.lf-sem{margin-top:16px;background:var(--warn-soft);border:1px solid var(--line);border-radius:14px;padding:12px 16px}.lf-sem p{margin:2px 0 8px;font-size:13.5px;color:var(--muted)}.lf-sem ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lf-sem li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:var(--card);border-radius:10px;padding:8px 12px}.lf-sem li>span{flex:1 1 220px;min-width:0}.lf-sem li small{display:block;color:var(--muted)}
 .lf-hist{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px}
 .lf-hist-top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end}
 .lf-hist-top b{display:inline;font-size:inherit;margin:0}
@@ -2192,8 +2194,8 @@ body.locked{overflow:hidden}
 
 <section id="tab-tabfat" class="hidden">
   <div class="ana-top">
-    <div><h2>Tabela de faturas</h2><p>Arraste os PDFs das faturas da RGE/CPFL: o portal lê e monta a tabela. Fica salva na aba <b>Tabela de Faturas</b> da planilha do portal.</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="tfCsv" type="button">⬇️ Baixar planilha (Excel)</button><button class="btn sec sm" id="tfAtualizar" type="button">↻ Atualizar</button></div>
+    <div><h2>Tabela de faturas</h2><p>Arraste os PDFs das faturas da RGE/CPFL: o portal lê e monta a tabela (aba <b>Tabela de Faturas</b> da planilha do portal). É a mesma fatura do Leitor: a que entra aqui já vale para Cobranças, Rateio e cadastro, e a que entra pelo Leitor ou pelas pastas da equipe aparece aqui.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm hidden" id="tfTrazer" type="button"></button><button class="btn sec sm" id="tfCsv" type="button">⬇️ Baixar planilha (Excel)</button><button class="btn sec sm" id="tfAtualizar" type="button">↻ Atualizar</button></div>
   </div>
   <label class="tf-drop" id="tfDrop"><input type="file" id="tfFile" accept=".pdf,application/pdf" multiple hidden>
     <b>📄 Arraste as faturas aqui</b><span>ou clique para escolher (pode escolher várias de uma vez)</span></label>
@@ -2254,6 +2256,7 @@ body.locked{overflow:hidden}
     <span class="rat-msg" id="lfMsg" role="status" aria-live="polite"></span>
     <button class="btn sec sm hidden" type="button" id="lfPdfDeNovo">↻ Tentar de novo os PDFs que faltaram</button>
   </div>
+  <section class="lf-sem" id="lfSemCad" aria-live="polite" hidden></section>
   <section class="lf-hist" id="lfHist" aria-labelledby="lfhTit">
     <div class="lf-hist-top">
       <div><h3 id="lfhTit">Histórico de faturas</h3><p>As faturas que entraram e o que o portal preencheu na aba do mês: <b>SALDO</b>, <b>RATEIO</b> e <b>VENCIMENTO RGE</b> (linha da UC com o REF* do mês da conta). Só célula vazia é preenchida.</p></div>
@@ -3200,7 +3203,7 @@ async function anaCarregar(forcar){
   const bt=$('anaAtualizar');bt.disabled=true;bt.textContent='Carregando…';$('anaErro').style.display='none';
   if(!ana.dados)$('anaCorpo').innerHTML='<tr><td colspan="8" class="ana-vazio">Lendo a planilha…</td></tr>';
   const aviso=setTimeout(()=>{if(ana.carregando)bt.textContent='Lendo a planilha… (pode levar até 1 min)'},6000);
-  const r=await sheetApi('programacao',{forcar:!!forcar},{espera:90000});clearTimeout(aviso);
+  const r=await ligaLer('ana','programacao',{forcar:!!forcar},{espera:90000});clearTimeout(aviso);
   ana.carregando=false;bt.disabled=false;bt.textContent='↻ Atualizar';
   if(!r||!r.ok){
     let e=(r&&r.erro)||'não foi possível ler a planilha';
@@ -3297,8 +3300,8 @@ async function pagoAlternar(inp,lista,onde){
   if(ana.dados)ana.dados.contas.filter(igual).forEach(x=>{x.situacao=r.situacao;x.pagoEm=pe;x.linha=r.linha;ana.fixas.add(x)});
   Object.values(ficha.cache).forEach(f=>f.contas&&f.contas.lista.filter(igual).forEach(x=>{x.situacao=r.situacao;x.pagoEm=pe;x.linha=r.linha}));
   c.situacao=r.situacao;c.pagoEm=pe;c.linha=r.linha;
-  if(ana.dados&&!$('tab-analise').classList.contains('hidden'))anaRender();
   if(ficha.id&&ficha.cache[ficha.id])fichaRender(ficha.cache[ficha.id]);
+  mudou('conta',['ana','ficha'])||redesenha();
 }
 function pagoErro(onde,msg){
   if(onde==='ana'){$('anaErro').textContent='⚠️ '+msg;$('anaErro').style.display='block';$('anaErro').scrollIntoView({block:'nearest'})}
@@ -3334,22 +3337,27 @@ function ucTiposCarregar(forcar){
   if(!areasPermitidas().includes('cli'))return Promise.resolve(ucT.mapa);   // perfil sem Clientes: sem as etiquetas usina/beneficiária
   if(!forcar&&ucT.mapa&&Date.now()-ucT.em<600000)return Promise.resolve(ucT.mapa);
   if(ucT.pedido)return ucT.pedido;
-  ucT.pedido=sheetApi('uc_tipos',{},{espera:60000}).then(r=>{ucT.pedido=null;if(r&&r.ok){ucT.mapa=r.mapa||{};ucT.em=Date.now()}return ucT.mapa}).catch(()=>{ucT.pedido=null;return ucT.mapa});
+  ucT.pedido=ligaLer('uct','uc_tipos',{},{espera:60000}).then(r=>{ucT.pedido=null;if(r&&r.ok){ucT.mapa=r.mapa||{};ucT.em=Date.now();ucT.temId=Object.values(ucT.mapa).some(t=>t.length>3)}return ucT.mapa}).catch(()=>{ucT.pedido=null;return ucT.mapa});
   return ucT.pedido;
 }
-const ucTipo=uc=>{const d=String(uc||'').replace(/\D/g,'');const t=ucT.mapa&&d.length>=7?ucT.mapa[d]:null;return t?{tipo:t[0],nome:t[1],usina:t[2]}:null};
+const ucTipo=uc=>{const d=String(uc||'').replace(/\D/g,'');const t=ucT.mapa&&d.length>=7?ucT.mapa[d]:null;return t?{tipo:t[0],nome:t[1],usina:t[2],id:t[3]||''}:null};
 function ucTag(uc){
   const t=ucTipo(uc);if(!t)return '';
   return t.tipo==='usina'?`<span class="uc-tag usina" title="UC geradora${t.nome?' · '+anaEsc(t.nome):''}">USINA</span>`
     :`<span class="uc-tag benef" title="Unidade consumidora${t.usina?' · recebe da usina '+anaEsc(t.usina):''}">BENEFICIÁRIA</span>`;
 }
+/** O nome de quem é dono da UC vira caminho: cliente → ficha; usina → Rateio. Sem cadastro (ou sem acesso), só o texto. */
+const ucNome=(uc,texto)=>{const t=ucTipo(uc);return !t?anaEsc(texto):t.tipo==='usina'?irNome('rat',soDig(uc)+'|',texto):irNome('ficha',t.id,texto)};
+const ucPoe=c=>{if(ucT.mapa)[c.uc,c.ucAntiga].map(soDig).filter(u=>u.length>=7).forEach(u=>{if((ucT.mapa[u]||[])[0]!=='usina')ucT.mapa[u]=['beneficiaria',c.nome,c.usina||'',c.id]})};   // cadastrado ou alterado agora
+/** Esta UC não é de ninguém do cadastro? (Só responde com a lista das UCs já lida.) */
+const ucSemCad=uc=>{if(!ucT.mapa||!ucT.temId||soDig(uc).length<7)return false;const t=ucTipo(uc);return !t||t.tipo!=='usina'&&!t.id};
 
 /* ===== Telas ligadas entre si =====
    mudou(o quê, menos): o que foi gravado aparece em outras telas; a leitura que elas tinham guardada é esquecida e elas leem de novo ao abrir
      (a que está aberta por baixo de uma janela lê na hora). menos = as leituras que já ficaram com o valor novo (quem gravou acerta a própria tela).
    irPara(tipo, valor): abre a outra tela já no registro. Nos textos, irBt() monta o botão (some para quem não tem acesso). */
-const LIGA_LEITURA={cli:()=>{cli.lista=null},uct:()=>{ucT.mapa=null},rat:()=>{rat.dados=null},cb:()=>{cb.dados=null},ana:()=>{ana.dados=null},fx:()=>{fx.dados=null},tf:()=>{tf.linhas=null},lfh:()=>{lfh.linhas=null},
-  ficha:()=>{ficha.cache={};ficha.lig={}},tq:()=>{tq.dados=null},dif:()=>{cdf.r=null}};
+const LIGA_LEITURA={cli:()=>{cli.lista=null},uct:()=>{ucT.em=0},rat:()=>{rat.dados=null},cb:()=>{cb.dados=null},ana:()=>{ana.dados=null},fx:()=>{fx.dados=null},tf:()=>{tf.velho=true},lfh:()=>{lfh.linhas=null},
+  ficha:()=>{ficha.cache={};ficha.lig={}},tq:()=>{tq.dados=null;tq.velho=true},dif:()=>{cdf.r=null}};
 const LIGA_QUEM={
   cadastro:['cli','uct','rat','cb','ficha','tf','tq','dif'],       // cliente, UC, usina, status, desconto, contato
   fatura:['cli','rat','cb','ana','tf','lfh','ficha','tq'],         // fatura lida (completa o cadastro, vira cobrança, consumo e % na RGE)
@@ -3357,16 +3365,28 @@ const LIGA_QUEM={
   cobranca:['cb','ficha','tq','fx'],                               // emitida, enviada, paga
   conta:['ana','cb','ficha','tq','fx']};                           // conta da RGE paga ou importada (PROGRAMAÇÃO)
 const LIGA_TELA={hoje:['cb','ana','rat','cli'],uc:['cb','ana','rat','cli'],tabela:['cli','dif'],cobrancas:['cb'],mes:['cb'],fechamento:['cb'],contas:['ana'],fluxo:['fx'],tabfat:['tf'],rateio:['rat'],quadro:['tq']};   // o que cada tela mostra
+const ligaVez={};
 function mudou(oque,menos){
+  (LIGA_QUEM[oque]||[]).forEach(k=>{ligaVez[k]=(ligaVez[k]||0)+1});
   const l=(LIGA_QUEM[oque]||[]).filter(k=>!(menos||[]).includes(k));l.forEach(k=>{try{LIGA_LEITURA[k]()}catch(e){}});
-  const aberta=ligaAberta();if(!aberta||!(LIGA_TELA[aberta.id]||[]).some(k=>l.includes(k)))return;
-  clearTimeout(mudou.t);mudou.t=setTimeout(()=>{if(ligaAberta()===aberta)aberta.aoAbrir()},30);
+  const aberta=ligaAberta();if(!aberta||!(LIGA_TELA[aberta.id]||[]).some(k=>l.includes(k)))return false;
+  clearTimeout(mudou.t);mudou.t=setTimeout(()=>{if(ligaAberta()===aberta)aberta.aoAbrir(true)},30);return true;   // true: ela mesma lê de novo
+}
+/** Lê a planilha para uma das telas acima. Se algo foi gravado enquanto ela respondia, a resposta já nasceu velha: lê de novo. */
+async function ligaLer(k,acao,params,o){
+  for(let n=0;;n++){const v=ligaVez[k]||0,r=await sheetApi(acao,params,o);if(v===(ligaVez[k]||0)||n>1)return r}
+}
+/** Quem gravou já acertou a leitura guardada: só redesenha a tela que está aberta (por baixo da janela). cbJa = a das cobranças já foi. */
+function redesenha(cbJa){
+  const a=ligaAberta();if(!a||cbJa&&/^(cobrancas|mes)$/.test(a.id))return;
+  const f={hoje:()=>!hj.carregando&&hjRender(),uc:()=>ucq.atual&&ucMostrar(ucq.atual),cobrancas:cbRender,mes:ctlRender,fechamento:fcRender,contas:anaRender,tabela:cliRender}[a.id];
+  if(f)try{f()}catch(e){}
 }
 /** Saiu do portal: nada do que foi lido fica na memória para quem entrar depois. */
 function ligaEsquece(){
   try{cacheLocal.limpar();cb.doCache=null}catch(e){}
   Object.values(LIGA_LEITURA).forEach(f=>{try{f()}catch(e){}});
-  try{ucq.atual=null;$('ucRes').innerHTML='';$('ucCands').innerHTML='';$('ucQ').value=''}catch(e){}
+  try{ucT.mapa=null;lf.semCad=[];lf.itens=[];lf.abrindo=tf.lendo=tf.linhas=null;cli.daFat=null;$('lfSemCad').hidden=true;$('lfSemCad').innerHTML='';ucq.atual=null;$('ucRes').innerHTML='';$('ucCands').innerHTML='';$('ucQ').value=''}catch(e){}
   try{lfnl.lista=null;cli.volta=null;janelasFecham();avisa('')}catch(e){}
 }
 const ligaAberta=()=>(MENU[catAtual]||{itens:[]}).itens.find(i=>i.id===ultimoItem[catAtual]);
@@ -3383,6 +3403,7 @@ $('avisoGX').onclick=()=>avisa('');
 const IR={   // tipo: [área, abrir]
   ficha:['cli',id=>fichaIr(id)],
   cad:['cad',async id=>{const l=await cliGarantirLista(),c=l.find(x=>x.id===id);if(c)cliEditarDe(c)}],
+  novo:['cad',v=>{const [uc,mes,...n]=String(v).split('|');cliDaFatura(uc,mes,n.join('|'))}],   // uc|mês da fatura|nome
   uc:['cli',uc=>{abrir('cli','uc');if(uc){$('ucQ').value=uc;$('ucForm').requestSubmit()}}],
   cob:['cob',uc=>cbIr(uc)],
   rat:['rat',v=>{const [ug,uc]=String(v).split('|');abrir('ana','rateio');setTimeout(()=>ratIr(ug,uc||''),0)}],
@@ -3416,7 +3437,13 @@ async function fichaIr(id){await cliGarantirLista();if(!(cli.lista||[]).some(c=>
 function lfhIr(uc){lfh.filtro=$('lfhFiltro').value='todas';lfh.busca=$('lfhBusca').value=uc;if(lfh.linhas)lfhRender();lfh.rola=true;lfhRola()}
 function lfhRola(){if(lfh.rola&&lfh.linhas){lfh.rola=false;setTimeout(()=>$('lfHist').scrollIntoView({block:'start'}),50)}}
 /** Editar o cadastro a partir de outra tela: depois de salvar (ou cancelar), volta para ela. */
-function cliEditarDe(c){const a=ligaAberta();cli.volta=a&&!(catAtual==='cli'&&/^(tabela|registrar)$/.test(a.id))?[catAtual,a.id]:null;cli.paraEditar=c;cli.formAberto=false;abrir('cli','registrar')}
+function cliEditarDe(c){cliVolta();cli.daFat=null;cli.paraEditar=c;abrir('cli','registrar')}
+function cliVolta(){const a=ligaAberta();cli.volta=a&&!(catAtual==='cli'&&/^(tabela|registrar)$/.test(a.id))?[catAtual,a.id]:null;cli.formAberto=false}
+/** "Cadastrar" de uma UC que não é de ninguém: abre o formulário já com a fatura dela e, depois de salvar, volta para a tela de antes. */
+function cliDaFatura(uc,mes,nome){
+  const d=soDig(uc),m=soDig(mes),it=lf.itens.find(i=>i.estado==='ok'&&i.file&&soDig(i.uc)===d&&String(i.mes)===m);
+  cliVolta();cli.paraEditar=null;cli.daFat={uc,mes:m,nome,file:it?it.file:null};abrir('cli','registrar');
+}
 /** Abre a ficha de cobranças pela UC (nova ou antiga) ou pela chave do cliente. */
 async function cbIr(uc){
   if(!cb.dados||cb.doCache){await hjEspera(()=>!cb.carregando);if(!cb.dados||cb.doCache)await cbCarregar()}
@@ -3425,7 +3452,7 @@ async function cbIr(uc){
   if(!c)throw new Error('esta UC não tem cobranças (nem na planilha de controle, nem no portal)');janelasFecham();cbDetalhe(c.k,null)}
 
 /* ===== Clientes · Cadastro (aba "Clientes" da planilha do portal) ===== */
-const cli={lista:null,busca:'',ord:'nome',desc:false,editando:null,formAberto:false,paraEditar:null,carregando:false,salvando:false};
+const cli={lista:null,busca:'',ord:'nome',desc:false,editando:null,formAberto:false,paraEditar:null,daFat:null,vez:0,carregando:false,salvando:false};
 const CLI_CAMPOS=['nome','doc','telefone','email','endereco','cep','cidade','uf','uc','distribuidora','plano','vendedor',
   'ucAntiga','status','entrada','ug','responsavel','descPct','descSobre','vlKwh','consumo','fornecimento','usina','origem','parcela','gerExt'];
 const cliContrato=()=>areasPermitidas().includes('ana');   // R$/kWh do investidor: só TI e Admin
@@ -3456,7 +3483,7 @@ async function cliCarregar(){
   if(cli.carregando)return;cli.carregando=true;
   const bt=$('cliAtualizar');bt.disabled=true;bt.textContent='Carregando…';$('cliErro').style.display='none';
   if(!cli.lista)$('cliCorpo').innerHTML='<tr><td colspan="7" class="ana-vazio">Lendo a planilha…</td></tr>';
-  const r=await sheetApi('cli_listar',{},{espera:60000});
+  const r=await ligaLer('cli','cli_listar',{},{espera:60000});
   cli.carregando=false;bt.disabled=false;bt.textContent='↻ Atualizar';
   if(!r||!r.ok){
     let e=(r&&r.erro)||'não foi possível ler a planilha';
@@ -3471,6 +3498,7 @@ function cliAbrir(){if(!cli.lista)cliCarregar().then(cdfAbrir);else{cliRender();
 function cliAbrirRegistro(){
   cliPlanos();
   if(cli.paraEditar){const c=cli.paraEditar;cli.paraEditar=null;cliEditar(c)}   // veio do "Editar" da tabela
+  else if(cli.daFat){const f=cli.daFat;cli.daFat=null;cliEditar(null);cliPuxaFatura(f)}   // veio do "Cadastrar" de uma fatura
   else if(!cli.formAberto)cliEditar(null);                                         // formulário limpo para um cliente novo
   if(!cli.lista)cliGarantirLista().then(()=>{const o=$('cl_ug').selectedOptions[0],v=$('cl_ug').value,t=o?o.textContent:'';cliUsinas(v,v||/sem UC geradora/.test(t)?t.replace(/ \(sem UC geradora no Rateio\)$/,''):'')}).catch(()=>{});   // as usinas para escolher
 }
@@ -3552,7 +3580,7 @@ async function cliVendedores(atual){
   montar();
   if(!cliUsuarios){const r=await sheetApi('usuarios_nomes',{});if(r&&r.ok){cliUsuarios=r.usuarios||[];montar()}}
 }
-function cliEditar(c){cli.fatArq=null;try{$('cliOferta').classList.add('hidden')}catch(e){}
+function cliEditar(c){cli.fatArq=cli.fatLida=null;cli.vez++;$('cliFatBtn').disabled=false;try{$('cliOferta').classList.add('hidden')}catch(e){}
   cli.editando=c?c.id:null;
   cli.formAberto=true;
   $('cliFormTit').textContent=c?'Alterar cliente':'Registrar cliente';
@@ -3598,7 +3626,7 @@ $('cliForm').addEventListener('submit',async e=>{
   const d=cliValidar(),st=$('cliSt');
   if(!d){st.textContent='Confira os campos em vermelho.';st.className='st err';return}
   cli.salvando=true;$('cliSalvar').disabled=true;st.textContent='Salvando…';st.className='st';$('cliOferta').classList.add('hidden');
-  const arqFatura=cli.fatArq||null;
+  const arqFatura=cli.fatArq||null,jaLida=!!arqFatura&&arqFatura===cli.fatLida;
   const r=await sheetApi('cli_salvar',{dados:Object.assign({id:cli.editando||''},d)},{espera:60000});
   cli.salvando=false;$('cliSalvar').disabled=false;
   if(!r||!r.ok){
@@ -3608,38 +3636,58 @@ $('cliForm').addEventListener('submit',async e=>{
     if(r&&r.duplicado)cliErroCampo(soDig(d.uc).length>=7?'uc':'doc','Já cadastrado.');
     return}
   if(cli.lista){const i=cli.lista.findIndex(c=>c.id===r.cliente.id);if(i>=0)cli.lista[i]=r.cliente;else cli.lista.push(r.cliente)}
-  if(r.criado){   // cliente novo: limpa o formulário para registrar o próximo
+  ucPoe(r.cliente);const voltou=r.criado&&!!cli.volta;
+  if(voltou)cliFechar(true);   // veio do "Cadastrar" de uma fatura: volta para a tela em que a pessoa estava
+  else if(r.criado){   // cliente novo: limpa o formulário para registrar o próximo
     cliEditar(null);cli.fatArq=null;
     $('cliRegSub').textContent='✓ Cliente cadastrado: '+r.cliente.nome+'. Pode registrar o próximo.';
     cliOferecerProposta(r.cliente,arqFatura);
   }else{          // alteração: volta para a tela de onde veio (a tabela, quando foi por ela)
     cliFechar(true);$('cliSub').textContent='✓ Cliente alterado: '+r.cliente.nome;
   }
-  const tb=tambemTxt(r.tambem);if(tb||!r.criado)avisa('✓ '+anaEsc(r.criado?'Cliente cadastrado: ':'Cliente alterado: ')+'<b>'+anaEsc(r.cliente.nome)+'</b>'+(tb?'<br>'+tb:''));
+  const tb=tambemTxt(r.tambem),diz=x=>avisa('✓ '+anaEsc(r.criado?'Cliente cadastrado: ':'Cliente alterado: ')+'<b>'+anaEsc(r.cliente.nome)+'</b>'+(tb?'<br>'+tb:'')+(x?'<br>📄 '+anaEsc(x):''));
+  if(tb||!r.criado||voltou)diz();
   mudou('cadastro',['cli']);
+  if(!jaLida){const x=await cliFaturaNoLeitor(arqFatura,r.cliente);if(x)diz(x)}
 });
 /* Preencher o cadastro pela fatura (mesmo leitor do gerador de propostas: PDF ou foto) */
 $('cliFatBtn').onclick=()=>$('cliFatFile').click();
 $('cl_uf').addEventListener('input',()=>{$('cl_uf').dataset.padrao=''});
-$('cliFatFile').addEventListener('change',async e=>{
-  const file=e.target.files[0];e.target.value='';if(!file)return;
+$('cliFatFile').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(file)cliLerFatura(file)});
+/** Cliente novo com uma fatura que o portal já tem: na hora entram o nome e a UC; o resto vem do PDF guardado. */
+async function cliPuxaFatura(f){
+  const vez=cli.vez,st=$('cliFatSt'),poe=(k,v)=>{if(v){$('cl_'+k).value=v;$('cl_'+k).classList.add('da-fatura')}};
+  poe('nome',f.nome);poe('uc',f.uc);let file=f.file;if(!file&&!f.mes)return;
+  if(!file){
+    $('cliFatBtn').disabled=true;st.className='';st.textContent='Buscando a fatura de '+ratMesTxt(+f.mes)+' no portal…';
+    const r=await sheetApi('fat_pdf_ler',{fatura:{uc:f.uc,ref:f.mes}},{espera:60000});if(vez!==cli.vez||!sessao())return;
+    $('cliFatBtn').disabled=false;
+    if(!r||!r.ok){st.className='err';st.textContent='O PDF desta fatura não está guardado no portal: preenchi só o nome e a UC. Complete à mão ou escolha o PDF da conta.';return}
+    file=new File([b64Blob(r.b64)],'fatura.pdf',{type:'application/pdf'});
+  }
+  cli.fatLida=file;await cliLerFatura(file);
+}
+/** Preenche o que está em branco no formulário com os dados da fatura (PDF ou foto). */
+async function cliLerFatura(file){
   cli.fatArq=file;   // a mesma fatura serve para a proposta, se o vendedor quiser gerar logo depois de salvar
+  const vez=cli.vez,vale=()=>vez===cli.vez&&cli.fatArq===file;   // enquanto lia, abriram outro cliente ou escolheram outra fatura: esta não vale mais
   const st=$('cliFatSt'),bt=$('cliFatBtn');bt.disabled=true;st.className='';st.textContent='Lendo a fatura…';
   let r;
-  try{r=await lerFatura(file,m=>{st.textContent=m})}
-  catch(err){bt.disabled=false;st.className='err';st.textContent='⚠️ Não consegui ler esse arquivo'+(err&&err.message?' ('+err.message+')':'')+'. Tente o PDF da conta ou uma foto mais nítida.';return}
-  bt.disabled=false;
+  try{r=await lerFatura(file,m=>{if(vale())st.textContent=m})}
+  catch(err){if(!vale())return;bt.disabled=false;st.className='err';st.textContent='⚠️ Não consegui ler esse arquivo'+(err&&err.message?' ('+err.message+')':'')+'. Tente o PDF da conta ou uma foto mais nítida.';return}
+  if(!vale())return;bt.disabled=false;
   const d=(r&&r.d)||{},inc=(r&&r.incertos)||new Set();
   const docBruto=String(d.cnpj||d.cpf||''),docOk=!/\*/.test(docBruto)&&[11,14].includes(soDig(docBruto).length);
   let dist=String(d.distribuidora||'').split('/')[0].trim();if(/^RGE/i.test(dist))dist='RGE';
-  const achados={nome:d.titular||'',doc:docOk?mascDoc(docBruto):'',endereco:d.endereco||'',cep:d.cep?mascCep(d.cep):'',cidade:d.cidade||'',uf:(d.uf||'').toUpperCase(),uc:d.codigo_uc||'',distribuidora:dist};
-  const ROT={nome:'nome',doc:'CPF/CNPJ',endereco:'endereço',cep:'CEP',cidade:'cidade',uf:'UF',uc:'UC',distribuidora:'distribuidora'};
+  const achados={nome:d.titular||'',doc:docOk?mascDoc(docBruto):'',endereco:d.endereco||'',cep:d.cep?mascCep(d.cep):'',cidade:d.cidade||'',uf:(d.uf||'').toUpperCase(),uc:d.codigo_uc||'',distribuidora:dist,
+    fornecimento:d.fornecimento||'',consumo:(h=>h.length>=6?String(Math.round(h.reduce((a,b)=>a+b,0)/h.length)):'')((d.hist||[]).filter(v=>v>0).slice(-12))};   // média dos 12 meses (com menos de 6, não vale)
+  const ROT={nome:'nome',doc:'CPF/CNPJ',endereco:'endereço',cep:'CEP',cidade:'cidade',uf:'UF',uc:'UC',distribuidora:'distribuidora',fornecimento:'tipo de fornecimento',consumo:'consumo médio'};
   const CHAVE_INC={nome:'titular',doc:d.cnpj?'cnpj':'cpf',uc:'codigo_uc'};
-  const pos=[],dif=[],falta=[];
+  const pos=[],dif=[],falta=[],vez0=cli.fatLida===file;   // vez0: o nome e a UC já tinham vindo desta mesma fatura
   Object.keys(achados).forEach(k=>{
     const el=$('cl_'+k),novo=String(achados[k]).replace(/\s+/g,' ').trim(),atual=k==='uf'&&el.dataset.padrao==='1'?'':el.value.trim();   // o RS padrão não segura a UF da fatura
     if(!novo){falta.push(ROT[k]);return}
-    if(!atual){el.value=novo;el.classList.add('da-fatura');el.classList.toggle('unsure',inc.has(CHAVE_INC[k]||k));cliErroCampo(k,'');pos.push(ROT[k])}
+    if(!atual||(vez0&&el.classList.contains('da-fatura'))){el.value=novo;el.classList.add('da-fatura');el.classList.toggle('unsure',inc.has(CHAVE_INC[k]||k));cliErroCampo(k,'');pos.push(ROT[k])}
     else if(soDig(atual)!==soDig(novo)||(!soDig(novo)&&atual.toLowerCase()!==novo.toLowerCase()))dif.push(`${ROT[k]} (na fatura: ${novo})`);
   });
   const partes=[];
@@ -3648,10 +3696,22 @@ $('cliFatFile').addEventListener('change',async e=>{
   if(falta.length)partes.push('Não achei na fatura: '+falta.join(', ')+(falta.includes('CPF/CNPJ')&&/\*/.test(docBruto)?' (o CPF vem escondido na conta)':'')+'.');
   if(r&&r.origem&&r.origem!=='pdf'&&pos.length)partes.push('Os dados vieram de uma foto: confira tudo antes de salvar'+([...inc].length?', principalmente os campos em amarelo':'')+'.');
   partes.push('Telefone, e-mail e vendedor não vêm na fatura.');
+  if(pos.length&&num(d.inj_te)>0&&!$('cl_status').value.trim())partes.push('☀️ A conta já traz energia injetada: se ele já recebe da OZZ, escolha CONECTADO no Status.');
   st.className=pos.length?'ok':'err';
   st.textContent=pos.length||dif.length?partes.join(' '):'⚠️ Não reconheci os dados nessa fatura. Preencha à mão ou tente outro arquivo.';
-});
-$('cliNovo').onclick=()=>{cli.formAberto=false;cli.volta=null;abrir('cli','registrar')};
+}
+/** A conta usada no cadastro também entra no Leitor (dados, 12 meses de consumo e PDF). Só o PDF digital da RGE desta UC: foto e escaneada precisam de conferência. */
+async function cliFaturaNoLeitor(file,c){
+  if(!file||!irPode('leitor')||!(/\.pdf$/i.test(file.name)||file.type==='application/pdf'))return '';
+  try{
+    const t=await readPdf(file),d=parseCPFL(t);if(!d||!d.codigo_uc)return '';
+    const it=lfCampos(t,d,false).it;if(!it.mes||![c.uc,c.ucAntiga].some(u=>soDig(u)===soDig(it.uc)))return '';
+    const r=await sheetApi('fat_salvar',{faturas:[lfParaScript({...it,arquivo:file.name})]},{espera:120000});if(!r||!r.ok)return '';
+    const p=await sheetApi('fat_pdf',{pdf:{uc:it.uc,mes:it.mes,titular:it.titular||'',b64:await lerB64(file)}},{espera:120000});
+    mudou('fatura');return 'A fatura de '+ratMesTxt(it.mes)+' também ficou no Leitor'+(p&&p.ok?', com o PDF':'')+'.';
+  }catch(e){return ''}
+}
+$('cliNovo').onclick=()=>{cli.formAberto=false;cli.volta=cli.daFat=null;abrir('cli','registrar')};
 // escolher o plano preenche o desconto com o % do plano (se estava vazio ou era o do plano anterior); dá para mudar à mão
 $('cl_plano').addEventListener('change',e=>{
   const pd=n=>{const p=cfg.planos.find(x=>x.nome===n);return p?String(p.desc):''};
@@ -3682,6 +3742,7 @@ $('cliVerTabela').onclick=()=>abrir('cli','tabela');
 $('cliCancelar').onclick=()=>cliFechar(true);
 $('cliAtualizar').onclick=()=>{cdf.r=null;cdf.msg='';cliCarregar().then(cdfAbrir)};
 $('cliBusca').oninput=e=>{cli.busca=e.target.value.trim();cliRender()};
+$('cliForm').addEventListener('input',e=>e.target.classList.remove('da-fatura','unsure'));   // digitou por cima: não é mais o que veio da fatura
 $('cl_doc').addEventListener('input',e=>{e.target.value=mascDoc(e.target.value)});
 $('cl_telefone').addEventListener('input',e=>{e.target.value=mascTel(e.target.value)});
 $('cl_cep').addEventListener('input',e=>{e.target.value=mascCep(e.target.value)});
@@ -3821,8 +3882,21 @@ function calcCobranca(x,plano){
   const desconto=plano.pct*base,cobranca=semDesc-desconto,investidor=inj*plano.vlKwh;
   return {semDesc:r2(semDesc),desconto:r2(desconto),cobranca:r2(cobranca),investidor:r2(investidor),repassado:r2(rep)};
 }
-const lf={itens:[],salvando:false};
-function lfAbrir(){lfRender();pfPainel();abCarregar();if(!lfnl.lista)lfNlCarregar();if(!lfh.linhas)lfhCarregar();ucTiposCarregar().then(()=>{if(lf.itens.length)lfRender()})}
+const lf={itens:[],salvando:false,semCad:[]};
+function lfAbrir(){
+  lfRender();lfSemCad();if(lfh.linhas)lfhRender();ucTiposCarregar().then(lfUcs);
+  if(lf.abrindo)return;   // a página abre a mesma tela mais de uma vez enquanto confere a sessão: uma leitura só
+  const v=lf.abrindo=Promise.all([pfPainel(),abCarregar(),lfnl.lista||lfNlCarregar(),lfh.linhas||lfhCarregar()]).catch(()=>{}).then(()=>{if(lf.abrindo===v)lf.abrindo=null});
+}
+/** Chegou a lista das UCs (quem é cliente, quem é usina): os nomes viram caminho e aparece quem ainda não tem cadastro. */
+function lfUcs(){if(lf.itens.length)lfRender();lfSemCad();if(lfh.linhas)lfhRender()}
+/** Faturas de UCs que não são de ninguém do cadastro. l = as que o script acabou de apontar ([{uc,nome,mes}]); ficam até alguém cadastrar. */
+function lfSemCad(l){
+  (l||[]).forEach(x=>{const i=lf.semCad.findIndex(o=>soDig(o.uc)===soDig(x.uc));if(i<0)lf.semCad.push(x);else if(+x.mes>=+lf.semCad[i].mes)lf.semCad[i]=x});
+  const v=irPode('novo')?lf.semCad.filter(x=>ucSemCad(x.uc)):[],box=$('lfSemCad'),E=anaEsc;box.hidden=!v.length;
+  box.innerHTML=v.length?`<b>${v.length===1?'1 fatura é de uma UC sem cadastro':v.length+' faturas são de UCs sem cadastro'}</b><p>Cadastre com os dados da própria conta. Depois de salvar, você volta para cá.</p><ul>${
+    v.slice(0,30).map(x=>`<li><span><b>${E(x.nome||'(sem nome)')}</b><small>UC ${E(x.uc)} · fatura de ${ratMesTxt(+x.mes)}</small></span>${irBt('novo',[x.uc,x.mes,x.nome||''].join('|'),'➕ Cadastrar','cb-passo')}</li>`).join('')}</ul>${v.length>30?`<p>E mais ${v.length-30}: veja no histórico abaixo, no filtro “Sem cadastro”.</p>`:''}`:'';
+}
 /* PDF escaneado (só imagem): cada página vira imagem e passa pelo leitor de fotos (Tesseract, no próprio navegador).
    O texto lido vai para os mesmos leitores dos PDFs digitais; a fatura fica marcada para conferir antes de guardar. */
 async function lfOcrTexto(file,it){
@@ -4042,7 +4116,7 @@ async function pfVerificar(manual){
   if(!window.pdfjsLib){if(manual)pfDiz('⚠️ '+SEM.replace(/^o/,'O')+'.',{erro:true,soPainel:true});return}
   const vez=pf.vez,saiu=()=>vez!==pf.vez;   // saiu do portal no meio: para e não mostra nada
   pf.lendo=true;store.set('ozz_pf_ver',Date.now());pfRender();
-  const s={nova:0,completada:0,repetida:0,naolida:0,saiu:0},meio=new Set(),dorme=ms=>new Promise(ok=>setTimeout(ok,ms));
+  const s={nova:0,completada:0,repetida:0,naolida:0,saiu:0},cad={n:0,sem:[]},meio=new Set(),dorme=ms=>new Promise(ok=>setTimeout(ok,ms));
   let feitos=0,total=0,erro='',tenta=0,voltas=0,outros=0,aviso='';
   if(manual)pfDiz('Abrindo as pastas…',{soPainel:true});
   try{
@@ -4062,26 +4136,27 @@ async function pfVerificar(manual){
       let g=await guarda();if(!g||!g.ok){await dorme(6000);g=await guarda()}   // caiu a internet no meio: repetir não duplica
       if(!g||!g.ok){erro=(g&&g.erro)||'sem resposta da planilha';break}
       let n=0;g.itens.forEach(r=>{if(r.st==='erro'||r.st==='depois'){meio.add(r.id);return}n++;s[r.st==='completada'&&meio.has(r.id)?'nova':r.st]++});
-      feitos+=n;
+      feitos+=n;cad.n+=g.cadastro||0;cad.sem.push(...(g.semCadastro||[]));
       if(g.drive){erro=g.drive;break}
       if(n)tenta=0;else if(++tenta>3)erro=(g.itens.find(r=>r.msg)||{}).msg||'a planilha está gravando outra coisa; tente daqui a pouco';else await dorme(8000);
     }
   }catch(e){erro=e&&e.message||String(e)}
   pf.lendo=false;if(saiu())return;
   pfRender();
-  const entrou=s.nova+s.completada,mexeu=entrou+s.repetida+s.naolida+s.saiu;
-  const txt=[entrou&&pfN(entrou,'fatura entrou','faturas entraram'),s.repetida&&pfN(s.repetida,'repetida descartada','repetidas descartadas'),s.naolida&&pfN(s.naolida,'não lida','não lidas')+' (motivo no Leitor, em Faturas não lidas guardadas)',s.saiu&&pfN(s.saiu,'já tinha entrado','já tinham entrado')].filter(Boolean).join(' · ');
+  const entrou=s.nova+s.completada,mexeu=entrou+s.repetida+s.naolida+s.saiu;lfSemCad(cad.sem);const nSem=new Set(cad.sem.map(x=>lfDig(x.uc))).size;
+  const txt=[entrou&&pfN(entrou,'fatura entrou','faturas entraram'),s.repetida&&pfN(s.repetida,'repetida descartada','repetidas descartadas'),s.naolida&&pfN(s.naolida,'não lida','não lidas')+' (motivo no Leitor, em Faturas não lidas guardadas)',s.saiu&&pfN(s.saiu,'já tinha entrado','já tinham entrado'),
+    cad.n&&'cadastro completado em '+pfN(cad.n,'cliente','clientes'),nSem&&pfN(nSem,'UC sem cadastro','UCs sem cadastro')+' (cadastre pelo Leitor)'].filter(Boolean).join(' · ');
   if(erro){   // na verificação automática, falha de internet ou planilha ocupada fica quieta: ela tenta de novo sozinha
     if(manual||mexeu||(/Drive/.test(erro)&&!pf.erroDito)){pf.erroDito=true;pfDiz('⚠️ Pastas: '+erro+(txt?' · antes disso: '+txt:'')+(mexeu||/Drive/.test(erro)?'. O que faltou continua nas pastas.':''),{fim:true,erro:true,fica:true})}
     else pfDiz('');
   }else if(mexeu)pfDiz('✓ Pastas: '+txt,{fim:true,fica:!!s.naolida});
   else pfDiz(manual?aviso||(outros?pfN(outros,'fatura já está sendo lida','faturas já estão sendo lidas')+' em outro computador.':'✓ Nada novo nas pastas.'):'',{soPainel:true});
-  if(mexeu)pf.sujo=true;
+  if(mexeu){pf.sujo=true;LIGA_QUEM.fatura.forEach(k=>{ligaVez[k]=(ligaVez[k]||0)+1})}
   if(pfNoLeitor())pfPainel();
   if(mexeu){lfNlCarregar().then(()=>{if(catAtual==='ini'&&ultimoItem.ini==='hoje'&&!hj.carregando)hjRender()});if(pfNoLeitor()){lfhCarregar();abCarregar()}else lfh.linhas=null}
 }
 /* chegou fatura pelas pastas: as outras telas releem a planilha na próxima vez que abrirem (a que está aberta não muda no meio do uso) */
-function pfReler(){if(!pf.sujo)return;pf.sujo=false;rat.dados=null;tf.linhas=null;cb.dados=null}
+function pfReler(){if(!pf.sujo)return;pf.sujo=false;LIGA_QUEM.fatura.forEach(k=>{if(k!=='lfh')try{LIGA_LEITURA[k]()}catch(e){}})}
 /* sozinho: pouco depois de abrir o portal e a cada 10 minutos com ele aberto. No celular, só pelo botão */
 const pfPode=()=>{try{return isGoogle()&&!!sessTok()&&sheetReady()&&perfilVisto()===perfilReal()&&areasPermitidas().includes('lei')}catch(e){return false}};
 async function pfAuto(){
@@ -4194,7 +4269,7 @@ const lfh={linhas:null,filtro:'conf',busca:''};
 async function lfhCarregar(){
   if(!$('lfhCorpo'))return;
   if(!lfh.linhas)$('lfhCorpo').innerHTML='<p class="lf-hist-vazio">Carregando…</p>';
-  const r=await sheetApi('fat_hist',{dados:{max:800}},{espera:60000});
+  const r=await ligaLer('lfh','fat_hist',{dados:{max:800}},{espera:60000});
   if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler o histórico';if(/desconhecida/.test(e))e='atualize o script da planilha do portal (versão 90) para ver o histórico';$('lfhCorpo').innerHTML='<p class="lf-hist-vazio">⚠️ '+anaEsc(e)+'</p>';return}
   lfh.linhas=r.linhas||[];lfhRender();lfhRola();
 }
@@ -4203,6 +4278,7 @@ function lfhFiltradas(){
   return (lfh.linhas||[]).filter(x=>{
     if(lfh.filtro==='conf'&&(!x.plan||x.confEm))return false;
     if(lfh.filtro==='prob'&&!/^(Diferente|Linha|Escaneada)/.test(x.plan))return false;
+    if(lfh.filtro==='sem'&&!ucSemCad(x.uc))return false;
     return !q||sem(x.tit).includes(q)||(qd.length>=3&&lfDig(x.uc).includes(qd));
   });
 }
@@ -4211,11 +4287,13 @@ function lfhRender(){
   const ref=m=>/^\d{6}$/.test(m)?m.slice(4)+'/'+m.slice(0,4):E(m||'—');
   const todas=(lfh.linhas||[]).length,pend=(lfh.linhas||[]).filter(x=>x.plan&&!x.confEm).length;
   $('lfhFiltro').options[0].textContent='Para conferir ('+pend+')';
-  if(!L.length){$('lfhCorpo').innerHTML='<p class="lf-hist-vazio">'+(todas?(lfh.filtro==='conf'?'Nada para conferir. ✓':'Nenhuma fatura com esse filtro.'):'Nenhuma fatura guardada ainda.')+'</p>';return}
+  const nSem=new Set((lfh.linhas||[]).filter(x=>ucSemCad(x.uc)).map(x=>soDig(x.uc))).size;let oSem=$('lfhFiltro').querySelector('[value="sem"]');   // o filtro só existe quando há alguém sem cadastro
+  if(nSem&&!oSem){oSem=new Option('','sem');$('lfhFiltro').append(oSem)}if(oSem){if(nSem||lfh.filtro==='sem')oSem.textContent='Sem cadastro ('+nSem+')';else oSem.remove()}
+  if(!L.length){$('lfhCorpo').innerHTML='<p class="lf-hist-vazio">'+(todas?(lfh.filtro==='conf'?'Nada para conferir. ✓':lfh.filtro==='sem'?'Todas as UCs das faturas têm cadastro. ✓':'Nenhuma fatura com esse filtro.'):'Nenhuma fatura guardada ainda.')+'</p>';return}
   $('lfhCorpo').innerHTML=`<div class="ana-scroll"><table><thead><tr><th>Subiu</th><th>Cliente</th><th>Ref.</th><th>Vencimento</th><th class="num">Saldo</th><th class="num">Rateio</th><th>Aba do mês</th><th></th></tr></thead><tbody>`+
     L.slice(0,200).map(x=>{const k=lfh.linhas.indexOf(x),pode=/^(Diferente|Linha|Escaneada)/.test(x.plan)||!x.plan;
       return `<tr><td data-l="Subiu">${E(x.lido||'—')}<small>${E(x.por||'')}</small></td>
-      <td data-l="Cliente"><b>${E(x.tit||'—')}</b><small>UC ${E(x.uc)}</small></td><td data-l="Ref.">${ref(x.mes)}</td><td data-l="Vencimento">${E(x.venc||'—')}</td>
+      <td data-l="Cliente"><b>${ucNome(x.uc,x.tit||'—')}</b><small>UC ${E(x.uc)}</small>${ucSemCad(x.uc)?irBt('novo',[x.uc,x.mes,x.tit||''].join('|'),'➕ Cadastrar este cliente'):''}</td><td data-l="Ref.">${ref(x.mes)}</td><td data-l="Vencimento">${E(x.venc||'—')}</td>
       <td class="num" data-l="Saldo">${x.saldo!=null?n(x.saldo)+' kWh':'—'}</td><td class="num" data-l="Rateio">${x.part!=null?n(x.part,2)+'%':'—'}</td>
       <td data-l="Aba do mês">${x.plan?lfPlanTag(x.plan,x.det):'<small>antes da versão 90</small>'}<div class="lfh-det">${E(x.det||'')}</div>${x.confEm?`<div class="lfh-conf">✓ Conferido · ${E(x.confPor)} · ${E(x.confEm)}</div>`:''}</td>
       <td><div class="lfh-acoes">${x.pdf?`<button type="button" class="btn sec sm" data-h-pdf="${k}">Ver PDF</button>`:''}
@@ -4238,7 +4316,7 @@ $('lfhCorpo').addEventListener('click',async e=>{
     const r=await sheetApi('fat_ctl',{dados:{itens:[{uc:x.uc,mes:x.mes}],escaneada:esc}},{espera:90000});
     if(!r||!r.ok){alert('Não deu para preencher: '+((r&&r.erro)||'erro'));b.disabled=false;b.textContent=txt;return}
     const p=(r.itens||[])[0];if(p){x.plan=p.st;x.det=p.det;x.confEm='';x.confPor=''}
-    lfhRender();return;
+    lfhRender();abCarregar();return;
   }
   const r=await sheetApi('fat_conferir',{dados:{uc:x.uc,mes:x.mes,desfazer:ix==='hDesf'}},{espera:40000});
   if(!r||!r.ok){alert('Não deu para marcar: '+((r&&r.erro)||'erro'));b.disabled=false;b.textContent=txt;return}
@@ -4249,7 +4327,7 @@ function lfRender(){
   $('lfTabela').hidden=!L.length;$('lfAcoes').hidden=!L.length;
   $('lfCorpo').innerHTML=L.map((i,k)=>i.estado==='lendo'?`<tr data-lendo><td class="tit"><b>${E(i.arquivo)}</b><small>${E(i.prog||'lendo…')}</small></td><td colspan="10"></td></tr>`
     :i.estado==='erro'?`<tr><td class="tit"><b>${E(i.arquivo)}</b><span class="rat-tag err">NÃO LIDA</span></td><td colspan="9" style="white-space:normal">${E(i.erro)}</td><td><div class="ana-acoes"><button type="button" data-lf-tira="${k}">Tirar</button></div></td></tr>`
-    :`<tr><td class="tit"><b>${E(i.uc)}</b>${ucTag(i.uc)}<small>${E(i.titular)}${(()=>{const t=ucTipo(i.uc);return t&&t.tipo==='usina'?(t.nome?' · usina '+E(t.nome):'')+(i.geracaoMed?' · gerou '+n(i.geracaoMed)+' kWh':''):''})()}</small>${i.salva?'<span class="rat-tag info">GUARDADA</span>':''}${i.plan?lfPlanTag(i.plan.st,i.plan.det):''}${i.ocr&&!i.conferido?`<span class="rat-tag warn" title="PDF escaneado: os números foram lidos da imagem. Abra em Ver tudo, confira com a fatura e clique em Conferi">CONFERIR · ESCANEADO</span>`:''}${i.ocr&&i.ucDuvida&&!i.conferido?'<small style="color:var(--err)">UC incompleta: corrija no "Conferi"</small>':''}${i.ocr&&!i.contaOk?'<small>linhas da conta não conferem: o cálculo da cobrança não usa esta fatura</small>':''}${i.aviso&&!i.salva?`<span class="rat-tag warn">OUTRO VALOR NO PORTAL</span><small>${E(i.aviso)}</small>`:''}</td>
+    :`<tr><td class="tit"><b>${E(i.uc)}</b>${ucTag(i.uc)}<small>${ucNome(i.uc,i.titular)}${(()=>{const t=ucTipo(i.uc);return t&&t.tipo==='usina'?(t.nome?' · usina '+E(t.nome):'')+(i.geracaoMed?' · gerou '+n(i.geracaoMed)+' kWh':''):''})()}</small>${i.salva?'<span class="rat-tag info">GUARDADA</span>':''}${i.plan?lfPlanTag(i.plan.st,i.plan.det):''}${i.ocr&&!i.conferido?`<span class="rat-tag warn" title="PDF escaneado: os números foram lidos da imagem. Abra em Ver tudo, confira com a fatura e clique em Conferi">CONFERIR · ESCANEADO</span>`:''}${i.ocr&&i.ucDuvida&&!i.conferido?'<small style="color:var(--err)">UC incompleta: corrija no "Conferi"</small>':''}${i.ocr&&!i.contaOk?'<small>linhas da conta não conferem: o cálculo da cobrança não usa esta fatura</small>':''}${i.aviso&&!i.salva?`<span class="rat-tag warn">OUTRO VALOR NO PORTAL</span><small>${E(i.aviso)}</small>`:''}</td>
       <td data-l="Ref.">${i.mes?String(i.mes%100).padStart(2,'0')+'/'+Math.floor(i.mes/100):'—'}</td><td class="num" data-l="Consumo">${n(i.consumo)}</td>
       <td class="num" data-l="Injetada" title="${E(i.injetadaMeses||'')}">${n(i.injetada)}</td><td class="num" data-l="Saldo">${n(i.saldo,1)}</td>
       <td class="num" data-l="Particip.">${i.participacao!=null?n(i.participacao,2)+'%':'—'}</td><td data-l="Fornecimento">${E(i.fornecimento||'—')}</td>
@@ -4330,39 +4408,49 @@ $('lfCorpo').addEventListener('click',e=>{const cf=e.target.closest('button[data
     if(!lfUcValida(uc)){alert('A UC precisa estar completa, como 1.575.566.001-07 ou 763.071.001-39 (ou a antiga, com 10 dígitos).');return}
     it.uc=uc;it.ucDuvida=false;it.conferido=true;lfRender();return}const v=e.target.closest('button[data-lf-ver]');if(v){const it=lf.itens[+v.dataset.lfVer];it.aberta=!it.aberta;lfRender();return}const b=e.target.closest('button[data-lf-tira]');if(!b)return;lf.itens.splice(+b.dataset.lfTira,1);lfRender()});
 $('lfLimpar').onclick=()=>{lf.itens=[];$('lfMsg').textContent='';lfRender()};
-$('lfSalvar').onclick=async()=>{
-  const pend=lf.itens.filter(i=>i.estado==='ok'&&!i.salva&&!lfFaltaConferir(i));if(!pend.length||lf.salvando)return;
-  lf.salvando=true;lfRender();$('lfMsg').textContent='Guardando…';
-  // em lotes de 100 (uma pasta pode ter centenas de faturas)
-  const r={ok:true,faturas:0,atualizadas:0,historico:0,fornecimento:0,usinas:0,ignoradas:[]},pl={preenchidas:0,iguais:0,diferentes:0,semLinha:0,ocr:0,erro:''};
+/** Guarda no portal as faturas já lidas, em lotes de 100 (uma pasta pode ter centenas). É o mesmo caminho para o Leitor e a Tabela de faturas.
+    Devolve a soma do que o script fez: { ok, erro, feitas, faturas, atualizadas, …, tabela (null = script antigo), pl (aba do mês) }. */
+async function lfGravar(pend,diz){
+  const pl={preenchidas:0,iguais:0,diferentes:0,semLinha:0,ocr:0,erro:''},r={ok:true,erro:'',feitas:0,faturas:0,atualizadas:0,historico:0,fornecimento:0,usinas:0,cadastro:0,semCadastro:[],ignoradas:[],tabela:null,pl};
   for(let k=0;k<pend.length;k+=100){
-    const lote=pend.slice(k,k+100);if(pend.length>100)$('lfMsg').textContent=`Guardando… (${Math.min(k+100,pend.length)}/${pend.length})`;
+    const lote=pend.slice(k,k+100);diz(pend.length>100?`Guardando… (${Math.min(k+100,pend.length)}/${pend.length})`:'Guardando…');
     const rl=await sheetApi('fat_salvar',{faturas:lote.map(lfParaScript)},{espera:120000});
-    if(!rl||!rl.ok){lf.salvando=false;$('lfMsg').textContent='⚠️ '+((rl&&rl.erro)||'não foi possível guardar')+(k?` (as ${k} primeiras foram guardadas)`:'');lfRender();return}
-    lote.forEach(i=>{i.salva=true});
+    if(!rl||!rl.ok){r.ok=false;r.erro=((rl&&rl.erro)||'não foi possível guardar')+(k?` (as ${k} primeiras foram guardadas)`:'');break}
+    lote.forEach(i=>{i.salva=true});r.feitas+=lote.length;
+    if(rl.tabela){r.tabela=r.tabela||{novos:0,atualizados:0};r.tabela.novos+=rl.tabela.novos||0;r.tabela.atualizados+=rl.tabela.atualizados||0;if(rl.tabela.erro)r.tabela.erro=rl.tabela.erro}
     if(rl.planilha)(rl.planilha.itens||[]).forEach(p=>{const it=lote.find(i=>lfDig(i.uc)===lfDig(p.uc)&&+i.mes===+p.mes);if(it)it.plan=p});
     if(rl.planilha)['preenchidas','iguais','diferentes','semLinha','ocr'].forEach(c=>{pl[c]+=rl.planilha[c]||0});
-    if(rl.planilhaErro)pl.erro=rl.planilhaErro;['faturas','atualizadas','historico','fornecimento','usinas'].forEach(c=>{r[c]+=rl[c]||0});r.ignoradas=r.ignoradas.concat(rl.ignoradas||[]);
+    if(rl.planilhaErro)pl.erro=rl.planilhaErro;['faturas','atualizadas','historico','fornecimento','usinas','cadastro'].forEach(c=>{r[c]+=rl[c]||0});r.ignoradas=r.ignoradas.concat(rl.ignoradas||[]);r.semCadastro=r.semCadastro.concat(rl.semCadastro||[]);
   }
+  return r;
+}
+$('lfSalvar').onclick=async()=>{
+  const pend=lf.itens.filter(i=>i.estado==='ok'&&!i.salva&&!lfFaltaConferir(i));if(!pend.length||lf.salvando)return;
+  lf.salvando=true;lfRender();
+  const r=await lfGravar(pend,x=>{$('lfMsg').textContent=x}),pl=r.pl;
   lf.salvando=false;
+  if(!r.ok){$('lfMsg').textContent='⚠️ '+r.erro;if(r.feitas){mudou('fatura',['lfh']);lfSemCad(r.semCadastro);lfhCarregar()}lfRender();return}
   // as que estavam na lista de não lidas e agora foram guardadas saem dela
   {const ch=pend.map(i=>i.chave).filter(Boolean);if(ch.length&&lfnl.lista&&lfnl.lista.some(x=>ch.includes(x.chave)))sheetApi('fat_nl',{nl:{op:'ok',chaves:ch}},{espera:60000}).then(()=>lfNlCarregar())}
-  ucTiposCarregar(true);
-  $('lfMsg').textContent=`✓ ${r.faturas} nova${r.faturas===1?'':'s'}, ${r.atualizadas} atualizada${r.atualizadas===1?'':'s'} · ${r.historico} meses de histórico acrescentados`+(r.fornecimento?` · fornecimento preenchido em ${r.fornecimento} beneficiária${r.fornecimento>1?'s':''}`:'')+(r.usinas?` · ${r.usinas} de usina${r.usinas===1?'':'s'} (ficam separadas: pasta Usinas geradoras, fora das Cobranças)`:'')+(r.cobrancas&&(r.cobrancas.criadas||r.cobrancas.recalculadas)?` · cobranças do portal: ${r.cobrancas.criadas} criada${r.cobrancas.criadas===1?'':'s'}, ${r.cobrancas.recalculadas} recalculada${r.cobrancas.recalculadas===1?'':'s'}`+(r.cobrancas.faltaPlano?` (${r.cobrancas.faltaPlano} sem o % de desconto do cliente)`:''):'')+(r.ignoradas&&r.ignoradas.length?` · ignoradas: ${r.ignoradas.join('; ')}`:'')+lfPlanResumo(pl);
-  if(typeof rat!=='undefined')rat.dados=null;   // o rateio relê as abas na próxima vez que abrir
-  try{cb.dados=null}catch(e){}                   // as cobranças também (usam as faturas lidas)
+  ucTiposCarregar(true).then(lfUcs);
+  $('lfMsg').textContent=`✓ ${r.faturas} nova${r.faturas===1?'':'s'}, ${r.atualizadas} atualizada${r.atualizadas===1?'':'s'} · ${r.historico} meses de histórico acrescentados`+(r.fornecimento?` · fornecimento preenchido em ${r.fornecimento} beneficiária${r.fornecimento>1?'s':''}`:'')+(r.cadastro?` · cadastro completado em ${r.cadastro} cliente${r.cadastro>1?'s':''}`:'')+(r.usinas?` · ${r.usinas} de usina${r.usinas===1?'':'s'} (ficam separadas: pasta Usinas geradoras, fora das Cobranças)`:'')+(r.cobrancas&&(r.cobrancas.criadas||r.cobrancas.recalculadas)?` · cobranças do portal: ${r.cobrancas.criadas} criada${r.cobrancas.criadas===1?'':'s'}, ${r.cobrancas.recalculadas} recalculada${r.cobrancas.recalculadas===1?'':'s'}`+(r.cobrancas.faltaPlano?` (${r.cobrancas.faltaPlano} sem o % de desconto do cliente)`:''):'')+(r.ignoradas&&r.ignoradas.length?` · ignoradas: ${r.ignoradas.join('; ')}`:'')+lfPlanResumo(pl);
+  mudou('fatura',['lfh']);lfSemCad(r.semCadastro);   // Rateio, Cobranças, Contas a pagar, ficha e as outras telas leem de novo quando abrirem
   lfRender();lfhCarregar();abCarregar();
   // depois dos dados, os PDFs vão para a pasta "Faturas RGE (portal OZZ)" no Drive de quem implantou o script
   await lfEnviarPdfs(pend.filter(i=>(i.file||i.driveId)&&!i.pdfOk),$('lfMsg').textContent);
 };
 /* Envio dos PDFs ao Drive: 3 de cada vez (script versão 48 em diante; antes, um por um), com aviso para não fechar a página.
    Para quando o mesmo erro do Drive se repete (falta de autorização, por exemplo) e deixa um botão para tentar de novo. */
-const lfPdf={enviando:false,falhas:[]};
+const lfPdf={enviando:false,falhas:[],vez:null};
 window.addEventListener('beforeunload',e=>{if(lfPdf.enviando){e.preventDefault();e.returnValue='Os PDFs ainda estão sendo guardados no Drive.';return e.returnValue}});
-async function lfEnviarPdfs(lista,base){
-  if(!lista.length||lfPdf.enviando)return;
+async function lfEnviarPdfs(lista,base,msg){   // msg = onde mostrar o andamento (padrão: embaixo da lista do Leitor)
+  if(!lista.length)return;
+  while(lfPdf.vez){(msg||$('lfMsg')).textContent=base+' · os PDFs vão para o Drive assim que os de antes terminarem';await lfPdf.vez}   // guardaram outras faturas enquanto as primeiras ainda subiam
+  await (lfPdf.vez=lfPdfRemessa(lista,base,msg||$('lfMsg')).finally(()=>{lfPdf.vez=null}));
+}
+async function lfPdfRemessa(lista,base,msg){
   lfPdf.enviando=true;$('lfPdfDeNovo').classList.add('hidden');
-  let ok=0,feitos=0,par=1,parar='',seguidas=0;const erros=[],fila=lista.slice(),total=lista.length,msg=$('lfMsg');
+  let ok=0,feitos=0,par=1,parar='',seguidas=0;const erros=[],fila=lista.slice(),total=lista.length;
   const mostra=()=>{msg.textContent=base+` · guardando os PDFs no Drive: ${feitos}/${total}`+(erros.length?` (${erros.length} com erro)`:'')+' · não feche esta página até terminar'};
   const um=async i=>{
     let pdf;
@@ -4385,12 +4473,12 @@ async function lfEnviarPdfs(lista,base){
   // o primeiro vai sozinho (a resposta diz a versão do script); da versão 48 em diante, três ao mesmo tempo
   await processa(fila.shift());
   await Promise.all(Array.from({length:par},trabalhador));
-  lfPdf.enviando=false;
-  lfPdf.falhas=lista.filter(i=>!i.pdfOk);
-  const faltam=lfPdf.falhas.length,E=e=>String(e).replace(/ação desconhecida/,'atualize o script da planilha para a versão 48');
+  lfPdf.enviando=false;if(ok)mudou('fatura',['lfh']);   // o "Ver PDF" aparece nas outras telas
+  const faltam=lista.filter(i=>!i.pdfOk).length,E=e=>String(e).replace(/ação desconhecida/,'atualize o script da planilha para a versão 48');
   msg.textContent=base+` · ${ok} PDF${ok===1?'':'s'} guardado${ok===1?'':'s'} no Drive`+
     (parar?` · ⚠️ parei: ${E(parar)}`:'')+(faltam?` · ${faltam} PDF${faltam===1?'':'s'} sem guardar`+(!parar&&erros.length?` (${erros.slice(0,3).map(x=>x.i.arquivo.split(/[\/›]/).pop().trim()+': '+E(x.e)).join('; ')}${erros.length>3?'…':''})`:''):'');
-  $('lfPdfDeNovo').classList.toggle('hidden',!faltam);
+  lfPdf.falhas=lfPdf.falhas.filter(i=>!i.pdfOk&&!lista.includes(i)).concat(lista.filter(i=>!i.pdfOk));
+  $('lfPdfDeNovo').classList.toggle('hidden',!lfPdf.falhas.length);
 }
 $('lfPdfDeNovo').onclick=()=>{const l=lfPdf.falhas.filter(i=>!i.pdfOk&&(i.file||i.driveId));if(l.length)lfEnviarPdfs(l,'Tentando de novo')};
 
@@ -4558,7 +4646,7 @@ function ratGuardou(r,ug,mes,ger,base,linhas,nome){
 async function ratCarregar(){
   if(rat.carregando)return;rat.carregando=true;$('ratErro').style.display='none';
   if(!rat.dados)$('ratCorpo').innerHTML='<tr><td colspan="14" class="ana-vazio">Lendo as abas de rateio…</td></tr>';
-  const r=await sheetApi('rat_dados',{},{espera:60000});rat.carregando=false;
+  const r=await ligaLer('rat','rat_dados',{},{espera:60000});rat.carregando=false;
   if(!r||!r.ok){$('ratErro').textContent='⚠️ '+((r&&r.erro)||'não foi possível ler a planilha');$('ratErro').style.display='block';return}
   rat.dados=r;ratMexeu();if(r.planilha)$('ratLinkPlan').href=r.planilha;
   const p=rat.pedido;rat.pedido=null;
@@ -4918,7 +5006,7 @@ async function propostaPdfLocal(V){
 /* ===== Tabela de faturas (secretaria): lê o PDF e guarda cliente, UC, ref., vencimento, total, CNPJ/CPF, consumo dos 12 meses
    (uma coluna por mês do ano: o histórico da fatura cobre os últimos 12) e a energia injetada. Aba "Tabela de Faturas" da planilha. */
 const TF_MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
-const tf={linhas:null,ref:'',busca:''};
+const tf={linhas:null,ref:'',busca:'',faltam:0,velho:false,lendo:null,subindo:false};
 async function tfLerPdf(file){const t=await readPdf(file);return tfCampos(t,parseCPFL(t),file.name)}
 function tfCampos(t,d,arquivo){
   if(!d||!d.codigo_uc)throw new Error(t.replace(/\s/g,'').length<80?'PDF escaneado (só imagem): baixe a conta digital no site da CPFL':'não parece uma fatura da RGE/CPFL');
@@ -4929,26 +5017,47 @@ function tfCampos(t,d,arquivo){
   return {cliente:d.titular||'',uc:d.codigo_uc,ref,venc:e.vencimento||'',total:e.valor!=null&&isFinite(e.valor)?e.valor:'',doc:e.doc?e.doc.replace(/^(CPF|CNPJ)\s*/,''):(d.cnpj||d.cpf||''),
     consumo:cons,injetada:num(d.inj_te)>0?Math.round(num(d.inj_te)):(e.geracaoMed||0),arquivo};   // usina: a energia injetada que o medidor registrou (geração do mês)
 }
+/** Lê os PDFs e guarda pelo caminho do Leitor: a fatura entra uma vez só e vale para a tabela e para o resto do portal. */
 async function tfArquivos(files){
-  const l=[...files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');if(!l.length)return;
-  const pr=$('tfProg'),ok=[];pr.innerHTML='';
-  for(const f of l){const lin=document.createElement('div');lin.textContent='⏳ '+f.name;pr.appendChild(lin);
-    try{const x=await tfLerPdf(f);ok.push(x);lin.textContent='✓ '+f.name+' — '+x.cliente+' · UC '+x.uc+' · '+x.ref}
-    catch(e){lin.className='err';lin.textContent='⚠️ '+f.name+': '+e.message}}
-  if(!ok.length)return;
-  const st=document.createElement('div');st.textContent='Salvando na planilha…';pr.appendChild(st);
-  const r=await sheetApi('sec_salvar',{faturas:ok},{espera:90000});
-  if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 75';st.className='err';st.textContent='⚠️ '+e;return}
-  st.textContent='✅ '+(r.novos||0)+' fatura'+(r.novos===1?'':'s')+' nova'+(r.novos===1?'':'s')+(r.atualizados?', '+r.atualizados+' atualizada'+(r.atualizados===1?'':'s')+' (já estavam na tabela)':'')+'.';
-  tf.linhas=r.linhas||[];tf.ref=ok[ok.length-1].ref;tfRender();
+  const l=[...files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');if(!l.length||tf.subindo)return;
+  const pr=$('tfProg'),ok=[],esc=[],linha=(t,c)=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;pr.appendChild(d);return d};pr.innerHTML='';tf.subindo=true;
+  try{
+    for(const f of l){const lin=linha('⏳ '+f.name);
+      try{const t=await readPdf(f),d=parseCPFL(t),x=tfCampos(t,d,f.name),i=Object.assign(lfCampos(t,d,false).it,{arquivo:f.name,file:f,tab:x});
+        const rep=ok.findIndex(o=>soDig(o.uc)===soDig(i.uc)&&o.mes===i.mes);if(rep>=0)ok.splice(rep,1);   // a mesma conta duas vezes: fica a última
+        ok.push(i);lin.textContent='✓ '+f.name+' — '+x.cliente+' · UC '+x.uc+' · '+x.ref}
+      catch(e){lin.className='err';lin.textContent='⚠️ '+f.name+': '+e.message;if(/escaneado/.test(e.message))esc.push(f)}}
+    if(esc.length){const b=document.createElement('button');b.type='button';b.className='cb-passo';b.textContent=esc.length===1?'Ler a escaneada no Leitor':'Ler as '+esc.length+' escaneadas no Leitor';   // lá ela é lida como imagem e precisa do "Conferi"
+      b.onclick=()=>{b.disabled=true;abrir('ana','leitor');lfLer(esc)};pr.appendChild(b)}
+    if(!ok.length)return;
+    const st=linha('Guardando…'),g=await lfGravar(ok,x=>{st.textContent=x});let n=g.tabela;
+    if(g.feitas)mudou('fatura',['tf']);
+    if(g.ok&&(!n||n.erro)){   // script ainda sem a ligação (ou a planilha estava ocupada): põe na tabela do jeito de antes
+      const r=await sheetApi('sec_salvar',{faturas:ok.map(i=>i.tab)},{espera:90000});n=r&&r.ok?{novos:r.novos||0,atualizados:r.atualizados||0}:{erro:(r&&r.erro)||'não foi possível salvar'}}
+    if(!g.ok||n.erro){let e=g.ok?n.erro:g.erro;if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 75';st.className='err';st.textContent='⚠️ '+e;if(!g.feitas)return}
+    else st.textContent='✅ '+n.novos+' fatura'+(n.novos===1?'':'s')+' nova'+(n.novos===1?'':'s')+(n.atualizados?', '+n.atualizados+' atualizada'+(n.atualizados===1?'':'s')+' (já estavam na tabela)':'')+'.'+(g.cadastro?' Cadastro completado em '+pfN(g.cadastro,'cliente','clientes')+'.':'');
+    tf.ref=ok[ok.length-1].tab.ref;ucTiposCarregar(true).then(tfRender);lfSemCad(g.semCadastro);await tfAbrir(true);
+    if(g.ok){await lfEnviarPdfs(ok.filter(i=>!i.pdfOk),st.textContent,st);tfPdfFalhou(st);if(ok.some(i=>i.pdfOk))await tfAbrir(true)}   // com os PDFs no Drive, aparece o "Ver PDF"
+  }finally{tf.subindo=false}
 }
-async function tfAbrir(forcar){
-  if(tf.linhas&&!forcar){tfRender();return}
-  $('tfCorpo').innerHTML='<tr><td class="ana-vazio">Lendo a tabela…</td></tr>';
-  const r=await sheetApi('sec_listar',{},{espera:40000});
+function tfPdfFalhou(st){
+  const l=lfPdf.falhas.filter(i=>i.tab&&!i.pdfOk&&i.file);if(!l.length)return;
+  const b=document.createElement('button');b.type='button';b.className='cb-passo';b.textContent='↻ Tentar de novo os PDFs que faltaram';
+  b.onclick=async()=>{b.remove();await lfEnviarPdfs(l,'Tentando de novo',st);tfPdfFalhou(st);tfAbrir(true)};st.after(b);
+}
+function tfAbrir(forcar){
+  if(tf.linhas)tfRender();   // já aparece o que tem; se pediram, lê de novo por baixo
+  ucTiposCarregar().then(tfRender);
+  if(tf.linhas&&!tf.velho&&!forcar)return;
+  return tf.lendo||(tf.lendo=tfLer().finally(()=>{tf.lendo=null}));   // a página abre a tela mais de uma vez enquanto confere a sessão: uma leitura só
+}
+async function tfLer(){
+  if(!tf.linhas)$('tfCorpo').innerHTML='<tr><td class="ana-vazio">Lendo a tabela…</td></tr>';
+  const r=await ligaLer('tf','sec_listar',{},{espera:40000});if(!sessao())return;
   if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 75';$('tfCorpo').innerHTML='<tr><td class="ana-vazio">⚠️ '+anaEsc(e)+'</td></tr>';return}
-  tf.linhas=r.linhas||[];tfRender();
+  tfPoe(r);
 }
+function tfPoe(r){tf.linhas=r.linhas||[];tf.velho=false;tf.faltam=r.faltam||0;tfRender()}
 const tfOrd=r=>{const m=String(r||'').match(/^(\d{2})\/(\d{4})$/);return m?m[2]+m[1]:''};
 function tfFiltradas(){const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=sem(tf.busca),qd=tf.busca.replace(/\D/g,'');
   return (tf.linhas||[]).filter(x=>(!tf.ref||x.ref===tf.ref)&&(!q||sem(x.cliente).includes(q)||(qd.length>=3&&(String(x.uc).replace(/\D/g,'').includes(qd)||String(x.doc).replace(/\D/g,'').includes(qd)))))
@@ -4958,14 +5067,16 @@ function tfRender(){
   $('tfRef').innerHTML='<option value="">Todas</option>'+refs.map(r=>`<option${r===tf.ref?' selected':''}>${E(r)}</option>`).join('');
   $('tfCab').innerHTML=`<tr><th>Cliente</th><th>UC</th><th>Ref.</th><th>Vencimento</th><th class="num">Total a pagar</th><th>CNPJ/CPF</th>${TF_MESES.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">Média</th><th class="num">Injetada</th><th></th></tr>`;
   const l=tfFiltradas(),kw=v=>v==null||v===''?'—':Math.round(v).toLocaleString('pt-BR');
-  $('tfCorpo').innerHTML=l.length?l.map(x=>`<tr><td><b>${E(x.cliente)}</b></td><td>${E(x.uc)}</td><td>${E(x.ref)}</td><td>${E(x.venc)||'—'}</td><td class="num">${x.total!=null?brl(x.total):'—'}</td><td>${E(x.doc)||'—'}</td>
+  const bt=$('tfTrazer');bt.classList.toggle('hidden',!tf.faltam);bt.textContent=tf.faltam===1?'⇩ Trazer 1 fatura do Leitor':`⇩ Trazer ${tf.faltam} faturas do Leitor`;   // as lidas no Leitor antes de as duas telas serem ligadas
+  $('tfCorpo').innerHTML=l.length?l.map(x=>`<tr><td><b>${ucNome(x.uc,x.cliente)}</b>${ucTag(x.uc)}${/^\[escaneado\]/.test(x.arquivo||'')?'<span class="rat-tag warn" title="Lida da imagem no Leitor, já conferida">ESCANEADA</span>':''}${ucSemCad(x.uc)?'<br>'+irBt('novo',[x.uc,tfOrd(x.ref),x.cliente].join('|'),'➕ Cadastrar este cliente'):''}</td><td>${E(x.uc)}</td><td>${E(x.ref)}</td><td>${E(x.venc)||'—'}</td><td class="num">${x.total!=null?brl(x.total):'—'}</td><td>${E(x.doc)||'—'}</td>
     ${TF_MESES.map(m=>`<td class="num">${kw(x.consumo[m])}</td>`).join('')}<td class="num"><b>${kw(x.media)}</b></td><td class="num">${kw(x.injetada)}</td>
-    <td><button type="button" class="linkbtn" data-ex="${E(x.uc)}|${E(x.ref)}" title="Tirar esta linha da tabela">excluir</button></td></tr>`).join('')
+    <td>${cbBtPdf({uc:x.uc,ref:tfOrd(x.ref).replace(/(\d{4})/,'$1-'),pdf:x.pdf})} <button type="button" class="linkbtn" data-ex="${E(x.uc)}|${E(x.ref)}" title="Tirar esta linha da tabela">excluir</button></td></tr>`).join('')
     :`<tr><td colspan="${TF_MESES.length+9}" class="ana-vazio">${tf.linhas.length?'Nada com esses filtros.':'A tabela está vazia: arraste as faturas acima.'}</td></tr>`;
   const tot=l.reduce((a,x)=>a+(x.total||0),0);
   $('tfRodape').innerHTML=`<span>${l.length} fatura${l.length===1?'':'s'}</span><span>total a pagar: <b>${brl(tot)}</b></span>`;
-  $('tfCorpo').querySelectorAll('[data-ex]').forEach(b=>b.onclick=async()=>{const [uc,ref]=b.dataset.ex.split('|');if(!confirm('Tirar a fatura da UC '+uc+' ('+ref+') da tabela?'))return;
-    const r=await sheetApi('sec_excluir',{fatura:{uc,ref}},{espera:40000});if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'erro'));return}tf.linhas=r.linhas||[];tfRender()});
+  $('tfCorpo').querySelectorAll('[data-ex]').forEach(b=>b.onclick=async()=>{const [uc,ref]=b.dataset.ex.split('|');if(!confirm('Tirar a fatura da UC '+uc+' ('+ref+') da tabela?\n\nEla continua no Leitor (Cobranças e Rateio não mudam).'))return;
+    const r=await sheetApi('sec_excluir',{fatura:{uc,ref}},{espera:40000});if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'erro'));return}tfPoe(r)});
+  cbLigaPdf($('tfCorpo'));
 }
 $('tfFile').addEventListener('change',e=>{tfArquivos(e.target.files);e.target.value=''});
 ['dragenter','dragover'].forEach(ev=>$('tfDrop').addEventListener(ev,e=>{e.preventDefault();$('tfDrop').classList.add('over')}));
@@ -4974,6 +5085,10 @@ $('tfDrop').addEventListener('drop',e=>tfArquivos(e.dataTransfer.files));
 $('tfBusca').addEventListener('input',e=>{tf.busca=e.target.value;tfRender()});
 $('tfRef').onchange=e=>{tf.ref=e.target.value;tfRender()};
 $('tfAtualizar').onclick=()=>tfAbrir(true);
+$('tfTrazer').onclick=async()=>{const b=$('tfTrazer');b.disabled=true;b.textContent='Trazendo…';
+  const r=await sheetApi('sec_salvar',{doLeitor:true},{espera:120000});b.disabled=false;
+  if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não foi possível trazer as faturas'));tfRender();return}
+  $('tfProg').textContent='✅ '+pfN(r.novos||0,'fatura veio','faturas vieram')+' do Leitor.';tfPoe(r)};
 $('tfCsv').onclick=()=>{
   const l=tfFiltradas();if(!l.length){alert('A tabela está vazia.');return}
   const c=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},n=v=>v==null||v===''?'':String(v).replace('.',',');
@@ -5447,7 +5562,7 @@ function impAcompanhar(){
     const r=await sheetApi('importar_status',{},{espera:40000});
     const andando=impMostrar(r);
     if(andando&&Date.now()-imp.inicio<8*60000)impAcompanhar();
-    else if(r&&r.ok&&r.estado&&r.estado.estado==='pronto'&&r.estado.importadas&&ana.dados)anaCarregar(false);   // Contas a pagar já aberta: relê
+    else if(r&&r.ok&&r.estado&&r.estado.estado==='pronto'&&r.estado.importadas)mudou('conta');   // contas novas na PROGRAMAÇÃO: Contas a pagar, Hoje, Cobranças e Fluxo leem de novo
   },6000);
 }
 async function impAbrir(){
@@ -5479,14 +5594,14 @@ function fichaAbrir(id){
   fichaCarregar(id);fichaLigado(id);
 }
 async function fichaCarregar(id){
-  const r=await sheetApi('cli_ficha',{id},{espera:60000});
+  const r=await ligaLer('ficha','cli_ficha',{id},{espera:60000});
   if(ficha.id!==id)return;   // a pessoa já abriu outro cliente
   if(!r||!r.ok){if(!ficha.cache[id])$('fichaCorpo').innerHTML=`<div class="alert" style="display:block">⚠️ ${anaEsc((r&&r.erro)||'não foi possível abrir a ficha')}</div>`;return}
   ficha.cache[id]=r;fichaRender(r);
 }
 /* O que as outras telas sabem do cliente: cobranças, faturas lidas, Rateio e o histórico das mudanças (num pedido à parte, para a ficha abrir logo) */
 async function fichaLigado(id){
-  const r=await sheetApi('cli_ligado',{id},{espera:60000});
+  const r=await ligaLer('ficha','cli_ligado',{id},{espera:60000});
   if(r&&r.ok)ficha.lig[id]=r;else if(!ficha.lig[id])ficha.lig[id]={erro:(r&&r.erro)||'sem resposta da planilha'};
   if(ficha.id===id)fichaLigRender();
 }
@@ -5617,7 +5732,8 @@ $('fichaCorpo').addEventListener('click',async e=>{const b=e.target.closest('but
 /* ===== Escolher um cliente do cadastro nos geradores ===== */
 async function cliGarantirLista(){
   if(cli.lista)return cli.lista;
-  const r=await sheetApi('cli_listar',{},{espera:60000});
+  if(!cli.pedido)cli.pedido=ligaLer('cli','cli_listar',{},{espera:60000}).finally(()=>{cli.pedido=null});   // várias telas pedem ao mesmo tempo: uma leitura só
+  const r=await cli.pedido;
   if(r&&r.ok){cli.lista=r.clientes;cli.usinas=r.usinas||[];return cli.lista}
   throw new Error((r&&r.erro)||'não foi possível ler o cadastro');
 }
@@ -5718,7 +5834,7 @@ async function fxCarregar(forcar){
   const bt=$('fxAtualizar');bt.disabled=true;bt.textContent='Carregando…';$('fxErro').style.display='none';
   if(!fx.dados)$('fxCorpo').innerHTML='<tr><td colspan="5" class="ana-vazio">Lendo a planilha…</td></tr>';
   const aviso=setTimeout(()=>{if(fx.carregando)bt.textContent='Lendo a planilha… (pode levar até 1 min)'},6000);
-  const r=await sheetApi('fluxo',{forcar:!!forcar},{espera:120000});clearTimeout(aviso);
+  const r=await ligaLer('fx','fluxo',{forcar:!!forcar},{espera:120000});clearTimeout(aviso);
   fx.carregando=false;bt.disabled=false;bt.textContent='↻ Atualizar';
   if(!r||!r.ok){
     let e=(r&&r.erro)||'não foi possível ler a planilha';
@@ -5868,14 +5984,14 @@ async function cbCarregar(forcar){
   const bt=$('cbAtualizar');bt.disabled=true;bt.textContent=cb.doCache?'Atualizando…':'Carregando…';$('cbErro').style.display='none';
   if(!cb.dados)$('cbCorpo').innerHTML='<tr><td colspan="6" class="ana-vazio">Lendo a planilha…</td></tr>';
   const aviso=setTimeout(()=>{if(cb.carregando)bt.textContent='Lendo a planilha… (pode levar até 1 min)'},6000);
-  let r=await sheetApi('cobrancas',{forcar:!!forcar},{espera:60000});
+  let r=await ligaLer('cb','cobrancas',{forcar:!!forcar},{espera:60000});
   // a planilha de controle é lenta: o script lê em segundo plano e aqui a gente vai perguntando até ficar pronto
   const t0=Date.now();
   while(r&&r.ok&&r.preparando&&Date.now()-t0<8*60000){
     if(r.clientes){cbPreparar(r);cbRender()}
     bt.textContent='Lendo a planilha de controle… ('+Math.max(1,Math.round((Date.now()-(r.desde||t0))/1000))+' s)';
     await new Promise(ok=>setTimeout(ok,8000));
-    r=await sheetApi('cobrancas',{},{espera:60000});
+    r=await ligaLer('cb','cobrancas',{},{espera:60000});
   }
   clearTimeout(aviso);
   cb.carregando=false;bt.disabled=false;bt.textContent='↻ Atualizar';
@@ -6034,10 +6150,8 @@ const hjPode=a=>areasPermitidas().includes(a);
 const hjEspera=f=>new Promise(ok=>{const t0=Date.now(),v=()=>{if(f()||Date.now()-t0>9*60000)ok();else setTimeout(v,400)};v()});
 async function hjDados(recarregar){
   const t=[ucTiposCarregar()];
-  if(hjPode('ana')){
-    if(recarregar||!cb.dados||cb.doCache)t.push((async()=>{await hjEspera(()=>!cb.carregando);await cbCarregar();await hjEspera(()=>!cb.carregando)})());
-    if(recarregar||!ana.dados)t.push((async()=>{await hjEspera(()=>!ana.carregando);await anaCarregar();await hjEspera(()=>!ana.carregando)})());
-  }
+  if((hjPode('ana')||hjPode('cob'))&&(recarregar||!cb.dados||cb.doCache))t.push((async()=>{await hjEspera(()=>!cb.carregando);await cbCarregar();await hjEspera(()=>!cb.carregando)})());
+  if(hjPode('ana')&&(recarregar||!ana.dados))t.push((async()=>{await hjEspera(()=>!ana.carregando);await anaCarregar();await hjEspera(()=>!ana.carregando)})());
   if(hjPode('rat')&&(recarregar||!rat.dados))t.push((async()=>{await hjEspera(()=>!rat.carregando);await ratCarregar();await hjEspera(()=>!rat.carregando)})());
   if(hjPode('cli')&&(recarregar||!cli.lista))t.push(cliGarantirLista().catch(()=>null));
   if(hjPode('lei')&&(recarregar||!lfnl.lista))t.push(lfNlCarregar());
@@ -6057,7 +6171,7 @@ $('hjAtualizar').onclick=()=>hjAbrir(true);
 function hjCartoes(){
   const C=[],hoje=cb.hoje||new Date().toISOString().slice(0,10),E=anaEsc;
   const it=(nome,det,val,on)=>({nome,det,val,on});
-  const ficha=k=>()=>cbDetalhe(k,null);
+  const ficha=k=>()=>irPara('cob',k);
   // a coluna COBRANÇA da planilha às vezes traz uma data velha (de outro mês): só mostra vencimento que faz sentido para o mês
   const vence=x=>{if(!x.cob)return '';const [y,m]=x.c.split('-').map(Number),ini=(m===1?(y-1)+'-12':y+'-'+String(m-1).padStart(2,'0'))+'-01';return x.cob>=ini?' · vence '+anaDataBR(x.cob):''};
   const ate=(n)=>{const d=new Date(hoje+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
@@ -6087,7 +6201,7 @@ function hjCartoes(){
       .map(c=>{const ucs=[c.k,c.uc,c.ucA].map(soDig).filter(u=>u.length>=7),l=g.filter(x=>ucs.includes(soDig(x.uc))).pop();
         return it(c.n,(c.stCli?c.stCli.toLowerCase()+' · ':'')+(l?'está no rateio salvo de '+ratMesTxt(+l.mes)+(/^ENVIADO/i.test(l.situacao||'')?'':': falta enviar o Anexo G'):'ainda não está em nenhum rateio'),'',ficha(c.k))});
     const conferir=Object.values(cb.pcs||{}).filter(p=>(p.sit==='Falta o plano'||p.sit==='Conferir')&&p.c>=recente)
-      .map(p=>it(p.n||p.uc,fxMesNome(p.c)+' · '+(p.sit==='Falta o plano'?'falta o % de desconto':E(p.aviso||'conferir o cálculo')),'',()=>{if(cb.cli[p.k])cbDetalhe(p.k,null)}));
+      .map(p=>it(p.n||p.uc,fxMesNome(p.c)+' · '+(p.sit==='Falta o plano'?'falta o % de desconto':E(p.aviso||'conferir o cálculo')),'',ficha(p.k)));
     const soma=l=>brl(l.reduce((t,x)=>t+(x.v>0?x.v:0),0));
     C.push({k:'venc',cls:'urg',tit:'🔴 Cobranças vencidas',itens:vencidas,sub:vencidas.length?soma(venc)+' em aberto':'',ir:['Abrir Cobranças',()=>{cb.grupo='atr';cb.vista='lista';abrir('cli','cobrancas')}]});
     C.push({k:'emitir',cls:'av',tit:'🧾 Cobranças para emitir no Asaas',itens:emitir,sub:'a fatura da RGE já chegou ou o portal já calculou',ir:['Abrir Cobranças',()=>{cb.grupo='nemit';cb.vista='lista';abrir('cli','cobrancas')}]});
@@ -6125,7 +6239,7 @@ function hjCartoes(){
     C.push({k:'nlida',cls:'av',tit:'📥 Faturas que o portal não conseguiu ler',itens:lfnl.lista.map(x=>it(x.arquivo,(x.origem?E(x.origem)+' · ':'')+E(x.motivo),'',ver)),sub:'no Leitor: tentar de novo ou tirar da lista',ir:['Abrir o Leitor',ver]})}
   if(ana.dados){
     const ct=ana.dados.contas.filter(c=>!/^PAGO/i.test(c.situacao||'')&&c.dias!=null&&c.dias<=3).sort((a,b)=>a.dias-b.dias);
-    C.push({k:'rge',cls:'urg',tit:'💡 Contas da RGE para pagar',itens:ct.map(c=>it(c.nome,(c.mes?c.mes+' · ':'')+(c.dias<0?'venceu há '+(-c.dias)+' d':c.dias===0?'vence hoje':'vence em '+c.dias+' d')+(c.usinaNome?' · '+c.usinaNome:''),c.valor!=null?brl(c.valor):'',()=>abrir('cli','contas'))),
+    C.push({k:'rge',cls:'urg',tit:'💡 Contas da RGE para pagar',itens:ct.map(c=>it(c.nome,(c.mes?c.mes+' · ':'')+(c.dias<0?'venceu há '+(-c.dias)+' d':c.dias===0?'vence hoje':'vence em '+c.dias+' d')+(c.usinaNome?' · '+c.usinaNome:''),c.valor!=null?brl(c.valor):'',()=>irPara('contas',c.uc||c.ucAntiga||c.nome))),
       sub:'vencidas ou vencendo em até 3 dias (Contas a pagar)',ir:['Abrir Contas a pagar',()=>abrir('cli','contas')]});
   }
   return C;
@@ -6147,7 +6261,16 @@ function hjRender(){
 
 /* ===== Consultar UC: junta o que cada tela sabe de uma UC (cadastro, cobranças, faturas, rateio, contas, pós-venda) ===== */
 const ucq={base:null};
-async function ucAbrir(){setTimeout(()=>$('ucQ').focus(),0);if(!ucq.carregou){ucq.carregou=true;$('ucCarr').textContent='Carregando os dados…';await hjDados(false);$('ucCarr').textContent=''}}
+const ucFalta=()=>!ucT.mapa||!ucT.em||(hjPode('ana')||hjPode('cob'))&&(!cb.dados||cb.doCache)||hjPode('ana')&&!ana.dados||hjPode('rat')&&!rat.dados||!cli.lista;
+/** Lê o que ainda falta (na primeira vez, ou quando algo mudou em outra tela) e mostra de novo a UC que estava aberta. quieto = não rouba o foco. */
+async function ucAbrir(quieto){
+  if(!quieto)setTimeout(()=>$('ucQ').focus(),0);
+  if(ucFalta()){
+    if(!ucq.lendo){$('ucCarr').textContent=ucq.atual?'Atualizando…':'Carregando os dados…';ucq.lendo=hjDados(false).finally(()=>{ucq.lendo=null;$('ucCarr').textContent=''})}
+    await ucq.lendo;
+  }
+  if(ucq.atual&&$('ucRes').innerHTML){const u=ucq.atual.ucs,e=ucEntradas().find(x=>[...u].some(y=>x.ucs.has(y)));if(e)ucMostrar(e)}
+}
 function ucEntradas(){
   const m=new Map(),norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
   const add=(ucs,nome,o)=>{const ds=ucs.map(soDig).filter(u=>u.length>=7);if(!ds.length)return;
@@ -6164,7 +6287,7 @@ function ucEntradas(){
 }
 $('ucForm').onsubmit=async e=>{
   e.preventDefault();const q=$('ucQ').value.trim();if(!q)return;
-  if(!ucq.carregou)await ucAbrir();
+  $('ucRes').innerHTML='';ucq.atual=null;await ucAbrir(true);   // sem nada novo para ler, é na hora
   const d=soDig(q),n=q.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),E=anaEsc;
   const l=ucEntradas().filter(x=>(d.length>=4&&[...x.ucs].some(u=>u.includes(d)))||(n.length>=3&&!/^\d/.test(n)&&x.busca.includes(n)));
   $('ucRes').innerHTML='';$('ucCands').innerHTML='';
@@ -6175,6 +6298,7 @@ $('ucForm').onsubmit=async e=>{
   $('ucCands').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('ucCands').innerHTML='';ucMostrar(ucq.cands[+b.dataset.i])});
 };
 function ucMostrar(e){
+  ucq.atual=e;
   const E=anaEsc,S=e.ucs,tem=u=>S.has(soDig(u)),campo=(r,v)=>v?`<div><small>${r}</small>${v}</div>`:'';
   const cad=(cli.lista||[]).find(c=>tem(c.uc)||tem(c.ucAntiga));
   const c=Object.values(cb.cli||{}).find(x=>tem(x.k)||tem(x.uc)||tem(x.ucA));
@@ -6486,6 +6610,7 @@ function cbAsAplicar(r){
   if(r.and){cb.L.forEach(x=>{x.and=r.and[x.k+'|'+x.c]||null;cbAplicaAnd(x)});Object.values(cb.cli).forEach(cbCalcCliente)}
   cbRgeIndexar();cbRender();
   if(cbRge.x){cbRge.mudou=true;cbRgeRender()}
+  mudou('conta',['cb'])||redesenha(true);
 }
 async function cbAsResolver(btn,d){
   btn.disabled=true;const t=btn.textContent;btn.textContent='…';
@@ -6907,7 +7032,7 @@ async function cbRgeMarcar(b,o,sit){
   // a mesma conta no Contas a pagar, se já foi aberto
   if(ana.dados)ana.dados.contas.filter(k=>k.nome===o.n&&k.venc===o.venc&&(k.linha===l0||k.linha===o.l||(o.link&&k.link===o.link))).forEach(k=>{k.situacao=r.situacao;k.pagoEm=r.pagoEm||'';if(r.linha)k.linha=r.linha});
   msg.style.color=pago?'var(--ok)':'';msg.textContent=pago?'✓ Conta marcada PAGO na PROGRAMAÇÃO.':'✓ A conta voltou para AGENDADO.';
-  cbRgeRender();cbRender();try{if(!$('tab-hoje').classList.contains('hidden'))hjRender()}catch(e){}
+  cbRgeRender();cbRender();mudou('conta',['cb','ana'])||redesenha(true);
 }
 async function cbRgeLigar(b,p,o){
   if(!confirm('Ligar o Pix de '+brl(p.v)+' ('+anaDataBR(p.em)+') à conta da RGE de '+o.n+' (vence '+anaDataBR(o.venc)+(o.valor!=null?', '+brl(o.valor):'')+')?\n\nA conta fica PAGO na PROGRAMAÇÃO.'))return;
@@ -8648,7 +8773,7 @@ async function cbEnviarDireto(x,b){
   const r=await sheetApi('cob_marcar',{cobranca:{k:x.k,c:x.c,acao:'enviada',data:x.cob,valor:x.v}},{espera:40000});
   if(!r||!r.ok){b.disabled=false;b.textContent=t;let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 33';alert('⚠️ '+e);return}
   x.cli.lista.forEach(o=>{if(o.c===x.c){o.and=r.and;cbAplicaAnd(o)}});
-  cbCalcCliente(x.cli);cbRender();
+  cbCalcCliente(x.cli);cbRender();mudou('cobranca',['cb'])||redesenha(true);
   if(!$('cbModal').classList.contains('hidden'))cbDetalhe(x.k,cb.volta);
 }
 let cbAcAtual=null;
@@ -8683,7 +8808,7 @@ $('cbAcOk').onclick=async()=>{
   if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 33';msg.textContent='⚠️ '+e;return}
   // aplica em todas as linhas do mesmo cliente e mês
   x.cli.lista.forEach(o=>{if(o.c===x.c){o.and=r.and;cbAplicaAnd(o)}});
-  cbCalcCliente(x.cli);cbAcFechar();cbRender();
+  cbCalcCliente(x.cli);cbAcFechar();cbRender();mudou('cobranca',['cb'])||redesenha(true);
   if(!$('cbModal').classList.contains('hidden'))cbDetalhe(x.k,cb.volta);
 };
 function cbDetalhe(k,volta){
@@ -8781,7 +8906,7 @@ async function cbAjustar(ch,c){
   if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 45';alert('⚠️ '+e);return}
   p.aj=r.valor;p.motivo=r.motivo;p.ajPor=r.por;p.valor=p.aj!=null?p.aj:p.calc;if(p.sit!=='Falta o plano'&&p.sit!=='Conferir')p.sit=p.aj!=null?'Ajustada':'Calculada';
   cb.L.forEach(x=>{if(x.pc===p&&x.vDoPortal){x.v0=p.valor;cbAplicaAnd(x)}});
-  cbCalcCliente(c);cbRender();cbDetalhe(c.k,cb.volta);
+  cbCalcCliente(c);cbRender();cbDetalhe(c.k,cb.volta);mudou('cobranca',['cb'])||redesenha(true);
 }
 /* geração própria externa: grava os kWh da OZZ de uma fatura e recalcula */
 async function cbOzzSalvar(c,b){
@@ -8793,7 +8918,7 @@ async function cbOzzSalvar(c,b){
   const r=await sheetApi('fat_ozz',{fatura:{uc:f.uc,ref,kwh}},{espera:60000});b.disabled=false;
   if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível salvar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 72';st.textContent='⚠️ '+e;return}
   f.itens.ozzInf=kwh===''?null:kwh;f.itens.ozzPor=r.por||'';
-  cbCalcCliente(c);cbRender();cbDetalhe(c.k,cb.volta);
+  cbCalcCliente(c);cbRender();cbDetalhe(c.k,cb.volta);mudou('cobranca',['cb'])||redesenha(true);
 }
 async function cbSalvarCliente(c){
   const bt=$('cbEdSalvar'),msg=$('cbEdMsg'),ent=$('cbEdEnt').value,nota=$('cbEdNota').value.trim();
@@ -8812,7 +8937,8 @@ async function cbSalvarCliente(c){
   if(pctDec!==''||vl!==''){c.plano={...pl,pct:pctDec!==''?pctDec:pl.pct,sobre,vlKwh:vl!==''?vl:pl.vlKwh,parcela,gerExt,origem:'cadastro',manual:{pct:plano.pct!=='',sobre:plano.sobre!=='',vlKwh:plano.vlKwh!==''}}}
   else if(c.plano)c.plano={...c.plano,parcela,gerExt};
   cbCalcCliente(c);cbRender();cbDetalhe(c.k,cb.volta);
-  $('cbEdMsg').textContent='✓ Salvo no cadastro do cliente';try{cli.lista=null}catch(e){}
+  const tb=tambemTxt(r.tambem);$('cbEdMsg').innerHTML='✓ Salvo no cadastro do cliente'+(tb?'<br>'+tb:'');
+  mudou('cadastro',['cb'])||redesenha(true);
 }
 function cbFechar(){
   if($('cbModal').classList.contains('hidden'))return;
@@ -8933,6 +9059,7 @@ async function ctlSalvar(el){
     msg.textContent='⚠️ '+e;msg.className='rat-msg erro';if(el.type==='checkbox')el.checked=!el.checked;return}
   x.cli.lista.forEach(o=>{if(o.c===x.c){o.and=r.and;cbAplicaAnd(o)}});cbCalcCliente(x.cli);
   msg.textContent=r.aviso?'✓ Salvo · ⚠️ '+r.aviso:'✓ Salvo'+(campo==='rge'&&valor?' (e PAGO na PROGRAMAÇÃO)':'');
+  mudou(campo==='rge'?'conta':'cobranca',['cb']);
   if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#ctlCorpo')&&document.activeElement!==el)return;   // não atrapalha quem já está digitando em outra linha
   ctlRender();
 }
@@ -9233,7 +9360,7 @@ function astLiga(raiz,depois){
     const r=await sheetApi('asten_atualizar',{pedido:{env:b.dataset.astatu}},{espera:90000});
     if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não consegui consultar a Asten'));b.disabled=false;b.textContent='↻ Asten';return}
     if(r.assinado&&r.assinado.ok&&r.assinado.avulso){alert('✅ Envelope concluído: o termo assinado foi guardado no Drive (pasta OZZ · Asten · Termos avulsos assinados).');await astCarregar(depois);return}
-    if(r.assinado&&r.assinado.ok){alert('✅ Envelope concluído: o termo assinado foi guardado e o pedido ficou Assinado.');pdAbrir(true);return}
+    if(r.assinado&&r.assinado.ok){mudou('cadastro');alert('✅ Envelope concluído: o termo assinado foi guardado e o pedido ficou Assinado.');pdAbrir(true);return}
     if(r.assinado&&!r.assinado.ok)alert('⚠️ Concluído na Asten, mas não guardei o PDF: '+r.assinado.erro);
     await astCarregar(depois)})}
 async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;astPed.avulso=avulso||null;
@@ -9508,7 +9635,8 @@ async function tqAbrir(forcar){
   tqFontes();if(tq.carregando)return;tq.carregando=true;$('tqAtualizar').disabled=true;
   if(!tq.dados){$('tqCorpo').innerHTML='<p class="tq-vazio">Lendo o que está pendente no portal…</p>';tqVistasMarcar()}
   else $('tqQuando').textContent='atualizando…';
-  const r=await sheetApi('tarefas_painel',{tarefa:{forcar:!!forcar}},{espera:120000});
+  if(tq.velho){forcar=true;tq.velho=false}   // algo mudou em outra tela: as tarefas são conferidas agora
+  const r=await ligaLer('tq','tarefas_painel',{tarefa:{forcar:!!forcar}},{espera:120000});
   tq.carregando=false;$('tqAtualizar').disabled=false;
   if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler as tarefas';if(/ação desconhecida|desconhecid/.test(e))e='atualize o script da planilha do portal (cole o Codigo.gs novo e publique uma nova versão)';
     $('tqErro').textContent='⚠ '+e;$('tqErro').hidden=false;if(!tq.dados)$('tqCorpo').innerHTML='';else tqQuando();return}
@@ -9855,7 +9983,7 @@ const MENU={
     {id:'assinaturas',ic:'✍️',nome:'Assinaturas',desc:'Termos enviados pela Asten esperando a assinatura do cliente e os já assinados',sec:'tab-assin',largo:true,area:'ter',aoAbrir:()=>asAbrir()},   // só quem faz o Termo (o vendedor não vê)
     {id:'termo',ic:'📄',nome:'Termo de Adesão',desc:'Termo preenchido a partir da proposta ou da fatura',sec:'tab-termo',area:'ter'}]},
   cli:{nome:'👥 Clientes',itens:[
-    {id:'uc',ic:'🔎',nome:'Consultar UC',desc:'Tudo de uma UC ou usina numa tela só',sec:'tab-uc',largo:true,aoAbrir:()=>ucAbrir()},
+    {id:'uc',ic:'🔎',nome:'Consultar UC',desc:'Tudo de uma UC ou usina numa tela só',sec:'tab-uc',largo:true,aoAbrir:q=>ucAbrir(q===true)},
     {id:'tabela',ic:'🗂️',nome:'Tabela de clientes',desc:'Consultar, buscar, alterar e excluir clientes',sec:'tab-clientes',largo:true,aoAbrir:()=>cliAbrir()},
     {id:'contatos',ic:'📇',nome:'Contatos para o WhatsApp',desc:'Baixa os clientes e investidores como contatos do celular, para a lista de transmissão',sec:'tab-ctw',largo:true,area:'cli',aoAbrir:()=>ctwAbrir()},
     {id:'registrar',ic:'➕',nome:'Registrar cliente',desc:'Cadastrar um cliente novo (dá para preencher pela fatura)',sec:'tab-cli-reg',largo:true,area:'cad',aoAbrir:()=>cliAbrirRegistro()},   // cad = registrar/alterar clientes (o vendedor não faz)
@@ -11611,7 +11739,7 @@ function pdLigaArquivos(raiz,depois){
     lab.firstChild.textContent='⏳ Enviando…';
     const r=await sheetApi('ped_assinado',{pedido:{id:inp.dataset.papel,b64,fisico:true}},{espera:90000});
     if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível enviar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';alert('⚠️ '+e);depois();return}
-    pd.lista=r.pedidos||pd.lista;
+    pd.lista=r.pedidos||pd.lista;mudou('cadastro');   // o status do cliente passou para CONTRATO ASSINADO
     alert('✅ Termo assinado manualmente guardado na pasta do pedido: o pedido está Assinado.'+(r.faltaSelfie?'\n\n📷 Ainda falta a selfie do cliente: envie pelo botão Enviar selfie no pedido assim que tiver.':'')+(r.controle?'\n'+r.controle:'')+(r.astenAberto?'\n\n⚠️ O envelope da Asten nº '+r.astenAberto+' ainda está aberto: cancele lá para o cliente não receber mais lembretes.':''));depois()});
 }
 /* fotos e PDFs do termo assinado manualmente → um PDF só (fotos reduzidas, uma por página A4) */
@@ -12152,7 +12280,7 @@ $('btnGen').onclick=async()=>{
     if(refazendo)$('termoSheetSt').textContent='PDF gerado de novo: o termo já estava registrado na planilha (não foi registrado outra vez).';
     else{sheetStatus('termoSheetSt',reg,termoRegMsg(reg));termoRegTentar(reg,termoDadosReg,blob,V,pedAntes)}
     tmCtl.dados=reg&&reg.ok&&!refazendo?termoDadosReg:null;tmCtlReset();
-    if(reg&&(reg.cadastro==='criado'||reg.cadastro==='completado'))cli.lista=null;   // a Tabela de clientes relê na próxima vez
+    if(reg&&reg.ok&&!refazendo)mudou('cadastro');   // status, desconto e contato: a Tabela de clientes, o Rateio e as Cobranças leem de novo
     $('load3').style.display='none';$('done').classList.remove('hidden');
     termoPdfPreparar(blob,V,pedAntes||!!(reg&&reg.pedidos));
   }catch(e){$('load3').style.display='none';$('err3').textContent='⚠️ Erro ao gerar o documento: '+e.message;$('err3').style.display='block'}
@@ -12172,7 +12300,7 @@ function termoRegTentar(reg,dados,blob,V,pedAntes){
     sheetStatus('termoSheetSt',r,termoRegMsg(r));
     if(!r||!r.ok){termoRegTentar(r,dados,blob,V,pedAntes);return}
     tmCtl.dados=dados;tmCtlReset();
-    if(r.cadastro==='criado'||r.cadastro==='completado')cli.lista=null;
+    mudou('cadastro');
     if(r.pedidos&&!pedAntes&&$('tmRet').classList.contains('hidden'))termoPdfPreparar(blob,V,true);   // agora achou o pedido do vendedor: mostra as opções de devolver
   };
 }
