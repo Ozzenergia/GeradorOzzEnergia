@@ -555,6 +555,7 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .pf .pf-st{font-size:14px;color:var(--ink)}.pf .pf-st.err{color:var(--err)}.pf .pf-st:empty{display:none}
 .pf .pf-aviso{background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:14px;display:grid;gap:8px;justify-items:start}
 .pf p.pf-aviso{display:block}.pf-aviso p{color:var(--ink)}
+.pf-quem{display:grid;gap:2px;width:100%;margin:6px 0}.pf-quem label{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;cursor:pointer;font-size:14px}.pf-quem input{width:18px;height:18px;flex:none;margin:1px 0 0}.pf-quem span{min-width:0;overflow-wrap:anywhere;color:var(--muted)}.pf-quem b{color:var(--ink)}
 .pf-aviso ul{list-style:none;display:grid;gap:4px;font-size:14px}.pf-aviso li span{color:var(--muted)}.pf-aviso li small{display:block;color:var(--err)}
 .pf-minha{background:var(--primary-soft);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
 .pf-minha small{display:block;font-size:12.5px;color:var(--muted)}.pf-minha b{font-size:16px}
@@ -4128,7 +4129,7 @@ $('lfNlBox').addEventListener('click',async e=>{
 /* ===== Pastas da equipe (script: fat_pastas) =====
    Cada pessoa do Leitor tem uma pasta no Google Drive. Com o portal aberto, o navegador pega os PDFs que estão nelas, lê com o mesmo
    leitor daqui e devolve ao script, que guarda as novas, descarta as repetidas e separa em "Não lidas" as que precisam de alguém. */
-const pf={p:null,vez:0,lendo:false,parou:false,abriu:false,sujo:false,erroDito:false,timer:0};
+const pf={p:null,sel:{},abre:false,criando:false,vez:0,lendo:false,parou:false,abriu:false,sujo:false,erroDito:false,timer:0};
 const pfN=(n,um,mais)=>n+' '+(n===1?um:mais);
 const pfNoLeitor=()=>catAtual==='ana'&&ultimoItem.ana==='leitor';
 /* aviso no canto da tela enquanto lê (no Leitor, o andamento aparece no próprio painel) */
@@ -4227,42 +4228,60 @@ async function pfPainel(){
 function pfRender(){
   const p=pf.p,bt=$('pfVerificar');bt.disabled=pf.lendo;bt.textContent=pf.lendo?'Verificando…':'↻ Verificar agora';bt.classList.toggle('hidden',!!p&&!p.criadas);
   if(!p)return;
-  const E=anaEsc,gestor=p.gestor&&['ti','admin'].includes(perfilVisto()),pl=gestor&&p.plano,quem=l=>l.map(x=>`<li><b>${E(x.nome)}</b> <span>${E(x.email)}</span>${x.erro?`<small>o Google respondeu: ${E(x.erro)}</small>`:''}</li>`).join('');
+  const E=anaEsc,gestor=p.gestor&&['ti','admin'].includes(perfilVisto()),plano=gestor&&p.plano,pl=plano&&plano.escolhe&&plano,quem=l=>l.map(x=>`<li><b>${E(x.nome)}</b> <span>${E(x.email)}</span>${x.erro?`<small>o Google respondeu: ${E(x.erro)}</small>`:''}</li>`).join('');
   const naConta=u=>{const s=sessao();return u+(s&&s.email?(u.includes('?')?'&':'?')+'authuser='+encodeURIComponent(s.email):'')};   // quem tem mais de uma conta do Google no navegador abre na do portal
   let h='';
   if(!p.criadas&&!gestor)h='<p class="pf-aviso">As pastas ainda não foram criadas. Peça para o TI ou o Admin criar aqui, nesta tela.</p>';
-  if(pl&&(pl.novas.length||pl.acertar.length||pl.sairam.length))h+=`<div class="pf-aviso"><p><b>${p.criadas?'Falta acertar as pastas':'As pastas ainda não foram criadas'}</b></p>`
-    +(pl.novas.length?`<p>${p.criadas?'Ainda sem pasta':'O portal cria uma para cada pessoa que usa o Leitor e compartilha com o e-mail com que ela entra aqui'}:</p><ul>${quem(pl.novas)}</ul>`:'')
+  if(plano&&!pl)h+='<p class="pf-aviso">Para escolher quem vai ter pasta, atualize o script da planilha do portal (Codigo.gs).</p>';
+  // quem tem pasta: TI ou Admin marca e desmarca (pf.sel guarda o que mudou e ainda não foi salvo)
+  const gente=pl?[...pl.com.map(x=>({...x,tem:true})),...pl.novas].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')||a.email.localeCompare(b.email)):[];
+  const lista=`<div class="pf-quem">${gente.map(x=>`<label><input type="checkbox" data-pfq="${E(x.email)}"${pf.sel[x.email]??!!x.tem?' checked':''}> <span><b>${E(x.nome)}</b> ${E(x.email)}</span></label>`).join('')}</div>`;
+  if(pl&&!p.criadas)h+=`<div class="pf-aviso"><p><b>Quem vai ter pasta?</b></p><p>Marque as pessoas. O portal cria a pasta de cada uma e compartilha com o e-mail com que ela entra aqui. Dá para mudar depois.</p>${lista}
+    <div class="pf-bts"><button class="btn pri sm" type="button" data-pf="criar"></button><button class="btn sec sm" type="button" data-pf="todos">Marcar todos</button></div></div>`;
+  if(pl&&p.criadas&&(pl.acertar.length||pl.sairam.length))h+=`<div class="pf-aviso"><p><b>Falta acertar as pastas</b></p>`
     +(pl.acertar.length?`<p>Com a pasta criada, mas sem o acesso (confira se o e-mail é uma conta do Google):</p><ul>${quem(pl.acertar)}</ul>`:'')
     +(pl.sairam.length?`<p>Não usam mais o Leitor e ainda têm acesso:</p><ul>${quem(pl.sairam)}</ul>`:'')
-    +`<button class="btn pri sm" type="button" data-pf="criar">${p.criadas?'Acertar agora':'Criar e compartilhar as pastas'}</button></div>`;
+    +`<button class="btn pri sm" type="button" data-pf="acertar">Acertar agora</button></div>`;
   if(p.criadas){
-    const eu=p.pastas.find(x=>x.minha),est=x=>[x.erro?'⚠️ '+x.erro:'',x.espera?pfN(x.espera,'esperando a leitura','esperando a leitura'):'',x.naoLidas?pfN(x.naoLidas,'não lida','não lidas'):''].filter(Boolean).join(' · ');
+    const eu=p.pastas.find(x=>x.minha&&!x.saiu),est=x=>[x.erro?'⚠️ '+x.erro:'',x.espera?pfN(x.espera,'esperando a leitura','esperando a leitura'):'',x.naoLidas?pfN(x.naoLidas,'não lida','não lidas'):''].filter(Boolean).join(' · ');
     if(eu)h+=`<div class="pf-minha"><div><small>Sua pasta</small><b>${E(est(eu)||'Vazia: tudo entrou ✓')}</b></div><div class="pf-bts">${eu.url?`<a class="btn pri sm" href="${E(naConta(eu.url))}" target="_blank" rel="noopener">Abrir a pasta</a><button class="btn sec sm" type="button" data-pf="copia">Copiar o link</button>`:''}${eu.naoLidas?'<button class="btn sec sm" type="button" data-pf="nl">Ver as não lidas</button>':''}</div></div>`;
-    const ou=p.pastas.filter(x=>!x.minha);
+    else h+='<p>Você não tem uma pasta. Dá para mandar as faturas pelo próprio Leitor, aqui nesta tela'+(gestor?'':', ou pedir uma para o TI ou o Admin')+'.</p>';
+    const ou=p.pastas.filter(x=>x!==eu);
     if(ou.length)h+=`<ul class="pf-gente" aria-label="Pastas das outras pessoas">${ou.map(x=>`<li class="${x.erro?'err':x.espera||x.naoLidas?'tem':''}">${x.url?`<a href="${E(naConta(x.url))}" target="_blank" rel="noopener">${E(x.nome)}</a>`:`<b>${E(x.nome)}</b>`}${x.saiu?' (saiu)':''} <span>${E(est(x)||'vazia')}</span></li>`).join('')}</ul>`;
     h+=`<p class="pf-rodape">${p.verificado?`Última verificação: ${E(p.verificado.em)}${p.verificado.por?' por '+E(p.verificado.por):''}. `:''}Hoje: ${pfN(p.hoje.novas,'fatura nova','faturas novas')}, ${pfN(p.hoje.repetidas,'repetida','repetidas')}${p.arquivo?` · <a href="${E(naConta(p.arquivo))}" target="_blank" rel="noopener">Todas as faturas guardadas</a>`:''}</p>`;
     if(p.ultimas.length)h+=`<details class="pf-det"><summary>O que chegou por último (${p.ultimas.length})</summary><div class="pf-rola"><table><thead><tr><th>Fatura</th><th>Quem trouxe</th><th>Resultado</th></tr></thead><tbody>`+p.ultimas.map(x=>`<tr><td><b>${x.uc?E(x.uc)+(/^\d{6}$/.test(x.mes)?' · '+x.mes.slice(4)+'/'+x.mes.slice(0,4):''):E(x.arq)}</b>${x.uc?`<small>${E(x.arq)}</small>`:''}</td><td>${E(x.quem)}<small>${E(x.em)}</small></td><td>${E(x.res)}</td></tr>`).join('')+'</tbody></table></div></details>';
+    if(pl)h+=`<details class="pf-det" id="pfQuem"${pf.abre?' open':''}><summary>Escolher quem tem pasta (${pl.com.length} de ${gente.length})</summary><p>Quem for desmarcado perde o acesso. A pasta continua no Google Drive, e o que ficou nela ainda é lido.</p>${lista}<div class="pf-bts"><button class="btn pri sm" type="button" data-pf="criar"></button></div></details>`;
     h+=`<details class="pf-det"><summary>Como usar a pasta</summary><ol>
       <li><b>Pelo navegador:</b> clique em <i>Abrir a pasta</i> e arraste os PDFs para dentro dela.</li>
       <li><b>Como uma pasta do Windows:</b> instale o <i>Google Drive para computador</i> e entre com o mesmo e-mail do portal. No site do Google Drive, em <i>Compartilhados comigo</i>, clique com o botão direito na sua pasta, <i>Organizar</i>, <i>Adicionar atalho</i> e escolha <i>Meu Drive</i>. Ela aparece no Explorador de Arquivos, e dá para salvar as faturas direto nela.</li>
       <li>O portal confere as pastas pouco depois de alguém do Leitor abrir o site e a cada 10 minutos com ele aberto. No celular, só pelo botão.</li>
       <li>Subpastas e .zip também entram. Foto, conta escaneada e fatura com valor diferente da que já estava aqui vão para <i>Não lidas</i>, dentro da sua pasta, com o motivo em <i>Faturas não lidas guardadas</i>, aqui embaixo.</li></ol></details>`;
   }
-  $('pfCorpo').innerHTML=h;
+  $('pfCorpo').innerHTML=h;pfBotao();
 }
+/** Quem foi marcado e desmarcado, em relação ao que está valendo. */
+function pfMudou(){const pl=pf.p.plano;return {criar:pl.novas.filter(x=>pf.sel[x.email]===true),tirar:(pl.com||[]).filter(x=>pf.sel[x.email]===false)}}
+function pfBotao(){
+  const b=$('pfCorpo').querySelector('button[data-pf=criar]');if(!b)return;const m=pfMudou();
+  b.disabled=pf.criando||!(m.criar.length||m.tirar.length);b.textContent=pf.criando?'Acertando as pastas… (leva até 1 minuto)':pf.p.criadas?'Salvar a escolha':m.criar.length?`Criar e compartilhar ${pfN(m.criar.length,'pasta','pastas')}`:'Marque quem vai ter pasta';
+}
+$('pfCorpo').addEventListener('change',e=>{const m=e.target.dataset.pfq;if(m){pf.sel[m]=e.target.checked;pfBotao()}});
+$('pfCorpo').addEventListener('toggle',e=>{if(e.target.id==='pfQuem')pf.abre=e.target.open},true);
 $('pfVerificar').onclick=()=>pfVerificar(true);
 $('pfCorpo').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-pf]');if(!b)return;
   if(b.dataset.pf==='nl'){lfNlVer();return}
-  if(b.dataset.pf==='copia'){const u=pf.p.pastas.find(x=>x.minha).url;try{await navigator.clipboard.writeText(u);b.textContent='Link copiado ✓'}catch(x){prompt('Copie o link da sua pasta:',u)}setTimeout(()=>{b.textContent='Copiar o link'},4000);return}
-  const pl=pf.p.plano,nomes=l=>l.map(x=>x.nome).join(', '),dar=[...pl.novas,...pl.acertar].filter(x=>x.email!==pl.dono);
-  if(!confirm([pl.novas.length?'Criar a pasta de: '+nomes(pl.novas)+'.':'',dar.length?'Compartilhar com: '+dar.map(x=>x.nome+' ('+x.email+')').join(', ')+'.\nCada pessoa edita só a pasta dela e pode ver, sem editar, a pasta com todas as faturas guardadas. O Google avisa cada uma por e-mail.':'',pl.sairam.length?'Tirar o acesso de: '+nomes(pl.sairam)+'.':'','Continuar?'].filter(Boolean).join('\n\n')))return;
-  b.disabled=true;b.textContent='Criando as pastas… (leva até 1 minuto)';
+  if(b.dataset.pf==='copia'){const u=pf.p.pastas.find(x=>x.minha&&!x.saiu).url;try{await navigator.clipboard.writeText(u);b.textContent='Link copiado ✓'}catch(x){prompt('Copie o link da sua pasta:',u)}setTimeout(()=>{b.textContent='Copiar o link'},4000);return}
+  if(b.dataset.pf==='todos'){pf.p.plano.novas.forEach(x=>{pf.sel[x.email]=true});pfRender();return}
+  const pl=pf.p.plano,nomes=l=>l.map(x=>x.nome+(x.email?' ('+x.email+')':'')).join(', '),mud=b.dataset.pf==='criar'?pfMudou():{criar:[],tirar:[]},fora=mud.tirar.map(x=>x.email);
+  const dar=[...mud.criar,...pl.acertar.filter(x=>!fora.includes(x.email))].filter(x=>x.email!==pl.dono),tira=[...mud.tirar,...pl.sairam];
+  if(!confirm([mud.criar.length?'Dar uma pasta para: '+nomes(mud.criar)+'.':'',dar.length?(mud.criar.length?'':'Compartilhar com: '+nomes(dar)+'.\n')+'Cada pessoa edita só a pasta dela e pode ver, sem editar, a pasta com todas as faturas guardadas. O Google avisa cada uma por e-mail.':'',tira.length?'Tirar o acesso de: '+nomes(tira)+'.':'','Continuar?'].filter(Boolean).join('\n\n')))return;
+  pf.criando=true;b.disabled=true;b.textContent='Acertando as pastas… (leva até 1 minuto)';
   let r,n=0;const t={criadas:0,compartilhadas:0,retiradas:0};
-  do{r=await sheetApi('fat_pastas',{dados:{op:'criar'}},{espera:330000});if(r&&r.ok)Object.keys(t).forEach(k=>{t[k]+=r[k]||0})}while(r&&r.ok&&r.resta&&++n<5);
+  do{r=await sheetApi('fat_pastas',{dados:{op:'criar',criar:mud.criar.map(x=>x.email),tirar:fora}},{espera:330000});if(r&&r.ok)Object.keys(t).forEach(k=>{t[k]+=r[k]||0})}while(r&&r.ok&&r.resta&&++n<5);
+  pf.criando=false;
   if(!r||!r.ok)pfDiz('⚠️ '+((r&&r.erro)||'não consegui criar as pastas'),{erro:true,soPainel:true});
-  else pfDiz('✓ '+[t.criadas&&pfN(t.criadas,'pasta criada','pastas criadas'),t.compartilhadas&&pfN(t.compartilhadas,'compartilhada','compartilhadas'),t.retiradas&&pfN(t.retiradas,'acesso retirado','acessos retirados')].filter(Boolean).join(' · ')+(r.erros.length?' · ⚠️ o Google não aceitou o e-mail de '+nomes(r.erros):''),{soPainel:true});
+  else pf.sel={},pfDiz('✓ '+[t.criadas&&pfN(t.criadas,'pasta criada','pastas criadas'),t.compartilhadas&&pfN(t.compartilhadas,'compartilhada','compartilhadas'),t.retiradas&&pfN(t.retiradas,'acesso retirado','acessos retirados')].filter(Boolean).join(' · ')+(r.erros.length?' · ⚠️ o Google não aceitou o e-mail de '+nomes(r.erros):''),{soPainel:true});
   pf.parou=false;await pfPainel();
 });
 /* ===== Aba do mês na planilha do portal (script: aba_mes): onde as faturas preenchem SALDO, RATEIO e VENCIMENTO RGE ===== */

@@ -93,10 +93,10 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   para "Faturas RGE (portal OZZ)". Os arquivos importados ficam na aba **Faturas Importadas** e são pulados da próxima vez.
   Também dá para **arrastar uma pasta inteira** (com subpastas) ou o **.zip** baixado do Drive direto no Leitor (o .zip é
   aberto no próprio navegador), ou usar "escolher uma pasta". Só os PDFs entram.
-  **Pastas da equipe (12/2026):** cada pessoa que usa o Leitor (TI, Admin e Administrativo, na aba Usuários) tem uma pasta no
+  **Pastas da equipe (12/2026):** cada pessoa escolhida, entre as que usam o Leitor (TI, Admin e Administrativo, na aba Usuários), tem uma pasta no
   Google Drive da conta que implantou o script, dentro de **Entrada de faturas (portal OZZ)**, compartilhada com o e-mail com que
-  ela entra no portal. TI ou Admin cria todas de uma vez no Leitor, em "Criar e compartilhar as pastas"; quem entra ou sai da
-  equipe depois aparece ali para acertar. A pessoa baixa as faturas da RGE na pasta dela. Com o portal aberto num computador, o
+  ela entra no portal. TI ou Admin marca no Leitor quem vai ter pasta e clica em "Criar e compartilhar"; depois dá
+  para mudar em "Escolher quem tem pasta". Quem é desmarcado perde o acesso, mas a pasta continua no Drive. A pessoa baixa as faturas da RGE na pasta dela. Com o portal aberto num computador, o
   navegador confere as pastas (10 segundos depois de abrir e a cada 10 minutos, ou em "Verificar agora"), lê os PDFs com o mesmo
   Leitor e o script decide: fatura que o portal não tinha (UC + mês de referência) é guardada como no Leitor, e o PDF vai para
   "Faturas RGE (portal OZZ)"; repetida é descartada; a que não deu para ler, ou que já estava com outro valor ou vencimento,
