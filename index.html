@@ -6236,8 +6236,8 @@ function hjCartoes(){
     const semG=novos.filter(c=>!c.anexo&&(c.soPortal||/CONTRATO|CONECT|ANDAMENTO|ASSINA/i.test(c.stCli||'')))
       .map(c=>{const ucs=[c.k,c.uc,c.ucA].map(soDig).filter(u=>u.length>=7),l=g.filter(x=>ucs.includes(soDig(x.uc))).pop();
         return it(c.n,(c.stCli?c.stCli.toLowerCase()+' · ':'')+(l?'está no rateio salvo de '+ratMesTxt(+l.mes)+(/^(ENVIADO|NA RGE|IMPORTADO|A CONFERIR)/i.test(l.situacao||'')?'':': falta enviar o Anexo G'):'ainda não está em nenhum rateio'),'',ficha(c.k))});
-    const conferir=Object.values(cb.pcs||{}).filter(p=>(p.sit==='Falta o plano'||p.sit==='Conferir')&&p.c>=recente)
-      .map(p=>it(p.n||p.uc,fxMesNome(p.c)+' · '+(p.sit==='Falta o plano'?'falta o % de desconto':E(p.aviso||'conferir o cálculo')),'',ficha(p.k)));
+    const cf=Object.values(cb.pcs||{}).filter(p=>(p.sit==='Falta o plano'||p.sit==='Conferir')&&p.c>=recente);
+    const conferir=cf.map(p=>it(p.n||p.uc,fxMesNome(p.c)+' · '+(p.sit==='Falta o plano'?'falta o % de desconto':E(p.aviso||'conferir o cálculo')),'',ficha(p.k)));
     const soma=l=>brl(l.reduce((t,x)=>t+(x.v>0?x.v:0),0));
     C.push({k:'venc',cls:'urg',tit:'🔴 Cobranças vencidas',itens:vencidas,sub:vencidas.length?soma(venc)+' em aberto':'',ir:['Abrir Cobranças',()=>{cb.grupo='atr';cb.vista='lista';abrir('cli','cobrancas')}]});
     C.push({k:'emitir',cls:'av',tit:'🧾 Cobranças para emitir no Asaas',itens:emitir,sub:'a fatura da RGE já chegou ou o portal já calculou',ir:['Abrir Cobranças',()=>{cb.grupo='nemit';cb.vista='lista';abrir('cli','cobrancas')}]});
@@ -6246,7 +6246,7 @@ function hjCartoes(){
     C.push({k:'vencem',cls:'inf',tit:'⏰ Vencem nos próximos 3 dias',itens:vencem,sub:'cobranças enviadas aguardando pagamento',ir:['Abrir Cobranças',()=>{cb.grupo='agu';cb.vista='lista';abrir('cli','cobrancas')}]});
     C.push({k:'semg',cls:'av',tit:'🆕 Clientes novos sem Anexo G enviado',itens:semG,sub:'sem data de entrada no rateio: gerar o rateio e enviar o Anexo G',ir:hjPode('rat')?['Abrir o Rateio',()=>abrir('ana','rateio')]:null});
     C.push({k:'primeira',cls:'urg',tit:'⌛ 1ª fatura atrasada',itens:primeira,sub:'passou de '+cb.prazo+' dias da entrada no rateio sem fatura com crédito',ir:['Abrir Cobranças',()=>{cb.grupo='novo';cb.vista='lista';abrir('cli','cobrancas')}]});
-    C.push({k:'conferir',cls:'av',tit:'⚠️ Cobranças do portal para conferir',itens:conferir,sub:'sem plano do cliente ou com aviso no cálculo'});
+    C.push({k:'conferir',cls:'av',tit:'⚠️ Cobranças do portal para conferir',itens:conferir,sub:'sem plano do cliente ou com aviso no cálculo',ir:hjPode('cob')?['Abrir o Fechamento',()=>{fc.f='todos';fc.busca=$('fcBusca').value='';fc.inv='';if(cf[0]&&cf[0].ref)fc.mes=cf[0].ref;abrir('cli','fechamento')}]:null});
     const as=cb.dados.asaas;
     if(as&&as.ligado){const l=as.pags.filter(p=>p.res==='Conferir').sort((x,y)=>(y.pago||'')<(x.pago||'')?-1:1)
       .map(p=>it(p.n||'(sem nome)',(p.pago?'pago em '+anaDataBR(p.pago)+' · ':'')+E(p.motivo),p.v!=null?brl(p.v):'',()=>{cb.vista='asaas';cb.asF='conf';abrir('cli','cobrancas')}));
@@ -6366,9 +6366,9 @@ function ucMostrar(e){
   if(c){const L=c.lista.slice().sort((a,b)=>a.c<b.c?1:-1).slice(0,8);
     h+=`<section class="ficha-bloco"><h3>Cobranças<span>${c.abertos.length?c.abertos.length+' em aberto':'nada em aberto'}</span></h3><div class="ana-tabela cb-hist"><div class="ana-scroll"><table><thead><tr><th>Mês</th><th class="num">Valor</th><th>Vencimento</th><th>Situação</th></tr></thead><tbody>${
       L.map(x=>`<tr><td data-l="Mês">${fxMesNome(x.c)}</td><td class="num" data-l="Valor">${x.v>0?brl(x.v):'—'}</td><td data-l="Vencimento">${x.cob?anaDataBR(x.cob):'—'}</td><td><span class="cb-st ${x.f||x.e}">${CB_ST[x.f||x.e]||x.e}</span></td></tr>`).join('')}</tbody></table></div></div></section>`}
-  if(c||fats.length){const fs=fats.slice(0,6);
-    h+=`<section class="ficha-bloco"><h3>Faturas da RGE lidas<span>${fats.length||'nenhuma'}</span></h3>${fs.length?`<div class="ana-tabela cb-hist"><div class="ana-scroll"><table><thead><tr><th>Ref.</th><th>Vencimento</th><th class="num">Conta RGE</th><th class="num">Consumo</th><th class="num">Injetada</th><th></th></tr></thead><tbody>${
-      fs.map(f=>`<tr><td data-l="Ref."><b>${cbRef(f.ref)}</b></td><td data-l="Vencimento">${f.venc?anaDataBR(f.venc):'—'}</td><td class="num" data-l="Conta RGE">${f.valor!=null?brl(f.valor):'—'}</td><td class="num" data-l="Consumo">${f.cons!=null?Math.round(f.cons).toLocaleString('pt-BR'):'—'}</td><td class="num" data-l="Injetada">${f.inj!=null?Math.round(f.inj).toLocaleString('pt-BR'):'—'}</td><td>${cbBtPdf(f)}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="ficha-vazio">Nenhuma fatura desta UC lida no Leitor.</div>'}</section>`}
+  if(c||fats.length){const fs=fats.slice(0,6),kw=v=>v!=null?Math.round(v).toLocaleString('pt-BR'):'—',part=f=>rat.dados&&!ehUsina?(ratContas(f.uc).find(x=>!x.pl&&x.part!=null&&ratMI(x.mes)===f.ref)||{}).part:null,comP=fs.some(f=>part(f)!=null);
+    h+=`<section class="ficha-bloco"><h3>Faturas da RGE lidas<span>${fats.length||'nenhuma'}</span></h3>${fs.length?`<div class="ana-tabela cb-hist"><div class="ana-scroll"><table><thead><tr><th>Ref.</th><th>Vencimento</th><th class="num">Conta RGE</th><th class="num">Consumo</th><th class="num">Injetada</th><th class="num">Saldo</th>${comP?'<th class="num">% da usina</th>':''}<th></th></tr></thead><tbody>${
+      fs.map(f=>`<tr><td data-l="Ref."><b>${cbRef(f.ref)}</b></td><td data-l="Vencimento">${f.venc?anaDataBR(f.venc):'—'}</td><td class="num" data-l="Conta RGE">${f.valor!=null?brl(f.valor):'—'}</td><td class="num" data-l="Consumo">${kw(f.cons)}</td><td class="num" data-l="Injetada">${kw(f.inj)}</td><td class="num" data-l="Saldo">${kw(f.saldo)}</td>${comP?`<td class="num" data-l="% da usina">${part(f)!=null?ratP(part(f)/100):'—'}</td>`:''}<td>${cbBtPdf(f)}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="ficha-vazio">Nenhuma fatura desta UC lida no Leitor.</div>'}</section>`}
   // rateio (beneficiária): em que usina está e com quanto
   if(rat.dados&&!ehUsina){const d=rat.dados,bs=d.benef.filter(b=>tem(b.uc));
     const aqui=ug=>bs.some(b=>soDig(b.ug)===ug&&ratViva(b,ratHoje()));   // a usina de agora primeiro; a que ela deixou aparece com o mês da saída

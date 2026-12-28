@@ -2178,11 +2178,13 @@ function lerFluxo() {
 
   // --- contas RGE: PROGRAMAÇÃO
   const prog = lerProgramacao(ss), contas = [];
+  let TIPOS = {}; try { TIPOS = tiposUc_(); } catch (e) {}   // a mesma regra das etiquetas USINA do site (lida uma vez só)
   if (!prog.ok) avisos.push(prog.erro);
   else prog.contas.forEach(c => {
     if (!c.venc || c.valor == null) return;
+    const usinaPortal = [c.uc, c.ucAntiga].some(u => { const t = TIPOS[dig(u)]; return !!(t && t[0] === 'usina'); });
     const invPaga = N(c.situacao) === 'PAGO PELO INVESTIDOR' || bateUC(ucsInvPaga, c.uc, c.ucAntiga);
-    contas.push({ d: c.venc, v: c.valor, n: c.nome, s: c.situacao, ok: N(c.situacao) === 'PAGO', usina: bateUC(ucsUsina, c.uc, c.ucAntiga),
+    contas.push({ d: c.venc, v: c.valor, n: c.nome, s: c.situacao, ok: N(c.situacao) === 'PAGO', usina: usinaPortal || bateUC(ucsUsina, c.uc, c.ucAntiga),
       fora: invPaga, uc: c.uc || c.ucAntiga, us: c.usinaNome || '' });
   });
 
@@ -5951,11 +5953,11 @@ function cobPortalGerar_() {
   // Quando a planilha ou a fatura daquele mês chegar, vale ela (a do GDASH só fica se já foi paga, emitida ou ajustada).
   const hojeN = nMesG_(Utilities.formatDate(new Date(), tz, 'yyyy-MM')), gd = {};
   let gdl = []; try { gdl = gdashLer_(); } catch (e) {}
-  const pagosGd = {}, forcGd = {};
+  const pagosGd = {}, forcGd = {}, TIPOS = gdl.length ? tiposUc_() : {};   // lida uma vez só
   gdl.forEach(g => {
     if (!(g.v > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(g.venc) || /cancel|refund|estorn|delet|expir|fail/i.test(g.st)) return;
     const c = g.ucs.map(u => cli[u]).filter(Boolean)[0]; if (!c) return;
-    if (g.ucs.some(u => { const t = tipoUc_(u); return !!(t && t[0] === 'usina'); })) return;
+    if (g.ucs.some(u => { const t = TIPOS[u]; return !!(t && t[0] === 'usina'); })) return;
     // o mês da cobrança sai da referência da conta da RGE com o padrão do cliente na planilha (ref. 10 → aba 10 ou 11);
     // sem a referência ou sem o padrão, pelo vencimento da cobrança
     const dl = desloc[c.k] != null && desloc[c.k] >= 0 && desloc[c.k] <= 2 ? desloc[c.k] : null;
@@ -6140,10 +6142,10 @@ function cobGdashPorMes_(clientes, cobs) {
     ultC[k] = c; desloc[k] = nMesG_(c) - nMesG_(o.ref);
   });
   const hN = nMesG_(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM')), deN = n => Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0');
-  const l = [], semCli = {};
+  const l = [], semCli = {}, TIPOS = tiposUc_();
   gdashLer_().forEach(g => {
     if (!(g.v > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(g.venc) || /cancel|refund|estorn|delet|expir|fail/i.test(g.st)) return;
-    if (g.ucs.some(u => { const t = tipoUc_(u); return !!(t && t[0] === 'usina'); })) return;
+    if (g.ucs.some(u => { const t = TIPOS[u]; return !!(t && t[0] === 'usina'); })) return;
     const k = g.ucs.map(u => porUc[u]).filter(Boolean)[0];
     if (!k) { if (nMesG_(g.venc.slice(0, 7)) >= hN - 13) semCli[g.ucs[0]] = 1; return; }
     const dl = desloc[k] != null && desloc[k] >= 0 && desloc[k] <= 2 ? desloc[k] : null;
