@@ -150,7 +150,6 @@ main.wide.xl{max-width:1560px}
 .uc-res{display:grid;gap:14px}
 .uc-cab{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start}
 .uc-cab h2{margin:0;font-size:22px}.uc-cab p{margin:4px 0 0;color:var(--muted);font-size:14px}
-
 .cli-oferta{margin-top:10px;padding:12px 14px;border:1px solid var(--primary);border-radius:12px;background:var(--card);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
 .cli-oferta-bts{display:flex;gap:8px;flex-wrap:wrap}
 /* Controle do mês */
@@ -3372,8 +3371,8 @@ const ucSemCad=uc=>{if(!ucT.mapa||!ucT.temId||soDig(uc).length<7)return false;co
 const LIGA_LEITURA={cli:()=>{cli.lista=null},uct:()=>{ucT.em=0},rat:()=>{rat.dados=null},cb:()=>{cb.dados=null},ana:()=>{ana.dados=null},fx:()=>{fx.dados=null},tf:()=>{tf.velho=true},lfh:()=>{lfh.linhas=null},
   ficha:()=>{ficha.cache={};ficha.lig={}},tq:()=>{tq.dados=null;tq.velho=true},dif:()=>{cdf.r=null},ri:()=>{ri.velho=true}};
 const LIGA_QUEM={
-  cadastro:['cli','uct','rat','cb','ficha','tf','tq','dif'],       // cliente, UC, usina, status, desconto, contato
-  fatura:['cli','rat','cb','ana','tf','lfh','ficha','tq','ri'],    // fatura lida (completa o cadastro, vira cobrança, consumo e % na RGE)
+  cadastro:['cli','uct','rat','cb','ana','fx','ficha','tq','dif'],        // cliente, UC, usina, status, desconto, contato
+  fatura:['cli','rat','cb','ana','fx','tf','lfh','ficha','tq','ri'],      // fatura lida (completa o cadastro, vira cobrança, consumo e % na RGE)
   rateio:['cli','uct','rat','cb','ficha','tq'],                    // usina, rateio salvo ou enviado
   cobranca:['cb','ficha','tq','fx','ri'],                          // emitida, enviada, paga
   conta:['ana','cb','ficha','tq','fx','ri']};                      // conta da RGE paga ou importada (PROGRAMAÇÃO)
@@ -6216,7 +6215,7 @@ function hjCartoes(){
     const g=rat.dados?rat.dados.gerados:[];
     const semG=novos.filter(c=>!c.anexo&&(c.soPortal||/CONTRATO|CONECT|ANDAMENTO|ASSINA/i.test(c.stCli||'')))
       .map(c=>{const ucs=[c.k,c.uc,c.ucA].map(soDig).filter(u=>u.length>=7),l=g.filter(x=>ucs.includes(soDig(x.uc))).pop();
-        return it(c.n,(c.stCli?c.stCli.toLowerCase()+' · ':'')+(l?'está no rateio salvo de '+ratMesTxt(+l.mes)+(/^ENVIADO/i.test(l.situacao||'')?'':': falta enviar o Anexo G'):'ainda não está em nenhum rateio'),'',ficha(c.k))});
+        return it(c.n,(c.stCli?c.stCli.toLowerCase()+' · ':'')+(l?'está no rateio salvo de '+ratMesTxt(+l.mes)+(/^(ENVIADO|NA RGE|IMPORTADO|A CONFERIR)/i.test(l.situacao||'')?'':': falta enviar o Anexo G'):'ainda não está em nenhum rateio'),'',ficha(c.k))});
     const conferir=Object.values(cb.pcs||{}).filter(p=>(p.sit==='Falta o plano'||p.sit==='Conferir')&&p.c>=recente)
       .map(p=>it(p.n||p.uc,fxMesNome(p.c)+' · '+(p.sit==='Falta o plano'?'falta o % de desconto':E(p.aviso||'conferir o cálculo')),'',ficha(p.k)));
     const soma=l=>brl(l.reduce((t,x)=>t+(x.v>0?x.v:0),0));
