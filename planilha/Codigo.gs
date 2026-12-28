@@ -10035,7 +10035,7 @@ function fatPastas(d, usuario) {
   if (op === 'pegar') return pastasPegar_(usuario);
   if (op === 'guardar') return pastasGuardar_(d, usuario);
   if (op === 'soltar') { const ids = (Array.isArray(d.ids) ? d.ids : []).slice(0, 50).map(i => 'pfat_' + i); if (ids.length) CacheService.getScriptCache().removeAll(ids); return { ok: true }; }
-  if (op === 'criar') return tqGestor_(usuario) ? pastasCriar_(usuario) : { ok: false, erro: 'só TI e Admin criam as pastas da equipe', perfil: true };
+  if (op === 'criar') return tqGestor_(usuario) ? pastasCriar_(usuario, d) : { ok: false, erro: 'só TI e Admin criam as pastas da equipe', perfil: true };
   return { ok: false, erro: 'operação inválida' };
 }
 
@@ -10054,10 +10054,12 @@ function pastasLer_() {
   return lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_PASTAS)).filter(o => t(o['Pasta (ID)'])).map(o => ({ email: t(o['E-mail']).toLowerCase(), nome: t(o['Nome']),
     id: t(o['Pasta (ID)']), url: t(o['Link da pasta']), nl: t(o['Não lidas (ID)']), acesso: t(o['Acesso']), _linha: o._linha }));
 }
-/** O que falta fazer nas pastas: quem ainda não tem, quem tem com o acesso por acertar e quem saiu e continua com acesso. */
+/** Como estão as pastas: quem usa o Leitor e não tem (nunca teve, ou foi retirada), quem tem, quem tem com o acesso por acertar e quem saiu e
+ *  continua com acesso. Quem tem pasta é escolhido por TI ou Admin, no Leitor. */
 function pastasPlano_(ps) {
   const gente = pastasGente_(), tem = {}; ps.forEach(p => { tem[p.email] = p; });
-  return { novas: gente.filter(g => !tem[g.email]), acertar: ps.filter(p => p.acesso !== 'ok' && gente.some(g => g.email === p.email)),
+  return { novas: gente.filter(g => !tem[g.email] || tem[g.email].acesso === 'retirado'), com: ps.filter(p => p.acesso !== 'retirado' && gente.some(g => g.email === p.email)),
+    acertar: ps.filter(p => p.acesso !== 'ok' && p.acesso !== 'retirado' && gente.some(g => g.email === p.email)),
     sairam: ps.filter(p => p.acesso !== 'retirado' && !gente.some(g => g.email === p.email)) };
 }
 function donoScript_() { try { return String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) { return ''; } }
@@ -10071,9 +10073,10 @@ function pastaEntrada_(criar) {
   return f;
 }
 
-/** Cria a pasta de quem ainda não tem e compartilha (o Google avisa a pessoa por e-mail); quem saiu perde o acesso. Todas as faturas
+/** Cria a pasta de quem foi escolhido e compartilha (o Google avisa a pessoa por e-mail); quem saiu perde o acesso.
+ *  d.criar = e-mails que passam a ter pasta; d.tirar = e-mails que deixam de ter (a pasta e o que está nela continuam no Drive). Todas as faturas
  *  guardadas (o arquivo único) ficam abertas só para ver às mesmas pessoas. Pode rodar de novo: continua de onde parou. */
-function pastasCriar_(usuario) {
+function pastasCriar_(usuario, d) {
   const cache = CacheService.getScriptCache(), lock = LockService.getScriptLock(), t0 = Date.now();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'outra gravação em andamento; tente de novo' };
   try {
@@ -10081,6 +10084,8 @@ function pastasCriar_(usuario) {
     cache.put('pastas_criando', '1', 300);
   } finally { lock.releaseLock(); }
   const out = { ok: true, criadas: 0, compartilhadas: 0, retiradas: 0, erros: [] };
+  const mails = l => { const m = {}; l.forEach(x => { m[String(x).trim().toLowerCase()] = true; }); return m; };
+  const criar = d && Array.isArray(d.criar) ? mails(d.criar) : null, tirar = mails(d && Array.isArray(d.tirar) ? d.tirar : []);   // sem a lista (site antigo aberto): todos
   try {
     const raiz = pastaEntrada_(true), arquivo = pastaFaturas_(), dono = donoScript_(), sh = abaCob_(ABA_PASTAS, COLS_PASTAS);
     const acesso = (linha, v) => sh.getRange(linha, COLS_PASTAS.indexOf('Acesso') + 1).setValue(v);
@@ -10088,10 +10093,12 @@ function pastasCriar_(usuario) {
     let ps = pastasLer_();
     // pasta apagada do Google Drive: a linha dela sai, e a pessoa ganha outra (confere duas vezes: o Google às vezes falha num instante)
     const viva = id => { try { return !DriveApp.getFolderById(id).isTrashed(); } catch (e) { return false; } };
-    ps.slice().reverse().forEach(p => { if (viva(p.id)) return; Utilities.sleep(1500); if (!viva(p.id)) sh.deleteRow(p._linha); });
+    ps.slice().reverse().forEach(p => { if (viva(p.id)) return; Utilities.sleep(1500); if (viva(p.id)) return; sh.deleteRow(p._linha); if (criar && p.acesso !== 'retirado') criar[p.email] = true; });
     ps = pastasLer_();
     pastasPlano_(ps).novas.forEach(g => {
-      if (tarde()) return;
+      if (criar && !criar[g.email] || tirar[g.email] || tarde()) return;
+      const velha = ps.filter(p => p.email === g.email)[0];
+      if (velha) { acesso(velha._linha, ''); return; }   // já teve: volta a mesma pasta (o acesso é dado logo abaixo)
       const nome = g.nome.replace(/[\\/:*?"<>|]+/g, ' ').trim(), repete = ps.some(p => normNome_(p.nome) === normNome_(g.nome));
       const pasta = subpasta_(raiz, 'Faturas para o portal - ' + nome + (repete ? ' (' + g.email.split('@')[0] + ')' : '')), nl = subpasta_(pasta, PASTA_NL_NOME);
       sh.appendRow([g.email, g.nome, pasta.getId(), pasta.getUrl(), nl.getId(), '', new Date(), usuario.nome || usuario.email || '']);
@@ -10099,12 +10106,12 @@ function pastasCriar_(usuario) {
     });
     const plano = pastasPlano_(pastasLer_());
     plano.acertar.forEach(p => {
-      if (tarde()) return;
+      if (tirar[p.email] || tarde()) return;
       if (p.email === dono) { acesso(p._linha, 'ok'); return; }   // a conta do script já é a dona de tudo
       try { DriveApp.getFolderById(p.id).addEditor(p.email); arquivo.addViewer(p.email); acesso(p._linha, 'ok'); out.compartilhadas++; }
       catch (e) { acesso(p._linha, 'erro: ' + String(e.message).slice(0, 150)); out.erros.push({ nome: p.nome, email: p.email, erro: e.message }); }
     });
-    plano.sairam.forEach(p => {
+    plano.sairam.concat(plano.com.filter(p => tirar[p.email])).forEach(p => {
       if (tarde()) return;
       if (p.email !== dono) [() => DriveApp.getFolderById(p.id).removeEditor(p.email), () => arquivo.removeViewer(p.email)].forEach(f => { try { f(); } catch (e) {} });   // já não tinha acesso: segue
       acesso(p._linha, 'retirado'); out.retiradas++;
@@ -10187,7 +10194,7 @@ function pastasPainel_(usuario) {
   const out = { ok: true, gestor: gestor, criadas: ps.length > 0, pastas: [], ultimas: [], hoje: { novas: 0, repetidas: 0 } }, dono = donoScript_();
   if (gestor) {
     const pl = pastasPlano_(ps), so = l => l.map(x => ({ nome: x.nome, email: x.email, erro: /^erro/.test(x.acesso || '') ? x.acesso.replace(/^erro: /, '') : '' }));
-    out.plano = { novas: so(pl.novas), acertar: so(pl.acertar), sairam: so(pl.sairam), dono: dono };
+    out.plano = { escolhe: true, novas: so(pl.novas), com: so(pl.com), acertar: so(pl.acertar), sairam: so(pl.sairam), dono: dono };
   }
   if (!ps.length) return out;
   const ja = fatImportadas_(), espera = {}, nl = {};
