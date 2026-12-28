@@ -107,8 +107,10 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   linha da UC com o REF* do mês da conta. Só célula vazia é preenchida; valor diferente fica como está e aparece no Histórico de
   faturas; fatura de usina e escaneada não gravam sozinhas. Por enquanto isso acontece numa **cópia da aba do mês dentro da
   planilha do portal** (Leitor → "Copiar a aba do mês"; a planilha de controle só é lida). Na cópia, as fórmulas da própria aba
-  continuam fórmulas, e as que buscam outras abas (CLIENTES, ASSINATURA) ficam com o valor daquele momento. Para passar a
-  preencher a planilha de controle: menu OZZ Gerador → "Faturas: escolher onde preencher".
+  continuam fórmulas, e as que buscam outras abas (CLIENTES, ASSINATURA) ficam com o valor daquele momento.
+  **Teste na planilha principal (só JANEIRO.27):** no mesmo quadro, TI ou Admin clica em "Preencher a planilha principal", vê a prévia e confirma. Só a
+  aba JANEIRO.27 recebe dados (`ABA_PRINCIPAL_` no Codigo.gs), só em célula vazia e sem fórmula. "Desfazer o que foi preenchido" limpa o que o portal
+  pôs e ninguém mudou depois (a aba **Preenchidas na Principal** guarda o que entrou); "Voltar a preencher só a cópia" para sem limpar.
   **Faturas não lidas:** o que o Leitor não consegue ler vai para a aba **Faturas não lidas** (arquivo, origem, motivo,
   tentativas), aparece no botão "Faturas não lidas guardadas" e não se perde quando a página fecha. As que vieram do Drive
   podem ser lidas de novo com um clique; quando uma é lida e guardada, sai da lista.

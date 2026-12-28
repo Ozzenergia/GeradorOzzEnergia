@@ -10383,7 +10383,7 @@ function faturasIndice_() {
 /** quemDe (opcional): o nome de quem trouxe cada fatura, na ordem da lista (pastas da equipe). Sem ele, vale quem está logado. */
 function faturasSalvar(lista, usuario, quemDe) {
   const r = faturasGravar_(lista, usuario, quemDe);
-  // depois de guardar (fora do lock): SALDO, RATEIO e VENCIMENTO RGE na aba do mês (por enquanto a da planilha do portal: fatDestino_)
+  // depois de guardar (fora do lock): SALDO, RATEIO e VENCIMENTO RGE na aba do mês (a cópia do portal ou a JANEIRO.27 da planilha principal: fatDestino_)
   if (r && r.ok && r._ctl && r._ctl.length) {
     try { r.planilha = ctlPreencherFaturas_(r._ctl, usuario); }
     catch (e) { r.planilhaErro = e.message; console.error('Fatura → aba do mês: ' + e.message); }
@@ -10493,8 +10493,10 @@ function faturasGravar_(lista, usuario, quemDe) {
 
 /* ===================== UPLOAD DA FATURA → ABA DO MÊS (versão 90) =====================
  * ONDE PREENCHE (12/2026): por enquanto numa CÓPIA da aba do mês dentro desta planilha (a do portal), para testar sem mexer na
- * planilha de controle. A cópia é feita por abaMesCopiar_ (Leitor de faturas ou menu OZZ Gerador). Quando for a hora de usar a
- * planilha de controle, é só trocar no menu OZZ Gerador → "Faturas: escolher onde preencher" (propriedade FAT_DESTINO).
+ * planilha de controle. A cópia é feita por abaMesCopiar_ (Leitor de faturas ou menu OZZ Gerador).
+ * TESTE NA PLANILHA PRINCIPAL (12/2026): TI ou Admin troca no Leitor → Aba do mês, depois de ver a prévia (propriedade FAT_DESTINO).
+ * Travado numa aba só, a ABA_PRINCIPAL_: nenhuma outra aba da planilha de controle recebe dado de fatura. Cada linha é lida de novo na hora
+ * de gravar, célula com fórmula não é tocada, e a aba Preenchidas na Principal guarda o que entrou, para o botão Desfazer.
  * Quando a fatura da RGE de uma UC beneficiária é guardada no Leitor (ou chega pela pasta de alguém da equipe), o portal procura
  * a linha dela na aba do mês (mesma UC, pela UC antiga ou pela NOVA UC; REF* = mês de referência da conta; das abas do mês da
  * conta e dos dois seguintes, a mais nova primeiro) e preenche:
@@ -10507,8 +10509,20 @@ function faturasGravar_(lista, usuario, quemDe) {
  * no Leitor → Histórico de faturas. Cada célula preenchida ganha uma nota com a data e quem subiu a fatura. */
 const FAT_PLAN_ = { ok: 'Preenchida', igual: 'Já estava', dif: 'Diferente', sem: 'Linha não achada', ocr: 'Escaneada: confira', usina: 'Usina' };
 
-/** 'portal' = a cópia da aba do mês nesta planilha (padrão) · 'controle' = a planilha de controle. */
-function fatDestino_() { return PropertiesService.getScriptProperties().getProperty('FAT_DESTINO') === 'controle' ? 'controle' : 'portal'; }
+const ABA_PRINCIPAL_ = 'JANEIRO.27';   // a única aba da planilha de controle que as faturas podem preencher
+const ABA_PREENCHIDAS = 'Preenchidas na Principal', COLS_PREENCHIDAS = ['Quando', 'Por', 'Aba', 'UC', 'Mês Ref (AAAAMM)', 'Cliente', 'VENCIMENTO RGE', 'SALDO', 'RATEIO', 'Desfeito em'];
+const FAT_NOTA_ = 'Preenchido pelo portal com a fatura de ';
+/** 'portal' = a cópia da aba do mês nesta planilha (padrão) · 'controle' = a aba ABA_PRINCIPAL_ da planilha de controle.
+ *  O valor antigo 'controle', sem a aba, não vale mais: ele liberava todas as abas. */
+function fatDestino_() { return PropertiesService.getScriptProperties().getProperty('FAT_DESTINO') === 'controle:' + ABA_PRINCIPAL_ ? 'controle' : 'portal'; }
+/** A planilha e as abas de mês que as faturas podem preencher. → { ss, L: itens de abasDosMeses_ } */
+function abaMesAlvo_(destino) {
+  if (destino !== 'controle') { const ss = SpreadsheetApp.getActive(); return { ss: ss, L: abasDosMeses_(ss, true) }; }
+  const id = idPlanilhaControle_(); if (!id) throw new Error('a planilha de controle não está configurada (Config!B4)');
+  const ss = SpreadsheetApp.openById(id), L = abasDosMeses_(ss).filter(o => normAba_(o.sh.getName()) === normAba_(ABA_PRINCIPAL_));
+  if (!L.length) throw new Error('a planilha principal não tem a aba ' + ABA_PRINCIPAL_);
+  return { ss: ss, L: L };
+}
 const normAba_ = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Lê uma aba de mês (item de abasDosMeses_) e acha as colunas que as faturas preenchem. null = não é uma aba dessas.
@@ -10532,14 +10546,13 @@ function abaMesRef_(a, row) {
 /** As linhas de clientes da aba terminam no TOTAL (ou na tabela dos investidores). */
 const abaMesFim_ = cli => /^(TOTAL|INVESTIDOR)$/.test(normAba_(cli));
 
-/** itens = [{ uc, mes (AAAAMM), venc ('dd/mm/aaaa'), saldo, part (%), ocr, quem }] → { destino, preenchidas, iguais, diferentes, semLinha, ocr, itens: [{ uc, mes, st, det }] } */
-function ctlPreencherFaturas_(itens, usuario) {
+/** o = { destino: 'portal' | 'controle' (senão, o que está valendo), simula: true só diz o que faria }
+ *  itens = [{ uc, mes (AAAAMM), venc ('dd/mm/aaaa'), saldo, part (%), ocr, quem }] → { destino, preenchidas, iguais, diferentes, semLinha, ocr, itens: [{ uc, mes, st, det }] } */
+function ctlPreencherFaturas_(itens, usuario, o) {
   itens = (itens || []).filter(x => x && x.uc && Number(x.mes) > 200001);
-  const noPortal = fatDestino_() === 'portal', out = { destino: noPortal ? 'portal' : 'controle', preenchidas: 0, iguais: 0, diferentes: 0, semLinha: 0, ocr: 0, itens: [] };
+  const op = o || {}, simula = !!op.simula, noPortal = (op.destino || fatDestino_()) === 'portal', t0 = Date.now(), out = { destino: noPortal ? 'portal' : 'controle', preenchidas: 0, iguais: 0, diferentes: 0, semLinha: 0, ocr: 0, itens: [] };
   if (!itens.length) return out;
-  const id = noPortal ? '' : idPlanilhaControle_();
-  if (!noPortal && !id) throw new Error('a planilha de controle não está configurada (Config!B4)');
-  const ss = noPortal ? SpreadsheetApp.getActive() : SpreadsheetApp.openById(id), tz = ss.getSpreadsheetTimeZone(), agora = new Date();
+  const alvo = abaMesAlvo_(noPortal ? 'portal' : 'controle'), ss = alvo.ss, tz = ss.getSpreadsheetTimeZone(), agora = new Date();
   const dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
   const mAdd = (m, k) => { const d = new Date(Math.floor(m / 100), m % 100 - 1 + k, 1, 12); return d.getFullYear() * 100 + d.getMonth() + 1; };
   const nomeMes = m => { const n = MESES_[m % 100 - 1] || ''; return (n === 'MARCO' ? 'MARÇO' : n) + '/' + Math.floor(m / 100); };
@@ -10547,7 +10560,7 @@ function ctlPreencherFaturas_(itens, usuario) {
   const quer = {}, mis = {};
   itens.forEach(x => { x.mes = Number(x.mes); for (let k = 0; k <= 2; k++) { const m = mAdd(x.mes, k); quer[m] = true; mis[m % 100 - 1] = true; } });
   const abas = [];
-  abasDosMeses_(ss, noPortal).forEach(o => {
+  alvo.L.forEach(o => {
     if (!mis[o.mi]) return;
     const a = abaMesLer_(o, agora);
     if (a && quer[a.comp]) abas.push(a);
@@ -10568,6 +10581,7 @@ function ctlPreencherFaturas_(itens, usuario) {
     venc: (a, b) => dataTxt(a) === dataTxt(b)
   };
   itens.forEach(x => {
+    if (Date.now() - t0 > PASTA_LIMITE_MS_) { out.resta = (out.resta || 0) + 1; return; }   // o Google encerra em 6 min: o resto fica para "Preencher com as já lidas"
     const r = { uc: x.uc, mes: x.mes, st: '', det: '' };
     out.itens.push(r);
     if (x.ocr) { r.st = FAT_PLAN_.ocr; r.det = 'fatura escaneada: os números vieram da imagem. Confira com o PDF e clique em "Preencher a planilha"'; out.ocr++; return; }
@@ -10590,42 +10604,61 @@ function ctlPreencherFaturas_(itens, usuario) {
           : (noPortal ? 'a planilha do portal não tem uma aba de mês' : 'não há uma aba de mês') + ' de ' + nomeMes(x.mes).toLowerCase() + ' a ' + nomeMes(mAdd(x.mes, 2)).toLowerCase() + (noPortal ? ': copie a aba do mês no Leitor de faturas' : '');
       return;
     }
-    const a = achou.a, row = a.v[achou.i], lin = achou.i + 1;
+    const a = achou.a, lin = achou.i + 1; let row = a.v[achou.i];
+    r.cli = String(row[a.C.cli]).trim().slice(0, 80);
+    if (!noPortal && !simula) {   // a equipe está com a planilha aberta: lê a linha de novo na hora de gravar
+      const j = a.v[achou.i] = a.sh.getRange(lin, 1, 1, row.length).getValues()[0];
+      if (![a.C.uc, a.C.nova].some(k => k >= 0 && dig(j[k]) === u) || abaMesRef_(a, j) !== x.mes) {
+        a.v[achou.i] = row; r.st = FAT_PLAN_.sem; r.det = 'a linha mudou de lugar na planilha enquanto o portal preenchia: tente de novo'; out.semLinha++; return;
+      }
+      row = j;
+    }
+    if (!a.F) a.F = a.sh.getRange(1, 1, a.v.length, row.length).getFormulas();
     const vm = String(x.venc || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/);
     const novo = {
       saldo: typeof x.saldo === 'number' && isFinite(x.saldo) ? Math.round(x.saldo) : (x.saldo !== '' && x.saldo != null && isFinite(Number(x.saldo)) ? Math.round(Number(x.saldo)) : null),
       rat: Number(x.part) > 0 && Number(x.part) <= 100 ? Math.round(Number(x.part) * 100) / 10000 : null,
       venc: vm ? Utilities.parseDate(vm[3] + '-' + vm[2] + '-' + vm[1], tz, 'yyyy-MM-dd') : null   // no fuso da planilha de destino, senão vira o dia anterior
     };
-    const NOME = { saldo: 'SALDO', rat: 'RATEIO', venc: 'VENCIMENTO RGE' }, fez = [], iguais = [], difs = [], semCol = [];
+    const NOME = { saldo: 'SALDO', rat: 'RATEIO', venc: 'VENCIMENTO RGE' }, fez = [], iguais = [], difs = [], semCol = [], comF = [], poe = [];
     ['venc', 'saldo', 'rat'].forEach(k => {
       const val = novo[k], j = a.C[k];
       if (val == null) return;
       if (j < 0) { semCol.push(NOME[k]); return; }
       const atual = row[j];
       if (atual === '' || atual == null) {
-        const cel = a.sh.getRange(lin, j + 1);
-        cel.setValue(val);
-        if (k === 'venc') cel.setNumberFormat('dd/MM/yyyy');
-        cel.setNote('Preenchido pelo portal com a fatura de ' + nomeMes(x.mes).toLowerCase() + ' (upload em ' + quando + (x.quem || quem ? ' por ' + (x.quem || quem) : '') + ')');
-        row[j] = val; fez.push(NOME[k] + ' ' + MOSTRA[k](val));
+        if (a.F[achou.i][j]) { comF.push(NOME[k]); return; }   // fórmula que hoje mostra vazio: não apaga
+        poe.push([k, j, val]); fez.push(NOME[k] + ' ' + MOSTRA[k](val));
       } else if (IGUAL[k](atual, val)) iguais.push(NOME[k]);
       else difs.push(NOME[k] + ': planilha ' + MOSTRA[k](atual) + ' × fatura ' + MOSTRA[k](val));
     });
-    const onde = a.nome + (noPortal ? ' (planilha do portal)' : '') + ', linha ' + lin + (dup ? ' (há mais ' + dup + ' linha' + (dup > 1 ? 's' : '') + ' com a mesma UC e REF*: confira)' : '');
+    if (poe.length && !simula) {
+      const de = k => (poe.filter(p => p[0] === k)[0] || [])[2];
+      if (!noPortal) abaCob_(ABA_PREENCHIDAS, COLS_PREENCHIDAS).appendRow([agora, limpa(quem), a.nome, "'" + dig(x.uc), "'" + x.mes, limpa(r.cli), de('venc') === undefined ? '' : "'" + dataTxt(de('venc')),
+        de('saldo') === undefined ? '' : de('saldo'), de('rat') === undefined ? '' : de('rat'), '']);   // antes de gravar: se cair no meio, dá para desfazer
+      poe.forEach(([k, j, val]) => {
+        const cel = a.sh.getRange(lin, j + 1);
+        cel.setValue(val);
+        if (k === 'venc') cel.setNumberFormat('dd/MM/yyyy');
+        cel.setNote(FAT_NOTA_ + nomeMes(x.mes).toLowerCase() + ' (upload em ' + quando + (x.quem || quem ? ' por ' + (x.quem || quem) : '') + ')');
+        row[j] = val;
+      });
+    }
+    const onde = a.nome + (noPortal ? ' (planilha do portal)' : ' (planilha principal)') + ', linha ' + lin + (dup ? ' (há mais ' + dup + ' linha' + (dup > 1 ? 's' : '') + ' com a mesma UC e REF*: confira)' : '');
     const partes = [];
-    if (fez.length) partes.push('preenchi ' + fez.join(', '));
-    if (difs.length) partes.push('não troquei ' + difs.join('; '));
+    if (fez.length) partes.push((simula ? 'vai preencher ' : 'preenchi ') + fez.join(', '));
+    if (difs.length) partes.push((simula ? 'não vai trocar ' : 'não troquei ') + difs.join('; '));
     if (iguais.length) partes.push(iguais.join(', ') + ' já estava' + (iguais.length > 1 ? 'm' : '') + ' igual');
     if (semCol.length) partes.push('a aba não tem a coluna ' + semCol.join(', '));
-    if (!fez.length && !difs.length && !iguais.length) partes.push('a fatura não trouxe saldo, participação nem vencimento');
+    if (comF.length) partes.push(comF.join(', ') + ' tem fórmula e não foi tocad' + (comF.length > 1 ? 'os' : 'o'));
+    if (!fez.length && !difs.length && !iguais.length && !comF.length) partes.push('a fatura não trouxe saldo, participação nem vencimento');
     r.det = onde + ': ' + partes.join(' · ');
     r.aba = a.nome; r.l = lin;
     if (difs.length) { r.st = FAT_PLAN_.dif; out.diferentes++; }
     else if (fez.length) { r.st = FAT_PLAN_.ok; out.preenchidas++; }
     else { r.st = FAT_PLAN_.igual; out.iguais++; }
   });
-  fatPlanGravar_(out.itens);
+  if (!simula) fatPlanGravar_(out.itens);
   return out;
 }
 
@@ -10793,16 +10826,19 @@ function abaMesCopiar_(nome, usuario) {
   console.log('Aba do mês copiada por ' + (usuario && (usuario.nome || usuario.email) || 'menu') + ': ' + JSON.stringify(out).slice(0, 300));
   return out;
 }
-/** Preenche a aba do mês desta planilha com as faturas que o portal já tinha lido (UC + REF*). Escaneada que ninguém conferiu fica de fora. */
-function abaMesPreencher_(usuario, nome) {
+/** Preenche a aba do mês (a cópia desta planilha ou a da principal, a que estiver valendo; o: ver ctlPreencherFaturas_) com as faturas que o portal já tinha lido (UC + REF*). Escaneada que ninguém conferiu fica de fora. */
+function abaMesPreencher_(usuario, nome, o) {
+  const dest = o && o.destino || fatDestino_();
   const ss = SpreadsheetApp.getActive(), agora = new Date(), dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
-  const a = abasDosMeses_(ss, true).filter(o => !nome || o.sh.getName() === nome).map(o => abaMesLer_(o, agora)).filter(Boolean).sort((x, y) => y.comp - x.comp)[0];
+  const a = abaMesAlvo_(dest).L.filter(o => dest === 'controle' || !nome || o.sh.getName() === nome).map(o => abaMesLer_(o, agora)).filter(Boolean).sort((x, y) => y.comp - x.comp)[0];
   if (!a) return { ok: false, erro: 'a planilha do portal ainda não tem a aba do mês' };
-  const quer = {};
+  const quer = {}, linhas = []; let semRef = 0;
   for (let i = a.h + 1; i < a.v.length; i++) {
     const row = a.v[i]; if (abaMesFim_(row[a.C.cli])) break;
-    const ref = abaMesRef_(a, row); if (!ref || !String(row[a.C.cli]).trim()) continue;
-    [a.C.uc, a.C.nova].forEach(j => { const u = j >= 0 ? dig(row[j]) : ''; if (u.length >= 7) quer[u + '|' + ref] = true; });
+    const ref = abaMesRef_(a, row); if (!String(row[a.C.cli]).trim()) continue;
+    if (!ref) { semRef++; continue; }
+    const ks = [a.C.uc, a.C.nova].map(j => j >= 0 ? dig(row[j]) : '').filter(u => u.length >= 7).map(u => u + '|' + ref);
+    ks.forEach(k => { quer[k] = true; }); linhas.push({ n: String(row[a.C.cli]).trim().slice(0, 80), ks: ks });
   }
   const tz = ss.getSpreadsheetTimeZone(), ja = [FAT_PLAN_.ok, FAT_PLAN_.igual, FAT_PLAN_.dif];
   const itens = lerAbaCob_(ss.getSheetByName('Faturas Lidas')).filter(o => !/^Usina/i.test(String(o['Tipo da UC'] || '')) && quer[dig(o['UC']) + '|' + dig(o['Mês Ref (AAAAMM)'])]).map(o => ({
@@ -10810,13 +10846,14 @@ function abaMesPreencher_(usuario, nome) {
     venc: o['Vencimento'] instanceof Date ? Utilities.formatDate(o['Vencimento'], tz, 'dd/MM/yyyy') : String(o['Vencimento'] || '').replace(/^'/, ''),
     saldo: o['Saldo kWh'], part: o['Participação na Geração %'], quem: String(o['Lido por'] || ''),
     ocr: /^\[escaneado\]/.test(String(o['Arquivo'] || '')) && ja.indexOf(String(o['Planilha de controle'] || '')) < 0 }));
-  return Object.assign({ ok: true, faturas: itens.length }, ctlPreencherFaturas_(itens, usuario));
+  const tem = {}; itens.forEach(x => { tem[dig(x.uc) + '|' + x.mes] = true; });
+  return Object.assign({ ok: true, aba: a.nome, faturas: itens.length, semRef: semRef, semFatura: linhas.filter(l => !l.ks.some(k => tem[k])).map(l => l.n) }, ctlPreencherFaturas_(itens, usuario, Object.assign({}, o, { destino: dest })));
 }
-/** Quantas linhas da aba do mês (desta planilha) já têm os dados da fatura, por mês de referência, e quais faltam. */
+/** Quantas linhas da aba do mês (a que as faturas estão preenchendo) já têm os dados da fatura, por mês de referência, e quais faltam. */
 function abaMesSituacao_(nome) {
-  const ss = SpreadsheetApp.getActive(), agora = new Date(), t = x => String(x == null ? '' : x).trim();
-  const L = abasDosMeses_(ss, true).map(o => abaMesLer_(o, agora)).filter(Boolean).sort((x, y) => y.comp - x.comp);
-  const out = { ok: true, destino: fatDestino_(), abas: L.map(a => a.nome), aba: null }, a = L.filter(x => x.nome === nome)[0] || L[0];
+  const alvo = abaMesAlvo_(fatDestino_()), ss = alvo.ss, agora = new Date(), t = x => String(x == null ? '' : x).trim();
+  const L = alvo.L.map(o => abaMesLer_(o, agora)).filter(Boolean).sort((x, y) => y.comp - x.comp);
+  const out = { ok: true, destino: fatDestino_(), principal: ABA_PRINCIPAL_, abas: L.map(a => a.nome), aba: null }, a = L.filter(x => x.nome === nome)[0] || L[0];
   if (!a) return out;
   const r = { nome: a.nome, url: ss.getUrl() + '#gid=' + a.sh.getSheetId(), linhas: 0, completas: 0, refs: [], faltam: [] }, refs = {};
   const NOME = { venc: 'VENCIMENTO RGE', saldo: 'SALDO', rat: 'RATEIO' };
@@ -10832,11 +10869,59 @@ function abaMesSituacao_(nome) {
   out.aba = r;
   return out;
 }
-/** Rota do site (aba_mes). d = { op: situacao | opcoes | copiar | preencher, nome } */
+/** Limpa da aba ABA_PRINCIPAL_ o que o portal preencheu e ninguém mexeu depois (mesmo valor e com a nota do portal), e volta a preencher só a cópia. */
+function abaMesDesfazer_(usuario) {
+  const props = PropertiesService.getScriptProperties(); props.setProperty('FAT_DESTINO', 'portal');   // primeiro: fatura que chegar agora já não entra lá
+  const out = { ok: true, limpas: 0, mantidas: 0, sumiram: 0 }, sh = SpreadsheetApp.getActive().getSheetByName(ABA_PREENCHIDAS), dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
+  const reg = lerAbaCob_(sh).filter(o => !String(o['Desfeito em']).trim() && String(o['UC']).trim()); if (!reg.length) return out;
+  const lock = LockService.getScriptLock(), t0 = Date.now(), tocou = [];
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'outra gravação em andamento; tente de novo' };
+  try {
+    const alvo = abaMesAlvo_('controle'), a = abaMesLer_(alvo.L[0], new Date()), tz = alvo.ss.getSpreadsheetTimeZone(); if (!a) throw new Error('não achei as colunas da aba ' + ABA_PRINCIPAL_);
+    const txt = (x, z) => x instanceof Date ? Utilities.formatDate(x, z, 'dd/MM/yyyy') : String(x == null ? '' : x).replace(/^'/, '').trim(), quando = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+    let fim = a.h + 1; while (fim < a.v.length && !abaMesFim_(a.v[fim][a.C.cli])) fim++;
+    const minha = (row, o) => [a.C.uc, a.C.nova].some(j => j >= 0 && dig(row[j]) === dig(o['UC'])) && abaMesRef_(a, row) === Number(dig(o['Mês Ref (AAAAMM)']));
+    reg.forEach(o => {
+      if (Date.now() - t0 > PASTA_LIMITE_MS_) { out.resta = (out.resta || 0) + 1; return; }
+      const ls = []; for (let i = a.h + 1; i < fim; i++) if (minha(a.v[i], o)) ls.push(i);
+      if (!ls.length) out.sumiram++;
+      ls.slice(0, 1).forEach(i => {
+        const row = a.sh.getRange(i + 1, 1, 1, a.v[i].length).getValues()[0]; if (!minha(row, o)) { out.sumiram++; return; }   // mudou de lugar agora
+        [['VENCIMENTO RGE', 'venc'], ['SALDO', 'saldo'], ['RATEIO', 'rat']].forEach(([n, k]) => {
+          const j = a.C[k]; if (j < 0 || o[n] === '' || o[n] == null || row[j] === '') return;
+          const cel = a.sh.getRange(i + 1, j + 1);
+          if (txt(row[j], tz) !== txt(o[n], SpreadsheetApp.getActive().getSpreadsheetTimeZone()) || cel.getFormula() || String(cel.getNote()).indexOf(FAT_NOTA_) !== 0) { out.mantidas++; return; }
+          cel.clearContent(); cel.setNote(''); out.limpas++;
+        });
+      });
+      sh.getRange(o._linha, COLS_PREENCHIDAS.indexOf('Desfeito em') + 1).setValue("'" + quando + ' · ' + (usuario.nome || usuario.email || ''));
+      tocou.push({ uc: dig(o['UC']), mes: Number(dig(o['Mês Ref (AAAAMM)'])), st: '', det: '' });
+    });
+  } finally { lock.releaseLock(); }
+  fatPlanGravar_(tocou);   // o Histórico de faturas não diz mais que está na planilha principal
+  if (abasDosMeses_(SpreadsheetApp.getActive(), true).length) abaMesPreencher_(usuario, '', { destino: 'portal' });   // e a cópia recebe as que chegaram enquanto isso
+  console.log('Preenchimento da planilha principal desfeito por ' + (usuario.email || '?') + ': ' + JSON.stringify(out));
+  return out;
+}
+/** Rota do site (aba_mes). d = { op: situacao | opcoes | copiar | preencher | previa | usar | voltar | desfazer, nome } */
 function abaMes(d, usuario) {
+  try { return abaMesRota_(d, usuario); } catch (e) { return { ok: false, erro: e.message, destino: fatDestino_(), principal: ABA_PRINCIPAL_, podeCopiar: tqGestor_(usuario) }; }
+}
+function abaMesRota_(d, usuario) {
   const op = String(d && d.op || 'situacao');
   if (op === 'situacao') return Object.assign(abaMesSituacao_(String(d && d.nome || '')), { podeCopiar: tqGestor_(usuario) });
   if (op === 'preencher') return abaMesPreencher_(usuario, String(d.nome || ''));
+  if (['previa', 'usar', 'voltar', 'desfazer'].indexOf(op) >= 0) {   // a planilha principal
+    if (!tqGestor_(usuario)) return { ok: false, erro: 'só TI e Admin mudam onde as faturas preenchem', perfil: true };
+    if (op === 'previa') return abaMesPreencher_(usuario, '', { destino: 'controle', simula: true });
+    if (op === 'desfazer') return abaMesDesfazer_(usuario);
+    const props = PropertiesService.getScriptProperties();
+    if (op === 'voltar') { props.setProperty('FAT_DESTINO', 'portal'); return { ok: true }; }
+    abaMesAlvo_('controle');   // se a aba não existir, para aqui
+    props.setProperty('FAT_DESTINO', 'controle:' + ABA_PRINCIPAL_);
+    console.log('As faturas passam a preencher ' + ABA_PRINCIPAL_ + ' da planilha principal, por ' + (usuario.email || '?'));
+    return abaMesPreencher_(usuario, '');
+  }
   if (op !== 'opcoes' && op !== 'copiar') return { ok: false, erro: 'operação inválida' };
   if (!tqGestor_(usuario)) return { ok: false, erro: 'só TI e Admin copiam a aba do mês', perfil: true };
   return op === 'opcoes' ? abaMesOpcoes_() : abaMesCopiar_(d.nome, usuario);
@@ -10851,11 +10936,11 @@ function abaMesCopiarMenu() {
 }
 /** Menu: onde as faturas preenchem SALDO, RATEIO e VENCIMENTO RGE (nesta planilha ou na planilha de controle). */
 function fatDestinoMenu() {
-  const ui = SpreadsheetApp.getUi(), portal = fatDestino_() === 'portal';
-  const r = ui.alert('Onde as faturas preenchem', portal ? 'Hoje: na cópia da aba do mês DESTA planilha (teste).\n\nPassar a preencher na PLANILHA DE CONTROLE?' : 'Hoje: na PLANILHA DE CONTROLE.\n\nVoltar a preencher só na cópia desta planilha?', ui.ButtonSet.YES_NO);
-  if (r !== ui.Button.YES) return;
-  PropertiesService.getScriptProperties().setProperty('FAT_DESTINO', portal ? 'controle' : 'portal');
-  ui.alert('Pronto. As próximas faturas preenchem ' + (portal ? 'na planilha de controle.' : 'na cópia desta planilha.'));
+  const ui = SpreadsheetApp.getUi();
+  if (fatDestino_() === 'portal') { ui.alert('Hoje as faturas preenchem a cópia da aba do mês DESTA planilha.\n\nPara preencher a aba ' + ABA_PRINCIPAL_ + ' da planilha principal, abra o portal: Análise → Leitor → Aba do mês. Lá aparece a prévia antes.'); return; }
+  if (ui.alert('Onde as faturas preenchem', 'Hoje: na aba ' + ABA_PRINCIPAL_ + ' da planilha principal.\n\nVoltar a preencher só na cópia desta planilha?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  PropertiesService.getScriptProperties().setProperty('FAT_DESTINO', 'portal');
+  ui.alert('Pronto. As próximas faturas preenchem na cópia desta planilha.');
 }
 
 /* ===================== Quadro da equipe (versão 89) =====================
