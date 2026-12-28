@@ -175,7 +175,8 @@ main.wide.xl{max-width:1560px}
 .rat-kpis input{font-family:inherit;font-size:22px;font-weight:700;line-height:1.2;color:var(--ink);background:transparent;border:none;border-bottom:1px dashed var(--line);width:100%;padding:2px 0;margin-top:4px;font-variant-numeric:tabular-nums}
 .rat-kpis input:focus{outline:none;border-bottom-color:var(--primary)}
 .rat-t td,.rat-t th{white-space:nowrap}
-.rat-t td.tit{white-space:normal;min-width:180px}
+.rat-t td.tit{white-space:normal;min-width:210px}
+#ratUsina{flex:1 1 240px;min-width:0;max-width:360px}
 .rat-t input{width:76px;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 7px;text-align:right}
 .rat-t input:focus{outline:2px solid var(--primary);outline-offset:0}
 .rat-t td.fim{font-weight:700;color:var(--primary)}
@@ -190,6 +191,8 @@ main.wide.xl{max-width:1560px}
 .lf-hist li{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-variant-numeric:tabular-nums}
 .lf-hist li span{display:block;font-size:12px;color:var(--muted)}
 .rat-t tfoot td{font-weight:700;border-top:2px solid var(--line)}
+@keyframes rFlash{0%,35%{background:var(--primary-soft)}100%{background:transparent}}
+tr.r-flash>td,li.r-flash{animation:rFlash 2.4s ease-out}
 .rat-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin:3px 4px 0 0;background:var(--warn-soft);color:var(--warn)}
 .rat-tag.err{background:var(--err-soft);color:var(--err)}.rat-tag.info{background:var(--primary-soft);color:var(--primary)}
 .rat-avisos{display:grid;gap:6px;margin-bottom:12px}
@@ -200,6 +203,47 @@ main.wide.xl{max-width:1560px}
 .rat-ajuda{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:18px;font-size:14px;line-height:1.55}
 .rat-ajuda summary{cursor:pointer;font-weight:700}
 .rat-ajuda li{margin:4px 0}
+/* um nome que leva para a tela dele */
+.vai{font:inherit;color:var(--primary);background:none;border:none;padding:0;margin:0;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--primary-line);text-underline-offset:2px}
+.vai:hover{text-decoration-color:currentColor}
+.rat-t td.tit .vai{display:block;font-size:12.5px;color:var(--muted)}.rat-t td.tit .vai:hover{color:var(--primary)}
+.rat-t .rat-mx{font:600 12px Outfit,sans-serif;color:var(--primary);background:var(--primary-soft);border:none;border-radius:7px;padding:2px 7px;margin-left:6px;cursor:pointer;vertical-align:1px}
+.rat-t .rat-mx:hover{outline:1px solid var(--primary-line)}
+.rat-t td small.rge{white-space:nowrap}.rat-t td small.rge.ok{color:var(--ok)}.rat-t td small.rge.dif{color:var(--err);font-weight:700}.rat-t td small.rge.esp{color:var(--warn)}
+.rat-lig{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 14px;font-size:14px}
+.rat-lig>div{display:flex;gap:10px;padding:10px 14px;align-items:baseline}
+.rat-lig>div+div{border-top:1px solid var(--line)}
+.rat-lig .ic{flex:none;width:20px;text-align:center}.rat-lig .tx{flex:1;min-width:0;line-height:1.55}.rat-lig .cb-passo{flex:none}
+.rat-lig small{color:var(--muted);font-size:13px}
+@media(max-width:760px){#tab-rateio .ana-filtros select{flex:1 1 40%}#tab-rateio #ratUsina{flex:1 1 100%;max-width:none}.rat-t tfoot td{border-top:none}.rat-t tfoot td:empty{display:none}}
+@media(max-width:700px){.rat-lig>div{flex-wrap:wrap}.rat-lig .tx{min-width:calc(100% - 34px)}.rat-lig .cb-passo{margin-left:30px}}
+.rat-geral{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
+.rat-geral>summary{cursor:pointer;padding:12px 16px;font-size:14.5px;line-height:1.7}.rat-geral>summary b{margin-right:4px}
+.rat-geral>summary .rat-tag{margin:0 0 0 6px}
+.rat-geralbar{padding:0 16px 12px}.rat-geralbar input{width:100%;max-width:420px;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.rat-geral .ana-scroll{max-height:460px;overflow:auto;border-top:1px solid var(--line)}
+.rat-gt{width:100%;border-collapse:collapse;font-size:13.5px}
+.rat-gt th{position:sticky;top:0;z-index:1;background:var(--card);text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.rat-gt td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}.rat-gt .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rat-gt tbody tr{cursor:pointer}.rat-gt tbody tr:hover{background:var(--bg)}.rat-gt tr.on td:first-child{box-shadow:inset 4px 0 0 var(--primary)}
+.rat-gt td small{display:block;color:var(--muted);font-size:12.5px}.rat-gt td small.av{color:var(--warn);font-weight:600}.rat-gt td small.er{color:var(--err);font-weight:600}.rat-gt td small.ok{color:var(--ok)}
+.rat-gt .vai{font-weight:600;text-decoration:none;color:var(--ink)}.rat-gt tr:hover .vai{color:var(--primary)}
+.rat-gt tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none}
+@media(max-width:700px){.rat-geral .ana-scroll{max-height:none}.rat-gt thead{display:none}.rat-gt,.rat-gt tbody,.rat-gt tfoot,.rat-gt tr,.rat-gt td{display:block}.rat-gt tr{padding:8px 0;border-bottom:1px solid var(--line)}.rat-gt td{border:none!important;padding:3px 16px;text-align:left!important;display:flex;flex-wrap:wrap;gap:0 8px}.rat-gt td[data-l]::before{content:attr(data-l) ':';color:var(--muted);font-weight:400}.rat-gt td small{display:inline}.rat-gt td.vz{display:none}}
+.rat-fora{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:14px}
+.rat-fora summary{cursor:pointer;font-weight:600}.rat-fora ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.rat-fora li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;border-top:1px dashed var(--line);padding-top:6px}.rat-fora li small{color:var(--muted)}.rat-fora li .sp{flex:1}
+.rat-probgrupo .todos{margin:8px 0 2px;display:flex;flex-wrap:wrap;gap:8px}
+.rat-avisos .rat-div summary{cursor:pointer}.rat-avisos .rat-div ul{margin:6px 0 0;padding-left:20px;max-height:260px;overflow:auto}
+.rat-probgrupo li .ac{display:inline-flex;gap:10px;flex-wrap:wrap}
+#ratBModal .cli-pick{margin-bottom:12px}#ratBModal .rg-avisos:empty{display:none}
+#ratBModal h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.rb-mais{border-top:1px solid var(--line);padding:10px 0;font-size:14px}.rb-mais summary{cursor:pointer;font-weight:600}
+.rb-linha{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-top:8px;align-items:end}.rb-linha .c2{grid-column:1/-1}
+#ratBModal [hidden]{display:none}#ratBModal select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%}#ratBModal .rb-chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;font-weight:400;color:var(--ink);line-height:1.45;margin:2px 0 10px}#ratBModal .rb-chk input{width:auto;margin:3px 0 0;flex:none}
+.rb-contas{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:6px}.rb-contas th{text-align:right;color:var(--muted);font-weight:600;font-size:12px;padding:4px 6px}.rb-contas td{text-align:right;padding:5px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}.rb-contas th:first-child,.rb-contas td:first-child{text-align:left}
+.rb-ir{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:0 0 10px}
+@media(max-width:560px){.rb-linha{grid-template-columns:1fr}}
 /* ===== Origem da energia injetada (proposta) ===== */
 .inj-orig{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:grid;gap:4px;font-size:13.5px}
 .inj-orig label{display:flex;gap:6px;align-items:center;cursor:pointer}
@@ -1938,6 +1982,45 @@ body.locked{overflow:hidden}
       <button class="btn sm" type="button" id="ratGG2">⬇️ Anexo G.2 (Word)</button></div>
   </div>
 </div>
+<!-- Rateio: incluir ou mudar uma beneficiária -->
+<div class="modal hidden" id="ratBModal">
+  <div class="card cb-ac rg-card" role="dialog" aria-modal="true" aria-labelledby="ratBTit">
+    <h3 id="ratBTit">Beneficiária</h3><p id="ratBSub"></p>
+    <div class="cli-pick" id="rbPick">
+      <label for="rbPickQ">👥 Procurar no cadastro</label>
+      <input type="search" id="rbPickQ" placeholder="Nome, CPF/CNPJ ou UC" autocomplete="off">
+      <div class="cli-pick-lista" id="rbPickLista"></div>
+      <div class="cli-pick-st" id="rbPickSt" aria-live="polite"></div>
+    </div>
+    <div class="rg-avisos" id="ratBAvisos"></div>
+    <form id="ratBForm" novalidate>
+      <div class="rg-grid">
+        <label class="c2" id="rb_ugBox">Usina<select id="rb_ug"></select></label>
+        <label>UC *<input id="rb_uc" autocomplete="off" placeholder="3.091.226.014-73"></label>
+        <label>CPF/CNPJ<input id="rb_doc" autocomplete="off" inputmode="numeric"></label>
+        <label class="c2">Titular *<input id="rb_titular" autocomplete="off"></label>
+        <label>Tipo de fornecimento<select id="rb_forn"></select></label>
+        <label>Consumo de referência (kWh/mês)<input id="rb_cons" type="number" min="0" step="1"></label>
+        <label>Recebe a partir de<input id="rb_ini" type="month"></label>
+        <label id="rb_terBox">Último mês que recebe<input id="rb_ter" type="month"></label>
+        <label id="rb_fatorBox">Fator de ajuste (o normal é 1)<input id="rb_fator" type="number" min="0" max="10" step="0.05"></label>
+        <label class="c2">Observações<input id="rb_obs" autocomplete="off" maxlength="600"></label>
+      </div>
+      <p class="cb-ac-msg" id="ratBMsg" role="status" aria-live="polite"></p>
+      <div class="rg-bts"><button class="btn sec sm" type="button" id="ratBFechar">Fechar</button><button class="btn pri sm" type="submit" id="ratBOk">Salvar</button></div>
+    </form>
+    <div id="ratBExtra">
+      <h4>Contas da RGE desta UC</h4><div id="ratBContas"></div>
+      <details class="rb-mais" id="ratBTroca"><summary>🔀 Trocar de usina</summary>
+        <div class="rb-linha"><label>Vai para<select id="rb_para"></select></label><label>A partir de<input id="rb_desde" type="month"></label></div>
+        <div class="rg-bts"><button class="btn sec sm" type="button" id="ratBMover">Trocar de usina</button></div></details>
+      <details class="rb-mais" id="ratBFim"><summary>⛔ Encerrar nesta usina</summary>
+        <div class="rb-linha"><label>Último mês que recebe<input id="rb_ultimo" type="month"></label><label>Motivo<input id="rb_motivo" autocomplete="off" maxlength="200"></label></div>
+        <label class="rb-chk"><input type="checkbox" id="rb_cancelou"> <span>O cliente cancelou: o status no cadastro também vira CANCELAMENTO e ela sai de todas as usinas</span></label>
+        <div class="rg-bts"><button class="btn sec sm" type="button" id="ratBEncerrar">Encerrar</button></div></details>
+    </div>
+  </div>
+</div>
 <!-- Cobranças: todos os meses de um cliente (abre por cima da tela) -->
 <div class="modal ficha-modal hidden" id="cbModal">
   <div class="ficha" role="dialog" aria-modal="true" aria-labelledby="cbMNome" tabindex="-1">
@@ -2187,6 +2270,11 @@ body.locked{overflow:hidden}
   <div class="alert" id="ratErro"></div>
   <div class="rat-avisos" id="ratImpRes" role="status" aria-live="polite"></div>
   <section class="rat-probs" id="ratProbs" hidden aria-label="Problemas para conferir"></section>
+  <details class="rat-geral" id="ratGeral" hidden>
+    <summary id="ratGeralTit">Todas as usinas</summary>
+    <div class="rat-geralbar"><input type="search" id="ratGeralQ" placeholder="Achar usina, cliente ou UC" aria-label="Achar usina, cliente ou UC" autocomplete="off"></div>
+    <div class="ana-scroll" id="ratGeralCorpo"></div>
+  </details>
   <div class="ana-filtros">
     <select id="ratUsina" aria-label="Usina"></select>
     <select id="ratMes" aria-label="Mês de referência"></select>
@@ -2195,8 +2283,9 @@ body.locked{overflow:hidden}
       <option value="12M">Base: média dos últimos 12 meses</option>
       <option value="MMAA">Base: mesmo mês do ano anterior</option>
     </select>
-    <button class="btn sec sm" id="ratUsNova" type="button">➕ Nova usina</button>
+    <button class="btn sec sm" id="ratBenNova" type="button" hidden>➕ Incluir beneficiária</button>
     <button class="btn sec sm" id="ratUsEditar" type="button">✏️ Editar usina</button>
+    <button class="btn sec sm" id="ratUsNova" type="button">➕ Nova usina</button>
   </div>
   <form class="rat-usform" id="ratUsForm" hidden novalidate>
     <h3 id="ratUsTit">Nova usina</h3>
@@ -2226,11 +2315,13 @@ body.locked{overflow:hidden}
   <div class="rat-avisos" id="ratAvisos"></div>
   <div class="ana-kpis rat-kpis" id="ratKpis"></div>
   <div class="rat-real" id="ratReal"></div>
+  <div class="rat-lig" id="ratLig" hidden></div>
   <div class="ana-tabela"><div class="ana-scroll"><table class="rat-t">
     <thead><tr><th>UC / Titular</th><th class="num">Consumo</th><th class="num">Mínimo</th><th class="num">Disponível</th><th class="num">Saldo</th><th class="num">Estoque</th>
       <th class="num">Atual</th><th class="num">Fator</th><th class="num">Calculado</th><th class="num">Manual %</th><th class="num">Final</th><th class="num">Injeção kWh</th><th class="num">Base kWh</th><th class="num">Sobra / falta</th></tr></thead>
     <tbody id="ratCorpo"></tbody><tfoot id="ratTot"></tfoot>
   </table></div></div>
+  <details class="rat-fora" id="ratFora" hidden></details>
   <div class="rat-acoes">
     <button class="btn pri" id="ratSalvar" type="button">💾 Salvar rateio</button>
     <button class="btn sec" id="ratCopiar" type="button">📋 Copiar UC e % (RGE)</button>
@@ -2240,17 +2331,17 @@ body.locked{overflow:hidden}
   <div class="fx-sec">Rateios salvos desta usina</div>
   <div id="ratHist"></div>
   <details class="rat-ajuda">
-    <summary>Como funciona e onde preencher</summary>
-    <p>As abas abaixo ficam na <a id="ratLinkPlan" target="_blank" rel="noopener">planilha do portal</a> (criadas sozinhas). Uma linha por item:</p>
+    <summary>Como funciona</summary>
     <ul>
-      <li><b>Rateio Usinas</b>: cada usina (UC geradora, nome…). Marque X em "Inativar" para esconder.</li>
-      <li><b>Rateio Beneficiárias</b>: cada UC que recebe crédito, com a usina dela. "Fator Ajuste" vazio = 1. Término de titularidade tira a UC a partir daquele mês.</li>
-      <li><b>Rateio Geração</b>: geração estimada da usina, uma linha por ano (Jan a Dez, em kWh).</li>
-      <li><b>Rateio Consumo</b>: histórico das faturas das beneficiárias (mês AAAAMM, consumo, saldo acumulado, custo mínimo).</li>
-      <li><b>Rateios Gerados</b>: preenchida pelo botão Salvar (histórico).</li>
+      <li><b>De onde vêm os números</b>: o consumo, o saldo e o % que vale na RGE vêm das faturas que passam pelo Leitor; a geração real, da fatura da usina. O que falta vem da planilha de controle e do cadastro do cliente.</li>
+      <li><b>Quem recebe</b>: ➕ Incluir beneficiária e, em cada linha, ✏️ para mudar os dados, trocar de usina ou encerrar. O cadastro do cliente acompanha, e o contrário também: mudou a usina, a UC ou cancelou no cadastro, muda aqui.</li>
+      <li><b>Último mês que recebe</b>: a UC ainda entra no rateio desse mês e sai a partir do seguinte.</li>
+      <li><b>Coluna Atual</b>: o % do último rateio salvo e, embaixo, o que veio na última conta da RGE.</li>
+      <li><b>Depois de salvar</b>: 📄 Anexo G, enviar à RGE e "Marcar enviado". A data vira a entrada no rateio de quem é novo.</li>
     </ul>
     <p>Conta, igual ao Excel: disponível = consumo − mínimo · preliminar = disponível ÷ geração × fator · a sobra é dividida proporcionalmente · o rateio manual de uma UC é compensado nas outras · final com 4 casas (mín. 0,01%), fechando 100%. Se o arredondamento sobrar 0,01%, vai para a maior UC.</p>
-    <p>Sem consumo do mês, usa o último consumo lançado (e avisa); sem nenhum, usa o "Consumo Referência" do cadastro. Mínimo vazio: monofásico 30, bifásico 50, trifásico 100 kWh.</p>
+    <p>Sem consumo do mês, usa o último consumo lançado (e avisa); sem nenhum, usa o consumo de referência da beneficiária ou o consumo médio do cadastro. Mínimo vazio: monofásico 30, bifásico 50, trifásico 100 kWh.</p>
+    <p>Tudo fica guardado na <a id="ratLinkPlan" target="_blank" rel="noopener">planilha do portal</a>, nas abas Rateio Usinas, Rateio Beneficiárias, Rateio Geração, Rateio Consumo e Rateios Gerados.</p>
   </details>
 </section>
 
@@ -3234,6 +3325,61 @@ function ucTag(uc){
     :`<span class="uc-tag benef" title="Unidade consumidora${t.usina?' · recebe da usina '+anaEsc(t.usina):''}">BENEFICIÁRIA</span>`;
 }
 
+/* ===== Telas ligadas entre si =====
+   mudou(o quê, menos): o que foi gravado aparece em outras telas; a leitura que elas tinham guardada é esquecida e elas leem de novo ao abrir
+     (a que está aberta por baixo de uma janela lê na hora). menos = as leituras que já ficaram com o valor novo (quem gravou acerta a própria tela).
+   irPara(tipo, valor): abre a outra tela já no registro. Nos textos, irBt() monta o botão (some para quem não tem acesso). */
+const LIGA_LEITURA={cli:()=>{cli.lista=null},uct:()=>{ucT.mapa=null},rat:()=>{rat.dados=null},cb:()=>{cb.dados=null},ana:()=>{ana.dados=null},fx:()=>{fx.dados=null},tf:()=>{tf.linhas=null},lfh:()=>{lfh.linhas=null},
+  ficha:()=>{ficha.cache={}},tq:()=>{tq.dados=null},dif:()=>{cdf.r=null}};
+const LIGA_QUEM={
+  cadastro:['cli','uct','rat','cb','ficha','tf','tq','dif'],       // cliente, UC, usina, status, desconto, contato
+  fatura:['cli','rat','cb','ana','tf','lfh','ficha','tq'],         // fatura lida (completa o cadastro, vira cobrança, consumo e % na RGE)
+  rateio:['uct','rat','cb','ficha','tq'],                          // usina, rateio salvo ou enviado
+  cobranca:['cb','ficha','tq','fx'],                               // emitida, enviada, paga
+  conta:['ana','cb','ficha','tq','fx']};                           // conta da RGE paga ou importada (PROGRAMAÇÃO)
+const LIGA_TELA={hoje:['cb','ana','rat','cli'],uc:['cb','ana','rat','cli'],tabela:['cli'],cobrancas:['cb'],mes:['cb'],fechamento:['cb'],contas:['ana'],fluxo:['fx'],tabfat:['tf'],rateio:['rat'],quadro:['tq']};   // o que cada tela mostra
+function mudou(oque,menos){
+  const l=(LIGA_QUEM[oque]||[]).filter(k=>!(menos||[]).includes(k));l.forEach(k=>{try{LIGA_LEITURA[k]()}catch(e){}});
+  const aberta=ligaAberta();if(!aberta||!(LIGA_TELA[aberta.id]||[]).some(k=>l.includes(k)))return;
+  clearTimeout(mudou.t);mudou.t=setTimeout(()=>{if(ligaAberta()===aberta)aberta.aoAbrir()},30);
+}
+const ligaAberta=()=>(MENU[catAtual]||{itens:[]}).itens.find(i=>i.id===ultimoItem[catAtual]);
+/** "Também atualizei: …" com o que o script mudou junto (já em HTML; no máximo 8). */
+function tambemTxt(l,semTitulo){l=(l||[]).filter(Boolean);if(!l.length)return '';const av=l.filter(x=>/^⚠️/.test(x)),ok=l.filter(x=>!/^⚠️/.test(x)),j=x=>x.slice(0,8).map(anaEsc).join(' · ')+(x.length>8?` · e mais ${x.length-8}`:'');
+  return [ok.length?(semTitulo?'':'🔗 Também atualizei: ')+j(ok):'',av.length?j(av):''].filter(Boolean).join('<br>')}
+const IR={   // tipo: [área, abrir]
+  ficha:['cli',id=>fichaIr(id)],
+  cad:['cad',async id=>{const l=await cliGarantirLista(),c=l.find(x=>x.id===id);if(c){cli.paraEditar=c;cli.formAberto=false;abrir('cli','registrar')}}],
+  uc:['cli',uc=>{abrir('cli','uc');if(uc){$('ucQ').value=uc;$('ucForm').requestSubmit()}}],
+  cob:['cob',uc=>cbIr(uc)],
+  rat:['rat',v=>{const [ug,uc]=String(v).split('|');abrir('ana','rateio');setTimeout(()=>ratIr(ug,uc||''),0)}],
+  leitor:['lei',uc=>{abrir('ana','leitor');if(uc)lfhIr(uc)}],
+  tabfat:['lei',uc=>{tf.busca=uc||'';tf.ref='';$('tfBusca').value=tf.busca;abrir('ana','tabfat')}],
+  contas:['ana',q=>{ana.busca=q||'';$('anaBusca').value=ana.busca;ana.filtro='todas';ana.mes='';ana.usina='';$('anaMes').value='';$('anaUsina').value='';abrir('cli','contas')}]};
+const irPode=t=>!!IR[t]&&areasPermitidas().includes(IR[t][0]);
+const irBt=(tipo,valor,texto,classe)=>irPode(tipo)?`<button type="button" class="${classe||'vai'}" data-vai="${tipo}:${anaEsc(valor)}">${anaEsc(texto)}</button>`:'';
+/** O nome vira o caminho para a outra tela; sem acesso, fica só o texto. */
+const irNome=(tipo,valor,texto)=>valor&&irPode(tipo)?irBt(tipo,valor,texto):anaEsc(texto);
+async function irPara(tipo,valor){
+  if(!irPode(tipo))return;
+  if(tipo!=='ficha'&&tipo!=='cob')janelasFecham();
+  try{await IR[tipo][1](valor)}catch(e){alert('⚠️ '+((e&&e.message)||'não consegui abrir'))}
+}
+function janelasFecham(){[ratBFechar,cbFechar,fichaFechar].forEach(f=>{try{f()}catch(e){}})}   // uma janela não abre por baixo de outra
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-vai]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.abrindo)return;
+  const v=b.dataset.vai,i=v.indexOf(':'),t=b.innerHTML,espera=setTimeout(()=>{b.dataset.abrindo='1';b.textContent='Abrindo…'},350);   // ainda vai ler a planilha
+  await irPara(v.slice(0,i),v.slice(i+1));clearTimeout(espera);if(b.dataset.abrindo){delete b.dataset.abrindo;b.innerHTML=t}
+},true);
+/** Abre a ficha do cliente por cima de qualquer tela (lê o cadastro antes, se precisar). */
+async function fichaIr(id){await cliGarantirLista();if(!(cli.lista||[]).some(c=>c.id===id))throw new Error('esse cliente não está mais no cadastro');janelasFecham();fichaAbrir(id)}
+/** Abre a ficha de cobranças pela UC (nova ou antiga) ou pela chave do cliente. */
+async function cbIr(uc){
+  if(!cb.dados||cb.doCache){await hjEspera(()=>!cb.carregando);if(!cb.dados||cb.doCache)await cbCarregar()}
+  const u=soDig(uc),c=(cb.cli||{})[uc]||Object.values(cb.cli||{}).find(x=>u.length>=7&&[x.k,x.uc,x.ucA].some(y=>soDig(y)===u));
+  if(!cb.dados)throw new Error('não consegui ler as cobranças agora; tente de novo');
+  if(!c)throw new Error('esta UC não tem cobranças (nem na planilha de controle, nem no portal)');janelasFecham();cbDetalhe(c.k,null)}
+
 /* ===== Clientes · Cadastro (aba "Clientes" da planilha do portal) ===== */
 const cli={lista:null,busca:'',ord:'nome',desc:false,editando:null,formAberto:false,paraEditar:null,carregando:false,salvando:false};
 const CLI_CAMPOS=['nome','doc','telefone','email','endereco','cep','cidade','uf','uc','distribuidora','plano','vendedor',
@@ -4150,40 +4296,191 @@ async function lfEnviarPdfs(lista,base){
 $('lfPdfDeNovo').onclick=()=>{const l=lfPdf.falhas.filter(i=>!i.pdfOk&&(i.file||i.driveId));if(l.length)lfEnviarPdfs(l,'Tentando de novo')};
 
 /* ===== Rateio de créditos (TI e Admin): monta as linhas a partir das abas e calcula no navegador ===== */
-const rat={dados:null,ug:'',mes:0,base:(()=>{try{const b=localStorage.getItem('ozz_rat_base');return ['3M','12M','MMAA'].includes(b)?b:'3M'}catch(e){return '3M'}})(),ed:{},ger:{},carregando:false,salvando:false,linhas:[],calc:null};
+const rat={dados:null,ug:'',mes:0,base:(()=>{try{const b=localStorage.getItem('ozz_rat_base');return ['3M','12M','MMAA'].includes(b)?b:'3M'}catch(e){return '3M'}})(),ed:{},ger:{},carregando:false,salvando:false,linhas:[],calc:null,v:0,pedido:null,geralQ:''};
 const ratDig=v=>String(v==null?'':v).replace(/\D/g,'');
 const ratAM=(am,k)=>{let y=Math.floor(am/100),m=am%100+k;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y*100+m};
 const ratMesTxt=am=>am?String(am%100).padStart(2,'0')+'/'+Math.floor(am/100):'—';
 const ratN=(x,d=0)=>x==null||isNaN(x)?'—':Number(x).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const ratP=f=>f==null||isNaN(f)?'—':(f*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
 const ratMinPadrao=t=>/mono/i.test(t)?30:/bi/i.test(t)?50:/tri/i.test(t)?100:null;
+/* ----- ligações do Rateio: a mesma UC pode estar com o número novo num lugar e com o antigo em outro (dados.par);
+   o cliente do cadastro (dados.cad) e as contas da RGE (dados.contas: % na geração, saldo, leitura) entram na linha pela UC ----- */
+const ratK=u=>{u=ratDig(u);const p=rat.dados&&rat.dados.par?rat.dados.par[u]:'';return p&&p<u?p:u};
+const ratHoje=()=>{const h=new Date();return h.getFullYear()*100+h.getMonth()+1};
+const ratViva=(b,ref)=>(!b.inicio||+b.inicio<=ref)&&(!b.termino||+b.termino>=ref);
+const ratCanc=s=>/^CANCEL/i.test(String(s||'').trim());
+const ratInat=u=>!!String(u.inativa||'').trim();
+function ratMexeu(){rat.v=(rat.v||0)+1;rat.ix=null}   // os dados mudaram: os índices e o resumo das usinas são refeitos
+function ratIx(){
+  const d=rat.dados;if(rat.ix&&rat.ix.d===d)return rat.ix;
+  const x={d,cad:{},con:{},cont:{},ben:{},ult:{}},poe=(m,k,v)=>{(m[k]=m[k]||[]).push(v)};
+  // UC com dois cadastros (trocou de dono): vale o que não foi cancelado
+  (d.cad||[]).slice().sort((a,b)=>ratCanc(a.st)-ratCanc(b.st)).forEach(c=>[c.uc,c.ucA].forEach(u=>{const k=ratK(u);if(k.length>=7&&!x.cad[k])x.cad[k]=c}));
+  d.consumo.forEach(c=>poe(x.con,ratK(c.uc),c));d.benef.forEach(b=>poe(x.ben,ratK(b.uc),b));
+  Object.keys(d.contas||{}).forEach(u=>d.contas[u].forEach(c=>poe(x.cont,ratK(u),{...c,uc:u})));
+  Object.values(x.cont).forEach(l=>l.sort((a,b)=>b.mes-a.mes||(a.pl?1:0)-(b.pl?1:0)));
+  const por={};d.gerados.forEach(g=>{if(ratConferir(g))return;const u=ratDig(g.ug),k=u+'|'+g.id;(por[k]=por[k]||{id:g.id,linhas:[]}).linhas.push(g);x.ult[u]=por[k]});
+  return rat.ix=x;
+}
+const ratCad=u=>ratIx().cad[ratK(u)]||null,ratContas=u=>ratIx().cont[ratK(u)]||[];
+/** As outras usinas de que a UC recebe no mês. */
+const ratOutras=(u,ug,ref)=>(ratIx().ben[ratK(u)]||[]).filter(b=>ratDig(b.ug)!==ratDig(ug)&&ratViva(b,ref));
+const ratNomeU=ug=>{const u=rat.dados.usinas.find(x=>ratDig(x.ug)===ratDig(ug));return u&&u.nome||ug};
+// na lista entram as usinas ativas e as inativas que ainda têm beneficiária recebendo (senão não daria para encerrar)
+const ratVistas=()=>{const d=rat.dados,h=ratHoje();return d.usinas.filter(u=>!ratInat(u)||d.benef.some(b=>ratDig(b.ug)===ratDig(u.ug)&&ratViva(b,h)))};
+/** Em que pé está um rateio salvo: enviado (e quando), já na RGE (tirado das contas) ou só gerado. */
+function ratSit(ult){
+  const s=String(ult&&ult.linhas[0].situacao||''),m=s.match(/^ENVIADO.*?(\d{2})\/(\d{2})\/(\d{4})/i);
+  return {txt:s,env:m?+(m[3]+m[2]):0,dia:m?m[1]+'/'+m[2]+'/'+m[3]:'',rge:/^NA RGE/i.test(s),falta:/^GERADO/i.test(s),imp:/^IMPORTADO/i.test(s)};
+}
+/** O último rateio salvo × o % das contas da RGE. dif = a RGE aplicou outro %; espera = o que foi enviado ainda não teve tempo de valer. */
+function ratConfere(ug){
+  const ult=ratUltimo(ug),r={ult,dif:[],espera:[],iguais:0,mes:0};if(!ult)return r;
+  const s=ratSit(ult),mes=+ult.linhas[0].mes||0,desde=s.env?ratAM(s.env,2):s.imp?ratAM(mes,-1):mes;   // enviado em nov.: a conta de jan. já tem que vir com o % novo
+  ult.linhas.forEach(x=>{
+    if(!(+x.pct>0))return;const c=ratContas(x.uc).find(y=>y.part!=null);
+    if(!c||ratOutras(x.uc,ug,c.mes).length)return;   // recebe de duas usinas: a conta não diz de qual é o %
+    if(c.mes>r.mes)r.mes=c.mes;
+    if(Math.abs(c.part/100-x.pct)<=0.0005)r.iguais++;else(s.falta||c.mes<desde?r.espera:r.dif).push({uc:x.uc,titular:x.titular||x.uc,pct:+x.pct,part:c.part/100,mes:c.mes})});
+  return r;
+}
+/** O rateio que está valendo na RGE, pelas contas: o mês mais novo em que os % das UCs desta usina fecham 100%. Se nenhum fecha, o mais novo, com o que falta. */
+function ratRge(ug){
+  const d=rat.dados,k=ratDig(ug),por={},ix=ratIx();
+  d.benef.filter(b=>ratDig(b.ug)===k).forEach(b=>{const q=ratK(b.uc);(por[q]=por[q]||[]).push(b)});
+  const ucs=Object.keys(por),ms=[...new Set(ucs.flatMap(q=>(ix.cont[q]||[]).filter(c=>c.part!=null).map(c=>c.mes)))].sort((a,b)=>b-a);
+  let maisNovo=null;
+  for(const mes of ms){
+    const linhas=[],faltam=[];
+    ucs.forEach(q=>{const b=por[q].find(x=>ratViva(x,mes))||por[q][por[q].length-1],viva=ratViva(b,mes),c=(ix.cont[q]||[]).find(x=>x.mes===mes&&x.part!=null);
+      if(c&&c.part>0&&(viva||!ratOutras(q,k,mes).length))linhas.push({uc:b.uc,titular:b.titular||b.favorecido||'',pct:Math.round(c.part*1e4)/1e6});
+      else if(!c&&viva)faltam.push(b.titular||b.uc)});
+    const soma=linhas.reduce((t,x)=>t+x.pct,0),r={mes,linhas,faltam,soma,fecha:linhas.length>0&&Math.abs(soma-1)<=0.0006};
+    if(r.fecha)return r;if(!maisNovo)maisNovo=r;
+  }
+  return maisNovo;
+}
+/** Quem entrou e quem saiu da usina depois do último rateio (a mesma conta da tarefa "Refazer o rateio" do Quadro: ratMudou_ no script). */
+function ratMudou(ug){
+  const k=ratDig(ug),ult=ratUltimo(ug),h=ratHoje(),bs=rat.dados.benef.filter(b=>ratDig(b.ug)===k),r={entrou:[],saiu:[]};if(!ult||!bs.length)return r;
+  const mes=+ult.linhas[0].mes||0,imp=/^RAT-IMPORT-/.test(String(ult.id)),no={},agora={};   // o importado pode não ter todo mundo: só conta quem tem data depois dele
+  ult.linhas.forEach(x=>{if(+x.pct>0)no[ratK(x.uc)]=x.titular||x.uc});bs.filter(b=>ratViva(b,h)).forEach(b=>{agora[ratK(b.uc)]=b});
+  r.entrou=Object.keys(agora).filter(x=>!no[x]&&(!imp||+agora[x].inicio>=mes)).map(x=>agora[x].titular||agora[x].uc);
+  r.saiu=Object.keys(no).filter(x=>!agora[x]&&(!imp||bs.some(b=>ratK(b.uc)===x&&+b.termino>=ratAM(mes,-1)))).map(x=>no[x]);
+  return r;
+}
+/** As faturas lidas das beneficiárias: no mês de referência ou, se ninguém tem ainda, no último em que alguém tem. */
+function ratFat(linhas,ref){
+  let mes=0;linhas.forEach(l=>ratContas(l.u).forEach(x=>{if(!x.pl&&x.mes<=ref&&x.mes>mes)mes=x.mes}));if(!mes)return null;
+  const faltam=linhas.filter(l=>!ratContas(l.u).some(x=>x.mes===mes&&!x.pl));
+  return {mes,total:linhas.length,lidas:linhas.length-faltam.length,faltam};
+}
+const ratLista=(l,n)=>l.slice(0,n||4).map(anaEsc).join(', ')+(l.length>(n||4)?` e mais ${l.length-(n||4)}`:'');
+const ratDM=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d.slice(8,10)+'/'+d.slice(5,7):'';
+
+/* ----- todas as usinas numa tabela: quem precisa de atenção, sem abrir uma por uma ----- */
+function ratGeral(){
+  const box=$('ratGeral'),d=rat.dados;if(!d)return;const us=ratVistas();box.hidden=us.length<2;if(us.length<2)return;
+  const q=sem2(rat.geralQ||''),qd=ratDig(rat.geralQ||''),k=[rat.v,rat.mes,rat.ug,q].join('|');if(rat.geralK===k)return;rat.geralK=k;
+  const L=us.map(u=>{const M=ratMontar(u.ug,rat.mes),s=M.ult?ratSit(M.ult):null;
+    return {u,M,s,f:ratFat(M.linhas,rat.mes),mu:ratMudou(u.ug),cf:ratConfere(u.ug),saldo:M.linhas.reduce((t,l)=>t+l.saldo,0)}});
+  const n=f=>L.filter(f).length,tag=(v,c,t)=>v?`<span class="rat-tag ${c}">${v} ${t}</span>`:'',faltam=L.reduce((t,x)=>t+(x.f?x.f.faltam.length:0),0);
+  $('ratGeralTit').innerHTML=`<b>Todas as usinas (${us.length})</b>`+tag(n(x=>x.mu.entrou.length||x.mu.saiu.length),'','para refazer')+tag(n(x=>x.s&&x.s.falta),'','sem enviar à RGE')+
+    tag(n(x=>x.cf.dif.length),'err','com outro % na RGE')+tag(faltam,'info',faltam===1?'fatura faltando':'faturas faltando');
+  const acha=x=>{if(!q)return '';const tem=(nome,uc)=>sem2(nome).includes(q)||(qd.length>=3&&ratDig(uc).includes(qd));
+    if(tem(x.u.nome,x.u.ug))return ' ';const l=d.benef.filter(b=>ratDig(b.ug)===ratDig(x.u.ug)&&ratViva(b,ratHoje())&&(tem(b.titular||b.favorecido,b.uc)||(ratK(b.uc)!==ratDig(b.uc)&&tem('',ratK(b.uc)))));
+    return l.length?l.map(b=>b.titular||b.uc):null};
+  const V=L.map(x=>({...x,ach:acha(x)})).filter(x=>x.ach!==null),E=anaEsc;
+  $('ratGeralCorpo').innerHTML=V.length?`<table class="rat-gt"><thead><tr><th>Usina</th><th class="num">Beneficiárias</th><th class="num">Geração ${ratMesTxt(rat.mes)}</th><th>Faturas lidas</th><th>Último rateio</th><th>% na RGE</th><th class="num">Saldo kWh</th></tr></thead><tbody>${
+    V.map(x=>{const {u,M,s,f,mu,cf}=x,mv=[mu.entrou.length&&`entrou ${mu.entrou.length}`,mu.saiu.length&&`saiu ${mu.saiu.length}`].filter(Boolean).join(' · ');
+      return `<tr data-ug="${E(u.ug)}"${Array.isArray(x.ach)&&x.ach.length===1?` data-uc="${E((d.benef.find(b=>ratDig(b.ug)===ratDig(u.ug)&&(b.titular||b.uc)===x.ach[0])||{}).uc||'')}"`:''} class="${ratDig(u.ug)===ratDig(rat.ug)?'on':''}">
+      <td><button type="button" class="vai">${E(u.nome||u.ug)}</button>${ratInat(u)?' <span class="rat-tag">INATIVA</span>':''}<small>${E(u.ug)}</small>${Array.isArray(x.ach)?`<small class="ok">recebe: ${ratLista(x.ach)}</small>`:''}</td>
+      <td class="num" data-l="Beneficiárias">${M.linhas.length}${mv?`<small class="av" title="Mudou depois do último rateio: refazer">${mv}</small>`:''}</td>
+      <td class="num" data-l="Geração">${M.gerReal?ratN(M.gerReal)+'<small class="ok">real</small>':M.gerPlan?ratN(M.gerPlan)+'<small>estimada</small>':'—<small class="er">sem geração</small>'}</td>
+      <td data-l="Faturas lidas">${f?`${f.lidas} de ${f.total}<small class="${f.faltam.length?'av':'ok'}">${ratMesTxt(f.mes)}</small>`:'<small>nenhuma ainda</small>'}</td>
+      <td data-l="Último rateio">${M.ult?ratMesTxt(+M.ult.linhas[0].mes)+`<small class="${s.falta?'av':''}">${s.env?'enviado '+s.dia:s.falta?'ainda não enviado':s.rge?'tirado das contas':'importado'}</small>`:'<small class="av">nenhum</small>'}</td>
+      <td data-l="% na RGE">${cf.dif.length?`<small class="er">${cf.dif.length} diferente${cf.dif.length>1?'s':''}</small>`:cf.espera.length?`<small class="av">${s.falta?'muda com o novo':'esperando a RGE'}</small>`:cf.iguais?'<small class="ok">✓ igual</small>':'<small>—</small>'}</td>
+      <td class="num" data-l="Saldo kWh">${ratN(x.saldo)}</td></tr>`}).join('')}</tbody><tfoot><tr><td>${V.length} usina${V.length===1?'':'s'}</td><td class="num" data-l="Beneficiárias">${ratN(V.reduce((t,x)=>t+x.M.linhas.length,0))}</td><td class="num" data-l="Geração">${ratN(V.reduce((t,x)=>t+(x.M.gerReal||x.M.gerPlan),0))}</td><td class="vz"></td><td class="vz"></td><td class="vz"></td><td class="num" data-l="Saldo kWh">${ratN(V.reduce((t,x)=>t+x.saldo,0))}</td></tr></tfoot></table>`
+    :'<p class="ana-vazio">Nenhuma usina nem beneficiária com “'+E(rat.geralQ)+'”.</p>';
+}
+$('ratGeral').open=(()=>{try{return localStorage.getItem('ozz_rat_geral')==='1'}catch(e){return false}})();
+$('ratGeral').addEventListener('toggle',()=>{try{localStorage.setItem('ozz_rat_geral',$('ratGeral').open?'1':'0')}catch(e){}});
+$('ratGeralQ').oninput=e=>{rat.geralQ=e.target.value.trim();ratGeral()};
+$('ratGeralCorpo').addEventListener('click',e=>{const t=e.target.closest('tr[data-ug]');if(t)ratIr(t.dataset.ug,t.dataset.uc||'')});
+/** Mostra uma usina (e, se vier a UC, a linha da beneficiária). Vale antes de os dados chegarem: ratCarregar atende depois. */
+function ratIr(ug,uc){
+  if(!rat.dados){rat.pedido={ug,uc};return}
+  if(!ug&&uc){const b=(ratIx().ben[ratK(uc)]||[]).filter(x=>ratViva(x,ratHoje())).pop()||(ratIx().ben[ratK(uc)]||[]).pop();if(b)ug=b.ug}
+  if(ug){const us=ratVistas().find(u=>ratK(u.ug)===ratK(ug));if(us)rat.ug=us.ug}
+  $('ratMsg').textContent='';ratOpcoes();ratRender();
+  const l=uc&&[...document.querySelectorAll('#ratCorpo tr[data-k]')].find(t=>t.dataset.k===ratK(uc));
+  if(l){l.classList.add('r-flash');l.scrollIntoView({block:'center'});return}
+  const f=uc&&!$('ratFora').hidden&&[...$('ratFora').querySelectorAll('li[data-k]')].find(t=>t.dataset.k===ratK(uc));
+  if(f){$('ratFora').open=true;f.classList.add('r-flash');f.scrollIntoView({block:'center'})}else $('ratUsina').scrollIntoView({block:'start',behavior:'smooth'});
+}
+
+/* ----- o que as outras telas sabem desta usina: quem entrou e saiu, as faturas do mês, o % que vale na RGE e o saldo ----- */
+function ratLiga(M){
+  const box=$('ratLig'),L=M.linhas,h=[],E=anaEsc,lin=(ic,tx,bt)=>h.push(`<div><span class="ic" aria-hidden="true">${ic}</span><span class="tx">${tx}</span>${bt||''}</div>`);
+  const mu=ratMudou(rat.ug),cf=ratConfere(rat.ug),f=ratFat(L,rat.mes),rg=ratRge(rat.ug),s=M.ult?ratSit(M.ult):null;
+  if(mu.entrou.length||mu.saiu.length)lin('🔁',`<b>Refazer o rateio</b>: depois do último (${ratMesTxt(+M.ult.linhas[0].mes)}) `+[mu.entrou.length&&`${mu.entrou.length===1?'entrou':'entraram'} ${ratLista(mu.entrou)}`,mu.saiu.length&&`${mu.saiu.length===1?'saiu':'saíram'} ${ratLista(mu.saiu)}`].filter(Boolean).join('; ')+'. Confira os %, salve e envie o Anexo G.');
+  else if(s&&s.falta)lin('📤',`O rateio de ${ratMesTxt(+M.ult.linhas[0].mes)} está salvo e <b>ainda não foi marcado como enviado</b> à RGE. Gere o 📄 Anexo G na lista do fim da tela.`);
+  if(f){const hoje=new Date().toISOString().slice(0,10),q=f.faltam.map(l=>{const c=ratContas(l.u).find(x=>x.prox),nome=l.titular||l.uc;return c&&c.prox>hoje?nome+' (leitura '+(c.est?'por volta de ':'')+ratDM(c.prox)+')':nome});
+    lin('📄',`Faturas de ${ratMesTxt(f.mes)}: <b>${f.lidas} de ${f.total}</b> lidas${f.faltam.length?` · falta${f.faltam.length===1?'':'m'} ${ratLista(q)}`:' ✓'}`,f.faltam.length?irBt('leitor','','Ler faturas','cb-passo'):'')}
+  // o % que veio nas contas × o último rateio
+  const gravar=rg&&rg.fecha&&(!M.ult||cf.dif.length)?`<button type="button" class="cb-passo" id="ratDaRge" title="Grava os % das contas de ${ratMesTxt(rg.mes)} como o rateio que vale hoje">📌 Usar os % da RGE</button>`:'';
+  if(cf.dif.length)lin('⚠️',`<b>A RGE está com outro %</b> em ${cf.dif.length} UC${cf.dif.length>1?'s':''}: ${cf.dif.slice(0,3).map(x=>`${E(x.titular)} ${ratP(x.part)} <small>(último rateio: ${ratP(x.pct)})</small>`).join(', ')}${cf.dif.length>3?` e mais ${cf.dif.length-3}`:''}. Contas de ${ratMesTxt(cf.mes)}.`+(rg&&!rg.fecha?` <small>Os % das contas ainda não fecham 100% (${ratP(rg.soma)})${rg.faltam.length?': falta ler '+ratLista(rg.faltam,3):''}.</small>`:''),gravar);
+  else if(cf.espera.length&&!s.falta)lin('⏳',`A RGE ainda não aplicou o rateio enviado${s.dia?' em '+s.dia:''} (as últimas contas são de ${ratMesTxt(cf.mes)}).`);
+  else if(cf.iguais&&!cf.espera.length)lin('✅',`Na RGE está valendo este rateio: ${cf.iguais===1?'a conta confere':'as '+cf.iguais+' contas conferem'} (até ${ratMesTxt(cf.mes)}).`);
+  else if(!M.ult&&rg)lin('📌',rg.fecha?`Esta usina não tem rateio salvo, mas as contas de ${ratMesTxt(rg.mes)} trazem o % de todas as ${rg.linhas.length} UCs (fecha 100%).`:`As contas de ${ratMesTxt(rg.mes)} trazem o % de ${rg.linhas.length} UC${rg.linhas.length===1?'':'s'} e somam ${ratP(rg.soma)}${rg.faltam.length?`: falta ler ${ratLista(rg.faltam,3)}`:''}.`,gravar);
+  const ex=L.filter(l=>l.exp>0).sort((a,b)=>b.exp-a.exp);
+  if(ex.length)lin('⌛',`<b>${ratN(ex.reduce((t,l)=>t+l.exp,0))} kWh</b> de saldo vão expirar no próximo mês: ${ratLista(ex.map(l=>(l.titular||l.uc)+' '+ratN(l.exp)))}.`);
+  box.innerHTML=h.join('');box.hidden=!h.length;
+  if($('ratDaRge'))$('ratDaRge').onclick=()=>ratGravarRge(rg);
+}
+/** Grava como rateio atual os % que a RGE está usando (tirados das contas). Serve de base para comparar e para saber quem é novo. */
+async function ratGravarRge(rg){
+  if(!rg||!rg.fecha||rat.salvando)return;const ug=rat.ug,M=ratMontar(ug,rg.mes),nome=ratNomeU(ug);
+  if(!(M.ger>0)){alert('Informe a geração de '+ratMesTxt(rg.mes)+' em ✏️ Editar usina antes de gravar.');return}
+  if(!confirm(`Gravar como rateio atual de ${nome} os % das contas da RGE de ${ratMesTxt(rg.mes)}?\n\n`+rg.linhas.slice(0,12).map(x=>`• ${x.titular||x.uc}: ${ratP(x.pct)}`).join('\n')+(rg.linhas.length>12?`\n• e mais ${rg.linhas.length-12}`:'')+'\n\nEntra na lista de rateios salvos como "NA RGE" e não precisa de Anexo G. Os rateios anteriores continuam guardados.'))return;
+  // o arredondamento das contas (2 casas) vai para a maior UC, para fechar 100%
+  const l=rg.linhas.map(x=>({...x})),dif=Math.round((1-l.reduce((t,x)=>t+x.pct,0))*1e6)/1e6;if(dif)l.reduce((a,x)=>x.pct>a.pct?x:a).pct+=dif;
+  rat.salvando=true;const b=$('ratDaRge');if(b){b.disabled=true;b.textContent='Gravando…'}
+  const linhas=l.map(x=>({uc:x.uc,titular:x.titular,pct:Math.round(x.pct*1e6)/1e6,kwh:Math.round(x.pct*M.ger*100)/100,manual:null,fator:null}));
+  const r=await sheetApi('rat_salvar',{ug,nomeUg:nome,mes:rg.mes,geracao:M.ger,base:'RGE',linhas,daRge:true},{espera:45000});rat.salvando=false;
+  if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não foi possível gravar'));ratRender();return}
+  ratGuardou(r,ug,rg.mes,M.ger,'RGE',linhas,nome);ratRender();$('ratMsg').textContent='✓ Gravado: os % das contas de '+ratMesTxt(rg.mes)+' são o rateio atual desta usina.';
+}
+/** Põe na tela o rateio que acabou de ser gravado, sem reler a planilha. */
+function ratGuardou(r,ug,mes,ger,base,linhas,nome){
+  if(rat.dados)linhas.forEach(l=>rat.dados.gerados.push({id:r.id,geradoEm:r.geradoEm,geradoPor:sessao().nome,ug,nomeUg:nome,mes,geracao:ger,base,uc:l.uc,titular:l.titular,pct:l.pct,kwh:l.kwh,manual:l.manual,fator:l.fator,situacao:r.situacao||'GERADO'}));
+  ratMexeu();mudou('rateio',['rat']);
+}
 async function ratCarregar(){
   if(rat.carregando)return;rat.carregando=true;$('ratErro').style.display='none';
   if(!rat.dados)$('ratCorpo').innerHTML='<tr><td colspan="14" class="ana-vazio">Lendo as abas de rateio…</td></tr>';
   const r=await sheetApi('rat_dados',{},{espera:60000});rat.carregando=false;
   if(!r||!r.ok){$('ratErro').textContent='⚠️ '+((r&&r.erro)||'não foi possível ler a planilha');$('ratErro').style.display='block';return}
-  rat.dados=r;if(r.planilha)$('ratLinkPlan').href=r.planilha;
-  ratOpcoes();ratRender();
+  rat.dados=r;ratMexeu();if(r.planilha)$('ratLinkPlan').href=r.planilha;
+  const p=rat.pedido;rat.pedido=null;
+  if(p)ratIr(p.ug,p.uc);else{ratOpcoes();ratRender()}   // veio de outra tela atrás de uma usina ou de um cliente
 }
 function ratAbrir(){if(!rat.dados)ratCarregar();else ratRender()}
 function ratOpcoes(){
-  const d=rat.dados,us=d.usinas.filter(u=>!String(u.inativa||'').trim());
-  if(!us.find(u=>ratDig(u.ug)===ratDig(rat.ug)))rat.ug=us[0]?us[0].ug:'';
-  $('ratUsina').innerHTML=us.length?us.map(u=>`<option value="${anaEsc(u.ug)}">${anaEsc(u.ug)} · ${anaEsc(u.nome)}</option>`).join(''):'<option value="">Nenhuma usina cadastrada</option>';
-  $('ratUsina').value=rat.ug;$('ratUsEditar').disabled=!us.length;
+  const us=ratVistas();
+  if(!us.find(u=>ratDig(u.ug)===ratDig(rat.ug))){const u=us.find(x=>!ratInat(x))||us[0];rat.ug=u?u.ug:''}
+  $('ratUsina').innerHTML=us.length?us.map(u=>`<option value="${anaEsc(u.ug)}">${anaEsc(u.ug)} · ${anaEsc(u.nome)}${ratInat(u)?' (inativa)':''}</option>`).join(''):'<option value="">Nenhuma usina cadastrada</option>';
+  $('ratUsina').value=rat.ug;$('ratUsEditar').disabled=!us.length;$('ratBenNova').hidden=!rat.dados.cad||!us.length;
   // meses: 12 para trás e 3 para frente a partir de hoje
-  const h=new Date(),hoje=h.getFullYear()*100+h.getMonth()+1;if(!rat.mes)rat.mes=hoje;
+  const hoje=ratHoje();if(!rat.mes)rat.mes=hoje;
   const ms=[];for(let k=3;k>=-12;k--)ms.push(ratAM(hoje,k));if(!ms.includes(rat.mes))ms.push(rat.mes);
   $('ratMes').innerHTML=ms.sort((a,b)=>b-a).map(m=>`<option value="${m}">${ratMesTxt(m)}${m===hoje?' (este mês)':''}</option>`).join('');
   $('ratMes').value=rat.mes;$('ratBase').value=rat.base;
 }
 const ratConferir=x=>/^A CONFERIR/i.test(String(x.situacao||''));
-function ratUltimo(ug){   // último rateio salvo da usina (as linhas entram na aba em ordem); "A CONFERIR" não conta como rateio atual
-  const g=rat.dados.gerados.filter(x=>ratDig(x.ug)===ratDig(ug)&&!ratConferir(x));if(!g.length)return null;
-  const id=g[g.length-1].id;return {id,linhas:g.filter(x=>x.id===id)};
-}
-function ratMontar(){
-  const d=rat.dados,ug=rat.ug,ref=rat.mes,chave=ug+'|'+ref;
+const ratUltimo=ug=>ratIx().ult[ratDig(ug)]||null;   // último rateio salvo da usina (as linhas entram na aba em ordem); "A CONFERIR" não conta como rateio atual
+function ratMontar(qual,quando){
+  const d=rat.dados,ix=ratIx(),ug=qual||rat.ug,ref=quando||rat.mes,chave=ug+'|'+ref;
   const usina=d.usinas.find(u=>ratDig(u.ug)===ratDig(ug))||{};
   const gl=d.geracao.find(g=>ratDig(g.ug)===ratDig(ug)&&Number(g.ano)===Math.floor(ref/100));
   const gerPlan=gl?Number(gl['m'+(ref%100)])||0:0;
@@ -4191,52 +4488,87 @@ function ratMontar(){
   const fr=(d.reais||[]).find(f=>(f.uc===ratDig(ug)||f.alt===ratDig(ug))&&f.mes===ref&&f.gerMed>0);
   const gerReal=fr?Math.round(fr.gerMed):0;
   const ger=rat.ger[chave]!=null?rat.ger[chave]:(gerReal||gerPlan);
-  const ult=ratUltimo(ug),ultUcs=new Set(ult?ult.linhas.map(x=>ratDig(x.uc)):[]);
-  const bens=d.benef.filter(b=>ratDig(b.ug)===ratDig(ug)&&(!b.inicio||+b.inicio<=ref)&&(!b.termino||+b.termino>=ref));
-  const cont={};bens.forEach(b=>{const u=ratDig(b.uc);cont[u]=(cont[u]||0)+1});
+  const devia=ref<ratHoje()?ref:ratAM(ratHoje(),-1);   // a conta mais nova que já dá para ter: no mês atual (e nos próximos), a do mês passado
+  const ult=ratUltimo(ug),ultPor={};if(ult)ult.linhas.forEach(x=>{ultPor[ratK(x.uc)]=x});
+  const bens=d.benef.filter(b=>ratDig(b.ug)===ratDig(ug)&&ratViva(b,ref));
+  const cont={};bens.forEach(b=>{const k=ratK(b.uc);cont[k]=(cont[k]||0)+1});
   const linhas=bens.map(b=>{
-    const u=ratDig(b.uc),hist=d.consumo.filter(c=>ratDig(c.uc)===u&&+c.mes<=ref).sort((a,b)=>a.mes-b.mes);
+    const u=ratDig(b.uc),k=ratK(b.uc),cad=ix.cad[k]||null,contas=(ix.cont[k]||[]).filter(x=>x.mes<=ref);
+    // o histórico é o desta UC; o que está com o número antigo só completa os meses que faltam
+    const meus=(ix.con[k]||[]).filter(c=>+c.mes<=ref),ex=meus.filter(c=>ratDig(c.uc)===u);
+    const tem=f=>new Set(ex.filter(c=>c[f]!==''&&c[f]!=null).map(c=>+c.mes)),cM=tem('consumo'),sM=tem('saldo');
+    const hist=ex.concat(meus.filter(c=>ratDig(c.uc)!==u).map(c=>({...c,consumo:cM.has(+c.mes)?'':c.consumo,saldo:sM.has(+c.mes)?'':c.saldo}))).sort((a,b)=>a.mes-b.mes);
     // consumo e saldo podem vir de linhas diferentes (proposta/fatura traz consumo; a planilha de controle traz saldo)
     const comC=hist.filter(c=>c.consumo!==''&&c.consumo!=null),comS=hist.filter(c=>c.saldo!==''&&c.saldo!=null);
-    const reg=comC[comC.length-1]||null,regS=comS[comS.length-1]||null;
+    const reg=comC[comC.length-1]||null,regS=comS[comS.length-1]||null,contaS=contas.find(x=>x.saldo!=null);
     const media=n=>{const l=hist.filter(c=>+c.mes>ratAM(ref,-n)&&c.consumo!=='');return l.length?l.reduce((t,c)=>t+(+c.consumo||0),0)/l.length:null};
-    const consumo=reg&&reg.consumo!==''?+reg.consumo:(+b.consumoRef||0);
-    const minimo=reg&&reg.minimo!==''&&reg.minimo!=null?+reg.minimo:ratMinPadrao(b.fornecimento)||0;
-    const mmaa=d.consumo.find(c=>ratDig(c.uc)===u&&+c.mes===ratAM(ref,-12));
+    const consumo=reg&&reg.consumo!==''?+reg.consumo:(+b.consumoRef||(cad?+String(cad.cons||'').replace(',','.')||0:0));
+    const minimo=reg&&reg.minimo!==''&&reg.minimo!=null?+reg.minimo:ratMinPadrao(b.fornecimento)||(cad&&ratMinPadrao(cad.forn))||0;
+    const mmaa=hist.find(c=>+c.mes===ratAM(ref,-12));
     const s3=media(3),s12=media(12);
     const e=rat.ed[chave+'|'+u]||{};
-    const atual=ult?ult.linhas.find(x=>ratDig(x.uc)===u):null;
-    return {uc:b.uc,u,titular:b.titular||b.favorecido||'',fornecimento:b.fornecimento,consumo,minimo,saldo:regS?+regS.saldo||0:0,mesSaldo:regS?+regS.mes:0,
-      mesConsumo:reg?+reg.mes:0,semConsumo:!reg,s3,s12,mmaa:mmaa&&mmaa.consumo!==''?+mmaa.consumo:null,
+    const atual=ultPor[k]||null,saldoDaConta=contaS&&(!regS||contaS.mes>+regS.mes),ultC=ratContas(b.uc)[0];
+    return {uc:b.uc,u,k,b,cad,titular:b.titular||b.favorecido||(cad?cad.nome:'')||'',fornecimento:b.fornecimento,consumo,minimo,saldo:saldoDaConta?contaS.saldo:regS?+regS.saldo||0:0,mesSaldo:saldoDaConta?contaS.mes:regS?+regS.mes:0,
+      mesConsumo:reg?+reg.mes:0,semConsumo:!reg,velho:!!reg&&+reg.mes<devia,s3,s12,mmaa:mmaa&&mmaa.consumo!==''?+mmaa.consumo:null,
       fator:e.fator!=null?e.fator:(b.fator===''||b.fator==null?1:+b.fator),manual:e.manual!=null?e.manual:null,
-      atual:atual?+atual.pct:null,nova:!!ult&&!ultUcs.has(u),repetida:cont[u]>1};
+      atual:atual?+atual.pct:null,nova:!!ult&&!atual,repetida:cont[k]>1,
+      outras:ratOutras(b.uc,ug,ref),exp:ultC&&ultC.exp>0&&ultC.mes>=ratAM(ratHoje(),-2)?ultC.exp:0};   // saldo que a última conta diz que vai expirar
   });
-  return {usina,ger,gerPlan,gerReal,ult,linhas};
+  return {usina,ger,gerPlan,gerReal,ult,linhas,devia};
+}
+/** A primeira célula da linha: UC, ✏️, o cliente (abre a ficha) e o que precisa de atenção. */
+function ratCelUc(l,i,c,ref,comLig){
+  const E=anaEsc,t=(cls,txt,dica)=>`<span class="rat-tag ${cls}"${dica?` title="${E(dica)}"`:''}>${E(txt)}</span>`,cad=l.cad,h=[];
+  if(l.nova)h.push(t('info','NOVA','Não estava no último rateio salvo'));
+  if(l.repetida)h.push(t('err','REPETIDA'));
+  if(l.semConsumo)h.push(t('','SEM CONSUMO'));else if(l.velho)h.push(t('','consumo '+ratMesTxt(l.mesConsumo),'O consumo mais novo que o portal tem desta UC'));
+  if(c.ajustada===i)h.push(t('info','+ arredondamento'));
+  if(comLig){
+    if(cad&&ratCanc(cad.st))h.push(t('err','CANCELADO','Está como cancelado no cadastro e ainda recebe: encerre no ✏️'));
+    else if(cad&&cad.st&&!/^CONECTAD/i.test(cad.st))h.push(t('info',cad.st,'Status no cadastro'));
+    if(!cad)h.push(t('','SEM CADASTRO','Não está na tabela de clientes: veja em Ver problemas'));
+    else if(ratDig(cad.ug)&&ratK(cad.ug)!==ratK(l.b.ug)&&!l.outras.some(b=>ratK(b.ug)===ratK(cad.ug)))h.push(t('','cadastro: '+(cad.usina||cad.ug),'No cadastro a usina deste cliente é outra'));
+    if(l.outras.length)h.push(t('info','também em '+l.outras.map(b=>ratNomeU(b.ug)).join(' e ')));
+    if(l.b.termino)h.push(t('','último mês '+ratMesTxt(+l.b.termino)));
+    if(l.exp)h.push(t('','expira '+ratN(l.exp)+' kWh','Saldo que vai expirar no próximo mês, pela última conta'));
+  }
+  return `<td class="tit"><b>${E(l.uc)}</b>${comLig?`<button type="button" class="rat-mx" data-rat-mx="${l.b.l}" title="Mudar os dados, trocar de usina ou encerrar" aria-label="Mudar ${E(l.titular||l.uc)}">✏️</button>`:''}${
+    comLig&&cad&&irPode('ficha')?irBt('ficha',cad.id,l.titular||cad.nome):`<small>${E(l.titular)}</small>`}${h.join('')}</td>`;
+}
+/** Coluna Atual: o % do último rateio salvo e, embaixo, o que veio na última conta da RGE. */
+function ratCelAtual(l,cf){
+  const c=l.outras.length?null:ratContas(l.uc).find(x=>x.part!=null);if(!c)return ratP(l.atual);
+  const p=c.part/100,tx=`<small class="rge`,dica=` title="Conta da RGE de ${ratMesTxt(c.mes)}">`;
+  if(l.atual==null)return `—${tx}"${dica}RGE ${ratP(p)}</small>`;
+  if(Math.abs(p-l.atual)<=0.0005)return `${ratP(l.atual)}${tx} ok"${dica}RGE ✓</small>`;
+  return `${ratP(l.atual)}${tx} ${cf.dif.some(x=>ratK(x.uc)===l.k)?'dif':'esp'}"${dica}RGE ${ratP(p)}</small>`;
 }
 function ratRender(){
   if(!rat.dados)return;
-  const d=rat.dados,M=ratMontar(),ref=rat.mes,L=M.linhas;
+  const d=rat.dados,comLig=!!d.cad,M=ratMontar(),ref=rat.mes,L=M.linhas;   // comLig = o script já manda o cadastro e as contas
   const c=ratCalcular(M.ger,L);rat.linhas=L;rat.calc=c;rat.M=M;
   const base=l=>rat.base==='12M'?l.s12:rat.base==='MMAA'?l.mmaa:l.s3;
   // avisos
-  const av=[];
-  if(!d.usinas.length)av.push('Nenhuma usina cadastrada ainda: preencha a aba <b>Rateio Usinas</b> da planilha e clique em Atualizar.');
-  else if(!L.length)av.push('Nenhuma beneficiária desta usina neste mês: confira a aba <b>Rateio Beneficiárias</b> (coluna Unidade Geradora e as datas de titularidade).');
-  if(d.usinas.length&&!M.gerPlan&&!M.gerReal)av.push(`Sem geração estimada de ${ratMesTxt(ref)} na aba <b>Rateio Geração</b>: digite o valor no quadro "Geração estimada" para calcular.`);
-  const desat=L.filter(l=>l.mesConsumo&&l.mesConsumo!==ref).length,sem=L.filter(l=>l.semConsumo).length;
-  if(desat)av.push(`${desat} UC${desat>1?'s':''} com consumo de mês anterior (não tem a fatura de ${ratMesTxt(ref)} na aba Rateio Consumo).`);
-  if(sem)av.push(`${sem} UC${sem>1?'s':''} sem nenhum consumo lançado: usei o "Consumo Referência" do cadastro.`);
+  const av=[],pl=(n,s,p)=>n+' '+(n===1?s:p);
+  if(!d.usinas.length)av.push('Nenhuma usina cadastrada ainda: clique em <b>➕ Nova usina</b> ou em <b>⬇️ Puxar da planilha de controle</b>.');
+  else if(!L.length)av.push(`Nenhuma beneficiária recebe desta usina em ${ratMesTxt(ref)}. ${comLig?'Clique em <b>➕ Incluir beneficiária</b>.':'Confira a aba <b>Rateio Beneficiárias</b>.'}`);
+  if(d.usinas.length&&!M.gerPlan&&!M.gerReal)av.push(`Sem geração estimada de ${ratMesTxt(ref)}: digite o valor no quadro "Geração estimada" ou preencha o ano em <b>✏️ Editar usina</b>.`);
+  const desat=L.filter(l=>l.velho).length,sem=L.filter(l=>l.semConsumo).length;
+  if(desat)av.push(`${pl(desat,'UC','UCs')} com consumo antigo (a fatura de ${ratMesTxt(M.devia)} ainda não passou pelo Leitor).`);
+  if(sem)av.push(`${pl(sem,'UC','UCs')} sem nenhum consumo lançado: usei o consumo de referência do cadastro.`);
   if(L.some(l=>l.repetida))av.push('Tem UC repetida na lista de beneficiárias desta usina.');
+  const duas=L.filter(l=>l.outras.length);
+  if(comLig&&duas.length)av.push(`${ratLista(duas.map(l=>l.titular||l.uc))} também ${duas.length===1?'recebe':'recebem'} de outra usina, e o consumo entra inteiro aqui. Para dividir, use o fator (ex.: 0,5).`);
   const semMin=L.filter(l=>!l.minimo).length;
-  if(semMin)av.push(`${semMin} UC${semMin>1?'s':''} sem custo mínimo nem tipo de fornecimento: considerei mínimo 0. Preencha "Tipo Fornecimento" na aba Rateio Beneficiárias (mono 30, bi 50, tri 100 kWh).`);
+  if(semMin)av.push(`${pl(semMin,'UC','UCs')} sem custo mínimo nem tipo de fornecimento: considerei mínimo 0. Preencha o tipo de fornecimento ${comLig?'no ✏️ da linha':'na aba Rateio Beneficiárias'} (mono 30, bi 50, tri 100 kWh).`);
   $('ratAvisos').innerHTML=av.map(a=>`<div>⚠️ ${a}</div>`).join('');
   // números do topo
-  const fecha=Math.abs(c.dif)<0.00005&&L.length,fechaKwh=Math.abs(c.injecao-M.ger)<0.5;
+  const fecha=Math.abs(c.dif)<0.00005&&L.length,fechaKwh=Math.abs(c.injecao-M.ger)<0.5,sit=M.ult?ratSit(M.ult):null;
   $('ratKpis').innerHTML=`
     <div class="ana-kpi${M.ger>0?'':' warn'}"><small>${M.gerReal?'Geração real (kWh)':'Geração estimada (kWh)'}</small><input id="ratGer" type="number" min="0" step="1" value="${M.ger||''}" placeholder="digite" aria-label="Geração em kWh"><span>${M.gerReal?(M.ger===M.gerReal?'da fatura da usina (oficial)':'alterada aqui · fatura: '+ratN(M.gerReal,0)):M.gerPlan?'estimada, aba Rateio Geração'+(M.ger!==M.gerPlan?' (alterada aqui)':'')+' · sem fatura do mês':'não está na planilha'}</span></div>
     <div class="ana-kpi ${fecha?'ok':'err'}"><small>Soma do rateio</small><b>${ratP(c.soma)}</b><span>${fecha?'fecha 100% ✓':'diferença de '+ratP(c.dif)}</span></div>
     <div class="ana-kpi ${fechaKwh&&L.length?'ok':'err'}"><small>Injeção total (kWh)</small><b>${ratN(c.injecao,0)}</b><span>${fechaKwh?'fecha com a geração ✓':'não fecha com a geração'}</span></div>
-    <div class="ana-kpi"><small>Último rateio salvo</small><b>${M.ult?ratMesTxt(+M.ult.linhas[0].mes):'—'}</b><span>${M.ult?anaEsc(M.ult.linhas[0].geradoEm)+' · '+M.ult.linhas.length+' UCs':'nenhum ainda'}</span></div>`;
+    <div class="ana-kpi"><small>Último rateio salvo</small><b>${M.ult?ratMesTxt(+M.ult.linhas[0].mes):'—'}</b><span>${M.ult?(sit.env?'enviado à RGE em '+sit.dia:sit.falta?'ainda não enviado à RGE':sit.rge?'é o que vale na RGE':anaEsc(M.ult.linhas[0].geradoEm))+' · '+pl(M.ult.linhas.length,'UC','UCs'):'nenhum ainda'}</span></div>`;
   $('ratGer').onchange=e=>{const v=e.target.value===''?null:Math.max(0,+e.target.value);rat.ger[rat.ug+'|'+rat.mes]=v;ratRender()};
   // geração real: o que o medidor da fatura da usina registrou como energia injetada (Leitor de faturas)
   {const ugd=ratDig(rat.ug),reais=(d.reais||[]).filter(f=>f.uc===ugd||f.alt===ugd).sort((a,b)=>b.mes-a.mes);
@@ -4256,27 +4588,27 @@ function ratRender(){
     const ub=$('ratUsarReal');if(ub)ub.onclick=()=>{delete rat.ger[rat.ug+'|'+rat.mes];ratRender()};
   }
   // tabela
+  const cf=ratConfere(rat.ug);
   $('ratCorpo').innerHTML=L.length?L.map((l,i)=>{const r=c.L[i],b=base(l),sf=r.AG-(b==null?l.consumo:b);
-    const tags=(l.nova?'<span class="rat-tag info">NOVA</span>':'')+(l.repetida?'<span class="rat-tag err">REPETIDA</span>':'')+
-      (l.semConsumo?'<span class="rat-tag">SEM CONSUMO</span>':l.mesConsumo!==ref?`<span class="rat-tag">consumo ${ratMesTxt(l.mesConsumo)}</span>`:'')+(c.ajustada===i?'<span class="rat-tag info">+ arredondamento</span>':'');
-    return `<tr><td class="tit"><b>${anaEsc(l.uc)}</b><small>${anaEsc(l.titular)}</small>${tags}</td>
-      <td class="num" data-l="Consumo">${ratN(l.consumo)}</td><td class="num" data-l="Mínimo">${ratN(l.minimo)}</td><td class="num" data-l="Disponível">${ratN(r.O)}</td>
+    return `<tr data-k="${l.k}">${ratCelUc(l,i,c,ref,comLig)}
+      <td class="num" data-l="Consumo">${ratN(l.consumo)}${l.mesConsumo&&l.mesConsumo!==ref?`<small>${ratMesTxt(l.mesConsumo)}</small>`:''}</td><td class="num" data-l="Mínimo">${ratN(l.minimo)}</td><td class="num" data-l="Disponível">${ratN(r.O)}</td>
       <td class="num" data-l="Saldo">${ratN(l.saldo)}</td><td class="num" data-l="Estoque">${(l.s3||l.consumo)?ratN(l.saldo/(l.s3||l.consumo),1)+' m':'—'}</td>
-      <td class="num" data-l="Atual">${ratP(l.atual)}</td>
+      <td class="num" data-l="Atual">${comLig?ratCelAtual(l,cf):ratP(l.atual)}</td>
       <td class="num" data-l="Fator"><input type="number" step="0.05" min="0" value="${l.fator}" data-rat="fator" data-u="${l.u}" aria-label="Fator de ajuste da UC ${anaEsc(l.uc)}"></td>
       <td class="num" data-l="Calculado">${ratP(r.AA)}</td>
       <td class="num" data-l="Manual %"><input type="number" step="0.01" min="0" max="100" value="${l.manual==null?'':+(l.manual*100).toFixed(4)}" placeholder="—" data-rat="manual" data-u="${l.u}" aria-label="Rateio manual em % da UC ${anaEsc(l.uc)}"></td>
       <td class="num fim" data-l="Final">${ratP(r.AE)}</td><td class="num" data-l="Injeção">${ratN(r.AG,0)}</td>
       <td class="num" data-l="Base">${ratN(b)}</td><td class="num ${sf>=0?'fx-pos':'fx-neg'}" data-l="Sobra/falta">${b==null?'—':(sf>=0?'+':'')+ratN(sf)}</td></tr>`}).join('')
     :'<tr><td colspan="14" class="ana-vazio">Sem beneficiárias para calcular.</td></tr>';
-  $('ratTot').innerHTML=L.length?`<tr><td>${L.length} UCs</td><td class="num">${ratN(L.reduce((t,l)=>t+l.consumo,0))}</td><td></td><td class="num">${ratN(c.L.reduce((t,r)=>t+r.O,0))}</td><td class="num">${ratN(L.reduce((t,l)=>t+l.saldo,0))}</td><td></td><td></td><td></td><td></td><td></td><td class="num fim">${ratP(c.soma)}</td><td class="num">${ratN(c.injecao)}</td><td></td><td></td></tr>`:'';
+  $('ratTot').innerHTML=L.length?`<tr><td>${L.length} UC${L.length===1?'':'s'}</td><td class="num" data-l="Consumo">${ratN(L.reduce((t,l)=>t+l.consumo,0))}</td><td></td><td class="num" data-l="Disponível">${ratN(c.L.reduce((t,r)=>t+r.O,0))}</td><td class="num" data-l="Saldo">${ratN(L.reduce((t,l)=>t+l.saldo,0))}</td><td></td><td></td><td></td><td></td><td></td><td class="num fim" data-l="Final">${ratP(c.soma)}</td><td class="num" data-l="Injeção">${ratN(c.injecao)}</td><td></td><td></td></tr>`:'';
   $('ratSalvar').disabled=!fecha||!(M.ger>0)||rat.salvando;
+  if(comLig){ratLiga(M);ratFora();ratGeral()}
   ratProbRender();
   $('ratSub').textContent=`${M.usina.nome||'Usina'} · ${ratMesTxt(ref)} · base ${rat.base==='3M'?'média 3 meses':rat.base==='12M'?'média 12 meses':'mesmo mês do ano anterior'}`;
   // histórico
   const g=d.gerados.filter(x=>ratDig(x.ug)===ratDig(rat.ug)),ids=[...new Set(g.map(x=>x.id))].reverse();
   $('ratHist').innerHTML=ids.length?`<div class="ana-tabela"><div class="ana-scroll"><table><thead><tr><th>Salvo em</th><th>Mês ref.</th><th class="num">Geração</th><th class="num">UCs</th><th>Base</th><th>Por</th><th>Situação</th><th></th></tr></thead><tbody>${
-    ids.slice(0,24).map(id=>{const l=g.filter(x=>x.id===id),a=l[0];return `<tr><td>${anaEsc(a.geradoEm)}</td><td data-l="Mês ref.">${ratMesTxt(+a.mes)}</td><td class="num" data-l="Geração">${a.geracao===''||a.geracao==null?'—':ratN(+a.geracao)}</td><td class="num" data-l="UCs">${l.length}</td><td data-l="Base">${anaEsc(a.base)}</td><td data-l="Por">${anaEsc(a.geradoPor)}</td><td data-l="Situação">${anaEsc(a.situacao)}</td><td><div class="ana-acoes"><button type="button" data-rat-g="${anaEsc(id)}" title="Gera o formulário Anexo G.2 e a lista de rateio G.3 preenchidos com este rateio">📄 Anexo G</button>${/^ENVIADO/i.test(a.situacao||'')?'':`<button type="button" data-rat-env="${anaEsc(id)}" title="Marca o Anexo G como enviado à RGE e grava a data como entrada no rateio das UCs novas">Marcar enviado à RGE</button>`}</div></td></tr>`}).join('')}</tbody></table></div></div>`
+    ids.slice(0,24).map(id=>{const l=g.filter(x=>x.id===id),a=l[0];return `<tr><td>${anaEsc(a.geradoEm)}</td><td data-l="Mês ref.">${ratMesTxt(+a.mes)}</td><td class="num" data-l="Geração">${a.geracao===''||a.geracao==null?'—':ratN(+a.geracao)}</td><td class="num" data-l="UCs">${l.length}</td><td data-l="Base">${anaEsc(a.base)}</td><td data-l="Por">${anaEsc(a.geradoPor)}</td><td data-l="Situação">${anaEsc(a.situacao)}</td><td><div class="ana-acoes"><button type="button" data-rat-g="${anaEsc(id)}" title="Gera o formulário Anexo G.2 e a lista de rateio G.3 preenchidos com este rateio">📄 Anexo G</button>${/^(ENVIADO|NA RGE)/i.test(a.situacao||'')?'':`<button type="button" data-rat-env="${anaEsc(id)}" title="Marca o Anexo G como enviado à RGE e grava a data como entrada no rateio das UCs novas">Marcar enviado à RGE</button>`}</div></td></tr>`}).join('')}</tbody></table></div></div>`
     :'<p class="fx-nota">Nenhum rateio salvo para esta usina ainda.</p>';
 }
 /* ===== Anexo G (formulários da CPFL/RGE) preenchidos com um rateio salvo =====
@@ -4287,13 +4619,13 @@ const RG_CAMPOS=[['titular','titular'],['doc','docTitular'],['email','emailTitul
 function ratGDados(){
   const d=rat.dados,l=d.gerados.filter(x=>x.id===ratG.id);if(!l.length)return null;
   const ug=l[0].ug,usina=d.usinas.find(u=>ratDig(u.ug)===ratDig(ug))||{nome:l[0].nomeUg,ug};
-  const doc=uc=>{const u=ratDig(uc),b=d.benef.filter(x=>ratDig(x.uc)===u);const m=b.find(x=>ratDig(x.ug)===ratDig(ug))||b[0];return m?{doc:ratDig(m.doc),nome:m.titular||m.favorecido||''}:{doc:'',nome:''}};
+  const doc=uc=>{const b=ratIx().ben[ratK(uc)]||[],m=b.find(x=>ratDig(x.ug)===ratDig(ug))||b[0]||{},c=ratCad(uc)||{};return {doc:ratDig(m.doc)||ratDig(c.doc),nome:m.titular||m.favorecido||c.nome||''}};   // falta no Rateio: usa o do cadastro
   const ucs=l.map(x=>{const b=doc(x.uc);return {uc:String(x.uc).trim(),pct:Math.round((+x.pct||0)*1e6)/1e4,doc:b.doc,nome:String(x.titular||b.nome||'').trim()}}).filter(x=>x.pct>0);
   return {ug,usina,mes:+l[0].mes,geradoEm:l[0].geradoEm,ucs,soma:Math.round(ucs.reduce((t,x)=>t+x.pct,0)*1e4)/1e4};
 }
 const rgPct=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4});
 function ratGAbrir(id){
-  ratG.id=id;const g=ratGDados();if(!g)return;const u=g.usina,E=anaEsc;
+  ratG.id=id;const g=ratGDados();if(!g)return;const u=g.usina,E=anaEsc,d0=rat.dados;
   $('ratGTit').textContent='Anexo G · '+(u.nome||'Usina');
   $('ratGSub').textContent=`UC geradora ${g.ug} · rateio de ${ratMesTxt(g.mes)} salvo em ${g.geradoEm} · ${g.ucs.length} UC${g.ucs.length===1?'':'s'}`;
   RG_CAMPOS.forEach(([c,k])=>{$('rg_'+c).value=u[k]||''});
@@ -4301,7 +4633,7 @@ function ratGAbrir(id){
   const av=[],semDoc=g.ucs.filter(x=>!(x.doc.length===11||x.doc.length===14));
   av.push(Math.abs(g.soma-100)<0.00005?'✅ Soma dos percentuais: <b>100,00%</b>.':`⚠️ A soma dá <b>${rgPct(g.soma)}%</b>: a RGE só aceita 100%. Recalcule e salve o rateio de novo.`);
   if(g.ucs.length>30)av.push(`⚠️ São ${g.ucs.length} UCs e a tabela do G.2 tem 30 linhas: o G.2 sai com "conforme lista anexa" e as UCs vão na lista G.3.`);
-  if(semDoc.length)av.push(`⚠️ ${semDoc.length} UC${semDoc.length===1?'':'s'} sem CPF/CNPJ válido na aba Rateio Beneficiárias (a lista G.3 pede): ${semDoc.slice(0,4).map(x=>E(x.uc)).join(', ')}${semDoc.length>4?'…':''}.`);
+  if(semDoc.length)av.push(`⚠️ ${semDoc.length} UC${semDoc.length===1?'':'s'} sem CPF/CNPJ válido (a lista G.3 pede${d0.cad?': complete no ✏️ da linha':', aba Rateio Beneficiárias'}): ${semDoc.slice(0,4).map(x=>E(d0.cad&&x.nome||x.uc)).join(', ')}${semDoc.length>4?'…':''}.`);
   av.push('Depois de assinar e enviar ao e-mail da RGE (microgeracaorge@cpfl.com.br), use <b>Marcar enviado à RGE</b> neste rateio.');
   $('ratGAvisos').innerHTML=av.map(a=>`<div>${a}</div>`).join('');
   $('ratGMsg').textContent='';$('ratGModal').classList.remove('hidden');setTimeout(()=>$('rg_titular').focus(),0);
@@ -4657,8 +4989,12 @@ $('ratHist').addEventListener('click',async e=>{
   b.disabled=true;b.textContent='Gravando…';
   const r=await sheetApi('rat_enviado',{rateio:{id,data}},{espera:90000});
   if(!r||!r.ok){b.disabled=false;b.textContent='Marcar enviado à RGE';alert('⚠️ '+((r&&r.erro)||'não deu para marcar'));return}
-  rat.dados.gerados.filter(x=>x.id===id).forEach(x=>{x.situacao=r.situacao});
-  try{cb.dados=null}catch(x){}try{cli.lista=null}catch(x){}try{ucT.mapa=null}catch(x){}
+  if(rat.dados){
+    const ls=rat.dados.gerados.filter(x=>x.id===id);ls.forEach(x=>{x.situacao=r.situacao});
+    r.novas.forEach(n=>{const c=rat.dados.cad&&ratCad(n.uc);if(c){c.ent=data;if(!c.ug&&ls[0]){c.ug=ls[0].ug;c.usina=ls[0].nomeUg}}});
+    ratMexeu();
+  }
+  mudou('cadastro',r.criadas?[]:['rat']);mudou('rateio',['rat']);   // alguém foi cadastrado agora: o Rateio também lê de novo
   ratRender();
   const st=$('ratMsg')||$('ratSub');if(st&&st.id==='ratMsg')st.textContent=`✓ Rateio marcado como enviado. ${r.novas.length} UC${r.novas.length===1?'':'s'} com entrada no rateio em ${dt.trim()}`+(r.criadas?` (${r.criadas} cadastrada${r.criadas===1?'':'s'})`:'')+'.';
   else alert(`✓ Rateio marcado como enviado. ${r.novas.length} UC${r.novas.length===1?'':'s'} com entrada no rateio em ${dt.trim()}.`);
@@ -4675,15 +5011,25 @@ $('ratMes').onchange=e=>{rat.mes=+e.target.value;$('ratMsg').textContent='';ratR
 $('ratBase').onchange=e=>{rat.base=e.target.value;try{localStorage.setItem('ozz_rat_base',rat.base)}catch(x){}ratRender()};   // a escolha fica guardada no aparelho
 $('ratAtualizar').onclick=()=>ratCarregar();
 
-/* ----- Ver problemas: o que impede ou atrapalha o rateio, em todas as usinas ----- */
+/* ----- Ver problemas: o que impede ou atrapalha o rateio, em todas as usinas. O que dá para acertar na hora tem botão (grava por rat_benef) ----- */
+const ratPl=(n,s,p)=>n+' '+(n===1?s:p);
+const RAT_AC={   // t = botão; todos = o do grupo; q = a pergunta antes de gravar; d = o que grava; f = o que diz depois (n = quantos)
+  cancelados:{t:'Encerrar',todos:'Encerrar todos',d:v=>({op:'cancelados',ids:v}),q:n=>`Encerrar ${n===1?'esse cliente cancelado':'esses '+n+' clientes cancelados'} no Rateio?\n\nO último mês em que ${n===1?'ele recebe':'eles recebem'} fica ${ratMesTxt(ratAM(ratHoje(),-1))}.`,f:n=>ratPl(n,'cliente cancelado encerrado','clientes cancelados encerrados')+' no Rateio'},
+  rateio:{t:'Vale a do Rateio',todos:'Em todos vale a do Rateio',d:v=>({op:'acertar',vale:'rateio',ids:v}),q:n=>`Corrigir o cadastro de ${ratPl(n,'cliente','clientes')} com a usina que está no Rateio?`,f:n=>ratPl(n,'cadastro corrigido','cadastros corrigidos')},
+  cadastro:{t:'Vale a do cadastro',todos:'Em todos vale a do cadastro',d:v=>({op:'acertar',vale:'cadastro',ids:v}),q:n=>`Trocar ${ratPl(n,'cliente','clientes')} de usina no Rateio, para a que está no cadastro?\n\nQuem já esteve num rateio salvo da usina de hoje fica nela até ${ratMesTxt(ratAM(ratHoje(),-1))} e começa na outra neste mês.`,f:n=>ratPl(n,'cliente trocado','clientes trocados')+' de usina'},
+  entrar:{t:'Incluir no Rateio',todos:'Incluir todos no Rateio',d:v=>({op:'cadastro',ids:v}),q:n=>`Incluir ${ratPl(n,'cliente','clientes')} no Rateio, na usina que está no cadastro de cada um?`,f:n=>ratPl(n,'cliente incluído','clientes incluídos')+' no Rateio'},
+  esvaziar:{t:'Tirar a usina do cadastro',todos:'Tirar a usina do cadastro de todos',d:v=>({op:'esvaziar',ids:v}),q:n=>`Tirar a usina do cadastro de ${ratPl(n,'cliente','clientes')}?`,f:n=>ratPl(n,'cadastro ficou','cadastros ficaram')+' sem usina'},
+  conectar:{t:'Marcar CONECTADO',todos:'Marcar todos como CONECTADO',d:v=>({op:'conectar',ids:v}),q:n=>`Mudar o status de ${ratPl(n,'cliente','clientes')} para CONECTADO no cadastro?`,f:n=>ratPl(n,'cliente marcado','clientes marcados')+' como CONECTADO'},
+  cadastrar:{t:'Cadastrar',todos:'Cadastrar todas',d:v=>({op:'cadastrar',ucs:v}),q:n=>`Colocar ${ratPl(n,'beneficiária','beneficiárias')} na tabela de clientes, com os dados que estão no Rateio?`,f:n=>ratPl(n,'cliente cadastrado','clientes cadastrados')}
+};
 function ratProblemas(){
   const d=rat.dados;if(!d)return [];
-  const P=[],add=(grupo,nivel,ug,nome,texto)=>P.push({grupo,nivel,ug,nome,texto});
-  const us=d.usinas.filter(u=>!String(u.inativa||'').trim()),ugs=new Set(d.usinas.map(u=>ratDig(u.ug)));
+  const P=[],add=(grupo,nivel,ug,nome,texto,o)=>P.push({grupo,nivel,ug,nome,texto,...(o||{})});   // o: {id (ficha do cliente), ac: [[botão, quem], …]}
+  const us=d.usinas.filter(u=>!ratInat(u)),ugs=new Set(d.usinas.map(u=>ratDig(u.ug)));
   const ref=rat.mes,ano=Math.floor(ref/100);
-  const comConsumo=new Set(d.consumo.filter(c=>c.consumo!==''&&c.consumo!=null&&+c.mes<=ref).map(c=>ratDig(c.uc)));
-  const comMinimo=new Set(d.consumo.filter(c=>c.minimo!==''&&c.minimo!=null).map(c=>ratDig(c.uc)));
-  const ativa=b=>(!b.inicio||+b.inicio<=ref)&&(!b.termino||+b.termino>=ref);
+  const comConsumo=new Set(d.consumo.filter(c=>c.consumo!==''&&c.consumo!=null&&+c.mes<=ref).map(c=>ratK(c.uc)));
+  const comMinimo=new Set(d.consumo.filter(c=>c.minimo!==''&&c.minimo!=null).map(c=>ratK(c.uc)));
+  const ativa=b=>ratViva(b,ref),comLig=!!d.cad;
   us.forEach(u=>{
     const k=ratDig(u.ug),nome=u.nome||u.ug;
     // rateio anterior
@@ -4694,6 +5040,12 @@ function ratProblemas(){
     const ult=ratUltimo(u.ug);
     if(ult){const soma=ult.linhas.reduce((t,x)=>t+(+x.pct||0),0);if(Math.abs(soma-1)>0.0005)add('Rateio anterior não fecha 100%','err',u.ug,nome,`último rateio soma ${ratP(soma)}`)}
     else if(!conf.length)add('Sem rateio anterior','info',u.ug,nome,'não dá para comparar com o % atual nem marcar UCs novas');
+    if(comLig&&ult){
+      const m=ratMudou(u.ug),cf=ratConfere(u.ug),t=(l,s,p)=>l.length?(l.length===1?s:p)+' '+l.slice(0,3).join(', ')+(l.length>3?' e mais '+(l.length-3):''):'';
+      if(m.entrou.length||m.saiu.length)add('Refazer o rateio (mudou quem recebe)','warn',u.ug,nome,`depois de ${ratMesTxt(+ult.linhas[0].mes)}: `+[t(m.entrou,'entrou','entraram'),t(m.saiu,'saiu','saíram')].filter(Boolean).join('; '));
+      else if(ratSit(ult).falta)add('Rateio salvo e não enviado à RGE','warn',u.ug,nome,`${ratMesTxt(+ult.linhas[0].mes)}, salvo em ${ult.linhas[0].geradoEm}: gere o Anexo G e marque como enviado`);
+      if(cf.dif.length)add('A RGE está com outro %','warn',u.ug,nome,cf.dif.slice(0,3).map(x=>`${x.titular} ${ratP(x.part)} (rateio ${ratP(x.pct)})`).join('; ')+(cf.dif.length>3?` e mais ${cf.dif.length-3}`:''));
+    }
     // geração
     const ger=d.geracao.filter(x=>ratDig(x.ug)===k);
     if(!ger.length)add('Sem geração estimada','err',u.ug,nome,'nenhuma geração cadastrada (use Editar usina)');
@@ -4702,17 +5054,38 @@ function ratProblemas(){
     // beneficiárias
     const bs=d.benef.filter(b=>ratDig(b.ug)===k&&ativa(b));
     if(!bs.length){add('Sem beneficiárias','err',u.ug,nome,`nenhuma beneficiária ativa em ${ratMesTxt(ref)}`);return}
-    const semC=bs.filter(b=>!comConsumo.has(ratDig(b.uc))).length;if(semC)add('Beneficiárias sem consumo mês a mês','warn',u.ug,nome,`${semC} de ${bs.length} UCs usam só a média antiga (passe as faturas no Leitor de faturas)`);
-    const semF=bs.filter(b=>!String(b.fornecimento||'').trim()&&!comMinimo.has(ratDig(b.uc))).length;if(semF)add('Sem tipo de fornecimento (mínimo 0)','warn',u.ug,nome,`${semF} de ${bs.length} UCs`);
-    const cont={};bs.forEach(b=>{const x=ratDig(b.uc);cont[x]=(cont[x]||0)+1});const rep=Object.keys(cont).filter(x=>cont[x]>1).length;if(rep)add('UC repetida na mesma usina','err',u.ug,nome,`${rep} UC${rep>1?'s':''} aparece${rep>1?'m':''} mais de uma vez`);
+    const semC=bs.filter(b=>!comConsumo.has(ratK(b.uc))).length;if(semC)add('Beneficiárias sem consumo mês a mês','warn',u.ug,nome,`${semC} de ${bs.length} UCs usam só a média antiga (passe as faturas no Leitor de faturas)`);
+    const semF=bs.filter(b=>!String(b.fornecimento||'').trim()&&!comMinimo.has(ratK(b.uc))&&!(comLig&&ratMinPadrao((ratCad(b.uc)||{}).forn))).length;if(semF)add('Sem tipo de fornecimento (mínimo 0)','warn',u.ug,nome,`${semF} de ${bs.length} UCs`);
+    const cont={};bs.forEach(b=>{const x=ratK(b.uc);cont[x]=(cont[x]||0)+1});const rep=Object.keys(cont).filter(x=>cont[x]>1).length;if(rep)add('UC repetida na mesma usina','err',u.ug,nome,`${rep} UC${rep>1?'s':''} aparece${rep>1?'m':''} mais de uma vez`);
   });
   // a mesma UC recebendo de mais de uma usina (pode ser certo, mas a soma dos % dela passa a valer em cada usina)
-  const porUc={};d.benef.filter(b=>ativa(b)&&ugs.has(ratDig(b.ug))).forEach(b=>{const k=ratDig(b.uc);(porUc[k]=porUc[k]||[]).push(b)});
+  const porUc={};d.benef.filter(b=>ativa(b)&&ugs.has(ratDig(b.ug))).forEach(b=>{const k=ratK(b.uc);(porUc[k]=porUc[k]||[]).push(b)});
   Object.values(porUc).filter(l=>new Set(l.map(b=>ratDig(b.ug))).size>1).forEach(l=>add('UC em mais de uma usina','info',l[0].ug,l[0].uc+' · '+(l[0].titular||''),'recebe de: '+[...new Set(l.map(b=>b.nomeUg||b.ug))].join(' e ')));
   // beneficiárias ligadas a usina que não existe
   const orf={};d.benef.forEach(b=>{if(!ugs.has(ratDig(b.ug)))(orf[b.ug]=orf[b.ug]||[]).push(b)});
   Object.keys(orf).forEach(ug=>add('Beneficiária de usina não cadastrada','err','',ug||'(sem usina)',`${orf[ug].length} UC${orf[ug].length>1?'s':''} na aba Rateio Beneficiárias com a UC geradora ${ug||'vazia'}`));
+  if(comLig)ratProbCadastro(add);
   return P;
+}
+/** O cadastro × o Rateio: cancelado que recebe, usina diferente, quem está num e não está no outro, status que ficou para trás. */
+function ratProbCadastro(add){
+  const d=rat.dados,ix=ratIx(),h=ratHoje(),viva=b=>!(b.termino&&+b.termino<h),usK={};d.usinas.forEach(u=>{usK[ratK(u.ug)]=u});
+  d.cad.forEach(c=>{
+    const ks=[...new Set([c.uc,c.ucA].map(ratK).filter(k=>k.length>=7))];
+    if(!ks.length||ks.some(k=>ix.cad[k]!==c)||ks.some(k=>usK[k]))return;   // sem UC; a UC passou para outro cliente; é a conta da própria usina
+    const todas=ks.flatMap(k=>ix.ben[k]||[]),vivas=todas.filter(viva),ug=vivas.length?vivas[0].ug:'',o=(...ac)=>({id:c.id,ac:ac.map(a=>[a,c.id])}),n=c.nome||c.uc;
+    const temUs=ratDig(c.ug).length>=7,us=temUs?usK[ratK(c.ug)]:null,nela=temUs&&vivas.some(b=>ratK(b.ug)===ratK(c.ug)),onde=[...new Set(vivas.map(b=>ratNomeU(b.ug)))].join(' e ');
+    if(ratCanc(c.st)){if(vivas.length)add('Cancelado no cadastro e ainda recebe','err',ug,n,'recebe de '+onde,o('cancelados'));return}
+    if(vivas.length&&temUs&&!nela)add('Usina diferente no cadastro e no Rateio','warn',ug,n,`no Rateio: ${onde} · no cadastro: ${c.usina||c.ug}`,vivas.length>1?o():us?o('rateio','cadastro'):o('rateio'));
+    if(!vivas.length&&temUs){
+      if(todas.length)add('Saiu do Rateio, mas o cadastro ainda diz a usina','warn','',n,`no cadastro: ${c.usina||c.ug} · recebeu até ${ratMesTxt(Math.max(...todas.map(b=>+b.termino||0)))}`,us?o('esvaziar','entrar'):o('esvaziar'));
+      else add('Tem usina no cadastro e não está no Rateio','warn','',n,`usina ${c.usina||c.ug}${us?'':' (não está no Rateio: cadastre em ➕ Nova usina)'}`,us&&ratDig(c.uc).length>=7?o('entrar','esvaziar'):o('esvaziar'));
+    }
+    if(!vivas.length&&!temUs&&/^CONECTAD/i.test(c.st))add('Conectado e sem usina','warn','',n,'UC '+(c.uc||c.ucA),o('incluir'));
+    if(vivas.length&&!/^CONECTAD/i.test(c.st)){const x=ratContas(c.uc||c.ucA)[0];if(x&&(x.inj>0||x.part>0))add('Já recebe crédito e não está CONECTADO','warn',ug,n,`${c.st||'sem status'} · a conta de ${ratMesTxt(x.mes)} tem ${x.inj>0?ratN(x.inj)+' kWh injetados':ratP(x.part/100)+' da geração'}`,o('conectar'))}
+  });
+  Object.keys(ix.ben).forEach(k=>{const b=ix.ben[k].filter(viva)[0];if(b&&k.length>=7&&!ix.cad[k])add('Beneficiária fora do cadastro','warn',b.ug,b.titular||b.favorecido||b.uc,`UC ${b.uc} · ${ratNomeU(b.ug)}`,{ac:[['cadastrar',b.uc]]})});
+  d.usinas.filter(ratInat).forEach(u=>{const n=d.benef.filter(b=>ratDig(b.ug)===ratDig(u.ug)&&viva(b)).length;if(n)add('Usina inativa com beneficiária recebendo','err',u.ug,u.nome||u.ug,`${ratPl(n,'beneficiária','beneficiárias')}: troque de usina ou encerre`)});
 }
 function ratProbRender(){
   const P=ratProblemas(),err=P.filter(p=>p.nivel==='err').length;
@@ -4720,18 +5093,132 @@ function ratProbRender(){
   if($('ratProbs').hidden)return;
   if(!rat.dados){$('ratProbs').innerHTML='<p>Carregando…</p>';return}
   if(!P.length){$('ratProbs').innerHTML='<h3>Nenhum problema encontrado</h3><p>Todas as usinas ativas têm geração, beneficiárias e rateio anterior fechando 100%.</p>';return}
-  const ordem={err:0,warn:1,info:2},rot={err:'ERRO',warn:'ATENÇÃO',info:'INFO'};
+  const ordem={err:0,warn:1,info:2},rot={err:'ERRO',warn:'ATENÇÃO',info:'INFO'},E=anaEsc,bt=(k,v,t)=>`<button type="button" data-rat-ac="${k}" data-v="${E(v)}">${t}</button>`;
   const grupos=[...new Set(P.sort((a,b)=>ordem[a.nivel]-ordem[b.nivel]).map(p=>p.grupo))];
-  $('ratProbs').innerHTML=`<h3>Problemas para conferir</h3><p>${P.length} ${P.length===1?'item':'itens'} em ${new Set(P.map(p=>p.nome)).size} usinas · mês ${ratMesTxt(rat.mes)} · clique em "abrir" para ver a usina no rateio</p>`+
+  $('ratProbs').innerHTML=`<h3>Problemas para conferir</h3><p>${ratPl(P.length,'item','itens')} · mês ${ratMesTxt(rat.mes)} · clique em "abrir" para ver a usina no rateio</p>`+
     // erros abertos; atenção e informação recolhidos (clique no título para ver)
-    grupos.map(g=>{const l=P.filter(p=>p.grupo===g),aberto=l[0].nivel==='err'||rat.probAbertos.has(g);return `<details class="rat-probgrupo" data-grupo="${anaEsc(g)}"${aberto?' open':''}><summary><h4><span class="rat-nivel ${l[0].nivel}">${rot[l[0].nivel]}</span>${anaEsc(g)} <small>(${l.length})</small></h4></summary><ul>${
-      l.map(p=>`<li><b>${anaEsc(p.nome)}</b><small>${anaEsc(p.texto)}</small>${p.ug&&d_ugAtiva(p.ug)?`<button type="button" data-rat-abrir="${anaEsc(p.ug)}">abrir</button>`:''}</li>`).join('')}</ul></details>`}).join('');
+    grupos.map(g=>{const l=P.filter(p=>p.grupo===g),aberto=l[0].nivel==='err'||rat.probAbertos.has(g);
+      const juntos=Object.keys(RAT_AC).map(k=>[k,l.flatMap(p=>(p.ac||[]).filter(a=>a[0]===k).map(a=>a[1]))]).filter(x=>x[1].length>1);
+      return `<details class="rat-probgrupo" data-grupo="${E(g)}"${aberto?' open':''}><summary><h4><span class="rat-nivel ${l[0].nivel}">${rot[l[0].nivel]}</span>${E(g)} <small>(${l.length})</small></h4></summary>${
+      juntos.length?`<div class="todos">${juntos.map(([k,v])=>`<button type="button" class="cb-passo sec" data-rat-ac="${k}" data-v="${E(v.join('|'))}">${RAT_AC[k].todos} (${v.length})</button>`).join(' ')}</div>`:''}<ul>${
+      l.map(p=>`<li><b>${p.id?irNome('ficha',p.id,p.nome):E(p.nome)}</b><small>${E(p.texto)}</small><span class="ac">${(p.ac||[]).map(([k,v])=>bt(k,v,k==='incluir'?'Incluir numa usina':RAT_AC[k].t)).join('')}${p.ug&&d_ugAtiva(p.ug)?`<button type="button" data-rat-abrir="${E(p.ug)}">abrir</button>`:''}</span></li>`).join('')}</ul></details>`}).join('');
 }
 rat.probAbertos=new Set();
 $('ratProbs').addEventListener('toggle',e=>{const d=e.target.closest('details[data-grupo]');if(d)d.open?rat.probAbertos.add(d.dataset.grupo):rat.probAbertos.delete(d.dataset.grupo)},true);
-const d_ugAtiva=ug=>rat.dados&&rat.dados.usinas.some(u=>ratDig(u.ug)===ratDig(ug)&&!String(u.inativa||'').trim());
+const d_ugAtiva=ug=>!!rat.dados&&ratVistas().some(u=>ratDig(u.ug)===ratDig(ug));
 $('ratProbBtn').onclick=()=>{const p=$('ratProbs');p.hidden=!p.hidden;$('ratProbBtn').setAttribute('aria-expanded',String(!p.hidden));ratProbRender();if(!p.hidden)p.scrollIntoView({block:'nearest'})};
-$('ratProbs').addEventListener('click',e=>{const b=e.target.closest('button[data-rat-abrir]');if(!b)return;rat.ug=b.dataset.ratAbrir;ratOpcoes();ratRender();$('ratKpis').scrollIntoView({block:'start',behavior:'smooth'})});
+$('ratProbs').addEventListener('click',e=>{
+  const a=e.target.closest('button[data-rat-ac]'),b=e.target.closest('button[data-rat-abrir]');if(!rat.dados)return;
+  if(a){const k=a.dataset.ratAc,v=a.dataset.v.split('|');
+    if(k==='incluir')return ratBAbrir(null,{cad:rat.dados.cad.find(c=>c.id===v[0])});
+    if(confirm(RAT_AC[k].q(v.length)))ratOp(RAT_AC[k].d(v),RAT_AC[k].f,a);return}
+  if(b){rat.ug=b.dataset.ratAbrir;ratOpcoes();ratRender();$('ratKpis').scrollIntoView({block:'start',behavior:'smooth'})}});
+
+/* ----- incluir, mudar, trocar de usina e encerrar uma beneficiária na própria tela (aba Rateio Beneficiárias + cadastro do cliente: rat_benef no script) ----- */
+const ratB={b:null,cad:null,volta:null,ini:{}};
+const ratMI=am=>/^\d{6}$/.test(String(am||''))?String(am).slice(0,4)+'-'+String(am).slice(4):'';   // 202612 → valor do campo de mês
+const ratErroB=r=>/ação desconhecida/.test((r&&r.erro)||'')?'atualize o script da planilha do portal (cole o Codigo.gs novo e publique uma nova versão)':(r&&r.erro)||'não foi possível gravar';
+function ratBForn(v){const l=['','Monofásico','Bifásico','Trifásico'],ja=l.find(x=>x&&sem2(x)===sem2(v));if(v&&!ja)l.push(v);
+  $('rb_forn').innerHTML=l.map(x=>`<option value="${anaEsc(x)}">${x?anaEsc(x):'não informado'}</option>`).join('');$('rb_forn').value=ja||v||''}
+const ratBUsinas=(sel,fora)=>rat.dados.usinas.filter(u=>!ratInat(u)&&ratDig(u.ug)!==ratDig(fora||'')).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'))
+  .map(u=>`<option value="${anaEsc(u.ug)}"${ratDig(u.ug)===ratDig(sel)?' selected':''}>${anaEsc(u.nome||u.ug)} · ${anaEsc(u.ug)}</option>`).join('');
+const ratBValores=()=>({uc:$('rb_uc').value.trim(),titular:$('rb_titular').value.trim(),doc:$('rb_doc').value.trim(),fornecimento:$('rb_forn').value,consumoRef:$('rb_cons').value.trim(),inicio:$('rb_ini').value.trim(),
+  termino:$('rb_ter').value.trim(),fator:$('rb_fator').value.trim(),obs:$('rb_obs').value.trim()});
+/** O que o cadastro diz deste cliente, com o caminho para a ficha. */
+function ratBCadTxt(c){
+  if(!c)return 'Esta UC <b>não está no cadastro</b> de clientes.';
+  return `No cadastro: <b>${anaEsc(c.st||'sem status')}</b>${c.usina?' · usina '+anaEsc(c.usina):' · sem usina'}${c.ent?' · entrou no rateio em '+anaDataBR(c.ent):''}`;
+}
+function ratBAbrir(b,o){   // b = linha da beneficiária (mudar) ou nada (incluir); o.cad = cliente já escolhido
+  o=o||{};if(!rat.dados||!rat.dados.cad)return;
+  ratB.b=b||null;ratB.cad=b?ratCad(b.uc):null;ratB.volta=document.activeElement;const nova=!b,E=anaEsc;b=b||{};
+  $('ratBTit').textContent=nova?'Incluir beneficiária':b.titular||b.favorecido||'Beneficiária';
+  $('ratBSub').textContent=nova?'Procure no cadastro ou digite os dados. Quem ainda não está no cadastro entra nele também.':`UC ${b.uc} · recebe de ${ratNomeU(b.ug)}`;
+  $('rbPick').hidden=$('rb_ugBox').hidden=!nova;$('rb_terBox').hidden=$('rb_fatorBox').hidden=$('ratBExtra').hidden=nova;$('ratBOk').textContent=nova?'Incluir':'Salvar';
+  pickRat.limpar();$('ratBMsg').textContent='';
+  $('rb_uc').value=b.uc||'';$('rb_titular').value=b.titular||'';$('rb_titular').placeholder=b.favorecido||'';$('rb_doc').value=b.doc||'';ratBForn(b.fornecimento||'');
+  $('rb_cons').value=b.consumoRef===''||b.consumoRef==null?'':b.consumoRef;$('rb_ini').value=nova?ratMI(rat.mes):ratMI(b.inicio);$('rb_ter').value=ratMI(b.termino);$('rb_fator').value=b.fator===''||b.fator==null?'':b.fator;$('rb_obs').value=b.obs||'';
+  if(nova){$('rb_ug').innerHTML=ratBUsinas(rat.ug);$('ratBAvisos').innerHTML='';if(o.cad)ratBEscolhe(o.cad)}
+  else{
+    const c=ratB.cad,links=[c&&irBt('ficha',c.id,'Ficha do cliente'),irBt('uc',b.uc,'Consultar UC'),irBt('cob',b.uc,'Cobranças')].filter(Boolean).join('');
+    $('ratBAvisos').innerHTML=`<div>${ratBCadTxt(c)}</div>${ratOutras(b.uc,b.ug,ratHoje()).length?`<div>Também recebe de ${ratLista(ratOutras(b.uc,b.ug,ratHoje()).map(x=>ratNomeU(x.ug)))}.</div>`:''}<div class="rb-ir" style="margin:4px 0 0">${links}</div>`;
+    const l=ratContas(b.uc);
+    $('ratBContas').innerHTML=l.length?`<div class="ana-scroll"><table class="rb-contas"><thead><tr><th>Mês</th><th>Consumo</th><th>Injetado</th><th>Saldo</th><th>% na RGE</th><th>Vence</th><th></th></tr></thead><tbody>${
+      l.map(x=>`<tr><td>${ratMesTxt(x.mes)}${x.pl?' <small>planilha</small>':''}</td><td>${ratN(x.cons)}</td><td>${ratN(x.inj)}</td><td>${ratN(x.saldo)}</td><td><b>${x.part==null?'—':ratP(x.part/100)}</b></td><td>${ratDM(x.venc)||'—'}</td><td>${cbBtPdf({uc:x.uc,ref:ratMI(x.mes),pdf:x.pdf})}</td></tr>`).join('')}</tbody></table></div>`
+      :'<p class="fx-nota" style="margin:0 0 10px">Nenhuma conta desta UC passou pelo Leitor ainda.</p>';
+    cbLigaPdf($('ratBContas'));
+    const ant=ratAM(ratHoje(),-1),viva=ratViva(b,ratHoje())||+b.inicio>ratHoje();
+    $('ratBTroca').hidden=$('ratBFim').hidden=!viva;$('ratBTroca').open=$('ratBFim').open=false;
+    $('rb_para').innerHTML='<option value="">escolha a usina…</option>'+ratBUsinas('',b.ug);$('rb_desde').value=ratMI(ratHoje());
+    $('rb_ultimo').value=ratMI(+b.inicio>ant?+b.inicio:ant);$('rb_motivo').value='';$('rb_cancelou').checked=!!(c&&ratCanc(c.st));
+  }
+  ratB.ini=ratBValores();
+  $('ratBModal').classList.remove('hidden');$('ratBModal').querySelector('.card').scrollTop=0;setTimeout(()=>(nova&&!o.cad?$('rbPickQ'):$('rb_titular')).focus({preventScroll:true}),0);
+}
+function ratBFechar(){if($('ratBModal').classList.contains('hidden'))return;$('ratBModal').classList.add('hidden');$('ratBMsg').textContent='';ratB.b=null;if(ratB.volta&&ratB.volta.isConnected)ratB.volta.focus({preventScroll:true})}
+function ratBEscolhe(c){
+  $('rb_uc').value=c.uc||c.ucA||'';$('rb_titular').value=c.nome||'';$('rb_doc').value=c.doc||'';ratBForn(c.forn||'');$('rb_cons').value=ratDig(c.cons)?Math.round(+String(c.cons).replace(',','.'))||'':'';
+  // já tem usina no cadastro e ainda não está em nenhuma: sugere a dele
+  const onde=[c.uc,c.ucA].flatMap(u=>ratIx().ben[ratK(u)]||[]).filter((b,i,l)=>ratViva(b,ratHoje())&&l.indexOf(b)===i);
+  if(!onde.length&&ratDig(c.ug)&&[...$('rb_ug').options].some(x=>ratK(x.value)===ratK(c.ug)))$('rb_ug').value=[...$('rb_ug').options].find(x=>ratK(x.value)===ratK(c.ug)).value;
+  $('ratBAvisos').innerHTML=`<div>${ratBCadTxt(c)}</div>`+(onde.length?`<div>Hoje recebe de <b>${ratLista(onde.map(b=>ratNomeU(b.ug)))}</b>.</div>`:'')+(ratCanc(c.st)?'<div>⚠️ Está como cancelado: confira o status depois de incluir.</div>':'');
+}
+const pickRat=seletorCliente('rb',c=>{ratBEscolhe(c);return {pos:['os dados do cadastro'],dif:[]}},{fonte:()=>rat.dados.cad,det:c=>[c.uc?'UC '+c.uc:'',c.st,c.usina]});
+/** Grava pela janela. O script avisa se a UC já recebe de outra usina: a pessoa escolhe se sai de lá ou fica nas duas. */
+async function ratBEnviar(dados,feito){
+  const msg=$('ratBMsg'),bts=[...$('ratBModal').querySelectorAll('button')];msg.style.setProperty('color','var(--muted)','important');msg.textContent='Salvando…';bts.forEach(b=>b.disabled=true);
+  const r=await sheetApi('rat_benef',{dados},{espera:60000});bts.forEach(b=>b.disabled=false);msg.style.removeProperty('color');
+  if(r&&!r.ok&&r.emOutra){
+    msg.textContent='';const para=ratNomeU(dados.ug);
+    $('ratBAvisos').innerHTML=`<div>⚠️ Esta UC já recebe da usina <b>${ratLista(r.emOutra.map(x=>x.usina))}</b>. O que fazer?</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="cb-passo" id="rbTirar">Trocar: passa só para ${anaEsc(para)}</button><button type="button" class="cb-passo sec" id="rbDuas">Recebe das duas usinas</button></div>`;
+    $('rbTirar').onclick=()=>ratBEnviar({...dados,tirar:true},feito);$('rbDuas').onclick=()=>ratBEnviar({...dados,duas:true},feito);$('rbTirar').focus();return}
+  if(!r||!r.ok){msg.textContent='⚠️ '+ratErroB(r);return}
+  if(dados.op==='incluir'&&ratDig(dados.ug)!==ratDig(rat.ug))rat.ug=dados.ug;
+  ratBFechar();ratAplica(r,feito,dados.op==='mover'||dados.op==='salvar'?'':dados.uc);
+}
+$('ratBForm').onsubmit=e=>{
+  e.preventDefault();const v=ratBValores(),b=ratB.b,msg=t=>{$('ratBMsg').textContent='⚠️ '+t};
+  if(ratDig(v.uc).length<7){msg('informe o número da UC (pelo menos 7 números)');return $('rb_uc').focus()}
+  if(!v.titular&&!(b&&b.favorecido)){msg('informe o nome do titular');return $('rb_titular').focus()}
+  if(!b)return ratBEnviar({op:'incluir',ug:$('rb_ug').value,uc:v.uc,titular:v.titular,doc:v.doc,fornecimento:v.fornecimento,consumoRef:v.consumoRef,inicio:v.inicio,obs:v.obs},`${v.titular} incluída em ${ratNomeU($('rb_ug').value)}`);
+  const campos={};Object.keys(v).forEach(k=>{if(v[k]!==ratB.ini[k])campos[k]=v[k]});
+  if(!Object.keys(campos).length){$('ratBMsg').textContent='Nada foi mudado.';return}
+  ratBEnviar({op:'salvar',l:b.l,uc:b.uc,ug:b.ug,campos},`${v.titular||b.favorecido}: dados alterados`);
+};
+$('ratBMover').onclick=()=>{const b=ratB.b,para=$('rb_para').value;if(!b)return;if(!para){$('ratBMsg').textContent='⚠️ escolha a usina nova';return $('rb_para').focus()}
+  ratBEnviar({op:'mover',l:b.l,uc:b.uc,ug:b.ug,para,desde:$('rb_desde').value},`${b.titular||b.uc} passou para ${ratNomeU(para)}`)};
+$('ratBEncerrar').onclick=()=>{const b=ratB.b,u=$('rb_ultimo').value;if(!b)return;if(!u){$('ratBMsg').textContent='⚠️ informe o último mês em que ela recebe';return $('rb_ultimo').focus()}
+  ratBEnviar({op:'encerrar',l:b.l,uc:b.uc,ug:b.ug,ultimo:u,motivo:$('rb_motivo').value.trim(),cancelou:$('rb_cancelou').checked},`${b.titular||b.uc} encerrada: o último mês em que recebe é ${u.slice(5)}/${u.slice(0,4)}`)};
+$('ratBFechar').onclick=ratBFechar;
+$('ratBModal').addEventListener('click',e=>{if(e.target===$('ratBModal'))ratBFechar()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')ratBFechar()});
+$('ratBenNova').onclick=()=>ratBAbrir();
+$('ratCorpo').addEventListener('click',e=>{const m=e.target.closest('button[data-rat-mx]');if(m){const b=rat.dados.benef.find(x=>x.l===+m.dataset.ratMx);if(b)ratBAbrir(b)}});
+/** Depois de gravar: a lista e o cadastro novos já vêm na resposta; mostra o que mudou junto e, se vier a UC, a linha dela. */
+function ratAplica(r,feito,uc){
+  rat.dados.benef=r.benef;rat.dados.cad=r.cad;ratMexeu();mudou('cadastro',['rat']);
+  const t=tambemTxt(r.tambem);$('ratImpRes').innerHTML=`<div>✅ ${anaEsc(feito)}.${t?'<br>'+t:''}</div>`;
+  if(uc)ratIr(rat.ug,uc);else{ratOpcoes();ratRender()}
+}
+/** Uma ação fora da janela (Voltar a receber, botões de Ver problemas). */
+async function ratOp(dados,feito,bt){
+  const t=bt&&bt.textContent;if(bt){bt.disabled=true;bt.textContent='Gravando…'}
+  const r=await sheetApi('rat_benef',{dados},{espera:90000});
+  if(!r||!r.ok){if(bt&&bt.isConnected){bt.disabled=false;bt.textContent=t}alert('⚠️ '+ratErroB(r));return}
+  ratAplica(r,typeof feito==='function'?feito(r.n):feito);
+}
+/** Quem é desta usina mas não entra no mês escolhido: já saiu ou ainda vai entrar. */
+function ratFora(){
+  const k=ratDig(rat.ug),ref=rat.mes,E=anaEsc,l=rat.dados.benef.filter(b=>ratDig(b.ug)===k&&!ratViva(b,ref)&&!(b.termino&&b.inicio&&+b.termino<+b.inicio)),box=$('ratFora');
+  const sai=l.filter(b=>b.termino&&+b.termino<ref).sort((a,b)=>b.termino-a.termino),vem=l.filter(b=>!sai.includes(b));box.hidden=!l.length||!rat.dados.cad;if(box.hidden)return;
+  box.innerHTML=`<summary>Fora do rateio de ${ratMesTxt(ref)}: ${[sai.length&&`${sai.length} que já saiu${sai.length>1?'ram':''}`.replace('saiuram','saíram'),vem.length&&`${vem.length} que ainda vai${vem.length>1?'o':''} entrar`.replace('vaio','vão')].filter(Boolean).join(' · ')}</summary><ul>${
+    vem.concat(sai).map(b=>{const c=ratCad(b.uc),saiu=sai.includes(b),onde=ratOutras(b.uc,b.ug,ratHoje());return `<li data-k="${ratK(b.uc)}"><b>${E(b.titular||b.favorecido||b.uc)}</b><small>UC ${E(b.uc)} · ${saiu?'recebeu até '+ratMesTxt(+b.termino):'entra em '+ratMesTxt(+b.inicio)}${onde.length?' · hoje em '+ratLista(onde.map(x=>ratNomeU(x.ug))):''}${c&&ratCanc(c.st)?' · cancelado':''}</small><span class="sp"></span>${
+      saiu?`<button type="button" class="vai" data-rat-volta="${b.l}">Voltar a receber</button>`:''}<button type="button" class="vai" data-rat-mx="${b.l}">Mudar</button></li>`}).join('')}</ul>`;
+}
+$('ratFora').addEventListener('click',e=>{
+  const v=e.target.closest('button[data-rat-volta]'),m=e.target.closest('button[data-rat-mx]'),b=rat.dados&&rat.dados.benef.find(x=>x.l===+((v||m||{dataset:{}}).dataset.ratVolta||(m&&m.dataset.ratMx)));if(!b)return;
+  if(m)return ratBAbrir(b);
+  if(confirm(`${b.titular||b.uc} volta a receber de ${ratNomeU(b.ug)}?`))ratOp({op:'reabrir',l:b.l,uc:b.uc,ug:b.ug},`${b.titular||b.uc} voltou a receber`,v)});
 
 /* ----- Cadastrar / editar usina (grava nas abas Rateio Usinas e Rateio Geração) ----- */
 const RU_MES='Jan|Fev|Mar|Abr|Mai|Jun|Jul|Ago|Set|Out|Nov|Dez'.split('|');
@@ -4777,14 +5264,19 @@ $('ratUsForm').onsubmit=async e=>{
   if(r.geracao){const o={ug:r.geracao.ug,ano:r.geracao.ano};r.geracao.m.forEach((v,k)=>{o['m'+(k+1)]=v});
     const j=d.geracao.findIndex(x=>ratDig(x.ug)===ratDig(o.ug)&&+x.ano===o.ano);if(j>=0)d.geracao[j]=o;else d.geracao.push(o)}
   if(!r.usina.inativa)rat.ug=r.usina.ug;
+  // o nome novo vai junto para as beneficiárias e os clientes dela (o script já gravou)
+  const mesma=x=>ratDig(x)===ratDig(r.usina.ug);d.benef.forEach(b=>{if(mesma(b.ug))b.nomeUg=r.usina.nome});(d.cad||[]).forEach(c=>{if(mesma(c.ug))c.usina=r.usina.nome});
+  ratMexeu();mudou(r.nomes?'cadastro':'rateio',['rat']);
   ratOpcoes();ratRender();$('ratUsForm').hidden=true;
-  $('ratImpRes').innerHTML=`<div>✅ Usina ${r.criada?'cadastrada':'alterada'}: ${anaEsc(r.usina.nome)} (${anaEsc(r.usina.ug)}).${r.criada?' Agora cadastre as beneficiárias dela na aba Rateio Beneficiárias da planilha.':''}</div>`;
+  $('ratImpRes').innerHTML=`<div>✅ Usina ${r.criada?'cadastrada':'alterada'}: ${anaEsc(r.usina.nome)} (${anaEsc(r.usina.ug)}).${r.criada?(d.cad?' <button type="button" class="vai" id="ratUsInc">➕ Incluir as beneficiárias dela</button>':' Agora cadastre as beneficiárias dela na aba Rateio Beneficiárias da planilha.'):''}${r.nomes?`<br>🔗 Também atualizei o nome da usina no cadastro de ${ratPl(r.nomes,'cliente','clientes')}.`:''}</div>${
+    r.ativas?`<div>⚠️ Ela ficou inativa, mas ${ratPl(r.ativas,'beneficiária ainda recebe','beneficiárias ainda recebem')} dela. Troque de usina ou encerre (✏️ em cada linha): ela continua na lista até isso.</div>`:''}`;
+  if($('ratUsInc'))$('ratUsInc').onclick=()=>ratBAbrir();
 };
 $('ratImportar').onclick=async()=>{
   const b=$('ratImportar');b.disabled=true;b.textContent='Puxando…';
   // em 4 etapas curtas: uma conexão longa (2 min) costuma cair, principalmente com VPN
   const etapas=[['usinas','usinas e geração (INVESTIDORES)'],['benef','beneficiárias (CLIENTES)'],['consumo','saldo e injetado (abas dos meses)'],['rateios','rateio anterior (RATEIOS)']];
-  const r={ok:true,usinas:0,geracao:0,benef:0,consumo:0,rateios:0,semUsina:[],conferir:[],avisos:[]};
+  const r={ok:true,usinas:0,geracao:0,benef:0,consumo:0,rateios:0,ucNovas:0,semUsina:[],conferir:[],avisos:[],divergentes:[]};
   for(let i=0;i<etapas.length;i++){
     $('ratImpRes').innerHTML=`<div>⏳ Puxando ${i+1} de ${etapas.length}: ${etapas[i][1]}…</div>`;
     let x=await sheetApi('rat_importar',{etapa:etapas[i][0]},{espera:150000});
@@ -4795,28 +5287,30 @@ $('ratImportar').onclick=async()=>{
       x=await sheetApi('rat_importar',{etapa:etapas[i][0]},{espera:150000});
     }
     if(!x||!x.ok){Object.assign(r,x||{ok:false});r.ok=false;r.erro=((x&&x.erro)||'não foi possível puxar')+` (parou na etapa ${i+1}: ${etapas[i][1]}; o que veio antes já foi gravado)`;break}
-    ['usinas','geracao','benef','consumo','rateios'].forEach(k=>{r[k]+=x[k]||0});['semUsina','conferir','avisos'].forEach(k=>{r[k]=r[k].concat(x[k]||[])});
+    ['usinas','geracao','benef','consumo','rateios','ucNovas'].forEach(k=>{r[k]+=x[k]||0});['semUsina','conferir','avisos','divergentes'].forEach(k=>{r[k]=r[k].concat(x[k]||[])});
   }
   r.avisos=[...new Set(r.avisos)];
   b.disabled=false;b.textContent='⬇️ Puxar da planilha de controle';
   if(r&&r.emAndamento){$('ratImpRes').innerHTML=`<div>⏳ A planilha ainda está ocupada com a importação anterior. Espere uns minutos e clique em Puxar de novo (não duplica nada).</div>`;ratCarregar();return}
-  if(!r||!r.ok){$('ratImpRes').innerHTML=`<div>⚠️ ${anaEsc((r&&r.erro)||'não foi possível puxar')}</div>`;return}
+  if(!r||!r.ok){$('ratImpRes').innerHTML=`<div>⚠️ ${anaEsc((r&&r.erro)||'não foi possível puxar')}</div>`;if(r.usinas||r.geracao||r.benef||r.consumo||r.rateios){mudou('cadastro',['rat']);ratCarregar()}return}
   const n=(v,s,p)=>v+' '+(v===1?s:p);
   let h=`<div>✅ Acrescentado: ${n(r.usinas,'usina','usinas')} · ${n(r.geracao,'linha de geração','linhas de geração')} · ${n(r.benef,'beneficiária','beneficiárias')} · ${n(r.consumo,'mês de saldo/injetado','meses de saldo/injetado')} · ${n(r.rateios,'linha de rateio anterior','linhas de rateio anterior')}. Nada que já estava lançado foi mudado.</div>`;
+  if(r.ucNovas)h+=`<div>🔗 ${n(r.ucNovas,'beneficiária passou','beneficiárias passaram')} para o número novo da UC.</div>`;
+  if(r.divergentes.length)h+=`<details class="rat-div"><summary>⚠️ ${n(r.divergentes.length,'cliente está diferente','clientes estão diferentes')} na planilha de controle (não mudei nada)</summary><ul>${r.divergentes.map(x=>`<li>${anaEsc(x)}</li>`).join('')}</ul></details>`;
   if(r.semUsina&&r.semUsina.length)h+=`<div>Clientes cujo INVESTIDOR não achei na aba INVESTIDORES (ficaram de fora): ${r.semUsina.map(anaEsc).join('; ')}</div>`;
   if(r.conferir&&r.conferir.length)h+=`<div>${r.conferir.length} usina${r.conferir.length>1?'s':''} com o rateio anterior somando ≠ 100%: entraram marcadas "A CONFERIR". Veja em ⚠️ Ver problemas.</div>`;
   if(r.avisos&&r.avisos.length)h+=`<div>${r.avisos.map(anaEsc).join(' · ')}</div>`;
-  $('ratImpRes').innerHTML=h;ratCarregar();
+  $('ratImpRes').innerHTML=h;mudou('cadastro',['rat']);ratCarregar();
 };
 $('ratSalvar').onclick=async()=>{
-  const M=rat.M,c=rat.calc;if(!M||!c||rat.salvando)return;
+  const M=rat.M,c=rat.calc;if(!rat.dados||!M||!c||rat.salvando)return;const ug=rat.ug,mes=rat.mes,base=rat.base;
   rat.salvando=true;$('ratSalvar').disabled=true;$('ratMsg').textContent='Salvando…';
   const linhas=rat.linhas.map((l,i)=>({uc:l.uc,titular:l.titular,pct:c.L[i].AE,kwh:c.L[i].AG,manual:l.manual,fator:l.fator}));
-  const r=await sheetApi('rat_salvar',{ug:rat.ug,nomeUg:M.usina.nome||'',mes:rat.mes,geracao:M.ger,base:rat.base,linhas},{espera:45000});
+  const r=await sheetApi('rat_salvar',{ug,nomeUg:M.usina.nome||'',mes,geracao:M.ger,base,linhas},{espera:45000});
   rat.salvando=false;
   if(!r||!r.ok){$('ratMsg').textContent='⚠️ '+((r&&r.erro)||'não foi possível salvar');ratRender();return}
-  linhas.forEach(l=>rat.dados.gerados.push({id:r.id,geradoEm:r.geradoEm,geradoPor:sessao().nome,ug:rat.ug,nomeUg:M.usina.nome||'',mes:rat.mes,geracao:M.ger,base:rat.base,uc:l.uc,titular:l.titular,pct:l.pct,kwh:l.kwh,manual:l.manual,fator:l.fator,situacao:'GERADO'}));
-  ratRender();$('ratMsg').textContent='✓ Rateio salvo ('+r.geradoEm+')';
+  ratGuardou(r,ug,mes,M.ger,base,linhas,M.usina.nome||'');
+  ratRender();$('ratMsg').textContent='✓ Rateio salvo ('+r.geradoEm+'). Falta gerar o 📄 Anexo G (na lista abaixo), enviar à RGE e marcar como enviado.';
 };
 function ratTabela(){const c=rat.calc;return rat.linhas.map((l,i)=>({l,r:c.L[i]}))}
 $('ratCopiar').onclick=async()=>{
@@ -4825,8 +5319,9 @@ $('ratCopiar').onclick=async()=>{
 };
 $('ratCsv').onclick=()=>{
   const f=(x,d=2)=>x==null||isNaN(x)?'':Number(x).toFixed(d).replace('.',',');
-  const cab=['UC','Titular','Consumo kWh','Mínimo kWh','Disponível kWh','Saldo kWh','Fator','Calculado %','Manual %','Final %','Injeção kWh'];
-  const lin=ratTabela().map(({l,r})=>[l.uc,'"'+String(l.titular).replace(/"/g,'""')+'"',f(l.consumo,0),f(l.minimo,0),f(r.O,0),f(l.saldo,0),f(l.fator),f(r.AA*100,4),l.manual==null?'':f(l.manual*100,4),f(r.AE*100,2),f(r.AG)].join(';'));
+  const cab=['UC','Titular','Consumo kWh','Mínimo kWh','Disponível kWh','Saldo kWh','Fator','Calculado %','Manual %','Final %','Injeção kWh','Atual %','Na RGE %'];
+  const naRge=l=>{const x=ratContas(l.uc).find(y=>y.part!=null);return x?f(x.part,4):''};
+  const lin=ratTabela().map(({l,r})=>[l.uc,'"'+String(l.titular).replace(/"/g,'""')+'"',f(l.consumo,0),f(l.minimo,0),f(r.O,0),f(l.saldo,0),f(l.fator),f(r.AA*100,4),l.manual==null?'':f(l.manual*100,4),f(r.AE*100,2),f(r.AG),l.atual==null?'':f(l.atual*100,4),naRge(l)].join(';'));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[cab.join(';'),...lin].join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download=`rateio-${rat.ug}-${rat.mes}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 };
@@ -4997,7 +5492,8 @@ async function cliGarantirLista(){
   throw new Error((r&&r.erro)||'não foi possível ler o cadastro');
 }
 /** Liga uma caixa de busca do cadastro a um formulário. preencher(c) devolve {pos:[...], dif:[...]} */
-function seletorCliente(pre,preencher){
+function seletorCliente(pre,preencher,o){   // o = { fonte: () => lista, det: cliente => [textos] } (sem o = a tabela de clientes)
+  o=o||{};
   const q=$(pre+'PickQ'),lista=$(pre+'PickLista'),st=$(pre+'PickSt');
   const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   let vez=0;
@@ -5005,11 +5501,11 @@ function seletorCliente(pre,preencher){
     const t=q.value.trim(),tn=sem(t),td=soDig(t),minha=++vez;lista.innerHTML='';
     if(tn.length<2&&td.length<3){st.textContent='';st.className='cli-pick-st';return}
     st.className='cli-pick-st';st.textContent='Buscando…';
-    let todos;try{todos=await cliGarantirLista()}catch(e){if(minha===vez)st.textContent='⚠️ '+e.message;return}
+    let todos;try{todos=o.fonte?o.fonte()||[]:await cliGarantirLista()}catch(e){if(minha===vez)st.textContent='⚠️ '+e.message;return}
     if(minha!==vez)return;
-    const ach=todos.filter(c=>sem(c.nome).includes(tn)||(td.length>=3&&(soDig(c.doc).includes(td)||soDig(c.uc).includes(td)))).slice(0,8);
+    const ach=todos.filter(c=>sem(c.nome).includes(tn)||(td.length>=3&&(soDig(c.doc).includes(td)||soDig(c.uc).includes(td)||soDig(c.ucAntiga||c.ucA).includes(td)))).slice(0,8);
     st.textContent=ach.length?'':'Nenhum cliente cadastrado com “'+t+'”.';
-    lista.innerHTML=ach.map((c,i)=>`<button type="button" data-i="${i}"><b>${anaEsc(c.nome)}</b><small>${anaEsc([c.doc,c.uc?'UC '+c.uc:'',c.cidade?(c.cidade+(c.uf?'/'+c.uf:'')):''].filter(Boolean).join(' · '))}</small></button>`).join('');
+    lista.innerHTML=ach.map((c,i)=>`<button type="button" data-i="${i}"><b>${anaEsc(c.nome)}</b><small>${anaEsc((o.det?o.det(c):[c.doc,c.uc?'UC '+c.uc:'',c.cidade?(c.cidade+(c.uf?'/'+c.uf:'')):'']).filter(Boolean).join(' · '))}</small></button>`).join('');
     lista.querySelectorAll('button').forEach(b=>b.onclick=()=>{
       const c=ach[+b.dataset.i],r=preencher(c);lista.innerHTML='';q.value='';
       const partes=[];
@@ -9249,7 +9745,7 @@ const MENU={
     {id:'fluxo',ic:'💰',nome:'Fluxo de caixa',desc:'Entradas, saídas e saldo mês a mês',sec:'tab-fluxo',largo:true,aoAbrir:()=>fxAbrir()},
     {id:'leitor',ic:'📄',nome:'Leitor de faturas',desc:'Lê PDFs de faturas e guarda os dados para o rateio',sec:'tab-leitor',largo:true,area:'lei',aoAbrir:()=>lfAbrir()},
     {id:'tabfat',ic:'🗂️',nome:'Tabela de faturas',desc:'Lê as faturas e monta a tabela: cliente, UC, mês, vencimento, total, CNPJ, consumo de 12 meses e injetada',sec:'tab-tabfat',largo:true,xl:true,area:'lei',aoAbrir:()=>tfAbrir()},
-    {id:'rateio',ic:'⚖️',nome:'Rateio de créditos',desc:'Divide a geração da usina entre as beneficiárias',sec:'tab-rateio',largo:true,area:'rat',aoAbrir:()=>ratAbrir()}]},
+    {id:'rateio',ic:'⚖️',nome:'Rateio de créditos',desc:'Divide a geração da usina entre as beneficiárias',sec:'tab-rateio',largo:true,xl:true,area:'rat',aoAbrir:()=>ratAbrir()}]},
   // Quadro da equipe: todo mundo vê; o gestor (TI e Admin) vê a equipe inteira, os outros veem as tarefas deles e as filas que podem pegar
   eq:{nome:'🧭 Equipe',itens:[
     {id:'quadro',ic:'🧭',nome:'Quadro da equipe',desc:'Planejador, kanban e gráficos das tarefas que o portal gera sozinho',sec:'tab-equipe',largo:true,xl:true,area:'ger',aoAbrir:()=>tqAbrir()}]}

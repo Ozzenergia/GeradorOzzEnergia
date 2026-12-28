@@ -6494,7 +6494,7 @@ function cadastroPorUc_() {
   cadastroLinhas_(abaCadastro_()).forEach(r => {
     if (!String(r[0]).trim()) return;
     const o = cadastroObj_(r);
-    [o.uc, o.ucAntiga].forEach(u => { if (dig(u).length >= 7 && !m[dig(u)]) m[dig(u)] = o; });
+    [o.uc, o.ucAntiga].map(dig).forEach(u => { if (u.length >= 7 && (!m[u] || (ligCanc_(m[u].status) && !ligCanc_(o.status)))) m[u] = o; });   // a UC trocou de dono: vale o que não foi cancelado
   });
   return m;
 }
@@ -6668,8 +6668,13 @@ function ligarRateio_(a, c, mem) {
     if (l.length) { res = 'atualizada'; mem.tambem.push('Rateio: número da UC'); }
   }
 
-  // cancelou: sai do rateio a partir deste mês
-  if (ligCanc_(c.status)) return !novo && !ligCanc_(a.status) && tiraDe(minhas, 'cliente cancelado') ? 'encerrada' : res;
+  // cancelou: sai do rateio a partir deste mês (se a UC já passou para outro cliente, é dele que ela é agora: continua)
+  if (ligCanc_(c.status)) {
+    if (novo || ligCanc_(a.status) || !minhas.some(viva)) return res;
+    const dono = cadastroPorUc_()[dig(c.uc) || dig(c.ucAntiga)];
+    if (dono && dono.id !== c.id && !ligCanc_(dono.status)) { mem.tambem.push('Rateio: a UC agora é de ' + dono.nome + ' e continua recebendo'); return res; }
+    return tiraDe(minhas, 'cliente cancelado') ? 'encerrada' : res;
+  }
 
   const ugA = dig(a.ug), ugD = dig(c.ug), trocou = !novo && ugA !== ugD, voltou = !novo && ligCanc_(a.status);
   const escolheu = !mem.soCompleta && (novo || trocou || voltou);   // alguém disse agora de qual usina ele recebe
@@ -6898,11 +6903,12 @@ function cadastroDaPlanilha_(antes, clientes) {
   return out;
 }
 
-/** Acha a linha do cadastro (índice, base 0) por qualquer número da UC. -1 = não está. */
+/** Acha a linha do cadastro (índice, base 0) por qualquer número da UC. -1 = não está. A UC que trocou de dono tem dois cadastros: vale o que não foi cancelado. */
 function cadastroAcha_(linhas, ucs) {
   const l = (Array.isArray(ucs) ? ucs : [ucs]).map(ligDig_).filter(u => u.length >= 7);
   if (!l.length) return -1;
-  return linhas.findIndex(r => String(r[0]).trim() && [r[11], r[CAD_X_]].some(u => l.indexOf(ligDig_(u)) >= 0));
+  const bate = r => String(r[0]).trim() && [r[11], r[CAD_X_]].some(u => l.indexOf(ligDig_(u)) >= 0), i = linhas.findIndex(r => bate(r) && !ligCanc_(r[CAD_X_ + 3]));
+  return i >= 0 ? i : linhas.findIndex(bate);
 }
 
 /**
@@ -8431,7 +8437,7 @@ function ratDados() {
   const out = { ok: true };
   Object.keys(RAT_ABAS_).forEach(k => { out[k] = ratLer_(k); });
   // o cadastro, as contas da RGE e as duas numerações da UC: a tela liga tudo na linha da beneficiária
-  try { const l = cadastroLinhas_(abaCadastro_()); out.cad = ratCadastro_(l); out.par = ucPares_(l); } catch (e) { out.cad = []; out.par = {}; console.error('Rateio × cadastro: ' + e.message); }
+  try { const l = cadastroLinhas_(abaCadastro_()); out.cad = ratCadastro_(l); out.par = ucPares_(l); } catch (e) { delete out.cad; out.par = {}; console.error('Rateio × cadastro: ' + e.message); }   // sem o cadastro a tela não mostra as ligações (não é "ninguém cadastrado")
   try { out.contas = ratContas_(); } catch (e) { out.contas = {}; console.error('Rateio × faturas: ' + e.message); }
   // geração real das usinas: o que o medidor da fatura registrou como energia injetada
   try {
@@ -8538,7 +8544,8 @@ function ratBenef(d, usuario) {
       (Array.isArray(d.ids) ? d.ids : []).slice(0, 300).forEach(id => {
         const i = base.linhas.findIndex(r => String(r[0]) === String(id)); if (i < 0) return;
         const o = cadastroObj_(base.linhas[i]), q = quem(o.uc || o.ucAntiga), l = vivasDe(q.ucs);
-        if (op === 'cancelados') { if (ligCanc_(o.status) && l.length) { l.forEach(k => ligEncerra_(mem, o, k, mesSoma_(mem.hoje, -1), 'cliente cancelado')); n++; } return; }
+        if (op === 'cancelados') { if (ligCanc_(o.status) && l.length && q.i === i) {   // q.i !== i: a UC já é de outro cliente
+          l.forEach(k => ligEncerra_(mem, o, k, mesSoma_(mem.hoje, -1), 'cliente cancelado')); n++; } return; }
         if (op === 'conectar') { if (!ligCanc_(o.status) && !/^CONECTAD/i.test(o.status) && l.length) { noCadastro(q, { status: 'CONECTADO' }); n++; } return; }
         if (op === 'esvaziar') { if (dig(o.ug) && !l.some(k => dig(B.v[k][3]) === dig(o.ug))) { noCadastro(q, l.length === 1 ? { ug: t(B.v[l[0]][3]), usina: nomeU(l[0]) } : { ug: '', usina: '' }); n++; } return; }
         if (op === 'cadastro') {
