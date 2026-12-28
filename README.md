@@ -32,12 +32,12 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
 - **Vendedor acompanha os pedidos de termo:** em **Geradores → Pedidos de termo** (ou **📨 Acompanhar minhas solicitações** em Propostas salvas) o vendedor vê as solicitações dele e a situação. **Recusar exige o motivo** (pelo menos 10 letras, escrito na própria linha); o vendedor recebe o aviso no **🔔 sino** com o motivo, e também quando o **termo fica pronto**. Na recusa, "Abrir a proposta e pedir de novo" leva à proposta para corrigir e pedir outra vez.
 - **Fechamento é pela fatura:** o cálculo sai todo da fatura lida (mais o plano do cliente); a planilha só serve para comparar. Fatura lida de uma UC que não está no cadastro nem na planilha também aparece, pedindo para cadastrar o cliente com o plano.
 - **Fechamento financeiro mostra também quem está sem fatura lida:** os clientes da planilha naquele mês (coluna REF*) sem a fatura da RGE lida no Leitor aparecem com o aviso "fatura não lida", o valor da planilha e o botão 📄 Ler no Leitor; filtro **Fatura não lida** e o cartão "calculados X de Y". A tela abre em **Todos**.
-- **Fechamento financeiro** (Clientes → Fechamento financeiro): escolhe o mês da fatura da RGE e aparece o fechamento de todos os clientes com fatura lida: conta da RGE, fatura sem desconto, desconto, cobrança (fatura com desconto), investidor, lucro e %; totais do mês nos cartões e no rodapé; comparação com o valor da planilha (✓ ou a diferença); filtros por investidor, busca e "Sem plano"/"Diferente da planilha"; 🧮 Cálculo abre o bloco completo de cada cliente; **Baixar o mês (Excel)** traz todas as colunas da ASSINATURA. Para TI, Admin e Administrativo (área Cobranças).
+- **Fechamento financeiro** (Clientes → Fechamento financeiro): escolhe o mês da fatura da RGE (abre no mais novo que já tem fatura lida) e aparece o fechamento de todos os clientes com fatura lida: conta da RGE, fatura sem desconto, desconto, cobrança (fatura com desconto), investidor, lucro e %; totais do mês nos cartões e no rodapé; comparação com o valor da planilha (✓ ou a diferença); filtros por investidor, busca e "Sem plano"/"Diferente da planilha"; 🧮 Cálculo abre o bloco completo de cada cliente; **Baixar o mês (Excel)** traz todas as colunas da ASSINATURA. Para TI, Admin e Administrativo (área Cobranças).
 - **Cálculo no formato da ASSINATURA:** na ficha de Cobranças, cada fatura lida tem o botão **🧮 Cálculo**, que monta o mesmo bloco da aba ASSINATURA: *Valores da fatura*, *Com energia por assinatura* (conta da RGE), *Sem energia por assinatura* e *Fechamento financeiro* (fatura sem desconto, desconto, investidor, lucro, percentual e fatura com desconto). Tudo vem da fatura lida; o plano vem do cadastro ou da ASSINATURA. **📋 Copiar no formato da ASSINATURA** copia o bloco para colar na planilha (coluna B da linha do Cliente) e **🖨️ Imprimir** imprime só o cálculo.
 - **Endereço formatado nos documentos:** na proposta e no termo, o endereço da fatura ("R RIO DE JANEIRO 192, CENTRO") sai como "Rua Rio de Janeiro, 192, Centro" (tipo do logradouro por extenso, maiúscula só no começo das palavras, vírgula antes do número e do complemento) e a cidade com acento ("município de Três de Maio – RS"). Só muda o documento: a tela e a planilha continuam com o texto da fatura.
 - **Nome dos arquivos:** a proposta e o termo saem como `701865-PROPOSTA. UC 20202020420.docx` e `701865-TERMO DE ADESAO. UC 20202020420.docx` (nº da proposta, documento e UC só com números; sem ":" porque o Windows não aceita esse caractere em nome de arquivo).
 - **Pedidos de termo:** o Vendedor não faz o Termo. Em **Propostas salvas** ele abre uma proposta dele e clica em **📨 Pedir Termo de Adesão** (com uma observação opcional). A administradora (TI, Admin, Administrativo) vê em **Geradores → Pedidos de termo**: **Fazer o termo →** marca "Em andamento" e abre o Termo já buscando a proposta; ao registrar o termo, o pedido vira **Termo feito** sozinho. Também dá para **Recusar** (com motivo, que o vendedor vê) e **Reabrir**. Não deixa pedir duas vezes a mesma proposta, nem proposta de outro vendedor. Na lista de Propostas salvas a coluna **Termo** mostra a situação. Tudo fica na aba **Pedidos de Termo** da planilha do portal (script 58). **Obrigatório para pedir (script 59):** WhatsApp do cliente e documento de identificação (upload); se o cliente é **CNPJ**, também o **contrato social** (upload), o **nome do representante legal** e o **CPF do representante** (conferido). Os arquivos (PDF, JPG ou PNG, até 8 MB) vão para a pasta **Pedidos de Termo (portal OZZ)** no Drive de quem publicou o script, uma subpasta por pedido; a administradora abre pelos botões 📄 da tela Pedidos de termo, e o WhatsApp e o representante já entram no termo ao fazer. **Selfie do cliente (opcional, script 71):** foto JPG/PNG no mesmo formulário (no celular abre a câmera da frente); vai para a mesma pasta e a administradora vê pelo botão 📷 Selfie.
-- **Tabela de faturas** (Análise → 🗂️ Tabela de faturas; TI, Admin e Administrativo; script 75): arrasta os PDFs das faturas da RGE/CPFL e o portal monta a tabela com **cliente, UC, ref. (mês/ano), vencimento, total a pagar, CNPJ/CPF, consumo dos 12 meses** (uma coluna por mês, JAN a DEZ, do histórico da fatura: para a ref. 11/2026, DEZ é dez/2025) com a média, e a **energia injetada**. Fica salva na aba **Tabela de Faturas** da planilha do portal (uma linha por UC e mês; ler de novo atualiza), com filtro por ref., busca, "Baixar planilha (Excel)" e excluir linha. Independente do Leitor de faturas (não mexe no rateio nem nas cobranças).
+- **Tabela de faturas** (Análise → 🗂️ Tabela de faturas; TI, Admin e Administrativo; script 75): arrasta os PDFs das faturas da RGE/CPFL e o portal monta a tabela com **cliente, UC, ref. (mês/ano), vencimento, total a pagar, CNPJ/CPF, consumo dos 12 meses** (uma coluna por mês, JAN a DEZ, do histórico da fatura: para a ref. 11/2026, DEZ é dez/2025) com a média, e a **energia injetada**. Fica salva na aba **Tabela de Faturas** da planilha do portal (uma linha por UC e mês; ler de novo atualiza), com filtro por ref., busca, "Baixar planilha (Excel)" e excluir linha. Desde 12/2026 é o mesmo caminho do Leitor: a fatura que entra por um aparece no outro e já vale para as Cobranças, o Rateio e o cadastro.
 - **Assinatura pelo gov.br (script 73):** ao gerar o termo, o portal faz também o **termo em PDF** (convertido pelo Google Drive) e, se o termo veio de um pedido do vendedor, liga o PDF ao pedido, que fica **Aguardando assinatura** (o sino do vendedor avisa). O vendedor (ou a administradora) baixa o PDF (📄 Termo para assinar), o cliente assina em **assinador.iti.br** com a conta gov.br (prata ou ouro) e o PDF assinado volta pelo botão **⬆️ Enviar termo assinado** em Pedidos de termo. O script confere se o PDF tem assinatura digital (recusa PDF sem assinatura) e se o certificado é ICP-Brasil/gov.br; o pedido vira **Assinado** e o arquivo fica na pasta do pedido no Drive. Para conferir de vez, **🔎 Conferir** abre validar.iti.gov.br.
   **Devolver ao vendedor:** o PDF não vai mais sozinho ao pedido. Quem fez o termo baixa o PDF, confere e escolhe: **✅ Está certo — devolver ao vendedor** (manda o PDF gerado) ou **📤 Corrigi — enviar PDF e devolver** (baixa o Word, corrige, salva em PDF e envia esse arquivo). Só então o pedido fica **Aguardando assinatura**. Se a página foi fechada antes, em Pedidos de termo (filtro Termo feito) o botão **📤 Devolver termo em PDF** faz o mesmo; o vendedor vê "Termo feito, em conferência" até lá.
   **Aba Assinaturas** (Geradores → ✍️ Assinaturas): reúne os termos **Aguardando assinatura** e os **Assinados** (o vendedor vê só os dele), com os mesmos botões (baixar o termo, assinar no gov.br, enviar o assinado, conferir) e o passo a passo para o cliente.
@@ -48,13 +48,14 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
 - **Cadastro único de clientes** (Clientes → Registrar / Tabela) — além dos dados de contato, guarda o contrato: UC antiga,
   status, entrada no rateio (Anexo G), usina, responsável, % de desconto (vem do plano escolhido e pode ser mudado), base do
   desconto, R$/kWh do investidor (só TI e Admin veem), consumo médio e tipo de fornecimento. As Cobranças, o cálculo da
-  cobrança e o Rateio usam o cadastro primeiro e só depois a planilha de controle. Cliente conectado com usina entra no
-  Rateio ao salvar. O botão **Completar pela planilha de controle** (TI e Admin) mostra uma prévia e cadastra os clientes que
-  faltam e completa os campos vazios, sem trocar nada que já está preenchido.
+  cobrança e o Rateio usam o cadastro primeiro e só depois a planilha de controle. Cliente com usina entra no
+  Rateio ao salvar; mudou a usina ou cancelou, o Rateio acompanha. O botão **Completar pela planilha de controle** (TI e Admin) mostra uma prévia e cadastra os clientes que
+  faltam e completa os campos vazios, sem trocar nada que já está preenchido. O que a equipe muda depois na planilha de
+  controle chega ao cadastro sozinho (ver "O que liga o quê").
 
 - **Cobranças** (Clientes → Cobranças, TI e Admin) — copia as abas dos meses da planilha de controle para duas abas da
   planilha do portal: **Cobranças** (uma linha por cliente e mês, pronta para tabela dinâmica) e **Cobranças Clientes**
-  (uma linha por UC). A cópia roda em segundo plano (de 10 em 10 min e no botão Atualizar) e **não grava nada** na planilha
+  (uma linha por UC). A cópia roda em segundo plano (de hora em hora, das 7h às 20h, e no botão Atualizar) e **não grava nada** na planilha
   de controle. A tela mostra o que falta emitir, enviar e receber, com o motivo. Cliente novo (sem nenhuma fatura) fica em
   "Aguardando 1ª fatura" até 90 dias depois da entrada no rateio (Anexo G). Na ficha do cliente dá para corrigir a data
   de entrada no rateio e escrever uma anotação: essas duas colunas da aba Cobranças Clientes nunca são apagadas na cópia.
@@ -84,13 +85,30 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   cliente (% de desconto, base e R$/kWh do investidor) vem do último bloco dele na ASSINATURA e pode ser ajustado na ficha.
   A ficha mostra a conta passo a passo e compara com o valor da planilha de controle; "Marcar emitida" já vem preenchido.
   **PDFs das faturas:** ao guardar no Leitor, o PDF vai para a pasta **Faturas RGE (portal OZZ)** no Google Drive de quem
-  implantou o script (uma subpasta por mês de referência; ler de novo substitui o arquivo). A pasta fica privada: no portal,
-  o botão **Ver PDF** (ficha do cliente e checklist de faturas) abre o arquivo pelo próprio script.
+  implantou o script (uma subpasta por mês de referência; ler de novo substitui o arquivo). Só quem tem uma pasta da equipe
+  (abaixo) pode ver essa pasta, sem editar; no portal, o botão **Ver PDF** (ficha do cliente e checklist de faturas) abre o
+  arquivo pelo próprio script.
   **Importar de uma pasta do Google Drive:** no Leitor, cole o link de uma pasta (precisa estar no Drive, ou compartilhada
   com, a conta que implantou o script). O portal lista os PDFs (com subpastas), lê um por um e, ao guardar, copia cada PDF
   para "Faturas RGE (portal OZZ)". Os arquivos importados ficam na aba **Faturas Importadas** e são pulados da próxima vez.
   Também dá para **arrastar uma pasta inteira** (com subpastas) ou o **.zip** baixado do Drive direto no Leitor (o .zip é
   aberto no próprio navegador), ou usar "escolher uma pasta". Só os PDFs entram.
+  **Pastas da equipe (12/2026):** cada pessoa que usa o Leitor (TI, Admin e Administrativo, na aba Usuários) tem uma pasta no
+  Google Drive da conta que implantou o script, dentro de **Entrada de faturas (portal OZZ)**, compartilhada com o e-mail com que
+  ela entra no portal. TI ou Admin cria todas de uma vez no Leitor, em "Criar e compartilhar as pastas"; quem entra ou sai da
+  equipe depois aparece ali para acertar. A pessoa baixa as faturas da RGE na pasta dela. Com o portal aberto num computador, o
+  navegador confere as pastas (10 segundos depois de abrir e a cada 10 minutos, ou em "Verificar agora"), lê os PDFs com o mesmo
+  Leitor e o script decide: fatura que o portal não tinha (UC + mês de referência) é guardada como no Leitor, e o PDF vai para
+  "Faturas RGE (portal OZZ)"; repetida é descartada; a que não deu para ler, ou que já estava com outro valor ou vencimento,
+  vai para **Não lidas**, dentro da pasta da pessoa, com o motivo na aba Faturas não lidas. Pasta vazia = tudo entrou. O que
+  aconteceu com cada arquivo, e quem trouxe, fica na aba **Faturas Importadas**; as pastas ficam na aba **Pastas de Faturas**.
+  Se a página fechar no meio, nada se perde: o que sobrou na pasta é lido na próxima vez, e repetir não duplica.
+  **Aba do mês na planilha do portal (12/2026):** cada fatura guardada preenche **SALDO**, **RATEIO** e **VENCIMENTO RGE** na
+  linha da UC com o REF* do mês da conta. Só célula vazia é preenchida; valor diferente fica como está e aparece no Histórico de
+  faturas; fatura de usina e escaneada não gravam sozinhas. Por enquanto isso acontece numa **cópia da aba do mês dentro da
+  planilha do portal** (Leitor → "Copiar a aba do mês"; a planilha de controle só é lida). Na cópia, as fórmulas da própria aba
+  continuam fórmulas, e as que buscam outras abas (CLIENTES, ASSINATURA) ficam com o valor daquele momento. Para passar a
+  preencher a planilha de controle: menu OZZ Gerador → "Faturas: escolher onde preencher".
   **Faturas não lidas:** o que o Leitor não consegue ler vai para a aba **Faturas não lidas** (arquivo, origem, motivo,
   tentativas), aparece no botão "Faturas não lidas guardadas" e não se perde quando a página fecha. As que vieram do Drive
   podem ser lidas de novo com um clique; quando uma é lida e guardada, sai da lista.
@@ -113,7 +131,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
 - **Controle do mês** (Clientes → Controle do mês): a aba do mês da planilha dentro do site. Escolhe o mês e aparece uma
   linha por cliente: fatura, conta da RGE, investidor (R$), lucro, cobrança, vencimento da RGE, situação (com os botões
   emitida → enviada → paga), **RGE paga**, **PGTO**, **Conferido** e **observação**. Os quatro últimos são marcados ali
-  mesmo e ficam na aba Cobranças Andamento do portal; marcar "RGE paga" também marca PAGO na PROGRAMAÇÃO (mesma UC e
+  mesmo (o PGTO também é preenchido pelo relatório do investidor marcado como Pago) e ficam na aba Cobranças Andamento do portal; marcar "RGE paga" também marca PAGO na PROGRAMAÇÃO (mesma UC e
   vencimento). O que já está marcado na planilha aparece como "planilha". Totais do mês (faturado, recebido, contas da RGE
   pagas, lucro estimado), filtros e "Baixar o mês (Excel)". Sem fatura lida no portal, usa LUCRO e INVESTIDOR da aba.
 - **Enviar cobrança → Aguardando pagamento:** a situação "Enviar" das Cobranças agora se chama **Enviar cobrança** (a fatura da RGE já chegou ou o portal já calculou). O botão **Cobrança enviada ✓** marca a cobrança como enviada ao cliente (com o valor e o vencimento da linha, num clique) e ela passa para **Aguardando pagamento**. Sem valor ou vencimento na linha, abre a janela para preencher.
@@ -140,7 +158,7 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   No Apps Script da planilha do portal: ⚙️ Configurações do projeto → Propriedades do script → Adicionar propriedade
   `ASAAS_API_KEY` com a chave. Para testar sem gravar nada, rode a função `asaasTestar` no editor (mostra no registro quantos
   pagamentos acharia e quantos marcaria). A chave fica só no script: não vai para o site nem para o GitHub.
-- **PROGRAMAÇÃO acompanha as abas dos meses:** a cada 10 minutos, a conta da RGE marcada **PAGO** na coluna RGE da aba do
+- **PROGRAMAÇÃO acompanha as abas dos meses:** na atualização automática (de hora em hora), a conta da RGE marcada **PAGO** na coluna RGE da aba do
   mês também fica **PAGO** na aba PROGRAMAÇÃO da planilha de controle (mesma UC, nova ou antiga, e mesma data de vencimento),
   com uma nota na célula dizendo de qual aba veio. Só marca PAGO: nunca desfaz nem muda outra situação. Para desligar,
   escreva NÃO em Config!B9 da planilha do portal.
@@ -151,15 +169,18 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
 - **O que fazer hoje** (tela inicial do portal — abre ao entrar e ao clicar no logo OZZ; TI e Admin): um painel com o que está pendente, cada item abre a ficha:
   cobranças vencidas, para emitir no Asaas, para enviar, que vencem em até 3 dias; faturas da RGE que chegaram no e-mail
   e falta ler no Leitor; clientes novos sem Anexo G enviado (e se já estão num rateio salvo); 1ª fatura atrasada (mais de
-  90 dias da entrada no rateio); cobranças do portal para conferir; contas da RGE vencidas ou vencendo em até 3 dias.
+  90 dias da entrada no rateio); cobranças do portal para conferir; contas da RGE vencidas ou vencendo em até 3 dias; contas
+  lidas no Leitor que não estão na PROGRAMAÇÃO.
 - **Consultar UC** (Clientes → Consultar UC): digite a UC (nova ou antiga) ou o nome e veja tudo numa tela: cadastro,
   cobranças, faturas lidas (com Ver PDF), rateio (usina e % no último rateio), contas da RGE e pós-venda. Para usina:
-  geração estimada × real, último rateio e titular. Cada perfil só vê as partes a que tem acesso.
+  geração estimada × real, último rateio e titular. Acha também a UC que só tem fatura lida, com o botão para cadastrar o
+  cliente com os dados dela. Cada perfil só vê as partes a que tem acesso.
 - **Termo de adesão → cadastro:** ao registrar o termo, o cliente entra (ou é completado) no cadastro com o **% de desconto
-  da proposta** (pelo número dela ou, sem número, a proposta mais nova da mesma UC), desconto "sobre o total", o consumo
-  médio e o status CONTRATO ASSINADO. Só preenche o que estiver vazio.
+  da proposta** (pelo número dela ou, sem número, a proposta mais nova da mesma UC), desconto "sobre o injetado", o consumo
+  médio e o status **EM ASSINATURA**; quando o termo volta assinado (gov.br ou Asten), o status vira **CONTRATO ASSINADO**.
+  Só preenche o que estiver vazio, e o status só anda para a frente (ANDAMENTO, CONECTADO e cancelado ficam).
 - **Anexo G (formulários da RGE) gerado pelo portal:** no Rateio de créditos, cada rateio salvo tem o botão **📄 Anexo G**.
-  A janela confere a soma (100%), avisa UCs sem CPF/CNPJ e pede os dados do titular da usina (nome, CPF/CNPJ, e-mail,
+  A janela confere a soma (100%), avisa UCs sem CPF/CNPJ válido ou com o CPF/CNPJ diferente do cadastro e pede os dados do titular da usina (nome, CPF/CNPJ, e-mail,
   responsável quando PJ, UC âncora), que ficam guardados na aba Rateio Usinas para a próxima vez. Gera:
   **Anexo G.2 (Word)**, o formulário de alteração de percentuais e beneficiárias, com a tabela de até 30 UCs (acima disso
   sai "conforme lista anexa"); e a **Lista de rateio G.3 (Excel)** da geração compartilhada (UC, %, CPF/CNPJ sem pontos,
@@ -190,6 +211,63 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   em separado para não misturar com o app original.
 
 Tudo roda no navegador: nenhum arquivo ou dado de cliente é enviado para servidor.
+
+## O que liga o quê (12/2026)
+
+A mesma informação aparece em várias telas. Mudou em uma, as outras acompanham: a última mudança feita por alguém é a que vale, e
+nada é apagado sozinho. A planilha de controle continua só sendo **lida**.
+
+| Mudou aqui | Acompanha |
+|---|---|
+| **Cadastro do cliente** (Registrar cliente ou ficha) | **Rateio:** usina, nome, CPF/CNPJ, UC nova, fornecimento, consumo e início. Trocou de usina: sai de uma (Término no mês anterior) e entra na outra. Cancelou: sai do Rateio. **Cobranças:** a entrada no rateio e o plano, com as cobranças recalculadas. **Contatos do WhatsApp:** o telefone e o status |
+| **Rateio** (incluir, ✏️, trocar de usina, encerrar, reabrir, nome da usina) | **Cadastro:** a usina e o que estava em branco; quem ainda não era cliente entra na tabela |
+| **Fatura da RGE** (Leitor, pasta do Drive, Tabela de faturas ou a usada para cadastrar um cliente) | Cobranças do portal, Fechamento, Tabela de faturas, aba do mês na planilha do portal, geração real da usina, saldo e % que vale na RGE no Rateio e, no cadastro, só o que está em branco (CPF/CNPJ válido, fornecimento e consumo médio). A **primeira conta com crédito** passa o status para **CONECTADO** |
+| **Planilha de controle** (status, investidor, nome, telefone, responsável, cidade, vendedor, Anexo G, plano, NOVA UC e cliente novo na CLIENTES) | **Cadastro** e, por ele, o Rateio e as Cobranças, na atualização de hora em hora |
+| **Termo** gerado ou assinado | Status do cadastro: EM ASSINATURA e depois CONTRATO ASSINADO |
+| **Anexo G** marcado como enviado | Entrada no rateio no cadastro e nas Cobranças, o Início no Rateio e o status **ANDAMENTO** (quem já está adiante ou cancelou não muda) |
+| **Pago, valor e vencimento** marcados nas Cobranças ou no Controle do mês | Fluxo de caixa, Contas a pagar, Relatórios dos investidores e O que fazer hoje |
+| **Relatório do investidor** marcado como **Concluído** ou **Pago** | **Fluxo de caixa:** o A PAGAR do relatório no lugar da estimativa. Se for **Pago**, também o **PGTO** no Controle do mês e nas Cobranças |
+
+- **Histórico do cadastro** (aba nova da planilha do portal, e a ficha do cliente): tudo o que mudou, quando, quem, de, para e por causa de quê.
+- **O que vem da planilha de controle:** só o que a equipe **mudou** desde a última leitura, e só quando o cadastro estava vazio ou igual ao
+  valor antigo. O que alguém mudou no portal não é desfeito. A usina e os dados vêm da aba do mês mais nova. Se mais de 12 clientes (ou 20%)
+  mudarem de uma vez, nada é levado sozinho: aparece um aviso e a lista para conferir.
+- **Cadastro × planilha de controle** (Tabela de clientes): o que está diferente nos dois, com um botão para usar o da planilha ou manter o do portal.
+- **UC antiga e UC nova são a mesma UC** em todo o portal, mesmo quando só a planilha de controle liga um número ao outro.
+- **A UC trocou de dono:** a UC de um cliente cancelado aceita um cliente novo (Registrar cliente, Rateio, termo ou uma linha da CLIENTES com outro
+  nome). O portal pergunta antes. Quem cancelou continua na tabela, com as cobranças, as faturas e o plano do tempo dele; o novo passa a valer para as
+  cobranças novas, as faturas e o Rateio. Na aba do mês, o nome que está na linha diz de quem é a cobrança: enquanto ela estiver no nome antigo, o
+  portal avisa e não deixa marcar no nome do novo.
+- **Conta da RGE × cadastro:** se o CPF/CNPJ ou o tipo de fornecimento da última conta lida não for o do cadastro, a diferença aparece em *Ver
+  problemas* (Rateio) e na ficha do cliente, com **Usar o da conta** e **Manter o do cadastro**. Mantido, o aviso só volta se um dos dois mudar.
+  CPF que vem escondido na conta (`***`) é comparado pelos números que aparecem, mas não dá para copiar.
+- **Rateio de créditos:** a tabela *Todas as usinas* (com busca), *➕ Incluir beneficiária* e ✏️ em cada linha; ao lado do % do último rateio,
+  o % que veio na última conta da RGE. **⚠️ Ver problemas** junta o que precisa de atenção (cancelado que ainda recebe, usina diferente,
+  CPF/CNPJ ou fornecimento diferente, cliente com usina que não está no Rateio, beneficiária fora do cadastro, conectado sem usina, a RGE com
+  outro %, rateio salvo e não enviado…), quase tudo com um botão que resolve na hora. Alguém entrou ou saiu da usina depois do último rateio: o
+  Quadro da equipe abre a tarefa **Refazer o rateio**.
+- **Saldo de sobra no Rateio:** o % sai do consumo do último mês de cada UC. Quem tem saldo para **2 meses ou mais** (pela média de 3 meses) ganha uma
+  sugestão de % menor, que guarda 1 mês de saldo e usa o resto em 6 meses: *fator = 1 − (saldo − 1 mês) ÷ 6 ÷ disponível*, de 0,05 em 0,05 e no mínimo
+  0,1. Só vale depois de **Aceitar**, vai só para o rateio daquele mês e o total continua fechando 100%. Fator ou % digitado à mão vale mais.
+- **Saída da usina:** o Término no Rateio é o mês **anterior** ao da mudança. Saiu em dezembro: novembro foi o último mês, e o cliente já não entra no
+  rateio de dezembro.
+- **PGTO pelo relatório do investidor:** quando o relatório é marcado como **Pago**, quem foi pago fica **REGULAR** no Controle do mês e os outros ficam
+  **INADIMPLENTE** ou **ATRASO RGE**, como está no relatório. O mês é o da aba de cada linha: a conta de novembro que entrou no relatório de dezembro
+  muda o PGTO de novembro. **Só no portal:** a planilha de controle não muda. Embaixo do PGTO aparece o relatório de onde ele veio (clicar abre). O que
+  estava marcado à mão com outro valor muda, e o aviso diz de quem; o que alguém muda à mão **depois** fica. Se o relatório deixa de ser Pago ou é
+  refeito, o PGTO volta ao que era antes. Linha digitada à mão no relatório não diz de que aba é e não muda nada. O relatório que já estava Pago antes
+  desta ligação preenche sozinho na atualização de hora em hora, só onde ninguém marcou à mão. O PGTO que veio de um relatório não decide o que entra
+  nos próximos: quem decide continua sendo o histórico dos relatórios e o que foi marcado à mão.
+  As marcas ficam na coluna **PGTO (de onde veio)** da aba *Cobranças Andamento*; a última é a que vale.
+- **Repasses no Fluxo de caixa:** enquanto a aba PGTO INVEST. do mês está vazia, vale o A PAGAR dos relatórios feitos: **a pagar** quando Concluído, **pago**
+  quando Pago. Investidor sem relatório feito continua estimado pela aba do mês ("parte estimada"), e a linha que já está num relatório não é contada de
+  novo. Quando a PGTO INVEST. do mês é preenchida, vale só ela.
+- **Contatos do WhatsApp:** os clientes da aba CLIENTES e os do cadastro do portal, juntos. Quem está nos dois lugares (mesma UC, ou mesmo nome quando falta
+  a UC) aparece uma vez só, com o telefone e o status do portal; o que estiver diferente na planilha aparece embaixo do nome. Um telefone fixo no
+  portal não tira o celular da planilha. Sem a planilha de controle, a lista sai só com o portal. Investidores continuam vindo das abas INVESTIDORES e LEITURA.
+- **De uma tela para a outra:** nome, UC, tarefa do Quadro, lançamento do Fluxo e conta a pagar abrem a ficha, a cobrança ou a usina certa. Mudou
+  algo numa tela, as outras leem de novo quando forem abertas (Propostas salvas também). Quando a fatura entra sozinha pela pasta do Drive, a tela que
+  está aberta não muda no meio do uso: o aviso do canto traz **Atualizar esta tela**.
 
 ## Arquivos
 
