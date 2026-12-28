@@ -206,6 +206,13 @@ tr.r-flash>td,li.r-flash{animation:rFlash 2.4s ease-out}
 /* um nome que leva para a tela dele */
 .vai{font:inherit;color:var(--primary);background:none;border:none;padding:0;margin:0;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--primary-line);text-underline-offset:2px}
 .vai:hover{text-decoration-color:currentColor}
+/* o mesmo cliente nas outras telas */
+.ir-barra{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px}.ir-barra>span{color:var(--muted);margin-right:4px}
+/* aviso curto por cima de tudo: o que foi salvo e o que mais mudou junto */
+.aviso-g{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;width:max-content;max-width:min(640px,calc(100vw - 24px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(20,8,60,.26);padding:12px 14px;display:flex;gap:10px 14px;align-items:flex-start;font-size:14px;line-height:1.5}
+.aviso-g>span{flex:1;min-width:0;overflow-wrap:anywhere}.aviso-g>button{flex:none}.aviso-g .x{border:0;background:none;color:var(--muted);font:600 18px/1 Outfit,sans-serif;cursor:pointer;padding:2px 4px}
+@media(max-width:560px){.aviso-g{flex-wrap:wrap}.aviso-g>span{flex-basis:calc(100% - 40px)}}
+@media print{.aviso-g{display:none}}
 .rat-t td.tit .vai{display:block;font-size:12.5px;color:var(--muted)}.rat-t td.tit .vai:hover{color:var(--primary)}
 .rat-t .rat-mx{font:600 12px Outfit,sans-serif;color:var(--primary);background:var(--primary-soft);border:none;border-radius:7px;padding:2px 7px;margin-left:6px;cursor:pointer;vertical-align:1px}
 .rat-t .rat-mx:hover{outline:1px solid var(--primary-line)}
@@ -324,6 +331,11 @@ tr.r-flash>td,li.r-flash{animation:rFlash 2.4s ease-out}
 .ficha-dados div{font-size:14.5px;overflow-wrap:anywhere}
 .ficha-dados a{color:var(--primary)}
 .ficha-vazio{padding:16px;color:var(--muted);font-size:14px}
+.ficha-lig{display:grid;gap:16px}.ficha-lig:empty{display:none}
+.ficha-bloco h3 .vai{font-size:13px;text-transform:none;letter-spacing:0}
+.ficha-av{margin:0;padding:10px 16px;font-size:13.5px;color:var(--warn);border-top:1px solid var(--line)}
+.ficha-hist>summary{cursor:pointer;padding:12px 16px;font-size:14px;font-weight:600}.ficha-hist>summary span{color:var(--muted);font-weight:400;margin-left:6px}
+.ficha-hist ul{list-style:none;margin:0;padding:0 16px 12px;font-size:14px}.ficha-hist li{border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}.ficha-hist li small{display:block;color:var(--muted);font-size:12.5px}
 .pv-lista{display:grid;gap:0}
 .pv-item{padding:12px 16px;border-bottom:1px solid var(--line);display:grid;gap:4px;font-size:14px}
 .pv-item:last-child{border-bottom:0}
@@ -388,6 +400,12 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .cli-sec{font-size:15px!important;margin:22px 0 12px!important;padding-top:16px;border-top:1px solid var(--line)}
 .cli-sec span{font-size:12.5px;font-weight:500;color:var(--muted);margin-left:6px}
 .cli-st{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--line);color:var(--muted);margin-top:3px}
+.cli-rat,.cli-rat .vai{color:var(--warn)}
+.cdf{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:14px}.cdf>summary{cursor:pointer;padding:12px 16px;font-size:14.5px}.cdf>summary span{color:var(--muted);margin-left:6px}.cdf>summary span.tem{color:var(--warn);font-weight:600}
+#cdfCorpo{padding:0 16px 14px;font-size:14px}#cdfCorpo>p{margin:0 0 10px;color:var(--muted);line-height:1.55}#cdfCorpo .rat-probgrupo summary b{margin-right:4px}
+.cdf-t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}.cdf-t th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px}.cdf-t td{padding:8px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.cdf-t td small{display:block;color:var(--muted);font-size:12.5px}
+.cdf-t .ac{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.cdf-m{margin:0 0 10px;font-size:13.5px;overflow-wrap:anywhere}
+@media(max-width:700px){.cdf-t thead{display:none}.cdf-t tr{display:block;border-top:1px solid var(--line);padding:8px 0}.cdf-t td{display:block;border:none;padding:2px 0}.cdf-t td[data-l]::before{content:attr(data-l) ': ';color:var(--muted)}.cdf-t .ac{justify-content:flex-start;margin-top:4px}}
 .cli-st.ok{background:var(--ok-soft);color:var(--ok)}.cli-st.err{background:var(--err-soft);color:var(--err)}
 .cli-acoes .st{font-size:13.5px;color:var(--muted)}
 .cli-acoes .st.err{color:var(--err)}
@@ -1833,7 +1851,7 @@ body.locked{overflow:hidden}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm so-contrato" id="cliCompletar" type="button" title="Cadastra os clientes que estão na planilha de controle e completa os campos vazios (não troca nada que já está preenchido)">⇩ Completar pela planilha de controle</button><button class="btn sec sm" id="cliAtualizar" type="button">↻ Atualizar</button><button class="btn pri sm" id="cliNovo" type="button">＋ Registrar cliente</button></div>
   </div>
   <div class="alert" id="cliErro"></div>
-
+  <details class="cdf hidden" id="cdfBox"><summary><b>Cadastro × planilha de controle</b> <span id="cdfRes"></span></summary><div id="cdfCorpo"></div></details>
 
   <div class="ana-filtros">
     <input type="search" id="cliBusca" placeholder="Buscar por nome, CPF/CNPJ, UC, cidade, telefone ou vendedor" autocomplete="off" aria-label="Buscar clientes">
@@ -2610,6 +2628,7 @@ body.locked{overflow:hidden}
   <iframe id="frVisitas" title="Pós-venda – Visita e feedback" loading="lazy"></iframe>
 </section>
 
+<div class="aviso-g hidden" id="avisoG" role="status" aria-live="polite"><span id="avisoGTx"></span><button type="button" class="btn pri sm hidden" id="avisoGBt"></button><button type="button" class="x" id="avisoGX" aria-label="Fechar este aviso">✕</button></div>
 <div class="pf-pil hidden" id="pfPil" role="status" aria-live="polite"><span id="pfPilTx"></span><button type="button" id="pfPilVer">Ver</button><button type="button" id="pfPilX" aria-label="Fechar este aviso">✕</button><i id="pfPilBar"></i></div>
 
 <script>
@@ -3071,7 +3090,7 @@ function voltarSePedido(){
   }
 }
 function sairComMotivo(msg){
-  try{cacheLocal.limpar();cb.dados=null;cb.doCache=null}catch(e){}
+  ligaEsquece();
   sessaoMem=null;setSessao(null);idTok=null;sessLimpar();try{sessionStorage.removeItem('ozz_idtok');sessionStorage.removeItem('ozz_vercomo');localStorage.removeItem('ozz_pv_salvos')}catch(e){}
   try{ana.dados=null;$('anaCorpo').innerHTML='';$('anaKpis').innerHTML='';$('anaRodape').innerHTML='';fx.dados=null;['fxCorpo','fxKpis','fxMeses','fxMesesTot','fxRodape'].forEach(i=>$(i).innerHTML='');cli.lista=null;$('cliCorpo').innerHTML='';$('cliRodape').innerHTML='';cliFechar()}catch(e){}
   try{google.accounts.id.disableAutoSelect()}catch(e){}
@@ -3095,7 +3114,7 @@ function iniciarGoogle(){
 // sem acesso de visitante: quem tinha entrado como visitante volta para a tela de login
 (function(){const v=getSessao();if(v&&v.tipo!=='google')setSessao(null)})();
 $('lgOut').onclick=()=>{
-  try{cacheLocal.limpar();cb.dados=null;cb.doCache=null}catch(e){}
+  ligaEsquece();
   sessaoMem=null;setSessao(null);idTok=null;sessLimpar();try{sessionStorage.removeItem('ozz_idtok');sessionStorage.removeItem('ozz_vercomo');localStorage.removeItem('ozz_pv_salvos')}catch(e){}
   try{ana.dados=null;$('anaCorpo').innerHTML='';$('anaKpis').innerHTML='';$('anaRodape').innerHTML='';fx.dados=null;['fxCorpo','fxKpis','fxMeses','fxMesesTot','fxRodape'].forEach(i=>$(i).innerHTML='');cli.lista=null;$('cliCorpo').innerHTML='';$('cliRodape').innerHTML='';cliFechar()}catch(e){}
   try{google.accounts.id.disableAutoSelect()}catch(e){}
@@ -3330,26 +3349,40 @@ function ucTag(uc){
      (a que está aberta por baixo de uma janela lê na hora). menos = as leituras que já ficaram com o valor novo (quem gravou acerta a própria tela).
    irPara(tipo, valor): abre a outra tela já no registro. Nos textos, irBt() monta o botão (some para quem não tem acesso). */
 const LIGA_LEITURA={cli:()=>{cli.lista=null},uct:()=>{ucT.mapa=null},rat:()=>{rat.dados=null},cb:()=>{cb.dados=null},ana:()=>{ana.dados=null},fx:()=>{fx.dados=null},tf:()=>{tf.linhas=null},lfh:()=>{lfh.linhas=null},
-  ficha:()=>{ficha.cache={}},tq:()=>{tq.dados=null},dif:()=>{cdf.r=null}};
+  ficha:()=>{ficha.cache={};ficha.lig={}},tq:()=>{tq.dados=null},dif:()=>{cdf.r=null}};
 const LIGA_QUEM={
   cadastro:['cli','uct','rat','cb','ficha','tf','tq','dif'],       // cliente, UC, usina, status, desconto, contato
   fatura:['cli','rat','cb','ana','tf','lfh','ficha','tq'],         // fatura lida (completa o cadastro, vira cobrança, consumo e % na RGE)
-  rateio:['uct','rat','cb','ficha','tq'],                          // usina, rateio salvo ou enviado
+  rateio:['cli','uct','rat','cb','ficha','tq'],                    // usina, rateio salvo ou enviado
   cobranca:['cb','ficha','tq','fx'],                               // emitida, enviada, paga
   conta:['ana','cb','ficha','tq','fx']};                           // conta da RGE paga ou importada (PROGRAMAÇÃO)
-const LIGA_TELA={hoje:['cb','ana','rat','cli'],uc:['cb','ana','rat','cli'],tabela:['cli'],cobrancas:['cb'],mes:['cb'],fechamento:['cb'],contas:['ana'],fluxo:['fx'],tabfat:['tf'],rateio:['rat'],quadro:['tq']};   // o que cada tela mostra
+const LIGA_TELA={hoje:['cb','ana','rat','cli'],uc:['cb','ana','rat','cli'],tabela:['cli','dif'],cobrancas:['cb'],mes:['cb'],fechamento:['cb'],contas:['ana'],fluxo:['fx'],tabfat:['tf'],rateio:['rat'],quadro:['tq']};   // o que cada tela mostra
 function mudou(oque,menos){
   const l=(LIGA_QUEM[oque]||[]).filter(k=>!(menos||[]).includes(k));l.forEach(k=>{try{LIGA_LEITURA[k]()}catch(e){}});
   const aberta=ligaAberta();if(!aberta||!(LIGA_TELA[aberta.id]||[]).some(k=>l.includes(k)))return;
   clearTimeout(mudou.t);mudou.t=setTimeout(()=>{if(ligaAberta()===aberta)aberta.aoAbrir()},30);
 }
+/** Saiu do portal: nada do que foi lido fica na memória para quem entrar depois. */
+function ligaEsquece(){
+  try{cacheLocal.limpar();cb.doCache=null}catch(e){}
+  Object.values(LIGA_LEITURA).forEach(f=>{try{f()}catch(e){}});
+  try{ucq.atual=null;$('ucRes').innerHTML='';$('ucCands').innerHTML='';$('ucQ').value=''}catch(e){}
+  try{lfnl.lista=null;cli.volta=null;janelasFecham();avisa('')}catch(e){}
+}
 const ligaAberta=()=>(MENU[catAtual]||{itens:[]}).itens.find(i=>i.id===ultimoItem[catAtual]);
 /** "Também atualizei: …" com o que o script mudou junto (já em HTML; no máximo 8). */
 function tambemTxt(l,semTitulo){l=(l||[]).filter(Boolean);if(!l.length)return '';const av=l.filter(x=>/^⚠️/.test(x)),ok=l.filter(x=>!/^⚠️/.test(x)),j=x=>x.slice(0,8).map(anaEsc).join(' · ')+(x.length>8?` · e mais ${x.length-8}`:'');
   return [ok.length?(semTitulo?'':'🔗 Também atualizei: ')+j(ok):'',av.length?j(av):''].filter(Boolean).join('<br>')}
+/** Aviso curto embaixo da tela (HTML). o = { bt: [texto, função(botão)], fica: não some sozinho }. Vazio = tira. */
+function avisa(html,o){
+  o=o||{};clearTimeout(avisa.t);$('avisoGTx').innerHTML=html||'';$('avisoG').classList.toggle('hidden',!html);
+  const b=$('avisoGBt');b.classList.toggle('hidden',!o.bt);b.disabled=false;if(o.bt){b.textContent=o.bt[0];b.onclick=()=>o.bt[1](b)}
+  if(html&&!o.fica)avisa.t=setTimeout(()=>$('avisoG').classList.add('hidden'),12000);
+}
+$('avisoGX').onclick=()=>avisa('');
 const IR={   // tipo: [área, abrir]
   ficha:['cli',id=>fichaIr(id)],
-  cad:['cad',async id=>{const l=await cliGarantirLista(),c=l.find(x=>x.id===id);if(c){cli.paraEditar=c;cli.formAberto=false;abrir('cli','registrar')}}],
+  cad:['cad',async id=>{const l=await cliGarantirLista(),c=l.find(x=>x.id===id);if(c)cliEditarDe(c)}],
   uc:['cli',uc=>{abrir('cli','uc');if(uc){$('ucQ').value=uc;$('ucForm').requestSubmit()}}],
   cob:['cob',uc=>cbIr(uc)],
   rat:['rat',v=>{const [ug,uc]=String(v).split('|');abrir('ana','rateio');setTimeout(()=>ratIr(ug,uc||''),0)}],
@@ -3360,6 +3393,12 @@ const irPode=t=>!!IR[t]&&areasPermitidas().includes(IR[t][0]);
 const irBt=(tipo,valor,texto,classe)=>irPode(tipo)?`<button type="button" class="${classe||'vai'}" data-vai="${tipo}:${anaEsc(valor)}">${anaEsc(texto)}</button>`:'';
 /** O nome vira o caminho para a outra tela; sem acesso, fica só o texto. */
 const irNome=(tipo,valor,texto)=>valor&&irPode(tipo)?irBt(tipo,valor,texto):anaEsc(texto);
+/** Os botões para ver o mesmo cliente nas outras telas. o = { id (cadastro), uc, ug (usina), k (chave das Cobranças; '' = não tem), menos: [a tela em que a pessoa já está] }. */
+function irBarra(o){
+  const uc=o.uc||'',l=[['ficha',o.id,'Ficha do cliente'],['uc',uc,'Consultar UC'],['cob',o.k===undefined?uc:o.k,'Cobranças'],['rat',o.ug||uc?(o.ug||'')+'|'+uc:'','Rateio'],['leitor',uc,'Faturas lidas'],['contas',uc,'Contas a pagar']]
+    .filter(x=>x[1]&&!(o.menos||[]).includes(x[0])).map(x=>irBt(x[0],x[1],x[2],'cb-passo')).filter(Boolean);
+  return l.length?`<div class="ir-barra"><span>Ver em</span>${l.join('')}</div>`:'';
+}
 async function irPara(tipo,valor){
   if(!irPode(tipo))return;
   if(tipo!=='ficha'&&tipo!=='cob')janelasFecham();
@@ -3373,6 +3412,11 @@ document.addEventListener('click',async e=>{
 },true);
 /** Abre a ficha do cliente por cima de qualquer tela (lê o cadastro antes, se precisar). */
 async function fichaIr(id){await cliGarantirLista();if(!(cli.lista||[]).some(c=>c.id===id))throw new Error('esse cliente não está mais no cadastro');janelasFecham();fichaAbrir(id)}
+/** Histórico do Leitor só com as faturas desta UC. */
+function lfhIr(uc){lfh.filtro=$('lfhFiltro').value='todas';lfh.busca=$('lfhBusca').value=uc;if(lfh.linhas)lfhRender();lfh.rola=true;lfhRola()}
+function lfhRola(){if(lfh.rola&&lfh.linhas){lfh.rola=false;setTimeout(()=>$('lfHist').scrollIntoView({block:'start'}),50)}}
+/** Editar o cadastro a partir de outra tela: depois de salvar (ou cancelar), volta para ela. */
+function cliEditarDe(c){const a=ligaAberta();cli.volta=a&&!(catAtual==='cli'&&/^(tabela|registrar)$/.test(a.id))?[catAtual,a.id]:null;cli.paraEditar=c;cli.formAberto=false;abrir('cli','registrar')}
 /** Abre a ficha de cobranças pela UC (nova ou antiga) ou pela chave do cliente. */
 async function cbIr(uc){
   if(!cb.dados||cb.doCache){await hjEspera(()=>!cb.carregando);if(!cb.dados||cb.doCache)await cbCarregar()}
@@ -3423,11 +3467,12 @@ async function cliCarregar(){
   cli.lista=r.clientes;cli.usinas=r.usinas||[];cliRender();
 }
 function cliPlanos(){const sel=$('cl_plano');if(!sel.options.length)sel.innerHTML='<option value="">—</option>'+cfg.planos.map(p=>`<option>${anaEsc(p.nome)}</option>`).join('')}
-function cliAbrir(){if(!cli.lista)cliCarregar();else cliRender()}
+function cliAbrir(){if(!cli.lista)cliCarregar().then(cdfAbrir);else{cliRender();cdfAbrir()}}
 function cliAbrirRegistro(){
   cliPlanos();
   if(cli.paraEditar){const c=cli.paraEditar;cli.paraEditar=null;cliEditar(c)}   // veio do "Editar" da tabela
   else if(!cli.formAberto)cliEditar(null);                                         // formulário limpo para um cliente novo
+  if(!cli.lista)cliGarantirLista().then(()=>{const o=$('cl_ug').selectedOptions[0],v=$('cl_ug').value,t=o?o.textContent:'';cliUsinas(v,v||/sem UC geradora/.test(t)?t.replace(/ \(sem UC geradora no Rateio\)$/,''):'')}).catch(()=>{});   // as usinas para escolher
 }
 function cliRender(){
   $('cliCompletar').classList.toggle('hidden',!cliContrato());
@@ -3446,11 +3491,55 @@ function cliRender(){
       <td data-l="Cidade">${anaEsc(c.cidade)}${c.uf?'/'+anaEsc(c.uf):''}</td>
       <td class="uc" data-l="UC">${anaEsc(c.uc)}${c.distribuidora?`<small>${anaEsc(c.distribuidora)}</small>`:''}</td>
       <td data-l="Desconto">${c.descPct?`${anaEsc(String(c.descPct).replace('.',','))}%<small>sobre ${c.descSobre==='total'?'o valor total':'o injetado'}</small>`:'—'}</td>
-      <td data-l="Status">${c.status?`<span class="cli-st ${/CONECTAD/i.test(c.status)?'ok':/CANCEL/i.test(c.status)?'err':''}">${anaEsc(c.status)}</span>`:''}${c.usina?`<small>${anaEsc(c.usina)}</small>`:''}</td>
+      <td data-l="Status">${c.status?`<span class="cli-st ${/CONECTAD/i.test(c.status)?'ok':/CANCEL/i.test(c.status)?'err':''}">${anaEsc(c.status)}</span>`:''}${c.usina?`<small>${anaEsc(c.usina)}</small>`:''}${cliForaDaUsina(c)}</td>
       <td data-l="Vendedor">${anaEsc(c.vendedor)}</td>
       <td><div class="ana-acoes"><button type="button" data-fi="${anaEsc(c.id)}">Ficha</button>${podeCad?`<button type="button" data-ed="${anaEsc(c.id)}">Editar</button><button type="button" class="perigo" data-ex="${anaEsc(c.id)}">Excluir</button>`:''}</div></td>
     </tr>`).join(''):`<tr><td colspan="8" class="ana-vazio">${cli.lista.length?'Nenhum cliente com essa busca.':'Nenhum cliente cadastrado ainda. Clique em “＋ Registrar cliente”.'}</td></tr>`;
   $('cliRodape').innerHTML=`<span>${lista.length} de ${cli.lista.length} cliente${cli.lista.length===1?'':'s'}</span><span></span>`;
+}
+/* ===== Cadastro × planilha de controle: o que está diferente nos dois (a planilha pela cópia que as Cobranças fazem, de hora em hora). A planilha só é lida. ===== */
+const cdf={r:null,abertos:new Set(),lendo:false,msg:'',faz:''};
+async function cdfAbrir(){
+  const pode=areasPermitidas().includes('cad');$('cdfBox').classList.toggle('hidden',!pode||cdf.velho===true);if(!pode||cdf.velho||cdf.lendo)return;
+  if(cdf.r){cdfRender();return}
+  cdf.lendo=true;$('cdfRes').className='';$('cdfRes').textContent='conferindo…';
+  const r=await sheetApi('cli_dif',{dados:{}},{espera:90000});cdf.lendo=false;
+  if(!r||!r.ok){cdf.velho=/ação desconhecida/.test((r&&r.erro)||'');$('cdfBox').classList.toggle('hidden',cdf.velho);$('cdfRes').textContent='não consegui conferir agora';$('cdfCorpo').innerHTML='<p>⚠️ '+anaEsc((r&&r.erro)||'sem resposta da planilha')+'</p>';return}
+  cdf.r=r;cdfRender();
+}
+function cdfRender(){
+  const r=cdf.r,E=anaEsc,n=r.l.length,ps=(k,a,b)=>k+' '+(k===1?a:b),dis=cdf.faz?' disabled':'';
+  const tem=n||r.fora;$('cdfRes').className=tem?'tem':'';
+  $('cdfRes').textContent=r.semCopia?'a planilha de controle ainda não foi lida':[n?ps(n,'diferença','diferenças'):'',r.fora?ps(r.fora,'cliente só na planilha','clientes só na planilha'):''].filter(Boolean).join(' · ')||'tudo igual ✓';
+  if(r.semCopia){$('cdfCorpo').innerHTML='<p>Abra Clientes → Cobranças e clique em Atualizar: o portal lê a planilha de controle e a comparação aparece aqui.</p>';return}
+  let h=cdf.msg?`<p class="cdf-m" role="status">${cdf.msg}</p>`:'';
+  h+=`<p>O que a equipe muda na planilha de controle entra sozinho no cadastro, de hora em hora. Aqui fica o que já estava diferente ou foi mudado nos dois lugares${r.copia?' (planilha lida em '+E(r.copia)+')':''}. “Usar o da planilha” muda o cadastro e, com ele, o Rateio e as Cobranças; a planilha não é alterada.</p>`;
+  const g={};r.l.forEach((x,i)=>{(g[x.campo]=g[x.campo]||[]).push([x,i])});
+  Object.keys(g).forEach(c=>{const l=g[c],pod=l.filter(([x])=>x.pode).length,ab=cdf.abertos.has(c)||Object.keys(g).length===1;
+    h+=`<details class="rat-probgrupo" data-cdf="${E(c)}"${ab?' open':''}><summary><b>${E(l[0][0].rot)}</b> <small>(${l.length})</small></summary>${l.length>1?`<div class="todos">${pod?`<button type="button" class="cb-passo" data-cdf-op="usar" data-cdf-c="${E(c)}"${dis}>Usar o da planilha ${pod===l.length?'em todos ('+pod+')':'nos '+pod+' que dá'}</button>`:''}<button type="button" class="cb-passo sec" data-cdf-op="manter" data-cdf-c="${E(c)}"${dis}>Manter o do portal em todos</button></div>`:''}
+      <table class="cdf-t"><thead><tr><th>Cliente</th><th>No portal</th><th>Na planilha</th><th></th></tr></thead><tbody>${l.map(([x,i])=>`<tr><td>${irNome('ficha',x.id,x.nome)}<small>UC ${E(x.uc)}</small></td><td data-l="No portal">${E(x.aqui)}</td><td data-l="Na planilha">${E(x.la)}</td>
+        <td><div class="ac">${x.pode?`<button type="button" class="cb-passo" data-cdf-op="usar" data-cdf-i="${i}"${dis}>Usar o da planilha</button>`:'<small>esta usina não está no Rateio</small>'}<button type="button" class="cb-passo sec" data-cdf-op="manter" data-cdf-i="${i}"${dis}>Manter o do portal</button></div></td></tr>`).join('')}</tbody></table></details>`});
+  if(r.fora)h+=`<div class="rat-probgrupo"><b>Só na planilha de controle</b> <small>(${r.fora})</small><p style="margin:6px 0">${r.foraNomes.map(E).join(' · ')}${r.fora>r.foraNomes.length?' · e mais '+(r.fora-r.foraNomes.length):''}. ${cliContrato()?'<button type="button" class="vai" data-cdf-comp>Completar pela planilha</button> cadastra todos.':'Quem é TI ou Admin cadastra todos em “Completar pela planilha de controle”.'}</p></div>`;
+  if(r.so.length)h+=`<details class="rat-probgrupo" data-cdf="so"${cdf.abertos.has('so')?' open':''}><summary><b>Conectados que só estão no portal</b> <small>(${r.so.length})</small></summary><p style="margin:6px 0">Não achei a UC deles na aba CLIENTES: ${r.so.map(x=>irNome('ficha',x.id,x.nome)).join(' · ')}</p></details>`;
+  if(r.ult)h+=`<details class="rat-probgrupo" data-cdf="ult"${cdf.abertos.has('ult')?' open':''}><summary><b>O que veio da planilha por último</b> <small>(${ps(r.ult.n,'mudança','mudanças')} em ${E(r.ult.em)})</small></summary><ul>${r.ult.l.map(x=>`<li>${E(x)}</li>`).join('')}</ul></details>`;
+  $('cdfCorpo').innerHTML=h;
+}
+$('cdfCorpo').addEventListener('toggle',e=>{const d=e.target.closest('details[data-cdf]');if(d)d.open?cdf.abertos.add(d.dataset.cdf):cdf.abertos.delete(d.dataset.cdf)},true);
+$('cdfCorpo').addEventListener('click',async e=>{
+  if(e.target.closest('[data-cdf-comp]')){$('cliCompletar').click();return}
+  const b=e.target.closest('button[data-cdf-op]');if(!b||cdf.faz)return;
+  const op=b.dataset.cdfOp,l=(b.dataset.cdfI!=null?[cdf.r.l[+b.dataset.cdfI]]:cdf.r.l.filter(x=>x.campo===b.dataset.cdfC)).filter(x=>x&&(op==='manter'||x.pode));if(!l.length)return;
+  if(l.length>1&&!confirm(op==='usar'?`Usar o valor da planilha de controle em ${l.length} clientes (${l[0].rot})?\n\nO cadastro muda e o Rateio e as Cobranças acompanham. A planilha não é alterada.`:`Manter o do portal em ${l.length} clientes (${l[0].rot})?\n\nEssas diferenças somem da lista até alguém mudar a planilha de novo.`))return;
+  cdf.faz=op;cdf.msg=op==='usar'?'Mudando o cadastro…':'Guardando…';cdfRender();
+  const r=await sheetApi('cli_dif',{dados:{op,l:l.map(x=>({id:x.id,campo:x.campo}))}},{espera:120000});cdf.faz='';
+  if(!r||!r.ok){cdf.msg='⚠️ '+anaEsc((r&&r.erro)||'sem resposta da planilha');if(!r||/atualize a lista/.test(r.erro||'')){cdf.r=null;cdfAbrir()}else cdfRender();return}
+  cdf.msg=op==='usar'?`✓ ${r.n===1?'1 cadastro mudado':r.n+' mudanças no cadastro'}.${r.tambem&&r.tambem.length?'<br>'+tambemTxt(r.tambem):''}`:`✓ ${r.n===1?'1 diferença mantida':r.n+' diferenças mantidas'}: fica o do portal.`;
+  cdf.r=r;if(r.clientes)cli.lista=r.clientes;if(op==='usar')mudou('cadastro',['cli','dif']);cliRender();cdfRender();
+});
+/** O Rateio põe o cliente em outra usina: aparece embaixo da usina do cadastro (só para quem usa o Rateio). */
+function cliForaDaUsina(c){
+  const l=c.noRateio||[];if(!l.length||!irPode('rat')||l.some(x=>soDig(x.ug)===soDig(c.ug)))return '';
+  return `<small class="cli-rat">⚠️ no Rateio: ${irNome('rat',l[0].ug+'|'+(c.uc||c.ucAntiga),l.map(x=>x.usina||x.ug).join(' e '))}</small>`;
 }
 function cliErroCampo(k,msg){const el=$('cl_'+k);el.classList.toggle('err',!!msg);el.setAttribute('aria-invalid',msg?'true':'false');el.parentElement.querySelector('small').textContent=msg||''}
 /* Vendedor do cliente: lista das pessoas ativas na aba Usuários (vem da planilha); o nome que já estava gravado continua na lista */
@@ -3483,7 +3572,7 @@ function cliEditar(c){cli.fatArq=null;try{$('cliOferta').classList.add('hidden')
   $('cliSt').textContent='';$('cliSt').className='st';
   $('cl_nome').focus({preventScroll:true});
 }
-function cliFechar(irParaTabela){cli.editando=null;cli.formAberto=false;if(irParaTabela)abrir('cli','tabela')}
+function cliFechar(irParaTabela){const v=cli.volta;cli.editando=null;cli.formAberto=false;if(irParaTabela){cli.volta=null;v?abrir(v[0],v[1]):abrir('cli','tabela')}}
 function cliValidar(){
   const d={};CLI_CAMPOS.forEach(k=>{d[k]=$('cl_'+k).value.replace(/\s+/g,' ').trim();cliErroCampo(k,'')});
   d.uf=d.uf.toUpperCase();let ok=true;const erro=(k,m)=>{cliErroCampo(k,m);if(ok)$('cl_'+k).focus();ok=false};
@@ -3523,9 +3612,11 @@ $('cliForm').addEventListener('submit',async e=>{
     cliEditar(null);cli.fatArq=null;
     $('cliRegSub').textContent='✓ Cliente cadastrado: '+r.cliente.nome+'. Pode registrar o próximo.';
     cliOferecerProposta(r.cliente,arqFatura);
-  }else{          // alteração: volta para a tabela
+  }else{          // alteração: volta para a tela de onde veio (a tabela, quando foi por ela)
     cliFechar(true);$('cliSub').textContent='✓ Cliente alterado: '+r.cliente.nome;
   }
+  const tb=tambemTxt(r.tambem);if(tb||!r.criado)avisa('✓ '+anaEsc(r.criado?'Cliente cadastrado: ':'Cliente alterado: ')+'<b>'+anaEsc(r.cliente.nome)+'</b>'+(tb?'<br>'+tb:''));
+  mudou('cadastro',['cli']);
 });
 /* Preencher o cadastro pela fatura (mesmo leitor do gerador de propostas: PDF ou foto) */
 $('cliFatBtn').onclick=()=>$('cliFatFile').click();
@@ -3560,7 +3651,7 @@ $('cliFatFile').addEventListener('change',async e=>{
   st.className=pos.length?'ok':'err';
   st.textContent=pos.length||dif.length?partes.join(' '):'⚠️ Não reconheci os dados nessa fatura. Preencha à mão ou tente outro arquivo.';
 });
-$('cliNovo').onclick=()=>{cli.formAberto=false;abrir('cli','registrar')};
+$('cliNovo').onclick=()=>{cli.formAberto=false;cli.volta=null;abrir('cli','registrar')};
 // escolher o plano preenche o desconto com o % do plano (se estava vazio ou era o do plano anterior); dá para mudar à mão
 $('cl_plano').addEventListener('change',e=>{
   const pd=n=>{const p=cfg.planos.find(x=>x.nome===n);return p?String(p.desc):''};
@@ -3585,12 +3676,11 @@ $('cliCompletar').onclick=async()=>{
   bt.disabled=false;bt.textContent=txt0;
   if(!r||!r.ok){$('cliErro').textContent='⚠️ '+((r&&r.erro)||'não deu para completar');$('cliErro').style.display='block';return}
   st.textContent=`✓ ${r.novos} cliente${r.novos===1?'':'s'} cadastrado${r.novos===1?'':'s'} e ${r.campos} campo${r.campos===1?'':'s'} completado${r.campos===1?'':'s'}`+(r.rateio?` · ${r.rateio} beneficiária${r.rateio===1?'':'s'} no Rateio`:'');
-  try{cb.dados=null}catch(e){}if(typeof rat!=='undefined')rat.dados=null;
-  cliCarregar();
+  mudou('cadastro',['cli']);cliCarregar();
 };
 $('cliVerTabela').onclick=()=>abrir('cli','tabela');
 $('cliCancelar').onclick=()=>cliFechar(true);
-$('cliAtualizar').onclick=cliCarregar;
+$('cliAtualizar').onclick=()=>{cdf.r=null;cdf.msg='';cliCarregar().then(cdfAbrir)};
 $('cliBusca').oninput=e=>{cli.busca=e.target.value.trim();cliRender()};
 $('cl_doc').addEventListener('input',e=>{e.target.value=mascDoc(e.target.value)});
 $('cl_telefone').addEventListener('input',e=>{e.target.value=mascTel(e.target.value)});
@@ -3600,7 +3690,7 @@ $('cliCorpo').addEventListener('click',async e=>{
   const ed=e.target.closest('button[data-ed]'),ex=e.target.closest('button[data-ex]');
   // clicar na linha (fora dos botões Editar/Excluir) abre a ficha
   if(!ed&&!ex){const tr=e.target.closest('tr[data-id]');if(tr&&!e.target.closest('a'))fichaAbrir(tr.dataset.id);return}
-  if(ed){const c=cli.lista.find(x=>x.id===ed.dataset.ed);if(c){cli.paraEditar=c;cli.formAberto=false;abrir('cli','registrar')}return}
+  if(ed){const c=cli.lista.find(x=>x.id===ed.dataset.ed);if(c)cliEditarDe(c);return}
   if(!ex)return;
   const c=cli.lista.find(x=>x.id===ex.dataset.ex);if(!c)return;
   // confirmação em dois toques no próprio botão (sem janela do navegador)
@@ -3609,8 +3699,17 @@ $('cliCorpo').addEventListener('click',async e=>{
   const r=await sheetApi('cli_excluir',{id:c.id},{espera:60000});
   if(!r||!r.ok){ex.disabled=false;ex.textContent='Excluir';delete ex.dataset.conf;$('cliErro').textContent='⚠️ '+((r&&r.erro)||'não foi possível excluir');$('cliErro').style.display='block';return}
   cli.lista=cli.lista.filter(x=>x.id!==c.id);if(cli.editando===c.id)cliFechar(false);cliRender();
-  $('cliSub').textContent='✓ Cliente excluído: '+c.nome;
+  $('cliSub').textContent='✓ Cliente excluído: '+c.nome;mudou('cadastro',['cli']);
+  // continua recebendo crédito no Rateio: não tiro sozinho, só ofereço
+  const l=r.noRateio||[],us=l.map(x=>x.usina||x.ug).join(' e ');
+  if(l.length)avisa(`✓ Cliente excluído: <b>${anaEsc(c.nome)}</b><br>⚠️ A UC continua no Rateio, recebendo da usina ${irNome('rat',l[0].ug+'|'+l[0].uc,us)}.`,{fica:true,bt:['Encerrar no Rateio',async b=>{
+    b.disabled=true;b.textContent='Encerrando…';const ult=mesAntes(),feito=[];let erro='';
+    for(const x of l){const q=await sheetApi('rat_benef',{dados:{op:'encerrar',l:x.l,uc:x.uc,ug:x.ug,ultimo:ult,motivo:'cliente excluído do cadastro'}},{espera:60000});if(q&&q.ok)feito.push(x);else erro=(q&&q.erro)||'não foi possível encerrar'}
+    if(feito.length)mudou('cadastro',['cli']);
+    avisa(erro?'⚠️ '+anaEsc(erro)+'. Abra o Rateio para encerrar por lá.':`✓ ${anaEsc(c.nome)} recebe da usina ${anaEsc(us)} só até ${ratMesTxt(+ult.replace('-',''))}. Falta salvar e enviar o rateio novo para a RGE.`)}]});
 });
+/** O mês passado, AAAA-MM. */
+const mesAntes=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 
 /* Motor do rateio — mesmas contas do Excel Fluxo_Rateio.xlsx (aba "Arquivo Cálculo de Rateio").
    D = geração estimada (kWh); cada linha: consumo (N), minimo (Q), fator (W), manual (AB, fração ou null). */
@@ -4097,7 +4196,7 @@ async function lfhCarregar(){
   if(!lfh.linhas)$('lfhCorpo').innerHTML='<p class="lf-hist-vazio">Carregando…</p>';
   const r=await sheetApi('fat_hist',{dados:{max:800}},{espera:60000});
   if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler o histórico';if(/desconhecida/.test(e))e='atualize o script da planilha do portal (versão 90) para ver o histórico';$('lfhCorpo').innerHTML='<p class="lf-hist-vazio">⚠️ '+anaEsc(e)+'</p>';return}
-  lfh.linhas=r.linhas||[];lfhRender();
+  lfh.linhas=r.linhas||[];lfhRender();lfhRola();
 }
 function lfhFiltradas(){
   const sem=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=sem(lfh.busca),qd=lfDig(lfh.busca);
@@ -5365,7 +5464,7 @@ $('impBtn').onclick=async()=>{
 $('anaImportar').onclick=()=>abrir('cli','importar');
 
 /* ===== Ficha do cliente: tudo de um cliente num lugar só ===== */
-const ficha={id:null,cache:{},volta:null};
+const ficha={id:null,cache:{},lig:{},volta:null};
 function fichaAbrir(id){
   const c=(cli.lista||[]).find(x=>x.id===id);if(!c)return;
   ficha.id=id;ficha.volta=document.activeElement;
@@ -5377,13 +5476,41 @@ function fichaAbrir(id){
   $('fichaModal').querySelector('.ficha').focus({preventScroll:true});
   if(ficha.cache[id])fichaRender(ficha.cache[id]);
   else $('fichaCorpo').innerHTML='<div class="ficha-carregando">Buscando propostas, termos e contas deste cliente…</div>';
-  fichaCarregar(id);
+  fichaCarregar(id);fichaLigado(id);
 }
 async function fichaCarregar(id){
   const r=await sheetApi('cli_ficha',{id},{espera:60000});
   if(ficha.id!==id)return;   // a pessoa já abriu outro cliente
   if(!r||!r.ok){if(!ficha.cache[id])$('fichaCorpo').innerHTML=`<div class="alert" style="display:block">⚠️ ${anaEsc((r&&r.erro)||'não foi possível abrir a ficha')}</div>`;return}
   ficha.cache[id]=r;fichaRender(r);
+}
+/* O que as outras telas sabem do cliente: cobranças, faturas lidas, Rateio e o histórico das mudanças (num pedido à parte, para a ficha abrir logo) */
+async function fichaLigado(id){
+  const r=await sheetApi('cli_ligado',{id},{espera:60000});
+  if(r&&r.ok)ficha.lig[id]=r;else if(!ficha.lig[id])ficha.lig[id]={erro:(r&&r.erro)||'sem resposta da planilha'};
+  if(ficha.id===id)fichaLigRender();
+}
+function fichaLigRender(){
+  const el=$('fichaLig'),r=ficha.cache[ficha.id],g=ficha.lig[ficha.id];if(!el||!r)return;const c=r.cliente,E=anaEsc,uc=c.uc||c.ucAntiga,kw=v=>v==null?'—':Math.round(v).toLocaleString('pt-BR');
+  $('fichaVer').innerHTML=irBarra({uc,ug:c.ug,k:g&&!g.erro?g.k:undefined,menos:['ficha']});
+  if(!g){el.innerHTML='<div class="ficha-carregando">Buscando as cobranças, as faturas e o rateio…</div>';return}
+  if(g.erro){el.innerHTML=/desconhecida/.test(g.erro)?'':`<div class="alert" style="display:block">⚠️ Não consegui ler as cobranças, as faturas e o rateio: ${E(g.erro)}</div>`;return}
+  const tab=(cab,lin)=>`<div class="ana-tabela cb-hist"><div class="ana-scroll"><table><thead><tr>${cab.map(x=>`<th${x[1]?' class="num"':''}>${x[0]}</th>`).join('')}</tr></thead><tbody>${lin.join('')}</tbody></table></div></div>`;
+  const bloco=(tit,ir,corpo)=>`<section class="ficha-bloco"><h3>${tit}${ir||''}</h3>${corpo}</section>`;let h='';
+  const pode=a=>areasPermitidas().includes(a);   // "Ver como": o script responde pelo perfil de verdade
+  if(g.cobrancas&&(pode('cob')||pode('ana'))){   // com a tela Cobranças já lida, vale a linha dela (tem o prazo da próxima leitura)
+    const n=cb.dados&&cb.cli[g.k],L=n?n.lista.filter(x=>!x.fora).slice(-6).reverse().map(x=>({c:x.c,v:x.v,venc:x.cob,e:x.f||x.e})):g.cobrancas;
+    h+=bloco('Cobranças',g.k?irBt('cob',g.k,'abrir tudo'):'',L.length?tab([['Mês'],['Valor',1],['Vencimento'],['Situação']],L.map(x=>`<tr><td data-l="Mês">${fxMesNome(x.c)}</td><td class="num" data-l="Valor">${x.v>0?brl(x.v):'—'}</td><td data-l="Vencimento">${x.venc?anaDataBR(x.venc):'—'}</td><td data-l="Situação"><span class="cb-st ${E(x.e)}">${E(CB_ST[x.e]||x.sit)}</span></td></tr>`)):'<div class="ficha-vazio">Nenhuma cobrança deste cliente ainda.</div>');
+  }
+  if(g.faturas&&(pode('lei')||pode('cob')))h+=bloco('Faturas da RGE lidas',uc?irBt('leitor',uc,'ver no Leitor'):'',g.faturas.length?tab([['Ref.'],['Vencimento'],['Conta RGE',1],['Consumo',1],['Injetada',1],['Saldo',1],['% da usina',1],['']],g.faturas.map(f=>`<tr><td data-l="Ref."><b>${ratMesTxt(f.mes)}</b></td><td data-l="Vencimento">${E(f.venc)||'—'}</td><td class="num" data-l="Conta RGE">${f.valor!=null?brl(f.valor):'—'}</td>
+    <td class="num" data-l="Consumo">${kw(f.consumo)}</td><td class="num" data-l="Injetada">${kw(f.injetada)}</td><td class="num" data-l="Saldo">${kw(f.saldo)}</td><td class="num" data-l="% da usina">${f.part!=null?String(Math.round(f.part*100)/100).replace('.',',')+'%':'—'}</td><td>${cbBtPdf({uc:f.uc,ref:String(f.mes).slice(0,4)+'-'+String(f.mes).slice(4),pdf:f.pdf})}</td></tr>`)):'<div class="ficha-vazio">Nenhuma fatura desta UC foi lida no Leitor ainda.</div>');
+  if(g.rateio&&pode('rat')){
+    const viva=g.rateio.filter(x=>x.viva),dif=viva.length&&soDig(c.ug)&&!viva.some(x=>soDig(x.ug)===soDig(c.ug));
+    h+=bloco('Rateio',uc?irBt('rat',(viva[0]||{ug:c.ug||''}).ug+'|'+uc,'abrir o Rateio'):'',(g.rateio.length?tab([['Usina'],['Recebe'],['No último rateio',1]],g.rateio.map(x=>`<tr><td data-l="Usina">${irNome('rat',x.ug+'|'+uc,x.usina)}</td><td data-l="Recebe">${x.viva?(x.inicio?'desde '+ratMesTxt(x.inicio):'sim')+(x.termino?', até '+ratMesTxt(x.termino):''):'até '+ratMesTxt(x.termino)}</td><td class="num" data-l="No último rateio">${x.ult?ratP(x.ult.pct)+' · '+ratMesTxt(x.ult.mes)+(x.ult.sit?'<small>'+E(x.ult.sit)+'</small>':''):'—'}</td></tr>`))
+      :'<div class="ficha-vazio">Esta UC não está em nenhuma usina no Rateio.</div>')+(dif?`<p class="ficha-av">⚠️ No cadastro a usina é ${E(c.usina||c.ug)}. Acerte no Rateio, em Ver problemas, ou no Editar.</p>`:''));
+  }
+  el.innerHTML=h;cbLigaPdf(el);
+  $('fichaHist').innerHTML=g.hist.length?`<details class="ficha-bloco ficha-hist"><summary>Histórico deste cliente<span>${g.hist.length===20?'as 20 últimas mudanças':g.hist.length===1?'1 mudança':g.hist.length+' mudanças'}</span></summary><ul>${g.hist.map(x=>`<li><small>${E(x.em)}${x.quem?' · '+E(x.quem):''}${x.causa?' · '+E(x.causa):''}</small><b>${E(x.onde)}:</b> ${E(x.que)}${x.de||x.para?' · '+(E(x.de)||'(vazio)')+' → '+(E(x.para)||'(vazio)'):''}</li>`).join('')}</ul></details>`:'';
 }
 function fichaFechar(){
   if($('fichaModal').classList.contains('hidden'))return;
@@ -5436,15 +5563,17 @@ function fichaRender(r){
     ${verContas?`<div class="ficha-kpi"><small>Contas em aberto</small><b>${brl(soma(abertas))}</b></div>
     <div class="ficha-kpi${vencidas.length?' alerta':''}"><small>Vencidas</small><b>${vencidas.length?vencidas.length+' · '+brl(soma(vencidas)):'0'}</b></div>`:''}
   </div>`;
+  h+='<div id="fichaVer"></div>';
   h+=`<section class="ficha-bloco"><h3>Dados do cadastro<span>${E(c.criadoEm?'desde '+c.criadoEm.slice(0,10):'')}</span></h3><div class="ficha-dados">
     ${campo('Telefone',fone)}${campo('E-mail',c.email?`<a href="mailto:${E(c.email)}">${E(c.email)}</a>`:'')}
     ${campo('CPF/CNPJ',E(c.doc))}${campo('Endereço',E(c.endereco))}${campo('Cidade',E([c.cidade,c.uf].filter(Boolean).join('/')))}${campo('CEP',E(c.cep))}
     ${campo('UC',E(c.uc))}${campo('UC antiga',E(c.ucAntiga))}${campo('Distribuidora',E(c.distribuidora))}${campo('Vendedor',E(c.vendedor))}
-    ${campo('Status',E(c.status))}${verRat?campo('Entrada no rateio',c.entrada?anaDataBR(c.entrada):'')+campo('Usina (investidor)',E(c.usina)):''}${campo('Responsável',E(c.responsavel))}
+    ${campo('Status',E(c.status))}${verRat?campo('Entrada no rateio',c.entrada?anaDataBR(c.entrada):'')+campo('Usina (investidor)',c.usina?irNome('rat',c.ug?c.ug+'|'+(c.uc||c.ucAntiga):'',c.usina):''):''}${campo('Responsável',E(c.responsavel))}
     ${campo('Desconto',c.descPct?E(String(c.descPct).replace('.',','))+'% sobre '+descSobre(c.descSobre):'')}${campo('Investidor (R$/kWh)',c.vlKwh?E(String(c.vlKwh).replace('.',',')):'')}
     ${campo('Consumo médio',c.consumo?E(c.consumo)+' kWh':'')}${campo('Tipo de fornecimento',E(c.fornecimento))}${campo('Origem do cadastro',E(c.origem))}
     ${campo('Cadastrado por',E(c.criadoPor))}${campo('Última alteração',E([c.atualizadoEm,c.atualizadoPor].filter(Boolean).join(' · ')))}
   </div></section>`;
+  h+='<div id="fichaLig" class="ficha-lig"></div>';
   if(k){
     const ktel=dig(k.celular);
     h+=`<section class="ficha-bloco"><h3>Na planilha de controle<span>aba CLIENTES</span></h3><div class="ficha-dados">
@@ -5472,14 +5601,15 @@ function fichaRender(r){
     r.termos.map(x=>`<tr><td><b>${E(x.numero||'—')}</b></td><td data-l="Gerado em">${E(x.data)}</td><td data-l="Consultor">${E(x.consultor)}</td><td data-l="Modalidade">${E(x.modalidade)}</td><td data-l="Assinatura">${E(x.assinatura)}</td><td class="num" data-l="Consumo">${ckm(x.consumo)}</td></tr>`).join('')}</tbody></table></div></div>`
     :'<div class="ficha-vazio">Nenhum termo gerado pelo portal para este cliente.</div>'}</section>`;
   if(verPos)h+=posBlocoHtml('fichaPos');
+  h+='<div id="fichaHist"></div>';
   if(r.avisos&&r.avisos.length)h+=`<p style="font-size:13px;color:var(--warn);margin:0">⚠️ ${r.avisos.map(E).join(' · ')}</p>`;
-  $('fichaCorpo').innerHTML=h;
+  $('fichaCorpo').innerHTML=h;fichaLigRender();
   if(verPos)posCarregar('fichaPos',[c.uc,c.ucAntiga,k&&k.uc,k&&k.ucAntiga],c.nome);
 }
 $('fichaFechar').onclick=fichaFechar;
 $('fichaModal').addEventListener('click',e=>{if(e.target===$('fichaModal'))fichaFechar()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fichaFechar()});
-$('fichaEditar').onclick=()=>{const c=(cli.lista||[]).find(x=>x.id===ficha.id);fichaFechar();if(c){cli.paraEditar=c;cli.formAberto=false;abrir('cli','registrar')}};
+$('fichaEditar').onclick=()=>{const c=(cli.lista||[]).find(x=>x.id===ficha.id);fichaFechar();if(c)cliEditarDe(c)};
 $('fichaCorpo').addEventListener('click',async e=>{const b=e.target.closest('button[data-pix]');if(!b)return;
   try{await navigator.clipboard.writeText(b.dataset.pix);b.textContent='Copiado ✓'}catch(x){b.textContent='Não deu para copiar'}
   setTimeout(()=>{b.textContent='Copiar PIX'},1800)});
@@ -5488,7 +5618,7 @@ $('fichaCorpo').addEventListener('click',async e=>{const b=e.target.closest('but
 async function cliGarantirLista(){
   if(cli.lista)return cli.lista;
   const r=await sheetApi('cli_listar',{},{espera:60000});
-  if(r&&r.ok){cli.lista=r.clientes;return cli.lista}
+  if(r&&r.ok){cli.lista=r.clientes;cli.usinas=r.usinas||[];return cli.lista}
   throw new Error((r&&r.erro)||'não foi possível ler o cadastro');
 }
 /** Liga uma caixa de busca do cadastro a um formulário. preencher(c) devolve {pos:[...], dif:[...]} */
