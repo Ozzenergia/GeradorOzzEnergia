@@ -857,6 +857,13 @@ function cnpjValido_(c) {
     for (let i = 0; i < n; i++) s += Number(c[i]) * p[i]; const r = s % 11; return r < 2 ? 0 : 11 - r; };
   return dv(12) === Number(c[12]) && dv(13) === Number(c[13]);
 }
+/** CPF/CNPJ que a planilha guardou como número: volta com o zero da frente que ela tira (1234567890 → 012.345.678-90) e com os pontos, quando os
+ *  dígitos verificadores conferem; senão fica como está. */
+function docInteiro_(v) {
+  const s = String(v == null ? '' : v).replace(/\.0+$/, '').trim(), c = s.padStart(11, '0'), j = s.padStart(14, '0');
+  if (!/^\d{8,14}$/.test(s)) return s;
+  return c.length === 11 && cpfValido_(c) ? c.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : cnpjValido_(j) ? j.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : s;
+}
 const PED_TIPOS_ARQ_ = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const PED_SIT_ = ['Aberto', 'Em andamento', 'Termo feito', 'Recusado', 'Alteração pedida', 'Aguardando assinatura', 'Assinado'];
 const normNome_ = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
@@ -2051,7 +2058,7 @@ function lerClientesExternos_(semCache) {
  *   - Repasse sem REF PGTO fica no mês da maioria das linhas do mesmo bloco da PGTO INVEST.
  *   - Num mês em que a fonte oficial já tem algum dado, ele não é estimado (pode ficar incompleto).
  * ========================================================= */
-const CACHE_FLUXO_ = 'fluxo_v1';
+const CACHE_FLUXO_ = 'fluxo_v2';
 const MESES_ = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
 /** Contas da RGE que mudaram de situação: o Fluxo de caixa guardado já mostra, sem ler a planilha toda de novo. l = [{ ucs: [], venc: 'AAAA-MM-DD', nome, sit }]. */
@@ -2648,7 +2655,7 @@ function asaasDadosCasamento_() {
     nomeDe[k] = t(o['Cliente']); addNome(o['Cliente'], k);
   });
   const kDe = u => ucK[dig(u)] || (dig(u).length >= 7 ? dig(u) : '');
-  const addDoc = (doc, uc) => { const d = dig(doc), k = kDe(uc); if ((d.length === 11 || d.length === 14) && k) (docK[d] = docK[d] || {})[k] = true; };
+  const addDoc = (doc, uc) => { const d = dig(docInteiro_(doc)), k = kDe(uc); if ((d.length === 11 || d.length === 14) && k) (docK[d] = docK[d] || {})[k] = true; };
   const ucCad = {};   // UCs que só estão no cadastro do portal (cliente novo, ainda fora da planilha de controle): só para a tela "UC dos clientes"
   try { cadastroLinhas_(abaCadastro_()).forEach(r => { if (!t(r[0])) return; const o = cadastroObj_(r);
     const kc = ucK[dig(o.uc)] || (dig(o.uc).length >= 7 ? dig(o.uc) : '');
@@ -6586,6 +6593,7 @@ const LIG_HIST_MAX_ = 9000;   // passou disso, saem as 3.000 linhas mais antigas
 const ligDig_ = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
 /** Compara documentos sem os zeros da frente (a planilha guarda CPF como número e perde o zero). */
 const ligDoc_ = v => ligDig_(v).replace(/^0+/, '');
+const ligForn_ = v => { const s = normAba_(v); return /MONO/.test(s) ? 'MONO' : /BI/.test(s) ? 'BI' : /TRI/.test(s) ? 'TRI' : ''; };   // "Trifásico", "TRI" e "trifasico" são o mesmo
 const ligNum_ = v => { const n = typeof v === 'number' ? v : Number(String(v == null ? '' : v).trim().replace(',', '.')); return isFinite(n) && n > 0 ? String(Math.round(n)) : ''; };
 const ligCanc_ = s => /CANCEL/i.test(String(s == null ? '' : s));
 /** AAAAMM + n meses; AAAAMM → "MM/AAAA"; "AAAA-MM-DD" → AAAAMM. */
@@ -6844,11 +6852,11 @@ function cadastroLigar_(a, c, mem) {
 
 /** Escreve o que ficou na memória: as linhas do Rateio que mudaram, as novas e o histórico. */
 function ligGravar_(mem) {
-  const B = mem.benef;
+  const B = mem.benef, cel = (x, k) => (k === 0 || k === 1 || k === 3) && typeof x === 'string' && /^\d+$/.test(x) ? "'" + x : limpa(x);   // UC e CPF só com números continuam texto (senão a planilha tira o zero da frente)
   if (B) {
-    Object.keys(B.mudou).map(Number).forEach(i => { if (i < B.n0) B.sh.getRange(i + 2, 1, 1, B.larg).setValues([B.v[i].map(limpa)]); });
+    Object.keys(B.mudou).map(Number).forEach(i => { if (i < B.n0) B.sh.getRange(i + 2, 1, 1, B.larg).setValues([B.v[i].map(cel)]); });
     const novas = B.v.slice(B.n0);
-    if (novas.length) B.sh.getRange(B.n0 + 2, 1, novas.length, B.larg).setValues(novas.map(r => r.map(limpa)));
+    if (novas.length) B.sh.getRange(B.n0 + 2, 1, novas.length, B.larg).setValues(novas.map(r => r.map(cel)));
     B.n0 = B.v.length; B.mudou = {};
   }
   if (!mem.hist.length) return;
@@ -7051,7 +7059,7 @@ function cadastroStatus_(uc, status, usuario, causa) {
 
 /** O que uma fatura lida sabe e está em branco neste cadastro: { doc, fornecimento, consumo } (só o que falta). */
 function cadastroFaltaNa_(o, f) {
-  const t = x => String(x == null ? '' : x).trim(), doc = t(f.doc).replace(/^(CPF|CNPJ)\s*/i, ''), campos = {}, hist = historicoValido_(f.historico).slice(-12).filter(h => h.kwh > 0);
+  const t = x => String(x == null ? '' : x).trim(), doc = docInteiro_(t(f.doc).replace(/^(CPF|CNPJ)\s*/i, '')), campos = {}, hist = historicoValido_(f.historico).slice(-12).filter(h => h.kwh > 0);
   if (!t(o.doc) && !/\*/.test(doc) && (cpfValido_(doc) || cnpjValido_(doc))) campos.doc = doc;   // número lido errado não entra (o cadastro não deixaria mais salvar)
   if (!t(o.fornecimento) && t(f.fornecimento)) campos.fornecimento = t(f.fornecimento);
   if (!ligNum_(o.consumo) && hist.length >= 6) campos.consumo = String(Math.round(hist.reduce((s, h) => s + h.kwh, 0) / hist.length));
@@ -8668,6 +8676,7 @@ function ratMudou_() {
  *   encerrar { l, uc, ug, ultimo (último mês em que recebe), motivo, cancelou } · reabrir { l, uc, ug } · mover { l, uc, ug, para, desde }
  *   cadastro { ids } põe no Rateio quem tem usina no cadastro e não está em nenhuma
  *   acertar  { ids, vale: 'cadastro' | 'rateio' } a usina do cadastro é uma e a do Rateio é outra · esvaziar { ids } tira do cadastro a usina em que já não recebe
+ *   dados    { ids, vale: 'cadastro' | 'rateio' } o CPF/CNPJ ou o tipo de fornecimento está diferente nos dois (o Anexo G usa o do Rateio)
  *   conectar { ids } status CONECTADO em quem já recebe crédito · cadastrar { ucs } põe no cadastro as beneficiárias que não estão nele
  *   cancelados { ids } encerra (último mês = o anterior) quem está cancelado no cadastro e ainda recebe
  * l = linha da aba, conferida pela UC e pela usina (se alguém mexeu na planilha, acha pela UC). Meses: AAAAMM, "AAAA-MM" ou "MM/AAAA".
@@ -8676,7 +8685,7 @@ function ratBenef(d, usuario) {
   const dig = ligDig_, t = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n || 200), op = t(d.op, 20), erro = (msg, mais) => Object.assign({ ok: false, erro: msg }, mais || {});
   const mesDe = x => { if (t(x) === '') return ''; const n = Number(ratMes_(t(x).replace(/^(\d{4})-(\d{2})$/, '$1$2'), 'America/Sao_Paulo')); return n > 200000 && n < 210000 && n % 100 >= 1 && n % 100 <= 12 ? n : null; };
   const numDe = x => { if (t(x) === '') return ''; const n = Number(t(x).replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
-  if (['incluir', 'salvar', 'encerrar', 'reabrir', 'mover', 'cadastro', 'acertar', 'esvaziar', 'conectar', 'cadastrar', 'cancelados'].indexOf(op) < 0) return erro('ação inválida');
+  if (['incluir', 'salvar', 'encerrar', 'reabrir', 'mover', 'cadastro', 'acertar', 'dados', 'esvaziar', 'conectar', 'cadastrar', 'cancelados'].indexOf(op) < 0) return erro('ação inválida');
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return erro('a planilha está gravando agora; tente de novo em 1 minuto');
   try {
@@ -8724,12 +8733,12 @@ function ratBenef(d, usuario) {
       let n = 0; mem.semRateio = true;
       (Array.isArray(d.ucs) ? d.ucs : []).slice(0, 300).forEach(uc => {
         const q = quem(uc), l = vivasDe(q.ucs); if (q.i >= 0 || !l.length) return;
-        const r = B.v[l[0]], doc = t(r[1], 20), cons = ligNum_(r[7]);
+        const r = B.v[l[0]], doc = docInteiro_(r[1]), cons = ligNum_(r[7]);
         cadastroMudar_(base, -1, { nome: t(r[5]) || t(r[0]), doc: docOk(doc) ? doc : '', uc: t(r[0]), distribuidora: 'RGE', ug: t(r[3]), usina: nomeU(l[0]), fornecimento: t(r[6], 40), consumo: cons ? String(cons) : '', origem: 'Rateio (beneficiária)' }, mem); n++;
       });
       if (!n) return erro('nada para cadastrar: atualize a página');
       mem.n = n;
-    } else if (['cadastro', 'acertar', 'esvaziar', 'conectar', 'cancelados'].indexOf(op) >= 0) {
+    } else if (['cadastro', 'acertar', 'dados', 'esvaziar', 'conectar', 'cancelados'].indexOf(op) >= 0) {
       let n = 0;
       (Array.isArray(d.ids) ? d.ids : []).slice(0, 300).forEach(id => {
         const i = base.linhas.findIndex(r => String(r[0]) === String(id)); if (i < 0) return;
@@ -8738,6 +8747,18 @@ function ratBenef(d, usuario) {
           l.forEach(k => ligEncerra_(mem, o, k, mesSoma_(mem.hoje, -1), 'cliente cancelado')); n++; } return; }
         if (op === 'conectar') { if (!ligCanc_(o.status) && !/^CONECTAD/i.test(o.status) && l.length) { noCadastro(q, { status: 'CONECTADO' }); n++; } return; }
         if (op === 'esvaziar') { if (dig(o.ug) && !l.some(k => dig(B.v[k][3]) === dig(o.ug))) { noCadastro(q, l.length === 1 ? { ug: t(B.v[l[0]][3]), usina: nomeU(l[0]) } : { ug: '', usina: '' }); n++; } return; }
+        if (op === 'dados') {   // passa a valer um só; o que falta num dos dois não é diferença
+          if (q.i !== i || ligCanc_(o.status)) return;
+          const campos = {}; let foi = false;
+          [[1, 'doc', ligDoc_, docOk], [6, 'fornecimento', ligForn_, ligForn_]].forEach(x => {
+            const ele = x[2](o[x[1]]), dif = l.filter(k => ele && x[2](B.v[k][x[0]]) && x[2](B.v[k][x[0]]) !== ele); if (!dif.length) return;
+            const v = d.vale === 'rateio' ? t(x[0] === 1 ? docInteiro_(B.v[dif[0]][1]) : B.v[dif[0]][x[0]], 40) : o[x[1]]; if (!x[3](v)) return;
+            if (d.vale === 'rateio') campos[x[1]] = v; else dif.forEach(k => { if (ligPut_(mem, o, k, x[0], v)) foi = true; });
+          });
+          if (Object.keys(campos).length) { noCadastro(q, campos); foi = true; }
+          if (foi) n++;
+          return;
+        }
         if (op === 'cadastro') {
           if (l.length || dig(o.ug).length < 7 || ligCanc_(o.status)) return;
           if (ligarRateio_(Object.assign({}, o, { ug: '', usina: '' }), o, mem)) n++;
@@ -9015,7 +9036,7 @@ function ratImportarControle(usuario, etapa) {
         (naPlan[dig(uc)] = naPlan[dig(uc)] || {})[dig(us.ug)] = true;
         const media = C.media >= 0 ? num(r[C.media]) : null;
         lista.push({ uc: uc, ks: [nova, antiga].map(dig).filter(u => u.length >= 7), us: us, nome: nome, nova: dig(nova).length >= 7 ? nova : '',
-          linha: [uc, C.doc >= 0 ? txt(r[C.doc]) : '', 'CONSÓRCIO', us.ug, us.nome, nome, '', media ? Math.round(media) : '', '', '', '', '',
+          linha: [uc, C.doc >= 0 ? docInteiro_(r[C.doc]) : '', 'CONSÓRCIO', us.ug, us.nome, nome, '', media ? Math.round(media) : '', '', '', '', '',
             'Importado da planilha de controle' + (antiga && dig(nova) ? ' · UC antiga ' + antiga : ''), ''] });
       });
       if (faz('benef')) {

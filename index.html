@@ -160,7 +160,7 @@ main.wide.xl{max-width:1560px}
 .ctl-t .tit small{display:block;color:var(--muted);font-size:12px}
 .ctl-nome{font:inherit;font-weight:700;background:none;border:none;padding:0;color:var(--ink);cursor:pointer;text-align:left}
 .ctl-nome:hover{text-decoration:underline}
-.ctl-bts{margin-top:4px}.ctl-bts .cb-passo{font-size:12px;padding:3px 8px}
+.ctl-bts{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}.ctl-bts .cb-passo{font-size:12px;padding:3px 8px}
 .ctl-c{text-align:center}
 .ctl-chk{display:inline-flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);cursor:pointer}
 .ctl-chk input{width:18px;height:18px;cursor:pointer}
@@ -223,6 +223,8 @@ tr.r-flash>td,li.r-flash{animation:rFlash 2.4s ease-out}
 .rat-lig>div+div{border-top:1px solid var(--line)}
 .rat-lig .ic{flex:none;width:20px;text-align:center}.rat-lig .tx{flex:1;min-width:0;line-height:1.55}.rat-lig .cb-passo{flex:none}
 .rat-lig small{color:var(--muted);font-size:13px}
+/* tela de notebook: as colunas do Rateio e do Controle do mês cabem sem rolar para o lado */
+@media(min-width:761px) and (max-width:1500px){.ana-tabela .rat-t{font-size:13px}.ana-tabela .rat-t th,.ana-tabela .rat-t td{padding-left:7px;padding-right:7px}.ana-tabela .rat-t input{width:66px}.ctl-t th,.ctl-t td{padding-left:6px;padding-right:6px}.ctl-t td.tit{min-width:168px}.ctl-t select{max-width:116px}.ctl-t .ctl-obs{min-width:120px}}
 @media(max-width:760px){#tab-rateio .ana-filtros select{flex:1 1 40%}#tab-rateio #ratUsina{flex:1 1 100%;max-width:none}.rat-t tfoot td{border-top:none}.rat-t tfoot td:empty{display:none}}
 @media(max-width:700px){.rat-lig>div{flex-wrap:wrap}.rat-lig .tx{min-width:calc(100% - 34px)}.rat-lig .cb-passo{margin-left:30px}}
 .rat-geral{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
@@ -247,7 +249,7 @@ tr.r-flash>td,li.r-flash{animation:rFlash 2.4s ease-out}
 #ratBModal .cli-pick{margin-bottom:12px}#ratBModal .rg-avisos:empty{display:none}
 #ratBModal h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .rb-mais{border-top:1px solid var(--line);padding:10px 0;font-size:14px}.rb-mais summary{cursor:pointer;font-weight:600}
-.rb-linha{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-top:8px;align-items:end}.rb-linha .c2{grid-column:1/-1}
+.rb-linha{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-top:8px;align-items:start}.rb-linha .c2{grid-column:1/-1}
 #ratBModal [hidden]{display:none}#ratBModal select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%}#ratBModal .rb-chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;font-weight:400;color:var(--ink);line-height:1.45;margin:2px 0 10px}#ratBModal .rb-chk input{width:auto;margin:3px 0 0;flex:none}
 .rb-contas{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:6px}.rb-contas th{text-align:right;color:var(--muted);font-weight:600;font-size:12px;padding:4px 6px}.rb-contas td{text-align:right;padding:5px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}.rb-contas th:first-child,.rb-contas td:first-child{text-align:left}
 .rb-ir{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:0 0 10px}
@@ -266,7 +268,7 @@ tr.r-flash>td,li.r-flash{animation:rFlash 2.4s ease-out}
 .rat-probs>p{margin:0 0 12px;color:var(--muted);font-size:13.5px}
 .rat-probgrupo{border-top:1px solid var(--line);padding:10px 0}
 .rat-probgrupo summary{cursor:pointer;list-style:revert}
-.rat-probgrupo summary h4{display:inline-flex;margin:0;font-size:14px;gap:8px;align-items:center}
+.rat-probgrupo summary h4{max-width:calc(100% - 22px);vertical-align:middle;display:inline-flex;margin:0;font-size:14px;gap:8px;align-items:center}
 .rat-probgrupo ul{margin-top:8px!important}
 .rat-probgrupo ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
 .rat-probgrupo li{display:flex;gap:10px;align-items:baseline;font-size:14px;flex-wrap:wrap}
@@ -333,6 +335,7 @@ tr.r-flash>td,li.r-flash{animation:rFlash 2.4s ease-out}
 .ficha-dados a{color:var(--primary)}
 .ficha-vazio{padding:16px;color:var(--muted);font-size:14px}
 .ficha-lig{display:grid;gap:16px}.ficha-lig:empty{display:none}
+.ficha .ana-acoes{flex-wrap:wrap}.ficha .cb-hist th{white-space:normal}
 .ficha-bloco h3 .vai{font-size:13px;text-transform:none;letter-spacing:0}
 .ficha-av{margin:0;padding:10px 16px;font-size:13.5px;color:var(--warn);border-top:1px solid var(--line)}
 .ficha-hist>summary{cursor:pointer;padding:12px 16px;font-size:14px;font-weight:600}.ficha-hist>summary span{color:var(--muted);font-weight:400;margin-left:6px}
@@ -637,7 +640,7 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .cb-portal{font-size:12px;color:var(--muted);display:block}.cb-portal.dif{color:var(--err);font-weight:700}.cb-portal.ok{color:var(--ok,#11643a)}
 .cb-cmp-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .cb-cmp-top p{margin:0;font-size:13.5px;color:var(--muted);max-width:760px}
-.cb-plano{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px;font-size:14px}
+.cb-plano{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;font-size:14px}
 .cb-plano small{color:var(--muted)}
 .cb-ozz td{background:var(--warn-soft,#fff7e0)}.cb-ozz-l{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px}
 .cb-ozz-l label{display:inline-flex;gap:6px;align-items:center;font-weight:600}.cb-ozz-in{width:90px;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px}
@@ -780,8 +783,8 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .cb-fat-top select{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .cb-st.aguarda_1a{background:#0f2b28;color:#5eead4}}
 :root[data-theme="dark"] .cb-st.aguarda_1a{background:#0f2b28;color:#5eead4}
-.cb-edit{padding:14px 16px;display:grid;gap:10px}
-.cb-edit label{display:grid;gap:4px;font-size:12.5px;color:var(--muted);font-weight:600}
+.cb-edit{padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.cb-edit label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:12.5px;color:var(--muted);font-weight:600}
 .cb-edit input,.cb-edit textarea{font:inherit;font-size:14.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;max-width:100%}
 .cb-edit input{max-width:220px}
 .cb-edit p{font-size:13px;color:var(--muted);margin:0;line-height:1.45}
@@ -810,9 +813,9 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 @media(max-width:760px){
   .ana-kpis{grid-template-columns:repeat(2,1fr)}.ana-kpi b{font-size:18px}
   #cbKpis{grid-template-columns:repeat(2,1fr)}#cbKpis.com-rge{grid-template-columns:repeat(2,1fr)}
-  .ana-filtros input{flex-basis:100%}.ana-filtros select{flex:1;min-width:0}
+  .ana-filtros input{flex-basis:100%}.ana-filtros select{flex:1 1 40%;min-width:0}
   .ana-tabela thead{display:none}
-  .ana-tabela table,.ana-tabela tbody,.ana-tabela tr,.ana-tabela td{display:block;width:100%}
+  .ana-tabela table,.ana-tabela tbody,.ana-tabela tfoot,.ana-tabela tr,.ana-tabela td{display:block;width:100%}.cb-lista tfoot td:empty,.ctl-t tfoot td:empty,.tf-tab td.vz{display:none}.tf-tab td{white-space:normal}
   .ana-tabela tr{padding:10px 12px;border-bottom:1px solid var(--line);position:relative}
   .ana-tabela td{border:none;padding:2px 0 2px 8px;text-align:left!important}
   .ana-tabela td:first-child{box-shadow:none!important}
@@ -1706,7 +1709,7 @@ body.locked{overflow:hidden}
       <h3>🔎 Buscar a proposta salva pela UC</h3>
       <p class="tb-dica">A proposta gerada no site fica salva na planilha. Digite a UC (ou o nº da proposta) e o termo já vem preenchido, sem enviar arquivo.</p>
       <form class="tb-linha" id="tbForm" autocomplete="off">
-        <input id="tbUc" inputmode="numeric" placeholder="UC (ex.: 2.103.706.001-01) ou nº da proposta" aria-label="UC ou número da proposta">
+        <input id="tbUc" inputmode="numeric" placeholder="UC (ex.: 1.234.567.001-00) ou nº da proposta" aria-label="UC ou número da proposta">
         <button class="btn pri" type="submit" id="tbBuscar">Buscar</button>
       </form>
       <div id="tbRes" class="tb-res hidden" aria-live="polite"></div>
@@ -2018,7 +2021,7 @@ body.locked{overflow:hidden}
     <form id="ratBForm" novalidate>
       <div class="rg-grid">
         <label class="c2" id="rb_ugBox">Usina<select id="rb_ug"></select></label>
-        <label>UC *<input id="rb_uc" autocomplete="off" placeholder="3.091.226.014-73"></label>
+        <label>UC *<input id="rb_uc" autocomplete="off" placeholder="1.234.567.001-00"></label>
         <label>CPF/CNPJ<input id="rb_doc" autocomplete="off" inputmode="numeric"></label>
         <label class="c2">Titular *<input id="rb_titular" autocomplete="off"></label>
         <label>Tipo de fornecimento<select id="rb_forn"></select></label>
@@ -2313,7 +2316,7 @@ body.locked{overflow:hidden}
   <form class="rat-usform" id="ratUsForm" hidden novalidate>
     <h3 id="ratUsTit">Nova usina</h3>
     <div class="rat-usgrid">
-      <label>UC geradora *<input id="ru_ug" required inputmode="numeric" placeholder="3.679.226.001-25" autocomplete="off"></label>
+      <label>UC geradora *<input id="ru_ug" required inputmode="numeric" placeholder="1.234.567.001-00" autocomplete="off"></label>
       <label class="larga">Nome da usina / investidor *<input id="ru_nome" required placeholder="NELSON ANTONIO ARNHOLD" autocomplete="off"></label>
       <label>Concessionária<input id="ru_conc" value="RGE" autocomplete="off"></label>
       <label>Início da operação<input id="ru_inicio" type="month"></label>
@@ -3494,6 +3497,9 @@ function docValido(v){const d=soDig(v);
   if(d.length===14){if(/^(\d)\1{13}$/.test(d))return false;
     for(let t=12;t<14;t++){let s=0,p=t-7;for(let i=0;i<t;i++){s+=+d[i]*p;p=p===2?9:p-1}const r=s%11<2?0:11-s%11;if(r!==+d[t])return false}return true}
   return false}
+/** CPF/CNPJ certo só com números, ou '' (a planilha perde o zero da frente quando o guarda como número: 1234567890 → 01234567890). */
+function docCerto(v){const d=soDig(v);return docValido(d)?d:d.length>7&&d.length<11&&docValido(d.padStart(11,'0'))?d.padStart(11,'0'):d.length>8&&d.length<14&&docValido(d.padStart(14,'0'))?d.padStart(14,'0'):''}
+const docTxt=v=>docCerto(v)?mascDoc(docCerto(v)):String(v==null?'':v);
 async function cliCarregar(){
   if(cli.carregando)return;cli.carregando=true;
   const bt=$('cliAtualizar');bt.disabled=true;bt.textContent='Carregando…';$('cliErro').style.display='none';
@@ -3612,7 +3618,7 @@ function cliEditar(c){cli.fatArq=cli.fatLida=null;cli.vez++;$('cliFatBtn').disab
   cli.planoAntes=c?c.plano:'';
   if(c&&c.plano&&![...$('cl_plano').options].some(o=>o.value===c.plano)){const o=document.createElement('option');o.textContent=c.plano;$('cl_plano').append(o);$('cl_plano').value=c.plano}
   cliVendedores(c?c.vendedor:'');   // vendedor: só da lista de usuários (não dá para digitar outro nome)
-  $('cliMeta').textContent=c?`Cadastrado em ${c.criadoEm}${c.criadoPor?' por '+c.criadoPor:''}${c.atualizadoEm?' · alterado em '+c.atualizadoEm+(c.atualizadoPor?' por '+c.atualizadoPor:''):''}`:'';
+  $('cliMeta').textContent=c?[c.criadoEm&&'Cadastrado em '+c.criadoEm+(c.criadoPor?' por '+c.criadoPor:''),c.atualizadoEm&&(c.criadoEm?'alterado em ':'Alterado em ')+c.atualizadoEm+(c.atualizadoPor?' por '+c.atualizadoPor:'')].filter(Boolean).join(' · '):'';
   $('cliSt').textContent='';$('cliSt').className='st';
   $('cl_nome').focus({preventScroll:true});
 }
@@ -4822,8 +4828,8 @@ const RG_CAMPOS=[['titular','titular'],['doc','docTitular'],['email','emailTitul
 function ratGDados(){
   const d=rat.dados,l=d.gerados.filter(x=>x.id===ratG.id);if(!l.length)return null;
   const ug=l[0].ug,usina=d.usinas.find(u=>ratDig(u.ug)===ratDig(ug))||{nome:l[0].nomeUg,ug};
-  const doc=uc=>{const b=ratIx().ben[ratK(uc)]||[],m=b.find(x=>ratDig(x.ug)===ratDig(ug))||b[0]||{},c=ratCad(uc)||{};return {doc:ratDig(m.doc)||ratDig(c.doc),nome:m.titular||m.favorecido||c.nome||''}};   // falta no Rateio: usa o do cadastro
-  const ucs=l.map(x=>{const b=doc(x.uc);return {uc:String(x.uc).trim(),pct:Math.round((+x.pct||0)*1e6)/1e4,doc:b.doc,nome:String(x.titular||b.nome||'').trim()}}).filter(x=>x.pct>0);
+  const doc=uc=>{const b=ratIx().ben[ratK(uc)]||[],m=b.find(x=>ratDig(x.ug)===ratDig(ug))||b[0]||{},c=ratCad(uc)||{};const r=docCerto(m.doc),k=docCerto(c.doc);return {doc:r||k||ratDig(m.doc)||ratDig(c.doc),dif:!!(r&&k&&r!==k),nome:m.titular||m.favorecido||c.nome||''}};   // falta ou está errado no Rateio: usa o do cadastro
+  const ucs=l.map(x=>{const b=doc(x.uc);return {uc:String(x.uc).trim(),pct:Math.round((+x.pct||0)*1e6)/1e4,doc:b.doc,dif:b.dif,nome:String(x.titular||b.nome||'').trim()}}).filter(x=>x.pct>0);
   return {ug,usina,mes:+l[0].mes,geradoEm:l[0].geradoEm,ucs,soma:Math.round(ucs.reduce((t,x)=>t+x.pct,0)*1e4)/1e4};
 }
 const rgPct=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4});
@@ -4833,10 +4839,11 @@ function ratGAbrir(id){
   $('ratGSub').textContent=`UC geradora ${g.ug} · rateio de ${ratMesTxt(g.mes)} salvo em ${g.geradoEm} · ${g.ucs.length} UC${g.ucs.length===1?'':'s'}`;
   RG_CAMPOS.forEach(([c,k])=>{$('rg_'+c).value=u[k]||''});
   const h=new Date();$('rg_data').value=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0');
-  const av=[],semDoc=g.ucs.filter(x=>!(x.doc.length===11||x.doc.length===14));
+  const av=[],semDoc=g.ucs.filter(x=>!docValido(x.doc));
   av.push(Math.abs(g.soma-100)<0.00005?'✅ Soma dos percentuais: <b>100,00%</b>.':`⚠️ A soma dá <b>${rgPct(g.soma)}%</b>: a RGE só aceita 100%. Recalcule e salve o rateio de novo.`);
   if(g.ucs.length>30)av.push(`⚠️ São ${g.ucs.length} UCs e a tabela do G.2 tem 30 linhas: o G.2 sai com "conforme lista anexa" e as UCs vão na lista G.3.`);
   if(semDoc.length)av.push(`⚠️ ${semDoc.length} UC${semDoc.length===1?'':'s'} sem CPF/CNPJ válido (a lista G.3 pede${d0.cad?': complete no ✏️ da linha':', aba Rateio Beneficiárias'}): ${semDoc.slice(0,4).map(x=>E(d0.cad&&x.nome||x.uc)).join(', ')}${semDoc.length>4?'…':''}.`);
+  const dif=g.ucs.filter(x=>x.dif);if(dif.length)av.push(`⚠️ ${dif.length} UC${dif.length===1?'':'s'} com CPF/CNPJ diferente do cadastro (o Anexo G leva o do Rateio): ${dif.slice(0,4).map(x=>E(x.nome||x.uc)).join(', ')}${dif.length>4?'…':''}. Se for o caso, acerte em ⚠️ Ver problemas.`);
   av.push('Depois de assinar e enviar ao e-mail da RGE (microgeracaorge@cpfl.com.br), use <b>Marcar enviado à RGE</b> neste rateio.');
   $('ratGAvisos').innerHTML=av.map(a=>`<div>${a}</div>`).join('');
   $('ratGMsg').textContent='';$('ratGModal').classList.remove('hidden');setTimeout(()=>$('rg_titular').focus(),0);
@@ -5084,8 +5091,8 @@ function tfRender(){
   $('tfCab').innerHTML=`<tr><th>Cliente</th><th>UC</th><th>Ref.</th><th>Vencimento</th><th class="num">Total a pagar</th><th>CNPJ/CPF</th>${TF_MESES.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">Média</th><th class="num">Injetada</th><th></th></tr>`;
   const l=tfFiltradas(),kw=v=>v==null||v===''?'—':Math.round(v).toLocaleString('pt-BR');
   const bt=$('tfTrazer');bt.classList.toggle('hidden',!tf.faltam);bt.textContent=tf.faltam===1?'⇩ Trazer 1 fatura do Leitor':`⇩ Trazer ${tf.faltam} faturas do Leitor`;   // as lidas no Leitor antes de as duas telas serem ligadas
-  $('tfCorpo').innerHTML=l.length?l.map(x=>`<tr><td><b>${ucNome(x.uc,x.cliente)}</b>${ucTag(x.uc)}${/^\[escaneado\]/.test(x.arquivo||'')?'<span class="rat-tag warn" title="Lida da imagem no Leitor, já conferida">ESCANEADA</span>':''}${ucSemCad(x.uc)?'<br>'+irBt('novo',[x.uc,tfOrd(x.ref),x.cliente].join('|'),'➕ Cadastrar este cliente'):''}</td><td>${E(x.uc)}</td><td>${E(x.ref)}</td><td>${E(x.venc)||'—'}</td><td class="num">${x.total!=null?brl(x.total):'—'}</td><td>${E(x.doc)||'—'}</td>
-    ${TF_MESES.map(m=>`<td class="num">${kw(x.consumo[m])}</td>`).join('')}<td class="num"><b>${kw(x.media)}</b></td><td class="num">${kw(x.injetada)}</td>
+  $('tfCorpo').innerHTML=l.length?l.map(x=>`<tr><td><b>${ucNome(x.uc,x.cliente)}</b>${ucTag(x.uc)}${/^\[escaneado\]/.test(x.arquivo||'')?'<span class="rat-tag warn" title="Lida da imagem no Leitor, já conferida">ESCANEADA</span>':''}${ucSemCad(x.uc)?'<br>'+irBt('novo',[x.uc,tfOrd(x.ref),x.cliente].join('|'),'➕ Cadastrar este cliente'):''}</td><td data-l="UC">${E(x.uc)}</td><td data-l="Ref.">${E(x.ref)}</td><td data-l="Vencimento">${E(x.venc)||'—'}</td><td class="num" data-l="Total a pagar">${x.total!=null?brl(x.total):'—'}</td><td data-l="CNPJ/CPF">${E(x.doc)||'—'}</td>
+    ${TF_MESES.map(m=>`<td class="num${x.consumo[m]==null||x.consumo[m]===''?' vz':''}" data-l="${m}">${kw(x.consumo[m])}</td>`).join('')}<td class="num" data-l="Média"><b>${kw(x.media)}</b></td><td class="num" data-l="Injetada">${kw(x.injetada)}</td>
     <td>${cbBtPdf({uc:x.uc,ref:tfOrd(x.ref).replace(/(\d{4})/,'$1-'),pdf:x.pdf})} <button type="button" class="linkbtn" data-ex="${E(x.uc)}|${E(x.ref)}" title="Tirar esta linha da tabela">excluir</button></td></tr>`).join('')
     :`<tr><td colspan="${TF_MESES.length+9}" class="ana-vazio">${tf.linhas.length?'Nada com esses filtros.':'A tabela está vazia: arraste as faturas acima.'}</td></tr>`;
   const tot=l.reduce((a,x)=>a+(x.total||0),0);
@@ -5247,6 +5254,8 @@ const RAT_AC={   // t = botão; todos = o do grupo; q = a pergunta antes de grav
   cancelados:{t:'Encerrar',todos:'Encerrar todos',d:v=>({op:'cancelados',ids:v}),q:n=>`Encerrar ${n===1?'esse cliente cancelado':'esses '+n+' clientes cancelados'} no Rateio?\n\nO último mês em que ${n===1?'ele recebe':'eles recebem'} fica ${ratMesTxt(ratAM(ratHoje(),-1))}.`,f:n=>ratPl(n,'cliente cancelado encerrado','clientes cancelados encerrados')+' no Rateio'},
   rateio:{t:'Vale a do Rateio',todos:'Em todos vale a do Rateio',d:v=>({op:'acertar',vale:'rateio',ids:v}),q:n=>`Corrigir o cadastro de ${ratPl(n,'cliente','clientes')} com a usina que está no Rateio?`,f:n=>ratPl(n,'cadastro corrigido','cadastros corrigidos')},
   cadastro:{t:'Vale a do cadastro',todos:'Em todos vale a do cadastro',d:v=>({op:'acertar',vale:'cadastro',ids:v}),q:n=>`Trocar ${ratPl(n,'cliente','clientes')} de usina no Rateio, para a que está no cadastro?\n\nQuem já esteve num rateio salvo da usina de hoje fica nela até ${ratMesTxt(ratAM(ratHoje(),-1))} e começa na outra neste mês.`,f:n=>ratPl(n,'cliente trocado','clientes trocados')+' de usina'},
+  dadosCad:{t:'Vale o do cadastro',todos:'Em todos vale o do cadastro',d:v=>({op:'dados',vale:'cadastro',ids:v}),q:n=>`Passar o CPF/CNPJ e o tipo de fornecimento do cadastro para o Rateio, em ${ratPl(n,'cliente','clientes')}?`,f:n=>ratPl(n,'cliente acertado','clientes acertados')+' no Rateio'},
+  dadosRat:{t:'Vale o do Rateio',todos:'Em todos vale o do Rateio',d:v=>({op:'dados',vale:'rateio',ids:v}),q:n=>`Passar o CPF/CNPJ e o tipo de fornecimento do Rateio para o cadastro, em ${ratPl(n,'cliente','clientes')}?`,f:n=>ratPl(n,'cadastro corrigido','cadastros corrigidos')},
   entrar:{t:'Incluir no Rateio',todos:'Incluir todos no Rateio',d:v=>({op:'cadastro',ids:v}),q:n=>`Incluir ${ratPl(n,'cliente','clientes')} no Rateio, na usina que está no cadastro de cada um?`,f:n=>ratPl(n,'cliente incluído','clientes incluídos')+' no Rateio'},
   esvaziar:{t:'Tirar a usina do cadastro',todos:'Tirar a usina do cadastro de todos',d:v=>({op:'esvaziar',ids:v}),q:n=>`Tirar a usina do cadastro de ${ratPl(n,'cliente','clientes')}?`,f:n=>ratPl(n,'cadastro ficou','cadastros ficaram')+' sem usina'},
   conectar:{t:'Marcar CONECTADO',todos:'Marcar todos como CONECTADO',d:v=>({op:'conectar',ids:v}),q:n=>`Mudar o status de ${ratPl(n,'cliente','clientes')} para CONECTADO no cadastro?`,f:n=>ratPl(n,'cliente marcado','clientes marcados')+' como CONECTADO'},
@@ -5297,6 +5306,11 @@ function ratProblemas(){
   if(comLig)ratProbCadastro(add);
   return P;
 }
+/** CPF/CNPJ e tipo de fornecimento diferentes no cadastro (c) e nas linhas do Rateio (bs): o Anexo G usa o do Rateio. O que falta num dos dois não conta. cad / rat = dá para valer o de lá. */
+function ratDif(c,bs){
+  const z=v=>ratDig(v).replace(/^0+/,''),bd=bs.find(b=>z(c.doc)&&z(b.doc)&&z(b.doc)!==z(c.doc)),fc=ratMinPadrao(c.forn),bf=bs.find(b=>fc&&ratMinPadrao(b.fornecimento)&&ratMinPadrao(b.fornecimento)!==fc);
+  return {doc:!!bd,txt:[bd&&`CPF/CNPJ ${docTxt(c.doc)} no cadastro e ${docTxt(bd.doc)} no Rateio`,bf&&`fornecimento ${c.forn} no cadastro e ${bf.fornecimento} no Rateio`].filter(Boolean).join(' · '),cad:!bd||docValido(c.doc),rat:!bd||!!docCerto(bd.doc)};
+}
 /** O cadastro × o Rateio: cancelado que recebe, usina diferente, quem está num e não está no outro, status que ficou para trás. */
 function ratProbCadastro(add){
   const d=rat.dados,ix=ratIx(),h=ratHoje(),viva=b=>!(b.termino&&+b.termino<h),usK={};d.usinas.forEach(u=>{usK[ratK(u.ug)]=u});
@@ -5307,6 +5321,7 @@ function ratProbCadastro(add){
     const temUs=ratDig(c.ug).length>=7,us=temUs?usK[ratK(c.ug)]:null,nela=temUs&&vivas.some(b=>ratK(b.ug)===ratK(c.ug)),onde=[...new Set(vivas.map(b=>ratNomeU(b.ug)))].join(' e ');
     if(ratCanc(c.st)){if(vivas.length)add('Cancelado no cadastro e ainda recebe','err',ug,n,'recebe de '+onde,o('cancelados'));return}
     if(vivas.length&&temUs&&!nela)add('Usina diferente no cadastro e no Rateio','warn',ug,n,`no Rateio: ${onde} · no cadastro: ${c.usina||c.ug}`,vivas.length>1?o():us?o('rateio','cadastro'):o('rateio'));
+    const df=ratDif(c,vivas);if(df.txt)add('Dados diferentes no cadastro e no Rateio',df.doc?'warn':'info',ug,n,df.txt,o(...[df.cad&&'dadosCad',df.rat&&'dadosRat'].filter(Boolean)));
     if(!vivas.length&&temUs){
       if(todas.length)add('Saiu do Rateio, mas o cadastro ainda diz a usina','warn','',n,`no cadastro: ${c.usina||c.ug} · recebeu até ${ratMesTxt(Math.max(...todas.map(b=>+b.termino||0)))}`,us?o('esvaziar','entrar'):o('esvaziar'));
       else add('Tem usina no cadastro e não está no Rateio','warn','',n,`usina ${c.usina||c.ug}${us?'':' (não está no Rateio: cadastre em ➕ Nova usina)'}`,us&&ratDig(c.uc).length>=7?o('entrar','esvaziar'):o('esvaziar'));
@@ -5366,12 +5381,13 @@ function ratBAbrir(b,o){   // b = linha da beneficiária (mudar) ou nada (inclui
   $('ratBSub').textContent=nova?'Procure no cadastro ou digite os dados. Quem ainda não está no cadastro entra nele também.':`UC ${b.uc} · recebe de ${ratNomeU(b.ug)}`;
   $('rbPick').hidden=$('rb_ugBox').hidden=!nova;$('rb_terBox').hidden=$('rb_fatorBox').hidden=$('ratBExtra').hidden=nova;$('ratBOk').textContent=nova?'Incluir':'Salvar';
   pickRat.limpar();$('ratBMsg').textContent='';
-  $('rb_uc').value=b.uc||'';$('rb_titular').value=b.titular||'';$('rb_titular').placeholder=b.favorecido||'';$('rb_doc').value=b.doc||'';ratBForn(b.fornecimento||'');
+  $('rb_uc').value=b.uc||'';$('rb_titular').value=b.titular||'';$('rb_titular').placeholder=b.favorecido||'';$('rb_doc').value=docTxt(b.doc);ratBForn(b.fornecimento||'');
   $('rb_cons').value=b.consumoRef===''||b.consumoRef==null?'':b.consumoRef;$('rb_ini').value=nova?ratMI(rat.mes):ratMI(b.inicio);$('rb_ter').value=ratMI(b.termino);$('rb_fator').value=b.fator===''||b.fator==null?'':b.fator;$('rb_obs').value=b.obs||'';
   if(nova){$('rb_ug').innerHTML=ratBUsinas(rat.ug);$('ratBAvisos').innerHTML='';if(o.cad)ratBEscolhe(o.cad)}
   else{
     const c=ratB.cad,links=[c&&irBt('ficha',c.id,'Ficha do cliente'),irBt('uc',b.uc,'Consultar UC'),irBt('cob',b.uc,'Cobranças')].filter(Boolean).join('');
-    $('ratBAvisos').innerHTML=`<div>${ratBCadTxt(c)}</div>${ratOutras(b.uc,b.ug,ratHoje()).length?`<div>Também recebe de ${ratLista(ratOutras(b.uc,b.ug,ratHoje()).map(x=>ratNomeU(x.ug)))}.</div>`:''}<div class="rb-ir" style="margin:4px 0 0">${links}</div>`;
+    const df=c?ratDif(c,[b]).txt:'';
+    $('ratBAvisos').innerHTML=`<div>${ratBCadTxt(c)}</div>${df?`<div>⚠️ Diferente: ${E(df)}.</div>`:''}${ratOutras(b.uc,b.ug,ratHoje()).length?`<div>Também recebe de ${ratLista(ratOutras(b.uc,b.ug,ratHoje()).map(x=>ratNomeU(x.ug)))}.</div>`:''}<div class="rb-ir" style="margin:4px 0 0">${links}</div>`;
     const l=ratContas(b.uc);
     $('ratBContas').innerHTML=l.length?`<div class="ana-scroll"><table class="rb-contas"><thead><tr><th>Mês</th><th>Consumo</th><th>Injetado</th><th>Saldo</th><th>% na RGE</th><th>Vence</th><th></th></tr></thead><tbody>${
       l.map(x=>`<tr><td>${ratMesTxt(x.mes)}${x.pl?' <small>planilha</small>':''}</td><td>${ratN(x.cons)}</td><td>${ratN(x.inj)}</td><td>${ratN(x.saldo)}</td><td><b>${x.part==null?'—':ratP(x.part/100)}</b></td><td>${ratDM(x.venc)||'—'}</td><td>${cbBtPdf({uc:x.uc,ref:ratMI(x.mes),pdf:x.pdf})}</td></tr>`).join('')}</tbody></table></div>`
@@ -5621,6 +5637,8 @@ async function fichaLigado(id){
   if(r&&r.ok)ficha.lig[id]=r;else if(!ficha.lig[id])ficha.lig[id]={erro:(r&&r.erro)||'sem resposta da planilha'};
   if(ficha.id===id)fichaLigRender();
 }
+/** O que era e o que ficou, no jeito daqui: 0.6 → 0,6 e 2026-10-05 → 05/10/2026 (UC e milhar ficam como estão). */
+const histTxt=v=>{v=String(v==null?'':v);return /^\d{4}-\d{2}-\d{2}$/.test(v)?anaDataBR(v):/^-?(0\.\d+|\d+\.(\d{1,2}|\d{4,}))$/.test(v)?v.replace('.',','):v};
 function fichaLigRender(){
   const el=$('fichaLig'),r=ficha.cache[ficha.id],g=ficha.lig[ficha.id];if(!el||!r)return;const c=r.cliente,E=anaEsc,uc=c.uc||c.ucAntiga,kw=v=>v==null?'—':Math.round(v).toLocaleString('pt-BR');
   $('fichaVer').innerHTML=irBarra({uc,ug:c.ug,k:g&&!g.erro?g.k:undefined,menos:['ficha']});
@@ -5641,7 +5659,7 @@ function fichaLigRender(){
       :'<div class="ficha-vazio">Esta UC não está em nenhuma usina no Rateio.</div>')+(dif?`<p class="ficha-av">⚠️ No cadastro a usina é ${E(c.usina||c.ug)}. Acerte no Rateio, em Ver problemas, ou no Editar.</p>`:''));
   }
   el.innerHTML=h;cbLigaPdf(el);
-  $('fichaHist').innerHTML=g.hist.length?`<details class="ficha-bloco ficha-hist"><summary>Histórico deste cliente<span>${g.hist.length===20?'as 20 últimas mudanças':g.hist.length===1?'1 mudança':g.hist.length+' mudanças'}</span></summary><ul>${g.hist.map(x=>`<li><small>${E(x.em)}${x.quem?' · '+E(x.quem):''}${x.causa?' · '+E(x.causa):''}</small><b>${E(x.onde)}:</b> ${E(x.que)}${x.de||x.para?' · '+(E(x.de)||'(vazio)')+' → '+(E(x.para)||'(vazio)'):''}</li>`).join('')}</ul></details>`:'';
+  $('fichaHist').innerHTML=g.hist.length?`<details class="ficha-bloco ficha-hist"><summary>Histórico deste cliente<span>${g.hist.length===20?'as 20 últimas mudanças':g.hist.length===1?'1 mudança':g.hist.length+' mudanças'}</span></summary><ul>${g.hist.map(x=>`<li><small>${E(x.em)}${x.quem?' · '+E(x.quem):''}${x.causa?' · '+E(x.causa):''}</small><b>${E(x.onde)}:</b> ${E(x.que)}${x.de||x.para?' · '+(E(histTxt(x.de))||'(vazio)')+' → '+(E(histTxt(x.para))||'(vazio)'):''}</li>`).join('')}</ul></details>`:'';
 }
 function fichaFechar(){
   if($('fichaModal').classList.contains('hidden'))return;
@@ -5885,6 +5903,8 @@ async function fxCarregar(forcar){
   fxRender();
 }
 function fxAbrir(){if(!fx.dados)fxCarregar();else fxRender()}
+/** A situação como a planilha escreve, com os acentos que a leitura tira: "ENVIAR COBRANCA" → "Enviar cobrança". */
+const fxSit=s=>s==='—'?'Previsto':(s.charAt(0)+s.slice(1).toLowerCase()).replace(/cobranca/,'cobrança').replace(/^Nao /,'Não ').replace(/^Disponivel/,'Disponível').replace(/programacao/,'programação');
 function fxRender(){
   if(!fx.dados)return;
   const real=fx.modo==='real',P=fx.periodo,noPer=c=>!P||c.startsWith(P);
@@ -5935,7 +5955,7 @@ function fxRender(){
   const lista=base.filter(x=>fx.tipo==='todos'||x.tipo===fx.tipo).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.tipo<b.tipo?-1:1);
   const MAX=400,TIPO={ent:'Entrada',rge:'Clientes (RGE)',rep:'Investidores / Usinas',cus:'Custo fixo'};
   $('fxCorpo').innerHTML=lista.length?lista.slice(0,MAX).map(x=>{const neg=x.tipo!=='ent';
-    const pill=x.fora?'<span class="ana-pill">Pago pelo investidor</span>':x.est&&!x.ok?'<span class="ana-pill">Estimado</span>':x.ok?`<span class="ana-pill pago">${neg?'Pago':'Recebido'}</span>`:`<span class="ana-pill ${/ATRAS|INADIMP/.test(x.s)?'venc':''}">${anaEsc(x.s==='—'?'Previsto':x.s.charAt(0)+x.s.slice(1).toLowerCase())}</span>`;
+    const pill=x.fora?'<span class="ana-pill">Pago pelo investidor</span>':x.est&&!x.ok?'<span class="ana-pill">Estimado</span>':x.ok?`<span class="ana-pill pago">${neg?'Pago':'Recebido'}</span>`:`<span class="ana-pill ${/ATRAS|INADIMP/.test(x.s)?'venc':''}">${anaEsc(fxSit(x.s))}</span>`;
     return `<tr${x.fora?' class="r-pago"':''}><td data-l="Data"><b>${x.semDia?fxMesNome(x.comp):anaDataBR(x.d)}</b></td><td>${x.ir?irNome(x.ir[0],x.ir[1],x.desc):anaEsc(x.desc)}<small>${anaEsc(x.det)}</small></td><td data-l="Tipo">${TIPO[x.tipo]}</td><td class="num ${neg?'fx-neg':'fx-pos'}" data-l="Valor">${neg?'−':'+'}${brl(x.v)}</td><td>${pill}</td></tr>`}).join('')
     :'<tr><td colspan="5" class="ana-vazio">Nenhum lançamento com esses filtros.</td></tr>';
   const se=lista.filter(x=>x.tipo==='ent'&&!x.fora).reduce((a,x)=>a+x.v,0),ss=lista.filter(x=>x.tipo!=='ent'&&!x.fora).reduce((a,x)=>a+x.v,0);
@@ -6223,9 +6243,9 @@ function hjCartoes(){
     C.push({k:'emitir',cls:'av',tit:'🧾 Cobranças para emitir no Asaas',itens:emitir,sub:'a fatura da RGE já chegou ou o portal já calculou',ir:['Abrir Cobranças',()=>{cb.grupo='nemit';cb.vista='lista';abrir('cli','cobrancas')}]});
     C.push({k:'enviar',cls:'av',tit:'✉️ Cobranças para enviar ao cliente',itens:enviar,sub:'emitidas e ainda não enviadas',ir:['Abrir Cobranças',()=>{cb.grupo='env';cb.vista='lista';abrir('cli','cobrancas')}]});
     C.push({k:'ler',cls:'inf',tit:'📄 Faturas da RGE para ler',itens:ler,sub:'chegaram no e-mail e ainda não passaram pelo Leitor',ir:hjPode('lei')?['Abrir o Leitor',()=>abrir('ana','leitor')]:null});
-    C.push({k:'vencem',cls:'inf',tit:'⏰ Vencem nos próximos 3 dias',itens:vencem,sub:'cobranças enviadas aguardando pagamento'});
+    C.push({k:'vencem',cls:'inf',tit:'⏰ Vencem nos próximos 3 dias',itens:vencem,sub:'cobranças enviadas aguardando pagamento',ir:['Abrir Cobranças',()=>{cb.grupo='agu';cb.vista='lista';abrir('cli','cobrancas')}]});
     C.push({k:'semg',cls:'av',tit:'🆕 Clientes novos sem Anexo G enviado',itens:semG,sub:'sem data de entrada no rateio: gerar o rateio e enviar o Anexo G',ir:hjPode('rat')?['Abrir o Rateio',()=>abrir('ana','rateio')]:null});
-    C.push({k:'primeira',cls:'urg',tit:'⌛ 1ª fatura atrasada',itens:primeira,sub:'passou de '+cb.prazo+' dias da entrada no rateio sem fatura com crédito'});
+    C.push({k:'primeira',cls:'urg',tit:'⌛ 1ª fatura atrasada',itens:primeira,sub:'passou de '+cb.prazo+' dias da entrada no rateio sem fatura com crédito',ir:['Abrir Cobranças',()=>{cb.grupo='novo';cb.vista='lista';abrir('cli','cobrancas')}]});
     C.push({k:'conferir',cls:'av',tit:'⚠️ Cobranças do portal para conferir',itens:conferir,sub:'sem plano do cliente ou com aviso no cálculo'});
     const as=cb.dados.asaas;
     if(as&&as.ligado){const l=as.pags.filter(p=>p.res==='Conferir').sort((x,y)=>(y.pago||'')<(x.pago||'')?-1:1)
@@ -6341,25 +6361,25 @@ function ucMostrar(e){
     const g=d.gerados.filter(x=>soDig(x.ug)===ug&&!/CONFERIR/i.test(x.situacao||'')),ult=g.length?g[g.length-1].id:null,lu=g.filter(x=>x.id===ult);
     h+=`<section class="ficha-bloco"><h3>Usina<span>${E(us.nome)}</span></h3><div class="ficha-dados">${campo('Beneficiárias no último rateio',lu.length?String(lu.length):'')}${campo('Último rateio',lu.length?ratMesTxt(+lu[0].mes)+' · '+E(lu[0].situacao||''):'nenhum')}${campo('Titular (Anexo G)',E(us.titular))}</div>`+
       (reais.length?`<div class="ana-tabela cb-hist"><div class="ana-scroll"><table><thead><tr><th>Mês</th><th class="num">Estimada</th><th class="num">Real (fatura)</th><th class="num">Conta</th><th></th></tr></thead><tbody>${
-        reais.map(f=>{const e2=est(f.mes);return `<tr><td>${ratMesTxt(f.mes)}</td><td class="num">${e2?e2.toLocaleString('pt-BR'):'—'}</td><td class="num"><b>${(f.gerMed||0).toLocaleString('pt-BR')}</b>${e2?' <small>'+((f.gerMed-e2)/e2*100>0?'+':'')+Math.round((f.gerMed-e2)/e2*100)+'%</small>':''}</td><td class="num">${f.valor!=null?brl(f.valor):'—'}</td><td>${f.pdf?cbBtPdf({uc:f.uc,ref:String(f.mes).slice(0,4)+'-'+String(f.mes).slice(4),pdf:1}):''}</td></tr>`}).join('')}</tbody></table></div></div>`:'<div class="ficha-vazio">Nenhuma fatura desta usina lida no Leitor.</div>')+'</section>'}
+        reais.map(f=>{const e2=est(f.mes);return `<tr><td data-l="Mês">${ratMesTxt(f.mes)}</td><td class="num" data-l="Estimada">${e2?e2.toLocaleString('pt-BR'):'—'}</td><td class="num" data-l="Real (fatura)"><b>${(f.gerMed||0).toLocaleString('pt-BR')}</b>${e2?' <small>'+((f.gerMed-e2)/e2*100>0?'+':'')+Math.round((f.gerMed-e2)/e2*100)+'%</small>':''}</td><td class="num" data-l="Conta">${f.valor!=null?brl(f.valor):'—'}</td><td>${f.pdf?cbBtPdf({uc:f.uc,ref:String(f.mes).slice(0,4)+'-'+String(f.mes).slice(4),pdf:1}):''}</td></tr>`}).join('')}</tbody></table></div></div>`:'<div class="ficha-vazio">Nenhuma fatura desta usina lida no Leitor.</div>')+'</section>'}
   // cobranças
   if(c){const L=c.lista.slice().sort((a,b)=>a.c<b.c?1:-1).slice(0,8);
     h+=`<section class="ficha-bloco"><h3>Cobranças<span>${c.abertos.length?c.abertos.length+' em aberto':'nada em aberto'}</span></h3><div class="ana-tabela cb-hist"><div class="ana-scroll"><table><thead><tr><th>Mês</th><th class="num">Valor</th><th>Vencimento</th><th>Situação</th></tr></thead><tbody>${
       L.map(x=>`<tr><td data-l="Mês">${fxMesNome(x.c)}</td><td class="num" data-l="Valor">${x.v>0?brl(x.v):'—'}</td><td data-l="Vencimento">${x.cob?anaDataBR(x.cob):'—'}</td><td><span class="cb-st ${x.f||x.e}">${CB_ST[x.f||x.e]||x.e}</span></td></tr>`).join('')}</tbody></table></div></div></section>`}
   if(c||fats.length){const fs=fats.slice(0,6);
     h+=`<section class="ficha-bloco"><h3>Faturas da RGE lidas<span>${fats.length||'nenhuma'}</span></h3>${fs.length?`<div class="ana-tabela cb-hist"><div class="ana-scroll"><table><thead><tr><th>Ref.</th><th>Vencimento</th><th class="num">Conta RGE</th><th class="num">Consumo</th><th class="num">Injetada</th><th></th></tr></thead><tbody>${
-      fs.map(f=>`<tr><td><b>${cbRef(f.ref)}</b></td><td>${f.venc?anaDataBR(f.venc):'—'}</td><td class="num">${f.valor!=null?brl(f.valor):'—'}</td><td class="num">${f.cons!=null?Math.round(f.cons).toLocaleString('pt-BR'):'—'}</td><td class="num">${f.inj!=null?Math.round(f.inj).toLocaleString('pt-BR'):'—'}</td><td>${cbBtPdf(f)}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="ficha-vazio">Nenhuma fatura desta UC lida no Leitor.</div>'}</section>`}
+      fs.map(f=>`<tr><td data-l="Ref."><b>${cbRef(f.ref)}</b></td><td data-l="Vencimento">${f.venc?anaDataBR(f.venc):'—'}</td><td class="num" data-l="Conta RGE">${f.valor!=null?brl(f.valor):'—'}</td><td class="num" data-l="Consumo">${f.cons!=null?Math.round(f.cons).toLocaleString('pt-BR'):'—'}</td><td class="num" data-l="Injetada">${f.inj!=null?Math.round(f.inj).toLocaleString('pt-BR'):'—'}</td><td>${cbBtPdf(f)}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="ficha-vazio">Nenhuma fatura desta UC lida no Leitor.</div>'}</section>`}
   // rateio (beneficiária): em que usina está e com quanto
   if(rat.dados&&!ehUsina){const d=rat.dados,bs=d.benef.filter(b=>tem(b.uc));
     const aqui=ug=>bs.some(b=>soDig(b.ug)===ug&&ratViva(b,ratHoje()));   // a usina de agora primeiro; a que ela deixou aparece com o mês da saída
     const lin=[...new Set(bs.map(b=>soDig(b.ug)))].sort((a,b)=>aqui(b)-aqui(a)).map(ug=>{const u=d.usinas.find(x=>soDig(x.ug)===ug)||{nome:'',ug},b=bs.filter(b=>soDig(b.ug)===ug).pop(),fora=aqui(ug)?'':b.termino&&+b.termino<ratHoje()?'saiu: término em '+ratMesTxt(+b.termino):b.inicio?'entra em '+ratMesTxt(+b.inicio):'';
       const g=d.gerados.filter(x=>soDig(x.ug)===ug&&!/CONFERIR/i.test(x.situacao||'')),id=g.length?g[g.length-1].id:null,eu=g.filter(x=>x.id===id).find(x=>tem(x.uc));
-      return `<tr><td>${irNome('rat',ug+'|'+uc1,u.nome||u.ug)}<small>${E(u.ug)}${fora?' · <b>'+fora+'</b>':''}</small></td><td class="num">${eu?ratP(+eu.pct):'—'}</td><td>${id?ratMesTxt(+g[g.length-1].mes)+' · '+E(g[g.length-1].situacao||''):'sem rateio salvo'}${id&&!eu?' <small>(esta UC não está nele)</small>':''}</td></tr>`});
+      return `<tr><td>${irNome('rat',ug+'|'+uc1,u.nome||u.ug)}<small>${E(u.ug)}${fora?' · <b>'+fora+'</b>':''}</small></td><td class="num" data-l="% no último rateio">${eu?ratP(+eu.pct):'—'}</td><td data-l="Último rateio">${id?ratMesTxt(+g[g.length-1].mes)+' · '+E(g[g.length-1].situacao||''):'sem rateio salvo'}${id&&!eu?' <small>(esta UC não está nele)</small>':''}</td></tr>`});
     h+=`<section class="ficha-bloco"><h3>Rateio<span>aba Rateio Beneficiárias</span></h3>${lin.length?`<div class="ana-tabela cb-hist"><div class="ana-scroll"><table><thead><tr><th>Usina</th><th class="num">% no último rateio</th><th>Último rateio</th></tr></thead><tbody>${lin.join('')}</tbody></table></div></div>`:'<div class="ficha-vazio">Esta UC não está em nenhuma usina na aba Rateio Beneficiárias.</div>'}</section>`}
   // contas a pagar (PROGRAMAÇÃO)
   if(ana.dados){const ct=ana.dados.contas.filter(x=>tem(x.uc)||tem(x.ucAntiga)).sort((a,b)=>(b.venc||'')<(a.venc||'')?-1:1).slice(0,6);
-    h+=`<section class="ficha-bloco"><h3>Contas da RGE (Contas a pagar)<span>${ct.length?'últimas '+ct.length:'nenhuma'}</span></h3>${ct.length?`<div class="ana-tabela cb-hist"><div class="ana-scroll"><table><thead><tr><th>Mês</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>${
-      ct.map(x=>`<tr><td>${E(x.mes||'')}</td><td>${anaDataBR(x.venc)}</td><td class="num">${x.valor!=null?brl(x.valor):'—'}</td><td>${E(x.situacao||'')}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="ficha-vazio">Nenhuma conta desta UC na PROGRAMAÇÃO.</div>'}</section>`}
+    h+=`<section class="ficha-bloco"><h3>Contas da RGE (Contas a pagar)<span>${ct.length>1?'as '+ct.length+' últimas':ct.length?'1 conta':'nenhuma'}</span></h3>${ct.length?`<div class="ana-tabela cb-hist"><div class="ana-scroll"><table><thead><tr><th>Mês</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>${
+      ct.map(x=>`<tr><td data-l="Mês">${E(x.mes||'')}</td><td data-l="Vencimento">${anaDataBR(x.venc)}</td><td class="num" data-l="Valor">${x.valor!=null?brl(x.valor):'—'}</td><td data-l="Situação">${E(x.situacao||'')}</td></tr>`).join('')}</tbody></table></div></div>`:'<div class="ficha-vazio">Nenhuma conta desta UC na PROGRAMAÇÃO.</div>'}</section>`}
   if(!ehUsina&&areasPermitidas().includes('pos'))h+=posBlocoHtml('ucPos');   // pós-venda: só quem tem a área Pós-venda
   $('ucRes').innerHTML=h;
   cbLigaPdf($('ucRes'));
@@ -7239,7 +7259,8 @@ function fcRender(){
   if(!cb.dados)return;const E=anaEsc;$('fcErro').style.display='none';
   // meses: os das faturas lidas (referência da conta da RGE), do mais novo ao mais velho
   const meses=[...new Set(Object.values(cb.cli).flatMap(c=>(c.fats||[]).map(f=>f.ref).concat(c.lista.map(x=>x.ref).filter(Boolean))).concat((cb.fatSoltas||[]).map(f=>f.ref)))].filter(m=>/^\d{4}-\d{2}$/.test(m)).sort().reverse();
-  if(!fc.mes||!meses.includes(fc.mes))fc.mes=meses[0]||'';
+  const lidos=new Set(Object.values(cb.cli).flatMap(c=>(c.fats||[]).map(f=>f.ref)).concat((cb.fatSoltas||[]).map(f=>f.ref)));
+  if(!fc.mes||!meses.includes(fc.mes))fc.mes=meses.find(m=>lidos.has(m))||meses[0]||'';   // abre no mês mais novo que já tem fatura lida (a aba do mês que vem existe antes das faturas)
   $('fcMes').innerHTML=meses.map(m=>`<option value="${m}">Fatura de ${fxMesNome(m)} (ref. RGE)</option>`).join('')||'<option value="">Nenhuma fatura lida</option>';$('fcMes').value=fc.mes;
   const todas=fcLinhas(),sem=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),q=sem(fc.busca),qd=fc.busca.replace(/\D/g,'');
   const invs=[...new Set(todas.map(l=>l.c.inv).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
@@ -7271,7 +7292,7 @@ function fcRender(){
       <td><button type="button" class="cb-passo sec fc-calc" data-k="${E(c.k)}">🧮 Cálculo</button></td></tr>`}).join('')
     :`<tr><td colspan="10" class="ana-vazio">${fc.mes?'Nada aqui com esses filtros.':'Nenhuma fatura lida no Leitor ainda.'}</td></tr>`;
   if(fc.busca&&!base.length)$('fcCorpo').innerHTML=`<tr><td colspan="10" class="ana-vazio">Nenhum cliente com "${E(fc.busca)}" em ${fxMesNome(fc.mes)}. Confira o mês (o fechamento é pelo mês da fatura da RGE: a coluna REF* da planilha).</td></tr>`;
-  $('fcTot').innerHTML=ok.length?`<tr><td>Total (${ok.length} calculado${ok.length===1?'':'s'})</td><td class="num">${brl(conta)}</td><td class="num">${brl(S('semDesc'))}</td><td class="num">${brl(S('desconto'))}</td><td class="num">${brl(S('cobranca'))}</td><td class="num">${brl(inv)}</td><td class="num">${brl(luc)}</td><td class="num">${S('semDesc')?((luc/S('semDesc'))*100).toFixed(2).replace('.',',')+'%':''}</td><td></td><td></td></tr>`:'';
+  $('fcTot').innerHTML=ok.length?`<tr><td>Total (${ok.length} calculado${ok.length===1?'':'s'})</td><td class="num" data-l="Conta RGE">${brl(conta)}</td><td class="num" data-l="Sem desconto">${brl(S('semDesc'))}</td><td class="num" data-l="Desconto">${brl(S('desconto'))}</td><td class="num" data-l="Cobrança">${brl(S('cobranca'))}</td><td class="num" data-l="Investidor">${brl(inv)}</td><td class="num" data-l="Lucro">${brl(luc)}</td><td class="num" data-l="%">${S('semDesc')?((luc/S('semDesc'))*100).toFixed(2).replace('.',',')+'%':''}</td><td></td><td></td></tr>`:'';
   $('fcRodape').innerHTML=`<span>${l.length} cliente${l.length===1?'':'s'}</span><span>fatura de ${fc.mes?fxMesNome(fc.mes):'—'} · os totais somam só os calculados${fc.inv||fc.busca?' (com os filtros)':''}</span>`;
   $('fcCorpo').querySelectorAll('.fc-calc').forEach(b=>b.onclick=e=>{e.stopPropagation();calcAbrir(b.dataset.k,fc.mes)});
   $('fcCorpo').querySelectorAll('.fc-ler').forEach(b=>b.onclick=e=>{e.stopPropagation();abrir('ana','leitor')});
@@ -8087,7 +8108,7 @@ function riRender(){
   $('riCorpo').innerHTML=l.length?pend.map(linha).join('')
     +(feitos.length?`<tr class="ri-feitos-div"><td colspan="7"><span>Relatórios feitos (${feitos.length})</span></td></tr>`+feitos.map(linha).join(''):'')
     :`<tr><td colspan="7" class="ana-vazio">${o.rels.length?'Nada aqui com esses filtros.':'Nenhuma linha com investidor na aba de '+riRefLonga(ri.mes)+'.'}</td></tr>`;
-  $('riTot').innerHTML=l.length?`<tr><td>Total (${l.length})</td><td></td><td class="num">${brl(S(l,'adim'))}</td><td class="num">${brl(riR2(S(l,'fm')+S(l,'ad')))}</td><td class="num">${brl(S(l,'apagar'))}</td><td colspan="2"></td></tr>`:'';
+  $('riTot').innerHTML=l.length?`<tr><td>Total (${l.length})</td><td></td><td class="num" data-l="Adimplência">${brl(S(l,'adim'))}</td><td class="num" data-l="Fatura mínima">${brl(riR2(S(l,'fm')+S(l,'ad')))}</td><td class="num" data-l="A pagar">${brl(S(l,'apagar'))}</td><td colspan="2"></td></tr>`:'';
   $('riRodape').innerHTML=`<span>${l.length} relatório${l.length===1?'':'s'}${ri.busca||ri.f!=='todos'?' (com os filtros)':''}</span><span>clique num relatório para conferir e ajustar</span>`;
   $('riCorpo').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button,select'))return;riEdAbrir(+tr.dataset.i)});
   $('riCorpo').querySelectorAll('select[data-feito]').forEach(sel=>sel.onchange=()=>riMarcarFeito(sel));
@@ -9078,7 +9099,7 @@ function ctlRender(){
       <td data-l="Observação"><input class="ctl-obs" data-ctl="obs" maxlength="500" value="${E(L.obs)}" placeholder="—"${L.obsPlan?' title="Da planilha (OBSERVAÇÕES)"':''}></td></tr>`}).join('')
     :'<tr><td colspan="12" class="ana-vazio">Nenhum cliente com esses filtros.</td></tr>';
   const sl=(f)=>soma(l,f);
-  $('ctlTot').innerHTML=l.length?`<tr><td>${l.length} cliente${l.length===1?'':'s'}</td><td class="num">${brl(sl(o=>o.x.v>0?o.x.v:0))}</td><td class="num">${brl(sl(o=>o.L.conta))}</td><td class="num">${brl(sl(o=>o.L.inv))}</td><td class="num">${brl(sl(o=>o.L.lucro))}</td><td colspan="7"></td></tr>`:'';
+  $('ctlTot').innerHTML=l.length?`<tr><td>${l.length} cliente${l.length===1?'':'s'}</td><td class="num" data-l="Fatura">${brl(sl(o=>o.x.v>0?o.x.v:0))}</td><td class="num" data-l="Conta RGE">${brl(sl(o=>o.L.conta))}</td><td class="num" data-l="Investidor R$">${brl(sl(o=>o.L.inv))}</td><td class="num" data-l="Lucro">${brl(sl(o=>o.L.lucro))}</td><td colspan="7"></td></tr>`:'';
   $('ctlSub').textContent=`${fxMesNome(ctl.mes)} · ${cb.dados.meses.some(m=>m.comp===ctl.mes)?'aba '+((cb.dados.meses.find(m=>m.comp===ctl.mes)||{}).aba||'')+' da planilha + o que foi marcado no portal':'só no portal (a planilha ainda não tem esta aba)'}`;
   cbLigaBotoes($('ctlCorpo'));
   $('ctlCorpo').querySelectorAll('.ctl-nome').forEach(b=>b.onclick=()=>cbDetalhe(b.dataset.k,b));
@@ -10034,7 +10055,7 @@ const MENU={
     {id:'registrar',ic:'➕',nome:'Registrar cliente',desc:'Cadastrar um cliente novo (dá para preencher pela fatura)',sec:'tab-cli-reg',largo:true,area:'cad',aoAbrir:()=>cliAbrirRegistro()},   // cad = registrar/alterar clientes (o vendedor não faz)
     // area: só aparece para quem tem acesso à Análise (TI e Admin), porque mostra valores da empresa
     {id:'importar',ic:'📥',nome:'Importar contas',desc:'Puxa agora as contas novas da CPFL que chegaram no e-mail',sec:'tab-importar',area:'cad',aoAbrir:()=>impAbrir()},
-    {id:'contas',ic:'🗓️',nome:'Contas a pagar',desc:'Contas de energia: vencimentos, valores e usinas',sec:'tab-analise',largo:true,area:'ana',aoAbrir:()=>{anaAbrir();ucTiposCarregar().then(()=>{try{if(ana.dados)anaRender()}catch(e){}})}},
+    {id:'contas',ic:'🗓️',nome:'Contas a pagar',desc:'Contas de energia: vencimentos, valores e usinas',sec:'tab-analise',largo:true,xl:true,area:'ana',aoAbrir:()=>{anaAbrir();ucTiposCarregar().then(()=>{try{if(ana.dados)anaRender()}catch(e){}})}},
     {id:'mes',ic:'📆',nome:'Controle do mês',desc:'A aba do mês no site: cobrança, conta da RGE, PGTO e conferência de cada cliente',sec:'tab-ctl',largo:true,xl:true,area:'ana',aoAbrir:()=>ctlAbrir()},
     {id:'cobrancas',ic:'🧾',nome:'Cobranças',desc:'O que falta emitir, enviar e receber, de todos os meses',sec:'tab-cob',largo:true,area:'cob',aoAbrir:()=>cbAbrir()},
     {id:'avleit',ic:'📟',nome:'Avisos de leitura',desc:'Só TI: avisos aos investidores 2 dias antes e no dia da leitura das usinas rurais (aba LEITURA)',sec:'tab-leit',largo:true,area:'tix',aoAbrir:()=>ltAbrir()},
