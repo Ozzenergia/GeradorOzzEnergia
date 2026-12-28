@@ -38,6 +38,8 @@ const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter',
   cli_listar: 'cli', contatos_wa: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_hist: 'lei', fat_conferir: 'lei', fat_ctl: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], rge_pix_resolver: 'ana', asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger',
   rel_inv_dados: ['ana', 'cob'], rel_inv_salvar: ['ana', 'cob'], rel_inv_excluir: ['ana', 'cob'], rel_inv_ajuste: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
+AREA_DA_ACAO_.rat_benef = 'rat';   // beneficiárias pela tela do Rateio
+AREA_DA_ACAO_.cli_ligado = 'cli'; AREA_DA_ACAO_.cli_dif = 'cad';
 AREA_DA_ACAO_.fat_pastas = AREA_DA_ACAO_.aba_mes = 'lei';   // pastas da equipe no Google Drive e aba do mês na planilha do portal
 
 /* Cadastro de clientes do portal (aba "Clientes" desta planilha; não é a aba CLIENTES da planilha de controle) */
@@ -335,6 +337,8 @@ function doPost(e) {
       if (req.acao === 'cli_salvar') return json(cadastroSalvar(req.dados || {}, usuario));
       if (req.acao === 'cli_excluir') return json(cadastroExcluir(req.id, usuario));
       if (req.acao === 'cli_ficha') return json(cadastroFicha(req.id, usuario));
+      if (req.acao === 'cli_ligado') return json(cadastroLigado(req.id, usuario));   // o que as outras telas sabem do cliente (faturas, cobranças, Rateio, histórico)
+      if (req.acao === 'cli_dif') return json(cadastroDif(req.dados || {}, usuario));   // cadastro × planilha de controle
     }
     if (req.acao === 'prog_situacao') return json(programacaoSituacao(req, usuario));
     if (req.acao === 'uc_ozz') return json(ucDaOzz(req.uc));
@@ -345,6 +349,10 @@ function doPost(e) {
     if (req.acao === 'rat_usina') {
       if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o rateio é só para TI e Admin', perfil: true });
       return json(ratUsinaSalvar(req.usina || {}, usuario));
+    }
+    if (req.acao === 'rat_benef') {   // beneficiárias pela tela do Rateio (incluir, mudar, encerrar, mover)
+      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o rateio é só para TI e Admin', perfil: true });
+      return json(ratBenef(req.dados || {}, usuario));
     }
     if (req.acao === 'pos_visitas') {   // ficha do cliente (Cobranças e Clientes): só quem vê pós-venda ou análise (versão 63: Clientes sozinho não basta)
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -382,7 +390,7 @@ function doPost(e) {
     }
     if (req.acao === 'sec_salvar' || req.acao === 'sec_listar' || req.acao === 'sec_excluir') {
       if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'a tabela de faturas é só para TI, Admin e Administrativo', perfil: true });
-      if (req.acao === 'sec_salvar') return json(secSalvar(req.faturas, usuario));
+      if (req.acao === 'sec_salvar') return json(req.doLeitor ? secTrazer(usuario) : secSalvar(req.faturas, usuario));
       if (req.acao === 'sec_excluir') return json(secExcluir(req.fatura || {}, usuario));
       return json(secListar());
     }
@@ -402,7 +410,9 @@ function doPost(e) {
     }
     if (req.acao === 'fat_salvar') {
       if (!usuario.email || !temLei_(usuario)) return json({ ok: false, erro: 'o leitor de faturas é só para TI, Admin e Administrativo', perfil: true });
-      return json(faturasSalvar(req.faturas, usuario));
+      const r = faturasSalvar(req.faturas, usuario);
+      if (r && r.ok) r.tabela = secDoLeitor_(req.faturas, usuario);   // a mesma fatura também entra na Tabela de faturas
+      return json(r);
     }
     if (req.acao === 'rat_enviado') {
       if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o rateio é só para TI e Admin', perfil: true });
@@ -1419,6 +1429,7 @@ function pedAssinado(d, usuario) {
     put('Termo assinado (Drive)', f.getUrl()); put('Assinatura conferida', conf); put('Assinado em', agora + ' · enviado por ' + (usuario.nome || usuario.email || ''));
     put('Situação', 'Assinado'); put('Atualizado em', agora);
     let controle = ''; try { controle = o.multi ? o.ucs.map(u => 'UC ' + u + ': ' + controleStatus_(u, 'CONTRATO ASSINADO')).join(' · ') : controleStatus_(o.uc, 'CONTRATO ASSINADO'); } catch (e) { console.error('Planilha de controle (assinado): ' + e.message); }
+    (o.multi ? o.ucs : [o.uc]).forEach(u => { try { cadastroStatus_(u, 'CONTRATO ASSINADO', usuario, 'termo assinado'); } catch (e) { console.error('Cadastro (assinado): ' + e.message); } });
     // envelope da Asten ainda aberto para este pedido: avisa para cancelar lá (o cliente não precisa assinar de novo)
     let astenAberto = ''; try { astenAberto = astenLer_().filter(x => x.pedido === o.id && /Aguardando|construção/i.test(x.sit)).map(x => x.env).join(', '); } catch (e) {}
     return Object.assign(pedListar(usuario), { conf: conf, controle: controle, astenAberto: astenAberto, faltaSelfie: !o.temSelfie });
@@ -1864,7 +1875,7 @@ function buscarClientes(q) {
   try {
     const shC = ss.getSheetByName(ABA_CADASTRO);
     if (shC) cadastroLinhas_(shC).forEach(r => {
-      if (!String(r[0]).trim() || !bate(r[3], r[11])) return;
+      if (!String(r[0]).trim() || !(bate(r[3], r[11]) || bate('', r[CAD_X_]))) return;   // pela UC nova ou pela antiga
       junta(String(r[11]).replace(/\D/g, '') || norm(r[3]), { titular: r[3], uc: r[11], cidade: r[8], uf: r[9], distribuidora: r[12],
         consultor: r[14], celular: r[5], email: r[6], plano: r[13], origem: 'Cadastro' });
     });
@@ -2207,7 +2218,8 @@ const PRAZO_1A_FATURA_DIAS = 90;
 const ABA_COB = 'Cobranças';
 const ABA_COB_CLI = 'Cobranças Clientes';
 const COLS_COB = ['Chave', 'Mês', 'Aba', 'Linha', 'Mês ref. RGE', 'UC (chave)', 'Cliente', 'UC', 'Investidor', 'Vendedor', 'Fatura (R$)', 'Cobrança',
-  'Vencimento RGE', 'STATUS (planilha)', 'Situação', 'Conta RGE', 'CONF', 'PGTO', 'REF PGTO', 'Observações', 'Lucro (planilha)', 'Investidor R$ (planilha)'];
+  'Vencimento RGE', 'STATUS (planilha)', 'Situação', 'Conta RGE', 'CONF', 'PGTO', 'REF PGTO', 'Observações', 'Lucro (planilha)', 'Investidor R$ (planilha)',
+  'Saldo kWh (planilha)', 'Rateio na RGE (planilha)', 'Injetado kWh (planilha)'];   // as 3 últimas: 12/2026, para o Rateio
 const COLS_COB_CLI = ['UC (chave)', 'Cliente', 'UC', 'UC antiga', 'Investidor', 'Vendedor', 'Responsável', 'Telefone', 'Cidade', 'Status na CLIENTES',
   'Anexo G (planilha de controle)', 'Entrada no rateio (ajuste manual)', 'Anotação', 'Última conta RGE: ref.', 'Última conta RGE: vencimento',
   'Última conta RGE: valor', 'Última conta RGE: situação', 'Fora das abas', 'Não está na CLIENTES', 'Anotado por', 'Anotado em', 'Última conta RGE: link',
@@ -2426,6 +2438,7 @@ function ctlMarcar(d, usuario) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(venc) && ucs.length) {
         const pagos = {}; ucs.forEach(u => { pagos[u + '|' + venc] = 'Controle do mês, por ' + (usuario.nome || usuario.email || ''); });
         const n = progAplicarPagos_(pagos, 'Marcado PAGO no Controle do mês do portal');
+        cobRgeSituacao_(ucs, venc, 'PAGO');
         if (!n) aviso = 'a conta não foi achada na PROGRAMAÇÃO (UC e vencimento ' + venc.split('-').reverse().join('/') + ') ou já estava PAGO';
       } else aviso = 'sem o vencimento da conta da RGE: a PROGRAMAÇÃO não foi alterada';
     } catch (e) { aviso = 'não consegui marcar na PROGRAMAÇÃO: ' + e.message; }
@@ -3883,6 +3896,7 @@ function astenGuardarAssinado_(x) {
       put('Termo assinado (Drive)', f.getUrl()); put('Assinatura conferida', 'Asten Assinatura (envelope ' + x.env + ')');
       put('Assinado em', agora + ' · Asten'); put('Situação', 'Assinado'); put('Atualizado em', agora);
       try { controleStatus_(o.uc, 'CONTRATO ASSINADO'); } catch (e) { console.error('Planilha de controle (Asten): ' + e.message); }
+      try { cadastroStatus_(o.uc, 'CONTRATO ASSINADO', { nome: 'Asten' }, 'termo assinado na Asten'); } catch (e) { console.error('Cadastro (Asten): ' + e.message); }
     }
     return { ok: true };
   } finally { lock.releaseLock(); }
@@ -5469,6 +5483,19 @@ function cobGravarAbas_(r) {
     const shC = abaCob_(ABA_COB_CLI, COLS_COB_CLI), antes = {};
     lerAbaCob_(shC).forEach(o => { const k = String(o['UC (chave)'] || ''); if (k) antes[k] = o; });
     const ultMes = r.meses.length ? r.meses[r.meses.length - 1] : null;
+    // a UC nova passou a ser a chave do cliente (a planilha ganhou o número novo): o que o portal guardou com o número antigo vem junto
+    const troca = {}, temK = {}; r.clientes.forEach(c => { temK[c.k] = true; });
+    r.clientes.forEach(c => {
+      if (antes[c.k]) return;
+      const velha = [ligDig_(c.ucA), 'N:' + normAba_(c.n)].find(u => u.length >= 7 && u !== c.k && antes[u] && !temK[u]);
+      if (velha) { antes[c.k] = antes[velha]; delete antes[velha]; troca[velha] = c.k; }
+    });
+    try { cobTrocaChaves_(troca); } catch (e) { console.error('Troca de chave das cobranças: ' + e.message); }
+    // o que a equipe mudou na planilha desde a última cópia vai para o cadastro do portal (e dele para o Rateio)
+    try {
+      const lig = cadastroDaPlanilha_(antes, r.clientes); r.avisos = (r.avisos || []).concat(lig.avisos);
+      if (lig.mudou.length) PropertiesService.getScriptProperties().setProperty('CAD_PLANILHA', JSON.stringify({ em: Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), n: lig.mudou.length, l: lig.mudou.slice(0, 25).map(x => x.slice(0, 160)) }));
+    } catch (e) { console.error('Planilha de controle → cadastro: ' + e.message); }
     const cadUc = cadastroPorUc_(), digU = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
     const entradaDe = {}, linhasC = r.clientes.map(c => {
       const a = antes[c.k] || {}, man = a['Entrada no rateio (ajuste manual)'];
@@ -5501,7 +5528,7 @@ function cobGravarAbas_(r) {
       l.forEach((x, i) => linhas.push([k + '|' + x.c + '|' + (x.l || 'fora'), x.c, x.fora ? '(fora das abas)' : abaDe[x.c] || '', x.l || '', x.ref || '', k, c.n || '', c.uc || '',
         c.inv || '', c.vend || '', x.v == null ? '' : x.v, x.cob ? data(x.cob) : '', x.vr ? data(x.vr) : '', x.st || '', SIT_COB_[sit[i]] || sit[i],
         x.rge || '', /^\d{4}-\d{2}-\d{2}$/.test(x.conf) ? data(x.conf) : x.conf || '', x.pg || '', x.refPg || '', x.obs || '',
-        x.lu == null ? '' : x.lu, x.iv == null ? '' : x.iv]));
+        x.lu == null ? '' : x.lu, x.iv == null ? '' : x.iv, x.sal == null ? '' : x.sal, x.rat == null ? '' : x.rat, x.inj == null ? '' : x.inj]));
     });
     linhas.sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : String(a[6]).localeCompare(String(b[6])));
     escreveAbaCob_(abaCob_(ABA_COB, COLS_COB), COLS_COB, linhas, [12, 13, 17], { 11: '#,##0.00', 21: '#,##0.00', 22: '#,##0.00' }, [1, 2, 5, 6, 8]);
@@ -5598,32 +5625,24 @@ function cobComCadastro_(clientes, cobs, meses, and) {
 
 /** Ficha das Cobranças → cadastro do portal: grava a entrada no rateio e o plano (cria o cliente no cadastro se ainda não existir). */
 function cobParaCadastro_(o, ent, plano, usuario) {
-  const dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
-  const sh = abaCadastro_(), linhas = cadastroLinhas_(sh), t = x => String(x == null ? '' : x).trim();
-  const ucs = [o['UC (chave)'], o['UC'], o['UC antiga']].map(dig).filter(u => u.length >= 7);
-  let i = linhas.findIndex(r => String(r[0]).trim() && ucs.some(u => dig(r[11]) === u || dig(r[CAD_X_]) === u));
-  const agora = new Date(), quem = usuario.nome || usuario.email || '';
-  const X = n => CAD_X_ + CAMPOS_CADASTRO_EXTRA.indexOf(n);
-  let linha;
+  const sh = abaCadastro_(), base = { sh: sh, linhas: cadastroLinhas_(sh) }, t = x => String(x == null ? '' : x).trim();
+  const i = cadastroAcha_(base.linhas, [o['UC (chave)'], o['UC'], o['UC antiga']]), campos = { entrada: ent || '' };
+  const mem = ligMem_(usuario, 'ficha das Cobranças'); mem.semManual = mem.semGerar = mem.contaCadastro = true;   // a ficha já escreveu as colunas dela e recalcula no fim
   if (i < 0) {
-    const row = Array(COLS_CADASTRO.length).fill('');
-    row[0] = 'C' + Utilities.getUuid().replace(/-/g, '').slice(0, 9).toUpperCase(); row[1] = agora; row[2] = quem;
-    row[3] = limpa(t(o['Cliente'])); row[5] = limpa(t(o['Telefone'])); row[8] = limpa(t(o['Cidade'])); row[11] = t(o['UC']) || t(o['UC (chave)']);
-    row[12] = 'RGE'; row[14] = limpa(t(o['Vendedor']));
-    row[X('ucAntiga')] = t(o['UC antiga']); row[X('usina')] = limpa(t(o['Investidor'])); row[X('status')] = limpa(t(o['Status na CLIENTES']));
-    row[X('responsavel')] = limpa(t(o['Responsável'])); row[X('origem')] = 'Cobranças (ficha do cliente)';
-    linha = sh.getLastRow() + 1;
-    sh.getRange(linha, 4, 1, 12).setNumberFormat('@'); sh.getRange(linha, CAD_X_ + 1).setNumberFormat('@');
-    sh.getRange(linha, 1, 1, row.length).setValues([row]);
-  } else { linha = i + 2; sh.getRange(linha, 16, 1, 2).setValues([[agora, quem]]); }
-  sh.getRange(linha, X('entrada') + 1).setValue(ent ? new Date(Number(ent.slice(0, 4)), Number(ent.slice(5, 7)) - 1, Number(ent.slice(8, 10)), 12) : '').setNumberFormat('dd/MM/yyyy');
-  if (plano) {
-    sh.getRange(linha, X('descPct') + 1).setValue(plano.pct === '' ? '' : Math.round(plano.pct * 100 * 100) / 100);
-    sh.getRange(linha, X('descSobre') + 1).setValue(plano.sobre || '');
-    sh.getRange(linha, X('vlKwh') + 1).setValue(plano.vlKwh === '' ? '' : plano.vlKwh);
-    if (plano.parcela !== undefined) sh.getRange(linha, X('parcela') + 1).setValue(plano.parcela);   // 'cliente' ou vazio (a OZZ paga)
-    if (plano.gerExt !== undefined) sh.getRange(linha, X('gerExt') + 1).setValue(plano.gerExt);   // 'sim' ou vazio
+    mem.soCompleta = true;
+    const us = usinaPorNome_()(o['Investidor']);
+    Object.assign(campos, { nome: t(o['Cliente']), telefone: t(o['Telefone']), cidade: t(o['Cidade']), uc: t(o['UC']) || t(o['UC (chave)']), distribuidora: 'RGE',
+      vendedor: t(o['Vendedor']), ucAntiga: t(o['UC antiga']), ug: us ? us.ug : '', usina: us ? us.nome : t(o['Investidor']), status: t(o['Status na CLIENTES']),
+      responsavel: t(o['Responsável']), origem: 'Cobranças (ficha do cliente)' });
   }
+  if (plano) {
+    campos.descPct = plano.pct === '' ? '' : Math.round(plano.pct * 100 * 100) / 100;
+    campos.descSobre = plano.sobre || ''; campos.vlKwh = plano.vlKwh === '' ? '' : plano.vlKwh;
+    if (plano.parcela !== undefined) campos.parcela = plano.parcela;   // 'cliente' ou vazio (a OZZ paga)
+    if (plano.gerExt !== undefined) campos.gerExt = plano.gerExt;   // 'sim' ou vazio
+  }
+  cadastroMudar_(base, i, campos, mem);
+  return ligAvisos_(mem, usuario);
 }
 
 /** Faturas da RGE lidas pelo Leitor (aba Faturas Lidas), no formato das Cobranças: uma por UC e mês de referência. */
@@ -6146,7 +6165,8 @@ function cobSalvarCliente(d, usuario) {
         shC.getRange(o._linha, c('R$/kWh investidor (ajuste manual)')).setValue(vl);
       }
     }
-    // o cadastro do portal é o cadastro único: a entrada no rateio e o plano ficam lá também
+    // o cadastro do portal é o cadastro único: a entrada no rateio e o plano ficam lá também (e o Início no Rateio)
+    let tambem = [];
     try {
       let pl = null;
       if (d.plano) {
@@ -6156,13 +6176,13 @@ function cobSalvarCliente(d, usuario) {
           parcela: d.plano.parcela === undefined ? undefined : (d.plano.parcela === 'cliente' ? 'cliente' : ''),
           gerExt: d.plano.gerExt === undefined ? undefined : (d.plano.gerExt === 'sim' ? 'sim' : '') };
       }
-      cobParaCadastro_(o, ent, pl, usuario);
+      tambem = cobParaCadastro_(o, ent, pl, usuario);
     } catch (e) { console.error('Cobranças → cadastro: ' + e.message); }
     // recalcula a Situação das linhas deste cliente
     const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : '';
     cobRecalc_(k, ent || iso(o['Anexo G (planilha de controle)']));
     if (d.plano) { try { cobPortalGerar_(); } catch (e) { console.error('Cobranças do portal: ' + e.message); } }   // o plano mudou: recalcula
-    return { ok: true, k: k, entrada: ent, nota: nota, notaPor: usuario.nome || usuario.email || '', notaEm: quando };
+    return { ok: true, k: k, entrada: ent, nota: nota, notaPor: usuario.nome || usuario.email || '', notaEm: quando, tambem: tambem };
   } finally { lock.releaseLock(); }
 }
 
@@ -6245,7 +6265,7 @@ function lerCobrancas(ssAberta) {
     const cab = v[h].map(N), c = n => cab.indexOf(n);
     const C = { cli: c('CLIENTE'), uc: c('UC'), nova: c('NOVA UC'), fat: c('FATURA'), cob: c('COBRANCA') >= 0 ? c('COBRANCA') : cab.findIndex(x => /^COBRANCA\b/.test(x)), vr: c('VENCIMENTO RGE'), st: c('STATUS'),
       vend: c('VENDEDOR'), conf: c('CONF'), rge: colRgeAba_(cab), ref: c('REF'), pg: c('PGTO'), refPg: c('REF PGTO'), obs: c('OBSERVACOES'), inv: c('INVESTIDOR'),
-      lu: c('LUCRO'), ivR: cab.lastIndexOf('INVESTIDOR') };   // a 2ª coluna INVESTIDOR (depois de INJETADO) é o valor em R$
+      lu: c('LUCRO'), ivR: cab.lastIndexOf('INVESTIDOR'), sal: c('SALDO'), rat: c('RATEIO'), inj: c('INJETADO') };   // a 2ª coluna INVESTIDOR (depois de INJETADO) é o valor em R$
     if (C.ivR === C.inv) C.ivR = -1;
     if (C.cli < 0 || (C.uc < 0 && C.nova < 0)) { avisos.push('aba ' + sh.getName() + ': sem coluna UC'); return; }
     // ano da aba: pelas datas de cobrança (a aba DEZEMBRO pode ser do ano passado)
@@ -6277,13 +6297,15 @@ function lerCobrancas(ssAberta) {
       cobs.push({ k: k, c: comp, l: i + 1, v: fat, s: statusDe(st, fat), st: st, ref: ref, cob: C.cob >= 0 ? iso(r[C.cob]) : '', vr: C.vr >= 0 ? iso(r[C.vr]) : '',
         conf: C.conf >= 0 ? (iso(r[C.conf]) || txt(r[C.conf])) : '', rge: rgeV instanceof Date ? 'PAGO ' + txt(rgeV) : txt(rgeV).toUpperCase(),
         pg: C.pg >= 0 ? txt(r[C.pg]).toUpperCase() : '', refPg: C.refPg >= 0 ? txt(r[C.refPg]).toUpperCase() : '', obs: C.obs >= 0 ? txt(r[C.obs]) : '',
-        lu: C.lu >= 0 ? num(r[C.lu]) : null, iv: C.ivR >= 0 ? num(r[C.ivR]) : null });
-      // dados do cliente: a aba mais nova ganha
-      const cl = clientes[k] || (clientes[k] = { k: k });
-      cl.n = nome;
-      if (temUc) { if (ucOk(nova)) cl.ucN = txt(nova); if (ucOk(uc)) cl.ucA = txt(uc); }
-      if (C.vend >= 0 && String(r[C.vend] || '').trim()) cl.vend = String(r[C.vend]).trim();
-      if (C.inv >= 0 && String(r[C.inv] || '').trim()) cl.inv = limparNome(r[C.inv]) || String(r[C.inv]).trim();
+        lu: C.lu >= 0 ? num(r[C.lu]) : null, iv: C.ivR >= 0 ? num(r[C.ivR]) : null, sal: C.sal >= 0 ? num(r[C.sal]) : null, inj: C.inj >= 0 ? num(r[C.inj]) : null,
+        rat: C.rat >= 0 && typeof r[C.rat] === 'number' && isFinite(r[C.rat]) && r[C.rat] > 0 ? Math.round((r[C.rat] > 1 ? r[C.rat] / 100 : r[C.rat]) * 1e6) / 1e6 : null });   // RATEIO: participação na conta da RGE (53% = 0,53)
+      // dados do cliente: a aba mais nova ganha (as abas não vêm na ordem do tempo: JANEIRO.27 é lida antes de DEZEMBRO.26)
+      const cl = clientes[k] || (clientes[k] = { k: k, de: {} });
+      const poe = (campo, x) => { if (x && !(cl.de[campo] > comp)) { cl[campo] = x; cl.de[campo] = comp; } };
+      poe('n', nome);
+      if (temUc) { if (ucOk(nova)) poe('ucN', txt(nova)); if (ucOk(uc)) poe('ucA', txt(uc)); }
+      if (C.vend >= 0) poe('vend', String(r[C.vend] == null ? '' : r[C.vend]).trim());
+      if (C.inv >= 0) { const x = String(r[C.inv] == null ? '' : r[C.inv]).trim(); poe('inv', x && (limparNome(x) || x)); }
     }
   });
   meses.sort((a, b) => a.comp < b.comp ? -1 : 1);
@@ -6414,7 +6436,7 @@ function cadastroDoTermo_(d, usuario) {
   } catch (e) {}
   const consumo = Number(String(d.consumo == null ? '' : d.consumo).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''));
   // contrato e rateio no cadastro (só o que estiver vazio): desconto da proposta (sobre o total, como nos planos) e consumo médio
-  const extrasDoTermo = { descPct: descPct, descSobre: descPct !== '' ? 'injetado' : '', consumo: consumo > 0 ? Math.round(consumo) : '', status: 'CONTRATO ASSINADO' };
+  const extrasDoTermo = { descPct: descPct, descSobre: descPct !== '' ? 'injetado' : '', consumo: consumo > 0 ? Math.round(consumo) : '', status: STATUS_EM_ASSINATURA };   // vira CONTRATO ASSINADO quando o termo assinado volta (igual à planilha de controle)
   const novo = { nome: nome, doc: doc, telefone: txt(d.celular), email: txt(d.email).toLowerCase(), endereco: endereco,
     cidade: txt(cu[0]), uf: txt(cu[1]).toUpperCase().slice(0, 2), cep: txt(d.cep), uc: txt(d.codigo_uc), distribuidora: dist,
     plano: plano, vendedor: txt(d.consultor) };
@@ -6422,37 +6444,16 @@ function cadastroDoTermo_(d, usuario) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const sh = abaCadastro_(), linhas = cadastroLinhas_(sh), nu = dig(novo.uc), nd = dig(novo.doc);
-    const i = linhas.findIndex(r => String(r[0]).trim() && (
-      (nu.length >= 7 && dig(r[11]) === nu) || (nu.length < 7 && nd && dig(r[4]) === nd && String(r[3]).trim().toUpperCase() === nome.toUpperCase())));
-    const quem = (usuario.nome || usuario.email || '') + ' (termo)', agora = new Date();
-    if (i < 0) {
-      const novoId = 'C' + Utilities.getUuid().replace(/-/g, '').slice(0, 9).toUpperCase(), linha = sh.getLastRow() + 1;
-      sh.getRange(linha, 4, 1, 12).setNumberFormat('@');
-      const extra = CAMPOS_CADASTRO_EXTRA.map(c => c === 'origem' ? 'Termo de adesão' : (extrasDoTermo[c] === undefined ? '' : extrasDoTermo[c]));
-      sh.getRange(linha, 1, 1, COLS_CADASTRO.length).setValues([[novoId, agora, quem].concat(CAMPOS_CADASTRO.map(c => limpa(novo[c]))).concat(['', '']).concat(extra)]);
-      return 'criado';
-    }
-    const atual = linhas[i];
-    let mudou = false;
-    const valores = CAMPOS_CADASTRO.map((c, k) => {
-      const v = atual[3 + k];
-      if (String(v == null ? '' : v).trim() === '' && novo[c]) { mudou = true; return limpa(novo[c]); }
-      return v;
-    });
-    // desconto e consumo da proposta: só onde está vazio (o status "CONTRATO ASSINADO" não passa por cima de um que já existe)
-    let mudouX = false;
-    const vx = CAMPOS_CADASTRO_EXTRA.map((c, k) => {
-      const v = atual[CAD_X_ + k];
-      if (String(v == null ? '' : v).trim() === '' && extrasDoTermo[c] !== undefined && extrasDoTermo[c] !== '') { mudouX = true; return extrasDoTermo[c]; }
-      return v === undefined ? '' : v;
-    });
-    if (!mudou && !mudouX) return 'igual';
-    if (mudouX) sh.getRange(i + 2, CAD_X_ + 1, 1, vx.length).setValues([vx]);
-    if (!mudou) { sh.getRange(i + 2, 16, 1, 2).setValues([[agora, quem]]); return 'completado'; }
-    sh.getRange(i + 2, 4, 1, 12).setNumberFormat('@').setValues([valores]);
-    sh.getRange(i + 2, 16, 1, 2).setValues([[agora, quem]]);
-    return 'completado';
+    const sh = abaCadastro_(), base = { sh: sh, linhas: cadastroLinhas_(sh) }, nu = dig(novo.uc), nd = dig(novo.doc);
+    let i = cadastroAcha_(base.linhas, novo.uc);   // pela UC nova ou pela antiga
+    if (i < 0 && nu.length < 7 && nd) i = base.linhas.findIndex(r => String(r[0]).trim() && dig(r[4]) === nd && String(r[3]).trim().toUpperCase() === nome.toUpperCase());
+    const mem = ligMem_({ nome: (usuario.nome || usuario.email || '') + ' (termo)' }, 'termo de adesão gerado'), dados = Object.assign({}, novo, extrasDoTermo);
+    if (i < 0) { cadastroMudar_(base, -1, Object.assign(dados, { origem: 'Termo de adesão' }), mem); return 'criado'; }
+    // já cadastrado: só o que está vazio (e o status, que só anda para a frente: ANDAMENTO, CONECTADO e cancelado ficam)
+    const at = cadastroObj_(base.linhas[i]), so = {}, n0 = statusNivel_(at.status);
+    Object.keys(dados).forEach(k => { if (!at[k] && dados[k] !== '' && dados[k] != null) so[k] = dados[k]; });
+    if (n0 >= 0 && n0 < statusNivel_(STATUS_EM_ASSINATURA)) so.status = STATUS_EM_ASSINATURA;
+    return cadastroMudar_(base, i, so, mem) ? 'completado' : 'igual';
   } finally { lock.releaseLock(); }
 }
 function abaCadastro_() {
@@ -6508,30 +6509,472 @@ function planoCadastro_(o) {
   return { pct: pct == null ? null : (pct > 1 ? pct / 100 : pct), sobre: sob, vlKwh: vl, parcela: parc, gerExt: ext };
 }
 
-/** Rateio: cliente conectado com usina vira (ou completa) uma linha da aba Rateio Beneficiárias. Não apaga nada. */
-function cadastroParaRateio_(c, cache) {
-  const dig = v => String(v == null ? '' : v).replace(/\D/g, '');
-  if (!c || dig(c.uc).length < 7 || dig(c.ug).length < 7 || /CANCEL/i.test(c.status || '')) return '';
-  const sh = cache && cache.sh || ratAba_('benef'), larg = RAT_ABAS_.benef.cols.length;
-  const v = cache && cache.v || (sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, larg).getValues() : []);
-  if (cache) { cache.sh = sh; cache.v = v; }
-  const inicio = /^\d{4}-\d{2}/.test(c.entrada || '') ? Number(c.entrada.slice(0, 4) + c.entrada.slice(5, 7)) : '';
-  const i = v.findIndex(r => [c.uc, c.ucAntiga].some(u => dig(u).length >= 7 && dig(r[0]) === dig(u)) && dig(r[3]) === dig(c.ug));
-  if (i >= 0) {   // já existe: só completa o que está vazio
-    const r = v[i], antes = r.join('|');
-    if (r[1] === '' && c.doc) r[1] = c.doc;
-    if (r[4] === '' && c.usina) r[4] = c.usina;
-    if (r[5] === '' && c.nome) r[5] = c.nome;
-    if (r[6] === '' && c.fornecimento) r[6] = c.fornecimento;
-    if (r[7] === '' && c.consumo) r[7] = Number(c.consumo) || '';
-    if (r[10] === '' && inicio) r[10] = inicio;
-    if (r.join('|') !== antes) { sh.getRange(i + 2, 1, 1, larg).setValues([r]); return 'atualizada'; }
-    return '';
+/* =========================================================
+ * LIGAÇÕES (12/2026): a mesma informação em mais de um lugar anda junta
+ *   cadastro ⇄ Rateio Beneficiárias ⇄ Cobranças, e o que a equipe muda na planilha de controle (que aqui só é LIDA) chega ao cadastro.
+ *   - a última mudança feita por alguém vale e vai para as outras cópias;
+ *   - uma cópia só acompanha quando estava vazia ou igual ao valor anterior: se alguém escreveu outra coisa nela, ela fica;
+ *   - ninguém é apagado do Rateio: quem sai de uma usina ganha o mês de Término e pode voltar;
+ *   - tudo fica escrito na aba "Histórico do cadastro" (quem, quando, onde, de, para e por causa de quê).
+ * As funções terminadas em _ supõem que quem chamou já pegou a trava do script.
+ * ========================================================= */
+const ABA_CAD_HIST = 'Histórico do cadastro';
+const COLS_CAD_HIST = ['Quando', 'Quem', 'Cliente', 'UC', 'ID do cadastro', 'Onde', 'O que mudou', 'De', 'Para', 'Por causa de'];
+const LIG_HIST_MAX_ = 9000;   // passou disso, saem as 3.000 linhas mais antigas
+
+const ligDig_ = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
+/** Compara documentos sem os zeros da frente (a planilha guarda CPF como número e perde o zero). */
+const ligDoc_ = v => ligDig_(v).replace(/^0+/, '');
+const ligNum_ = v => { const n = typeof v === 'number' ? v : Number(String(v == null ? '' : v).trim().replace(',', '.')); return isFinite(n) && n > 0 ? String(Math.round(n)) : ''; };
+const ligCanc_ = s => /CANCEL/i.test(String(s == null ? '' : s));
+/** AAAAMM + n meses; AAAAMM → "MM/AAAA"; "AAAA-MM-DD" → AAAAMM. */
+const mesSoma_ = (am, n) => { const t = Math.floor(am / 100) * 12 + am % 100 - 1 + n; return Math.floor(t / 12) * 100 + (t % 12) + 1; };
+const mesBR_ = am => Number(am) > 200000 ? String(Number(am) % 100).padStart(2, '0') + '/' + Math.floor(Number(am) / 100) : '';
+const mesDeIso_ = s => /^\d{4}-\d{2}/.test(String(s || '')) ? Number(String(s).slice(0, 4) + String(s).slice(5, 7)) : '';
+/** Título da coluna de um campo do cadastro. */
+const cadNome_ = c => { const i = CAMPOS_CADASTRO.indexOf(c); return i >= 0 ? COLS_CADASTRO[3 + i] : COLS_CADASTRO_EXTRA[CAMPOS_CADASTRO_EXTRA.indexOf(c)] || c; };
+/** Em que ponto do caminho o cliente está (para o status só andar para a frente): 0 vazio, 9 cancelado, -1 outro texto. */
+function statusNivel_(s) {
+  s = normAba_(s);
+  return !s ? 0 : /CANCEL/.test(s) ? 9 : /^CONECTAD/.test(s) ? 5 : /ANDAMENTO/.test(s) ? 4 : /ASSINAD/.test(s) ? 3 : /ASSINATURA/.test(s) ? 2 : /NEGOCIA/.test(s) ? 1 : -1;
+}
+
+/** O que é dividido por uma mudança: quem fez, por causa de quê, as linhas do Rateio já lidas, o histórico e os avisos para a tela.
+ *  Quem chama pode ligar: lote (várias mudanças; termina com ligFim_) · soCompleta (só preenche o que falta: ninguém troca de usina) ·
+ *  curto (uma linha de histórico por cliente no que só foi preenchido) · semManual (não mexe nas colunas "ajuste manual") ·
+ *  semGerar (quem chamou recalcula as cobranças) · semRateio (a mudança veio do próprio Rateio) · semEntrar (não põe ninguém novo no Rateio) ·
+ *  inicio (AAAAMM quando o Início está vazio). */
+function ligMem_(usuario, causa) {
+  const u = usuario || {};
+  return { quem: u.nome || u.email || 'portal', causa: causa, hoje: Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMM')), hist: [], tambem: [] };
+}
+
+function ligHist_(mem, c, onde, campo, de, para) {
+  const mes = /AAAAMM/.test(campo), t = x => x instanceof Date ? Utilities.formatDate(x, 'America/Sao_Paulo', mes ? 'MM/yyyy' : 'dd/MM/yyyy') : mes && mesBR_(x) || String(x == null ? '' : x);
+  mem.hist.push([new Date(), mem.quem, (c && c.nome) || '', (c && (c.uc || c.ucAntiga)) || '', (c && c.id) || '', onde, campo.replace(' (AAAAMM)', ''), t(de), t(para), mem.causa]);
+}
+
+/** A aba Rateio Beneficiárias inteira, lida uma vez só por operação. */
+function ligBenef_(mem) {
+  if (mem.benef) return mem.benef;
+  const sh = ratAba_('benef'), larg = RAT_ABAS_.benef.cols.length, n = sh.getLastRow() - 1;
+  const v = n > 0 ? sh.getRange(2, 1, n, larg).getValues() : [];
+  return (mem.benef = { sh: sh, v: v, larg: larg, n0: v.length, mudou: {}, tz: SpreadsheetApp.getActive().getSpreadsheetTimeZone() });
+}
+/** Essa UC já esteve num rateio salvo dessa usina? (então a saída dela precisa ficar registrada, e não só trocar de usina) */
+function ligJaUsou_(ucs, ug, mem) {
+  if (!mem.usou) {
+    mem.usou = {};
+    const sh = ratAba_('gerados'), n = sh.getLastRow() - 1;
+    if (n > 0) sh.getRange(2, 4, n, 6).getValues().forEach(r => { mem.usou[ligDig_(r[0]) + '|' + ligDig_(r[5])] = true; });   // Unidade Geradora … Número da UC
   }
-  const nova = [c.uc, c.doc || '', 'CONSÓRCIO', c.ug, c.usina || '', c.nome, c.fornecimento || '', Number(c.consumo) || '', '', '', inicio, '', 'Cadastro do portal', ''].map(limpa);
-  sh.getRange(v.length + 2, 1, 1, larg).setValues([nova]);
-  v.push(nova);
-  return 'criada';
+  return ucs.some(u => mem.usou[ug + '|' + u]);
+}
+
+/** O que a tela conta para quem mudou. Quem não usa o Rateio (Administrativo) não vê os textos dele. */
+const ligAvisos_ = (mem, usuario) => mem.tambem.filter((t, i, l) => l.indexOf(t) === i && (temRat_(usuario) || !/^(⚠️ )?Rateio/.test(t)));
+
+/** Em que usina(s) estas UCs ainda recebem no Rateio: [{ l (linha da aba), uc, ug, usina, inicio, termino }]. */
+function ratOndeEsta_(ucs) {
+  const meus = ucs.map(ligDig_).filter(u => u.length >= 7), mem = ligMem_(null, ''), B = ligBenef_(mem);
+  if (!meus.length) return [];
+  return B.v.map((r, i) => ({ r: r, i: i })).filter(x => meus.indexOf(ligDig_(x.r[0])) >= 0).map(x => ({ l: x.i + 2, uc: ligDig_(x.r[0]), ug: ligDig_(x.r[3]), usina: String(x.r[4] || '').trim(),
+    inicio: ratMes_(x.r[10], B.tz), termino: ratMes_(x.r[11], B.tz) })).filter(x => !(Number(x.termino) && Number(x.termino) < mem.hoje));
+}
+
+/** Muda uma célula de uma beneficiária (na memória; ligGravar_ escreve) e anota no histórico. */
+function ligPut_(mem, c, i, k, v) {
+  const r = ligBenef_(mem).v[i];
+  if (String(r[k] == null ? '' : r[k]) === String(v == null ? '' : v)) return false;
+  if (!mem.curto || String(r[k] == null ? '' : r[k]).trim() !== '') ligHist_(mem, c, 'Rateio · ' + (String(r[4] || '').trim() || String(r[3] || '').trim() || 'sem usina'), RAT_ABAS_.benef.cols[k], r[k], v);
+  r[k] = v; mem.benef.mudou[i] = true;
+  return true;
+}
+function ligObs_(mem, i, txt) {
+  const r = ligBenef_(mem).v[i];
+  r[12] = [String(r[12] == null ? '' : r[12]).trim(), txt].filter(Boolean).join(' · ').slice(-600); mem.benef.mudou[i] = true;
+}
+/** Tira do rateio: o último mês em que a UC ainda recebe dessa usina. */
+function ligEncerra_(mem, c, i, mes, porque) {
+  ligPut_(mem, c, i, 11, mes);
+  ligObs_(mem, i, 'saiu, último mês ' + mesBR_(mes) + ': ' + porque);
+}
+
+/** A cópia acompanha o original? Só quando estava vazia ou igual ao valor anterior. Devolve o valor novo ou null (fica como está). */
+function ligSegue_(copia, antes, depois, norm) {
+  const c = norm(copia), a = norm(antes), d = norm(depois);
+  if (!d || c === d) return null;
+  if (!c) return depois;
+  return c === a ? depois : null;
+}
+
+/**
+ * Põe a UC numa usina a partir do mês "desde" e tira das linhas "saem" (índices em ligBenef_). Quatro jeitos, do mais simples ao mais completo:
+ *   saiu dela há pouco → continua a mesma linha; nunca entrou num rateio salvo da outra → só troca de usina;
+ *   senão → linha nova, com o Início, e a antiga ganha o Término (o mês anterior).
+ * Devolve { res: 'voltou' | 'movida' | 'criada', txt } para o aviso da tela.
+ */
+function ligEntra_(mem, c, ucs, saem, ug, usina, desde) {
+  const dig = ligDig_, B = ligBenef_(mem), fim = i => Number(ratMes_(B.v[i][11], B.tz)) || 0, para = usina || ug;
+  const nomeU = i => String(B.v[i][4] || '').trim() || String(B.v[i][3] || '').trim() || 'sem nome';
+  const antes = mesSoma_(desde || mem.hoje, -1), tira = l => l.forEach(i => ligEncerra_(mem, c, i, antes, 'foi para a usina ' + para));
+  const velha = B.v.map((r, i) => i).filter(i => ucs.indexOf(dig(B.v[i][0])) >= 0 && dig(B.v[i][3]) === dig(ug) && fim(i)).sort((x, y) => fim(y) - fim(x))[0];
+  if (velha != null && fim(velha) >= antes) {
+    ligPut_(mem, c, velha, 11, ''); ligObs_(mem, velha, 'voltou em ' + mesBR_(desde || mem.hoje)); tira(saem);
+    return { res: 'voltou', txt: 'Rateio: voltou para a usina ' + para };
+  }
+  if (saem.length === 1 && (desde || mem.hoje) <= mem.hoje && !ligJaUsou_(ucs, dig(B.v[saem[0]][3]), mem)) {
+    const de = nomeU(saem[0]);
+    ligPut_(mem, c, saem[0], 3, ug); ligPut_(mem, c, saem[0], 4, usina || '');
+    return { res: 'movida', txt: 'Rateio: passou da usina ' + de + ' para a ' + para };
+  }
+  const m = saem.length ? B.v[saem[0]] : null, veio = m ? nomeU(saem[0]) : '';
+  const tem = (k, v) => m && String(m[k] == null ? '' : m[k]).trim() !== '' ? m[k] : v;
+  B.v.push([m && dig(m[0]) !== dig(c.uc) && dig(c.uc).length < 7 ? m[0] : c.uc, tem(1, c.doc || ''), tem(2, 'CONSÓRCIO'), ug, usina || '', tem(5, c.nome || ''), tem(6, c.fornecimento || ''),
+    tem(7, Number(String(c.consumo || '').replace(',', '.')) || ''), tem(8, ''), tem(9, ''), desde || '', '', veio ? 'veio da usina ' + veio + ' em ' + mesBR_(desde) : mem.obsNova || 'Cadastro do portal', '']);
+  ligHist_(mem, c, 'Rateio · ' + para, 'Entrou nas beneficiárias', veio, para);
+  tira(saem);
+  return veio ? { res: 'movida', txt: 'Rateio: passou da usina ' + veio + ' (até ' + mesBR_(antes) + ') para a ' + para + ' (de ' + mesBR_(desde) + ' em diante)' }
+    : { res: 'criada', txt: 'Rateio: entrou nas beneficiárias da usina ' + para };
+}
+
+/**
+ * Cadastro → Rateio Beneficiárias. a = como o cadastro estava (null = cliente novo), c = como ficou.
+ *  - usina trocada: sai da antiga e entra na nova (ligEntra_);
+ *  - cancelado: sai de todas; deixou de ser cancelado: volta para a usina do cadastro;
+ *  - UC nova, nome, CPF/CNPJ, fornecimento, consumo e entrada acompanham (ligSegue_).
+ * Quem está em mais de uma usina de propósito não sai de nenhuma sozinho. Devolve '' | 'criada' | 'atualizada' | 'movida' | 'encerrada' | 'voltou'.
+ */
+function ligarRateio_(a, c, mem) {
+  const dig = ligDig_, novo = !a; a = a || {};
+  const ucs = [c.uc, c.ucAntiga, a.uc, a.ucAntiga].map(dig).filter(u => u.length >= 7);
+  if (!ucs.length) return '';
+  const B = ligBenef_(mem), hoje = mem.hoje, passado = mesSoma_(hoje, -1);
+  const fim = i => Number(ratMes_(B.v[i][11], B.tz)) || 0, usDe = i => dig(B.v[i][3]), viva = i => !(fim(i) && fim(i) < hoje);
+  const nomeU = i => String(B.v[i][4] || '').trim() || String(B.v[i][3] || '').trim() || 'sem nome';
+  const minhas = B.v.map((r, i) => i).filter(i => ucs.indexOf(dig(B.v[i][0])) >= 0);
+  const tiraDe = (l, porque) => {
+    l = l.filter(i => !(fim(i) && fim(i) <= hoje)); if (!l.length) return false;   // quem já tem término fica como está
+    l.forEach(i => ligEncerra_(mem, c, i, passado, porque));
+    mem.tambem.push('Rateio: saiu da usina ' + l.map(nomeU).join(' e ') + ' (último mês ' + mesBR_(passado) + ')');
+    return true;
+  };
+  let res = '';
+
+  // o número da UC mudou no cadastro (UC nova da RGE ou correção): a beneficiária fica com o número novo
+  if (!novo && dig(c.uc).length >= 7 && dig(a.uc).length >= 7 && dig(a.uc) !== dig(c.uc)) {
+    const l = minhas.filter(i => dig(B.v[i][0]) === dig(a.uc) && viva(i));
+    l.forEach(i => ligPut_(mem, c, i, 0, c.uc));
+    if (l.length) { res = 'atualizada'; mem.tambem.push('Rateio: número da UC'); }
+  }
+
+  // cancelou: sai do rateio a partir deste mês
+  if (ligCanc_(c.status)) return !novo && !ligCanc_(a.status) && tiraDe(minhas, 'cliente cancelado') ? 'encerrada' : res;
+
+  const ugA = dig(a.ug), ugD = dig(c.ug), trocou = !novo && ugA !== ugD, voltou = !novo && ligCanc_(a.status);
+  const escolheu = !mem.soCompleta && (novo || trocou || voltou);   // alguém disse agora de qual usina ele recebe
+  const mesEnt = mesDeIso_(c.entrada);
+  if (ugD.length < 7) {   // ficou sem usina no cadastro: sai da que ele tinha
+    if (escolheu && ugA.length >= 7 && tiraDe(minhas.filter(i => usDe(i) === ugA), 'ficou sem usina no cadastro')) res = 'encerrada';
+  } else if (dig(c.uc).length >= 7) {
+    const la = minhas.filter(i => usDe(i) === ugD), fora = minhas.filter(i => usDe(i) !== ugD && viva(i));
+    const duas = l => mem.tambem.push('⚠️ Rateio: a UC também está na usina ' + l.map(nomeU).join(' e ') + '. Se ela saiu de lá, encerre no Rateio');
+    if (la.some(viva)) { if (escolheu && fora.length) duas(fora); }
+    else if (escolheu && voltou && !trocou && fora.length) duas(fora);   // já tinham colocado o cliente em outra usina: não mexe
+    else if (escolheu || (!mem.semEntrar && !la.length && !fora.length)) {
+      // de onde ele sai: da usina que estava no cadastro; se ele não estava nela, da única em que está no Rateio
+      const deA = trocou && ugA.length >= 7 ? fora.filter(i => usDe(i) === ugA) : [], saem = deA.length ? deA : escolheu && fora.length === 1 ? fora : [];
+      // a troca vale deste mês em diante; se a data de entrada também mudou agora, a partir dela
+      const mudouEnt = mesEnt && String(a.entrada || '') !== String(c.entrada || '') && mesEnt >= mesSoma_(hoje, -12) && mesEnt <= mesSoma_(hoje, 3);
+      const r = ligEntra_(mem, c, ucs, saem, c.ug, c.usina, saem.length || la.length || voltou ? (mudouEnt ? mesEnt : hoje) : mem.inicio || mesEnt);
+      res = r.res; mem.tambem.push(r.txt);
+      const ficou = fora.filter(i => saem.indexOf(i) < 0); if (ficou.length) duas(ficou);
+    }
+  }
+
+  // os dados do cliente nas linhas em que ele ainda recebe
+  const txt = normAba_, campos = {};
+  B.v.forEach((r, i) => {
+    if (ucs.indexOf(dig(r[0])) < 0 || !viva(i)) return;
+    const nela = ugD.length >= 7 && dig(r[3]) === ugD;
+    [[1, 'doc', ligDoc_], [5, 'nome', txt], [6, 'fornecimento', txt], [7, 'consumo', ligNum_]].concat(nela ? [[4, 'usina', txt]] : []).forEach(x => {
+      const v = ligSegue_(r[x[0]], a[x[1]], c[x[1]], x[2]);
+      if (v !== null && ligPut_(mem, c, i, x[0], x[1] === 'consumo' ? Number(String(v).replace(',', '.')) : v)) campos[cadNome_(x[1]).replace(/ \(.*$/, '')] = true;
+    });
+    if (nela && mesEnt) {   // início: vazio, ou igual ao da entrada anterior
+      const ini = Number(ratMes_(r[10], B.tz)) || 0;
+      if ((!ini || (ini === mesDeIso_(a.entrada) && ini !== mesEnt)) && ligPut_(mem, c, i, 10, mem.inicio && !ini ? mem.inicio : mesEnt)) campos['Início'] = true;
+    }
+  });
+  const nomes = Object.keys(campos);
+  if (nomes.length && !/criada|movida/.test(res)) { mem.tambem.push('Rateio: ' + nomes.join(', ').toLowerCase().replace('cpf/cnpj', 'CPF/CNPJ')); if (!res) res = 'atualizada'; }
+  return res;
+}
+
+/** Cadastro → Cobranças: a entrada no rateio e o plano ficam iguais nas colunas "ajuste manual" (apagar no cadastro apaga lá também:
+ *  volta a valer a planilha de controle) e as cobranças do cliente são recalculadas. */
+function ligarCobrancas_(a, c, mem) {
+  const novo = !a; a = a || {};
+  const mud = k => String(a[k] == null ? '' : a[k]) !== String(c[k] == null ? '' : c[k]);
+  const plano = ['descPct', 'descSobre', 'vlKwh', 'parcela', 'gerExt'].filter(mud), ent = mud('entrada'), num = mud('uc') || mud('ucAntiga');
+  if (!plano.length && !ent && !num) return;
+  // o plano só entra na conta quando o portal calcula as cobranças (Config!B11); a UC liga a cobrança do GDASH ao cliente
+  if (plano.length && mem.calcPortal === undefined) mem.calcPortal = cobCalcPortalLigado_();
+  if ((num && !novo) || (plano.length && mem.calcPortal)) mem.regerar = true;
+  if (mem.semManual && (mem.lote || !ent)) return;
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_COB_CLI), meus = [c.uc, c.ucAntiga].map(ligDig_).filter(u => u.length >= 7);
+  if (!sh || !meus.length) return;
+  const o = lerAbaCob_(sh).find(x => [x['UC (chave)'], x['UC'], x['UC antiga']].map(ligDig_).some(u => u.length >= 7 && meus.indexOf(u) >= 0));
+  if (!o) {   // só existe no portal: a UC do cadastro é a chave das cobranças dele
+    if (!novo && ligDig_(a.uc).length >= 7 && ligDig_(c.uc).length >= 7 && ligDig_(a.uc) !== ligDig_(c.uc)) { const x = {}; x[ligDig_(a.uc)] = ligDig_(c.uc); cobTrocaChaves_(x); }
+    return;
+  }
+  if (!mem.semManual) {   // a ficha das Cobranças já gravou estas colunas ela mesma
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+    const put = (n, v, fmt) => { const j = cab.indexOf(n); if (j < 0) return; const cel = sh.getRange(o._linha, j + 1); cel.setValue(v); if (fmt) cel.setNumberFormat(fmt); };
+    const n = x => String(x == null ? '' : x).trim() === '' ? '' : Number(String(x).replace(',', '.'));
+    if (ent) put('Entrada no rateio (ajuste manual)', c.entrada ? new Date(Number(c.entrada.slice(0, 4)), Number(c.entrada.slice(5, 7)) - 1, Number(c.entrada.slice(8, 10)), 12) : '', 'dd/MM/yyyy');
+    if (mud('descPct')) { const p = n(c.descPct); put('Desconto % (ajuste manual)', p === '' ? '' : (p > 1 ? p / 100 : p)); }
+    if (mud('descSobre')) put('Desconto sobre (ajuste manual)', c.descSobre || '');
+    if (mud('vlKwh')) put('R$/kWh investidor (ajuste manual)', n(c.vlKwh));
+    const quais = [ent && 'entrada no rateio', plano.length && 'plano'].filter(Boolean);
+    if (quais.length) mem.tambem.push('Cobranças: ' + quais.join(' e '));
+  }
+  if (ent && !mem.lote) cobRecalc_(String(o['UC (chave)']));
+}
+
+/** O que mudou no próprio cadastro, campo a campo. */
+function cadastroHist_(a, c, mem) {
+  if (!a) { ligHist_(mem, c, 'Cadastro', 'Cliente cadastrado', '', c.nome); return; }
+  const so = [];
+  CAMPOS_CADASTRO.concat(CAMPOS_CADASTRO_EXTRA).forEach(k => {
+    if (k === 'origem' || String(a[k] || '') === String(c[k] || '')) return;
+    if (mem.curto && !a[k]) so.push(cadNome_(k)); else ligHist_(mem, c, 'Cadastro', cadNome_(k), a[k], c[k]);
+  });
+  if (so.length) ligHist_(mem, c, 'Cadastro', 'Campos vazios preenchidos', '', so.join(', '));
+}
+
+/**
+ * O cadastro mudou: leva para o Rateio e para as Cobranças e anota no histórico. Chame depois de gravar a linha do cadastro.
+ * a = cadastroObj_ de antes (null = cliente novo), c = cadastroObj_ de agora. mem.lote = várias mudanças juntas: quem chama termina com ligFim_.
+ * mem.semRateio = a mudança veio do próprio Rateio.
+ */
+function cadastroLigar_(a, c, mem) {
+  cadastroHist_(a, c, mem);
+  let rateio = '';
+  if (!mem.semRateio) try { rateio = ligarRateio_(a, c, mem); } catch (e) { console.error('Cadastro → rateio: ' + e.message); mem.tambem.push('⚠️ não consegui acertar o Rateio: ' + e.message); }
+  try { ligarCobrancas_(a, c, mem); } catch (e) { console.error('Cadastro → cobranças: ' + e.message); mem.tambem.push('⚠️ não consegui acertar as Cobranças: ' + e.message); }
+  if (!mem.lote) ligFim_(mem);
+  return rateio;
+}
+
+/** Escreve o que ficou na memória: as linhas do Rateio que mudaram, as novas e o histórico. */
+function ligGravar_(mem) {
+  const B = mem.benef;
+  if (B) {
+    Object.keys(B.mudou).map(Number).forEach(i => { if (i < B.n0) B.sh.getRange(i + 2, 1, 1, B.larg).setValues([B.v[i].map(limpa)]); });
+    const novas = B.v.slice(B.n0);
+    if (novas.length) B.sh.getRange(B.n0 + 2, 1, novas.length, B.larg).setValues(novas.map(r => r.map(limpa)));
+    B.n0 = B.v.length; B.mudou = {};
+  }
+  if (!mem.hist.length) return;
+  const l = mem.hist; mem.hist = [];
+  try {   // o histórico nunca impede a mudança
+    const sh = abaCob_(ABA_CAD_HIST, COLS_CAD_HIST);
+    if (sh.getLastRow() > LIG_HIST_MAX_) sh.deleteRows(2, 3000);
+    const l0 = sh.getLastRow() + 1;
+    sh.getRange(l0, 2, l.length, COLS_CAD_HIST.length - 1).setNumberFormat('@');
+    sh.getRange(l0, 1, l.length, COLS_CAD_HIST.length).setValues(l.map(r => r.map(limpa)));
+    sh.getRange(l0, 1, l.length, 1).setNumberFormat('dd/MM/yyyy HH:mm');
+  } catch (e) { console.error('Histórico do cadastro: ' + e.message); }
+}
+function ligFim_(mem) {
+  ligGravar_(mem);
+  try { CacheService.getScriptCache().remove('tipos_uc_v1'); } catch (e) {}   // a etiqueta USINA/BENEFICIÁRIA e a usina de cada UC
+  if (mem.regerar && !mem.semGerar) { mem.regerar = false; try { cobPortalGerar_(); } catch (e) { console.error('Cobranças do portal: ' + e.message); } }   // o plano ou a UC mudou: recalcula
+}
+
+/** Devolve uma função: nome do investidor → { ug, nome } da aba Rateio Usinas (nome igual ou, se só uma começa igual, ela); null = não achei. */
+function usinaPorNome_() {
+  const us = {}, N = x => normAba_(limparNome(x) || x);
+  try { ratLer_('usinas').forEach(u => { if (String(u.ug || '').trim() && N(u.nome)) us[N(u.nome)] = { ug: String(u.ug).trim(), nome: String(u.nome).trim() }; }); } catch (e) {}
+  return nome => {
+    const k = N(nome); if (!k) return null; if (us[k]) return us[k];
+    const ks = Object.keys(us).filter(n => n.indexOf(k) === 0 || k.indexOf(n) === 0); return ks.length === 1 ? us[ks[0]] : null;
+  };
+}
+
+/** O número de um cliente mudou (UC antiga → nova): o que o portal marcou nas cobranças dele com a chave antiga passa para a nova.
+ *  troca = { 'chave antiga': 'chave nova' }. Uma cobrança que já existe com a chave nova não é tocada. */
+function cobTrocaChaves_(troca) {
+  if (!Object.keys(troca).length) return;
+  const ss = SpreadsheetApp.getActive();
+  [[ABA_COB_AND, ['Chave', 'UC (chave)']], [ABA_COB_PORTAL, ['Chave', 'UC (chave)']], [ABA_ASAAS, ['UC (chave)', 'Outras cobranças (acordo)']], [ABA_RGE_PIX, ['Cobrança (chave)']]].forEach(x => {
+    const sh = ss.getSheetByName(x[0]), n = sh ? sh.getLastRow() - 1 : 0; if (n < 1) return;
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(y => String(y).trim()), cs = x[1].map(c => cab.indexOf(c)).filter(j => j >= 0);
+    const cols = cs.map(j => sh.getRange(2, j + 1, n, 1).getValues().map(r => String(r[0] == null ? '' : r[0]).trim())), ja = {}; if (!cs.length) return;
+    if (x[1][0] === 'Chave') cols[0].forEach(v => { ja[v] = true; });
+    const nova = v => v.split(',').map(p => { const q = p.trim().split('|'); return troca[q[0]] ? [troca[q[0]]].concat(q.slice(1)).join('|') : p.trim(); }).join(',');
+    for (let i = 0; i < n; i++) {
+      if (x[1][0] === 'Chave' && nova(cols[0][i]) !== cols[0][i] && ja[nova(cols[0][i])]) continue;
+      cols.forEach((l, c) => { const v = nova(l[i]); if (v !== l[i] && l[i]) sh.getRange(i + 2, cs[c] + 1).setNumberFormat('@').setValue(v); });
+    }
+  });
+}
+
+/**
+ * O que a equipe mudou na planilha de controle desde a última cópia vai para o cadastro do portal (e dele para o Rateio). Compara a cópia
+ * anterior com a leitura de agora: o que já era diferente antes não muda sozinho, fica na lista de diferenças (Tabela de clientes).
+ *  - status, usina (INVESTIDOR), nome, telefone, responsável, cidade, vendedor e Anexo G acompanham quando no cadastro estavam vazios ou iguais ao antigo;
+ *  - o status também anda para a frente (ANDAMENTO → CONECTADO, cancelado), mesmo que no cadastro estivesse em outro ponto do caminho;
+ *  - plano: só quando o cadastro tinha o mesmo da ASSINATURA · NOVA UC: o número antigo vira a "UC antiga" · cliente novo na aba CLIENTES: entra no cadastro.
+ * Muita coisa de uma vez (uma coluna inteira trocada, uma aba com problema) não é aplicada: aparece nas diferenças e num aviso.
+ * antes = { chave: linha da cópia anterior }; as colunas "ajuste manual" dela acompanham o cadastro. Devolve { mudou: [texto], avisos: [texto] }.
+ */
+function cadastroDaPlanilha_(antes, clientes) {
+  const out = { mudou: [], avisos: [] }; if (!Object.keys(antes).length) return out;   // primeira cópia: não há com o que comparar
+  const dig = ligDig_, N = normAba_, NU = x => N(limparNome(x) || x), t = x => String(x == null ? '' : x).trim(), tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : '', n = x => typeof x === 'number' && isFinite(x) ? x : null, perto = (a, b) => a != null && b != null && Math.abs(a - b) < 0.00005;
+  const dataDe = s => s ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)), 12) : '';
+  const sh = abaCadastro_(), base = { sh: sh, linhas: cadastroLinhas_(sh) }, usinaDe = usinaPorNome_(), muda = [], novos = [];
+  clientes.forEach(c => {
+    const a = antes[c.k], i = cadastroAcha_(base.linhas, [c.k, c.uc, c.ucA]);
+    if (!a) { if (i < 0 && !c.semCad && dig(c.uc).length >= 7 && !ligCanc_(c.stCli)) novos.push(c); return; }   // apareceu agora na aba CLIENTES
+    if (i < 0) return;
+    const o = cadastroObj_(base.linhas[i]), campos = {};
+    [['nome', a['Cliente'], c.n, N], ['telefone', a['Telefone'], c.tel, dig], ['responsavel', a['Responsável'], c.resp, N], ['cidade', a['Cidade'], c.cid, N], ['vendedor', a['Vendedor'], c.vend, N],
+      ['entrada', iso(a['Anexo G (planilha de controle)']), c.anexo, t]].forEach(x => {
+      if (x[3](x[1]) === x[3](x[2])) return;   // não mudou na planilha
+      const v = ligSegue_(o[x[0]], x[1], x[2], x[3]); if (v !== null) campos[x[0]] = t(v);
+    });
+    const sA = N(a['Status na CLIENTES']), sN = N(c.stCli), sC = N(o.status), nC = statusNivel_(sC);
+    if (sN && sA !== sN && sC !== sN && (!sC || sC === sA || (nC >= 0 && nC !== 9 && statusNivel_(sN) > nC))) campos.status = t(c.stCli);
+    if (c.inv && NU(a['Investidor']) !== NU(c.inv)) {
+      const us = usinaDe(c.inv), uA = usinaDe(a['Investidor']);
+      if ((!o.usina && !dig(o.ug)) || (uA && dig(uA.ug) === dig(o.ug)) || (o.usina && NU(o.usina) === NU(a['Investidor']))) {
+        if (!us) out.avisos.push('Cadastro: ' + (c.n || c.k) + ' passou para a usina ' + c.inv + ' na planilha de controle, mas ela não está no Rateio (aba Rateio Usinas)');
+        else if (dig(us.ug) !== dig(o.ug)) { campos.ug = us.ug; campos.usina = us.nome; }
+      }
+    }
+    const pc = planoCadastro_(o), pl = c.plano || {};
+    if (pc) {
+      const pA = n(a['Desconto % (ASSINATURA)']), vA = n(a['R$/kWh investidor (ASSINATURA)']), bA = t(a['Desconto sobre (ASSINATURA)']).toLowerCase();
+      if (n(pl.pct) != null && !perto(pA, pl.pct) && perto(pc.pct, pA)) campos.descPct = String(Math.round(pl.pct * 10000) / 100);
+      if (n(pl.vlKwh) != null && !perto(vA, pl.vlKwh) && perto(pc.vlKwh, vA)) campos.vlKwh = String(pl.vlKwh);
+      if (pl.sobre && bA && pl.sobre !== bA && pc.sobre === bA) campos.descSobre = pl.sobre;
+    }
+    // a RGE deu o número novo e a planilha já tem: o cadastro, que estava com o antigo, também passa a ter
+    if (dig(c.ucA).length >= 7 && dig(c.uc).length >= 7 && dig(c.uc) !== dig(c.ucA) && dig(o.uc) === dig(c.ucA) && dig(a['UC']) !== dig(c.uc) && cadastroAcha_(base.linhas, c.uc) < 0) {
+      campos.uc = t(c.uc); if (!dig(o.ucAntiga)) campos.ucAntiga = dig(o.uc);
+    }
+    if (Object.keys(campos).length) muda.push({ i: i, a: a, campos: campos });
+  });
+  if (!muda.length && !novos.length) return out;
+  const limite = Math.max(12, Math.ceil(clientes.length * 0.2));
+  if (muda.length > limite || novos.length > limite) {
+    out.avisos.push('Cadastro: a planilha de controle mudou para ' + (muda.length + novos.length) + ' clientes de uma vez, então não levei sozinho. Veja em Clientes → Tabela de clientes → Diferenças com a planilha');
+    return out;
+  }
+  const mem = ligMem_({ nome: 'Planilha de controle' }, 'mudou na planilha de controle'); mem.lote = mem.semManual = mem.semGerar = true;
+  muda.forEach(x => {
+    const r = cadastroMudar_(base, x.i, x.campos, mem); if (!r) return;
+    const A = r.antes, D = r.depois, f = s => { const v = Number(String(s).replace(',', '.')); return t(s) === '' || !isFinite(v) ? null : v > 1 ? v / 100 : v; }, a = x.a;
+    // as colunas "ajuste manual" são a cópia do cadastro nas Cobranças: acompanham se estavam iguais a ele
+    if (A.entrada !== D.entrada && A.entrada && iso(a['Entrada no rateio (ajuste manual)']) === A.entrada) a['Entrada no rateio (ajuste manual)'] = dataDe(D.entrada);
+    if (A.descPct !== D.descPct && perto(n(a['Desconto % (ajuste manual)']), f(A.descPct))) a['Desconto % (ajuste manual)'] = f(D.descPct);
+    if (A.descSobre !== D.descSobre && t(a['Desconto sobre (ajuste manual)']) && t(a['Desconto sobre (ajuste manual)']) === A.descSobre) a['Desconto sobre (ajuste manual)'] = D.descSobre;
+    if (A.vlKwh !== D.vlKwh && perto(n(a['R$/kWh investidor (ajuste manual)']), n(Number(A.vlKwh)))) a['R$/kWh investidor (ajuste manual)'] = Number(D.vlKwh);
+    const quais = Object.keys(x.campos).filter(k => k !== 'ug' && k !== 'vlKwh');
+    if (quais.length) out.mudou.push(D.nome + ': ' + quais.map(k => cadNome_(k).replace(/ \(.*$/, '').toLowerCase().replace(/^uc/, 'UC') + ' ' + (k === 'entrada' ? D[k].split('-').reverse().join('/') : D[k])).join(', '));
+  });
+  novos.forEach(c => {
+    if (cadastroAcha_(base.linhas, [c.uc, c.ucA]) >= 0) return;
+    const us = usinaDe(c.inv);
+    cadastroMudar_(base, -1, { nome: t(c.n), telefone: t(c.tel), cidade: t(c.cid), uc: t(c.uc), distribuidora: 'RGE', vendedor: t(c.vend), ucAntiga: t(c.ucA), ug: us ? us.ug : '', usina: us ? us.nome : t(c.inv),
+      status: t(c.stCli), entrada: c.anexo || '', responsavel: t(c.resp), origem: 'Planilha de controle' }, mem);
+    out.mudou.push(t(c.n) + ': cliente novo, cadastrado no portal');
+  });
+  ligFim_(mem);
+  return out;
+}
+
+/** Acha a linha do cadastro (índice, base 0) por qualquer número da UC. -1 = não está. */
+function cadastroAcha_(linhas, ucs) {
+  const l = (Array.isArray(ucs) ? ucs : [ucs]).map(ligDig_).filter(u => u.length >= 7);
+  if (!l.length) return -1;
+  return linhas.findIndex(r => String(r[0]).trim() && [r[11], r[CAD_X_]].some(u => l.indexOf(ligDig_(u)) >= 0));
+}
+
+/**
+ * Muda alguns campos de um cliente do cadastro (ou cria, com novo = {campos}) e leva a mudança adiante. Uma porta só para o Rateio, o termo,
+ * as faturas e a planilha de controle escreverem no cadastro. campos: textos como os de cadastroObj_ (entrada em AAAA-MM-DD).
+ * base = { sh, linhas } já lidos (as linhas ficam atualizadas). Devolve { antes, depois, rateio } ou null se nada mudou.
+ */
+function cadastroMudar_(base, i, campos, mem) {
+  const t = x => String(x == null ? '' : x).trim(), sh = base.sh, novo = i < 0;
+  const antes = novo ? null : cadastroObj_(base.linhas[i]);
+  const mudam = Object.keys(campos).filter(k => (CAMPOS_CADASTRO.indexOf(k) >= 0 || CAMPOS_CADASTRO_EXTRA.indexOf(k) >= 0) && t(campos[k]) !== (novo ? '' : t(antes[k])));
+  if (!mudam.length) return null;
+  const cel = (k, v) => {
+    if (t(v) === '') return '';
+    if (k === 'entrada') return new Date(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, Number(v.slice(8, 10)), 12);
+    if (k === 'descPct' || k === 'vlKwh' || k === 'consumo') return Number(String(v).replace(',', '.'));
+    return limpa(t(v));
+  };
+  const agora = new Date(), colDe = k => { const j = CAMPOS_CADASTRO.indexOf(k); return j >= 0 ? 3 + j : CAD_X_ + CAMPOS_CADASTRO_EXTRA.indexOf(k); };
+  const TEXTO = ['doc', 'telefone', 'cep', 'uc', 'ucAntiga', 'ug'];   // senão a planilha tira o zero da frente ou transforma em número
+  const r = novo ? COLS_CADASTRO.map(() => '') : base.linhas[i].slice();
+  if (novo) { r[0] = 'C' + Utilities.getUuid().replace(/-/g, '').slice(0, 9).toUpperCase(); r[1] = agora; r[2] = mem.quem; }
+  else { r[15] = agora; r[16] = mem.quem; }
+  mudam.forEach(k => { r[colDe(k)] = cel(k, campos[k]); });
+  const l = novo ? sh.getLastRow() + 1 : i + 2;
+  if (novo) {
+    sh.getRange(l, 4, 1, 12).setNumberFormat('@'); ['ucAntiga', 'ug'].forEach(k => sh.getRange(l, colDe(k) + 1).setNumberFormat('@'));
+    sh.getRange(l, 1, 1, r.length).setValues([r]);
+    sh.getRange(l, colDe('entrada') + 1).setNumberFormat('dd/MM/yyyy');
+  } else {   // só as células que mudaram: o resto da linha não é reescrito
+    mudam.forEach(k => { const x = sh.getRange(l, colDe(k) + 1); if (k === 'entrada') x.setNumberFormat('dd/MM/yyyy'); else if (TEXTO.indexOf(k) >= 0) x.setNumberFormat('@'); x.setValue(r[colDe(k)]); });
+    sh.getRange(l, 16, 1, 2).setValues([[agora, mem.quem]]);
+  }
+  if (novo) base.linhas.push(r); else base.linhas[i] = r;
+  if (mem.contaCadastro) mem.tambem.push('Cadastro do cliente: ' + (novo ? 'cadastrado' : mudam.map(k => cadNome_(k).replace(/ \(.*$/, '')).filter((n, k, l) => l.indexOf(n) === k && n !== 'UC geradora').join(', ').toLowerCase().replace('uc ', 'UC ').replace('cpf/cnpj', 'CPF/CNPJ')));
+  // relê do que ficou na memória (os textos com apóstrofo voltam sem ele na próxima leitura)
+  const depois = cadastroObj_(r.map(x => typeof x === 'string' && x[0] === "'" ? x.slice(1) : x));
+  return { antes: antes, depois: depois, rateio: cadastroLigar_(antes, depois, mem) };
+}
+
+/** Status que o portal muda sozinho (termo gerado, termo assinado): só anda para a frente. ANDAMENTO, CONECTADO, cancelado ou outro texto ficam. */
+function cadastroStatus_(uc, status, usuario, causa) {
+  const sh = abaCadastro_(), base = { sh: sh, linhas: cadastroLinhas_(sh) }, i = cadastroAcha_(base.linhas, uc);
+  if (i < 0) return 'nao achei';
+  const n = statusNivel_(cadastroObj_(base.linhas[i]).status), m = statusNivel_(status);
+  if (n < 0 || n >= m) return 'mantido';
+  cadastroMudar_(base, i, { status: status }, ligMem_(usuario, causa));
+  return 'ok';
+}
+
+/**
+ * Fatura da RGE lida → cadastro do cliente: só o que está em branco (CPF/CNPJ quando a conta mostra inteiro, fornecimento e consumo médio).
+ * Fatura escaneada não preenche nada (os números vieram da imagem) e usina não é cliente. Roda dentro da trava do Leitor.
+ * Devolve { completou, sem: [{ uc, nome, mes }] } (sem = beneficiárias que não estão no cadastro).
+ */
+function cadastroDaFatura_(lista, usuario) {
+  const sh = abaCadastro_(), base = { sh: sh, linhas: cadastroLinhas_(sh) }, out = { completou: 0, sem: [] }, visto = {}, t = x => String(x == null ? '' : x).trim();
+  const mem = ligMem_(usuario, 'fatura da RGE lida'); mem.lote = mem.soCompleta = mem.semEntrar = mem.curto = mem.semManual = mem.semGerar = true;
+  lista.slice().sort((a, b) => Number(b.mes) - Number(a.mes)).forEach(f => {   // a fatura mais nova de cada UC
+    const uc = ligDig_(f.uc), tp = tipoUc_(f.uc); if (uc.length < 7 || !(Number(f.mes) > 200000) || visto[uc] || (tp && tp[0] === 'usina')) return;
+    visto[uc] = true;
+    const i = cadastroAcha_(base.linhas, uc);
+    if (i < 0) { out.sem.push({ uc: t(f.uc), nome: t(f.titular), mes: Number(f.mes) }); return; }
+    if (/^\[escaneado\]/.test(t(f.arquivo)) || f.ocr === true || f.ocr === 'true') return;
+    const o = cadastroObj_(base.linhas[i]), doc = t(f.doc).replace(/^(CPF|CNPJ)\s*/i, ''), campos = {}, hist = historicoValido_(f.historico).slice(-12).filter(h => h.kwh > 0);
+    if (!o.doc && !/\*/.test(doc) && [11, 14].indexOf(ligDig_(doc).length) >= 0) campos.doc = doc;
+    if (!o.fornecimento && t(f.fornecimento)) campos.fornecimento = t(f.fornecimento);
+    if (!ligNum_(o.consumo) && hist.length >= 6) campos.consumo = String(Math.round(hist.reduce((s, h) => s + h.kwh, 0) / hist.length));
+    if (cadastroMudar_(base, i, campos, mem)) out.completou++;
+  });
+  ligFim_(mem);
+  return out;
 }
 
 function cadastroListar(usuario) {
@@ -6539,6 +6982,12 @@ function cadastroListar(usuario) {
   const contrato = !!(usuario && PERFIS_[usuario.perfil] && PERFIS_[usuario.perfil].areas.indexOf('ana') >= 0);
   // R$/kWh do investidor é valor da empresa: só TI e Admin
   const clientes = linhas.map(cadastroObj_).map(c => { if (!contrato) delete c.vlKwh; return c; });
+  // em que usina(s) o Rateio põe cada cliente (quando não é a do cadastro, a tela mostra)
+  if (temRat_(usuario)) try {
+    const em = {}, hoje = Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMM'));
+    ratLer_('benef').forEach(b => { if (!(Number(b.termino) && Number(b.termino) < hoje)) { const u = ligDig_(b.uc); (em[u] = em[u] || []).push({ ug: ligDig_(b.ug), usina: b.nomeUg || b.ug }); } });
+    clientes.forEach(c => { c.noRateio = [c.uc, c.ucAntiga].map(ligDig_).filter((u, i, l) => u.length >= 7 && l.indexOf(u) === i).reduce((l, u) => l.concat(em[u] || []), []); });
+  } catch (e) { console.error('Cadastro × Rateio: ' + e.message); }
   let usinas = [];
   try { usinas = ratLer_('usinas').filter(u => String(u.ug || '').trim() && !String(u.inativa || '').trim()).map(u => ({ ug: String(u.ug).trim(), nome: String(u.nome || '').trim() })); } catch (e) {}
   return { ok: true, clientes: clientes, usinas: usinas, contrato: contrato };
@@ -6581,6 +7030,9 @@ function cadastroSalvar(d, usuario) {
     const rep = linhas.find((r, i) => i !== iAtual && String(r[0]).trim() && (
       (nu.length >= 7 && (dig(r[11]) === nu || dig(r[CAD_X_]) === nu)) || (na.length >= 7 && (dig(r[11]) === na || dig(r[CAD_X_]) === na)) || (nu.length < 7 && nd && dig(r[4]) === nd && dig(r[11]).length < 7 && String(r[3]).trim().toUpperCase() === nomeN)));
     if (rep) return { ok: false, erro: (nu.length >= 7 ? 'essa UC já está cadastrada para ' : 'esse cliente já está cadastrado: ') + String(rep[3]), duplicado: String(rep[0]) };
+    // a UC mudou da numeração velha da RGE (30… ou 40…) para a nova: a velha continua no cadastro (as faturas e a planilha antigas estão nela)
+    const ucAntes = iAtual >= 0 ? dig(linhas[iAtual][11]) : '';
+    if (!na && nu.length >= 7 && ucAntes !== nu && /^(30|40)\d{8}$/.test(ucAntes)) ex.ucAntiga = ucAntes;
     // vendedor: só um nome da aba Usuários (não dá para digitar outro); o que já estava gravado pode continuar
     const vendAnt = iAtual >= 0 ? String(linhas[iAtual][3 + CAMPOS_CADASTRO.indexOf('vendedor')] || '').trim() : '';
     const nU = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
@@ -6605,6 +7057,7 @@ function cadastroSalvar(d, usuario) {
       return limpa(v);
     });
     let linha, saida;
+    const antes = iAtual >= 0 ? cadastroObj_(linhas[iAtual]) : null;
     if (iAtual >= 0) {
       linha = iAtual + 2;
       sh.getRange(linha, 4, 1, 12).setNumberFormat('@').setValues([valores]);
@@ -6621,10 +7074,10 @@ function cadastroSalvar(d, usuario) {
       sh.getRange(linha, CAD_X_ + 1 + CAMPOS_CADASTRO_EXTRA.indexOf('entrada')).setNumberFormat('dd/MM/yyyy');
     }
     saida = cadastroObj_(sh.getRange(linha, 1, 1, COLS_CADASTRO.length).getValues()[0]);
-    let rateio = '';
-    try { rateio = cadastroParaRateio_(saida); } catch (e) { console.error('Cadastro → rateio: ' + e.message); }
+    // o que mudou vai para o Rateio e as Cobranças, e fica no histórico
+    const mem = ligMem_(usuario, iAtual < 0 ? 'cliente cadastrado no portal' : 'cadastro do cliente'), rateio = cadastroLigar_(antes, saida, mem);
     if (!contrato) delete saida.vlKwh;
-    return { ok: true, cliente: saida, criado: iAtual < 0, rateio: rateio };
+    return { ok: true, cliente: saida, criado: iAtual < 0, rateio: rateio, tambem: ligAvisos_(mem, usuario) };
   } finally { lock.releaseLock(); }
 }
 
@@ -6637,13 +7090,9 @@ function cadastroSalvar(d, usuario) {
 function cadastroCompletar(aplicar, usuario) {
   const ss = SpreadsheetApp.getActive(), dig = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
   const t = x => x instanceof Date ? x : String(x == null ? '' : x).trim();
-  const N = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   const fonte = lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).filter(o => dig(o['UC']).length >= 7 || dig(o['UC (chave)']).length >= 7);
   if (!fonte.length) return { ok: false, erro: 'a cópia da planilha de controle ainda não foi feita: abra Clientes → Cobranças e espere carregar (ou clique em Atualizar lá)' };
-  // usinas pelo nome do investidor
-  const usinas = {}; try { ratLer_('usinas').forEach(u => { if (String(u.ug || '').trim()) usinas[N(limparNome(u.nome) || u.nome)] = { ug: String(u.ug).trim(), nome: String(u.nome).trim() }; }); } catch (e) {}
-  const usinaDe = nome => { const k = N(limparNome(nome) || nome); if (!k) return null; if (usinas[k]) return usinas[k];
-    const ks = Object.keys(usinas).filter(n => n.indexOf(k) === 0 || k.indexOf(n) === 0); return ks.length === 1 ? usinas[ks[0]] : null; };
+  const usinaDe = usinaPorNome_();   // usinas pelo nome do investidor
   // tipo de fornecimento: última fatura lida de cada UC
   const forn = {};
   lerAbaCob_(ss.getSheetByName('Faturas Lidas')).forEach(f => { if (String(f['Tipo Fornecimento'] || '').trim()) forn[dig(f['UC'])] = String(f['Tipo Fornecimento']).trim(); });
@@ -6657,7 +7106,7 @@ function cadastroCompletar(aplicar, usuario) {
       descSobre: X('descSobre'), vlKwh: X('vlKwh') };
     const idx = {};
     linhas.forEach((r, i) => { if (String(r[0]).trim()) [r[11], r[CAD_X_]].forEach(u => { if (dig(u).length >= 7 && idx[dig(u)] == null) idx[dig(u)] = i; }); });
-    const res = { ok: true, aplicado: !!aplicar, completados: 0, campos: 0, novos: 0, cancelados: 0, exemplosNovos: [] }, mudou = {}, novas = [];
+    const res = { ok: true, aplicado: !!aplicar, completados: 0, campos: 0, novos: 0, cancelados: 0, exemplosNovos: [] }, mudou = {}, novas = [], antesDe = {};
     const agora = new Date(), quem = 'Planilha de controle (por ' + (usuario.nome || usuario.email || '?') + ')';
     fonte.forEach(o => {
       const uc = t(o['UC']) || t(o['UC (chave)']), ucA = t(o['UC antiga']);
@@ -6675,6 +7124,7 @@ function cadastroCompletar(aplicar, usuario) {
       if (i === -1) return;   // a mesma UC já vai ser cadastrada nesta rodada
       if (i != null) {
         const r = linhas[i]; let c = 0;
+        if (!antesDe[i]) antesDe[i] = cadastroObj_(r);
         Object.keys(COL).forEach(f => { if ((r[COL[f]] === '' || r[COL[f]] == null) && val[f] !== '' && val[f] != null) { r[COL[f]] = val[f] instanceof Date ? val[f] : limpa(val[f]); c++; } });
         if (c) { res.completados++; res.campos += c; mudou[i] = true; }
         return;
@@ -6699,13 +7149,95 @@ function cadastroCompletar(aplicar, usuario) {
         sh.getRange(l0, 1, novas.length, larg).setValues(novas);
       }
       sh.getRange(2, X('entrada') + 1, Math.max(1, sh.getLastRow() - 1), 1).setNumberFormat('dd/MM/yyyy');
-      // clientes conectados com usina também vão para o Rateio
+      // clientes com usina também vão para o Rateio (só quem não está em nenhuma: completar não tira nem troca ninguém de usina)
       let rat = 0;
-      try { const cache = {}; cadastroLinhas_(sh).forEach(r => { if (String(r[0]).trim() && cadastroParaRateio_(cadastroObj_(r), cache)) rat++; }); } catch (e) { console.error('Completar → rateio: ' + e.message); }
+      const mem = ligMem_({ nome: quem }, 'Completar pela planilha de controle'); mem.lote = mem.soCompleta = mem.curto = mem.semManual = true;
+      cadastroLinhas_(sh).forEach((r, i) => {
+        if (!String(r[0]).trim()) return;
+        const c = cadastroObj_(r);
+        if (i < linhas.length && !mudou[i]) { try { if (ligarRateio_(c, c, mem)) rat++; } catch (e) { console.error('Completar → rateio: ' + e.message); } }
+        else if (cadastroLigar_(i < linhas.length ? antesDe[i] : null, c, mem)) rat++;
+      });
+      ligFim_(mem);
       res.rateio = rat;
       console.log('Cadastro completado pela planilha de controle por ' + (usuario.email || '?') + ': ' + JSON.stringify(res));
     }
     return res;
+  } finally { lock.releaseLock(); }
+}
+
+/**
+ * Cadastro do portal × planilha de controle: onde os dois têm valores DIFERENTES para o mesmo cliente (a planilha pela cópia das Cobranças).
+ * d.op: vazio = só ver · 'usar' = o valor da planilha vai para o cadastro (e dele para o Rateio e as Cobranças) ·
+ *       'manter' = fica o do portal, e a diferença some da lista até a planilha mudar de novo. d.l = [{ id, campo }].
+ * Quem não tem o Rateio não vê usina nem entrada; o R$/kWh do investidor, só TI e Admin.
+ */
+const CAD_DIF_ = { status: 'Status', usina: 'Usina / investidor', entrada: 'Entrada no rateio', uc: 'Unidade consumidora', ucAntiga: 'UC antiga', descPct: 'Desconto %', descSobre: 'Desconto sobre', vlKwh: 'R$/kWh investidor',
+  telefone: 'Telefone', vendedor: 'Vendedor', responsavel: 'Responsável', cidade: 'Cidade', nome: 'Nome' };
+function cadastroDif_(linhas, usuario) {
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), dig = ligDig_, N = normAba_, NU = x => N(limparNome(x) || x), t = x => String(x == null ? '' : x).trim();
+  const iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : '', num = x => typeof x === 'number' && isFinite(x) ? x : null;
+  const rat = temRat_(usuario), contrato = PERFIS_[usuario.perfil] && PERFIS_[usuario.perfil].areas.indexOf('ana') >= 0;
+  const fonte = lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).filter(o => dig(o['UC (chave)']).length >= 7 || dig(o['UC']).length >= 7), usinaDe = usinaPorNome_(), mant = {}, l = [], visto = {}, fora = [];
+  lerAbaCob_(ss.getSheetByName(ABA_CAD_HIST)).forEach(o => { const m = String(o['O que mudou']).match(/^Diferença mantida: (\w+)$/); if (m) mant[t(o['ID do cadastro']) + '|' + m[1]] = N(o['De']) + '|' + N(o['Para']); });
+  fonte.forEach(o => {
+    const i = cadastroAcha_(linhas, [o['UC (chave)'], o['UC'], o['UC antiga']]);
+    if (i < 0) { if (!ligCanc_(o['Status na CLIENTES'])) fora.push(t(o['Cliente'])); return; }
+    const c = cadastroObj_(linhas[i]); if (visto[c.id]) return; visto[c.id] = true;
+    const pc = planoCadastro_(c) || {}, us = usinaDe(o['Investidor']), pct = num(o['Desconto % (ASSINATURA)']), vl = num(o['R$/kWh investidor (ASSINATURA)']), sob = t(o['Desconto sobre (ASSINATURA)']).toLowerCase();
+    const poe = (campo, aqui, la, usar) => {   // usar = o valor que vai para o cadastro (false = não dá para usar)
+      if (!t(aqui) || !t(la)) return; if (mant[c.id + '|' + campo] === N(la) + '|' + N(aqui)) return;
+      l.push({ id: c.id, nome: c.nome, uc: c.uc || c.ucAntiga, campo: campo, rot: CAD_DIF_[campo], aqui: String(aqui), la: String(la), pode: usar !== false, v: usar === undefined || usar === false ? t(la) : usar });
+    };
+    const br = s => s.split('-').reverse().join('/'), vend = [N(c.vendedor), N(o['Vendedor'])], tel = [dig(c.telefone).slice(-8), dig(o['Telefone']).slice(-8)];
+    if (N(c.status) !== N(o['Status na CLIENTES'])) poe('status', c.status, t(o['Status na CLIENTES']));
+    if (rat && (us ? dig(us.ug) !== dig(c.ug) && NU(us.nome) !== NU(c.usina) : NU(o['Investidor']) !== NU(c.usina))) poe('usina', c.usina || c.ug, t(o['Investidor']), us ? us : false);
+    const ax = iso(o['Anexo G (planilha de controle)']); if (rat && ax && c.entrada && ax !== c.entrada) poe('entrada', br(c.entrada), br(ax), ax);
+    // o número novo só na planilha: o do cadastro é o antigo
+    if (dig(o['UC antiga']).length >= 7 && dig(o['UC']) !== dig(o['UC antiga']) && dig(c.uc) === dig(o['UC antiga'])) poe('uc', c.uc, t(o['UC']));
+    else if (dig(c.ucAntiga) && dig(o['UC antiga']) && dig(c.ucAntiga) !== dig(o['UC antiga'])) poe('ucAntiga', c.ucAntiga, t(o['UC antiga']));
+    if (pc.pct != null && pct != null && Math.abs(pc.pct - (pct > 1 ? pct / 100 : pct)) > 0.00005) poe('descPct', Math.round(pc.pct * 10000) / 100 + '%', Math.round((pct > 1 ? pct : pct * 100) * 100) / 100 + '%', String(Math.round((pct > 1 ? pct : pct * 100) * 100) / 100));
+    if (pc.sobre && sob && pc.sobre !== sob) poe('descSobre', pc.sobre, sob);
+    if (contrato && pc.vlKwh != null && vl != null && Math.abs(pc.vlKwh - vl) > 0.00005) poe('vlKwh', String(pc.vlKwh), String(vl));
+    if (tel[0] !== tel[1]) poe('telefone', c.telefone, t(o['Telefone']));
+    if (vend[0].indexOf(vend[1]) !== 0 && vend[1].indexOf(vend[0]) !== 0) poe('vendedor', c.vendedor, t(o['Vendedor']));
+    if (N(c.responsavel) !== N(o['Responsável'])) poe('responsavel', c.responsavel, t(o['Responsável']));
+    if (N(c.cidade) !== N(o['Cidade'])) poe('cidade', c.cidade, t(o['Cidade']));
+    if (N(c.nome) !== N(o['Cliente'])) poe('nome', c.nome, t(o['Cliente']));
+  });
+  const so = fonte.length ? linhas.filter(r => String(r[0]).trim()).map(cadastroObj_).filter(c => !visto[c.id] && /^CONECTAD/i.test(c.status)).map(c => ({ id: c.id, nome: c.nome, uc: c.uc || c.ucAntiga })) : [];
+  return { l: l, fora: fora, so: so, fonte: fonte.length };
+}
+function cadastroDif(d, usuario) {
+  const op = String(d.op || ''), pede = (Array.isArray(d.l) ? d.l : []).slice(0, 400), ver = extra => {
+    const r = cadastroDif_(cadastroLinhas_(abaCadastro_()), usuario); let ult = null; try { ult = JSON.parse(PropertiesService.getScriptProperties().getProperty('CAD_PLANILHA') || 'null'); } catch (e) {}
+    let sync = {}; try { sync = JSON.parse(PropertiesService.getScriptProperties().getProperty('COB_SYNC') || '{}'); } catch (e) {}
+    r.l.forEach(x => { delete x.v; });
+    return Object.assign({ ok: true, l: r.l, fora: r.fora.length, foraNomes: r.fora.slice(0, 12), so: r.so.slice(0, 60), copia: r.fonte ? sync.em || '' : '', semCopia: !r.fonte, ult: ult }, extra || {});
+  };
+  if (op !== 'usar' && op !== 'manter') return ver();
+  if (!pede.length) return { ok: false, erro: 'escolha as diferenças' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const sh = abaCadastro_(), base = { sh: sh, linhas: cadastroLinhas_(sh) }, quer = {}, mem = ligMem_(usuario, op === 'usar' ? 'diferença com a planilha de controle' : 'conferiu a diferença com a planilha de controle'); let n = 0;
+    pede.forEach(x => { quer[String(x.id) + '|' + String(x.campo)] = true; }); mem.lote = true;
+    const por = {}; cadastroDif_(base.linhas, usuario).l.forEach(x => { if (quer[x.id + '|' + x.campo]) (por[x.id] = por[x.id] || []).push(x); });
+    Object.keys(por).forEach(id => {
+      const i = base.linhas.findIndex(r => String(r[0]) === id), campos = {};
+      if (op === 'manter') { const c = cadastroObj_(base.linhas[i]); por[id].forEach(x => { ligHist_(mem, c, 'Cadastro', 'Diferença mantida: ' + x.campo, x.la, x.aqui); n++; }); return; }
+      por[id].filter(x => x.pode).forEach(x => {
+        n++;
+        if (x.campo === 'usina') { campos.ug = x.v.ug; campos.usina = x.v.nome; }
+        else if (x.campo === 'uc') { campos.uc = x.v; if (!ligDig_(base.linhas[i][CAD_X_])) campos.ucAntiga = ligDig_(x.aqui); }
+        else campos[x.campo] = x.v;
+      });
+      if (campos.uc && cadastroAcha_(base.linhas.filter((r, k) => k !== i), campos.uc) >= 0) { delete campos.uc; delete campos.ucAntiga; n--; }
+      cadastroMudar_(base, i, campos, mem);
+    });
+    ligFim_(mem);
+    if (!n) return { ok: false, erro: 'nada para mudar: atualize a lista' };
+    return ver({ n: n, tambem: ligAvisos_(mem, usuario), clientes: cadastroListar(usuario).clientes });
   } finally { lock.releaseLock(); }
 }
 
@@ -6715,11 +7247,18 @@ function cadastroExcluir(id, usuario) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const sh = abaCadastro_(), i = cadastroLinhas_(sh).findIndex(r => String(r[0]) === id);
+    const sh = abaCadastro_(), linhas = cadastroLinhas_(sh), i = linhas.findIndex(r => String(r[0]) === id);
     if (i < 0) return { ok: true, jaNaoExistia: true };
+    const c = cadastroObj_(linhas[i]), mem = ligMem_(usuario, 'cliente excluído do cadastro');
     console.log('Cliente excluído do cadastro: ' + id + ' por ' + (usuario.email || '?'));
     sh.deleteRow(i + 2);
-    return { ok: true };
+    // o que estava escrito fica no histórico (dá para cadastrar de novo se foi engano)
+    ligHist_(mem, c, 'Cadastro', 'Cliente excluído', CAMPOS_CADASTRO.concat(CAMPOS_CADASTRO_EXTRA).filter(k => c[k]).map(k => cadNome_(k) + ': ' + c[k]).join(' · '), '');
+    ligFim_(mem);
+    // continua recebendo crédito no Rateio? Não tiro sozinho: a tela avisa quem usa o Rateio
+    let noRateio = [];
+    if (temRat_(usuario)) try { noRateio = ratOndeEsta_([c.uc, c.ucAntiga]); } catch (e) {}
+    return { ok: true, noRateio: noRateio };
   } finally { lock.releaseLock(); }
 }
 
@@ -6738,7 +7277,7 @@ function cadastroFicha(id, usuario) {
   const data = v => v instanceof Date ? Utilities.formatDate(v, 'America/Sao_Paulo', 'dd/MM/yyyy') : String(v || '').trim();
   const num = v => typeof v === 'number' ? v : (String(v || '').trim() ? Number(String(v).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || null : null);
   const ucs = {}; const addUc = u => { if (dig(u).length >= 7) ucs[dig(u)] = true; };
-  addUc(c.uc);
+  addUc(c.uc); addUc(c.ucAntiga);
   const doc = dig(c.doc), nome = norm(c.nome);
   const out = { ok: true, cliente: c, controle: null, propostas: [], termos: [], contas: null, avisos: [] };
 
@@ -6797,6 +7336,39 @@ function cadastroFicha(id, usuario) {
         .map(k => ({ linha: k.linha, nome: k.nome, mes: k.mes, venc: k.venc, valor: k.valor, situacao: k.situacao, pagoEm: k.pagoEm, usinaCod: k.usinaCod, usinaNome: k.usinaNome, link: k.link, doc4: k.link ? k.doc4 || '' : '', pix: k.pix, uc: k.uc })) };
     }
   }
+  return out;
+}
+
+/**
+ * O que as outras telas sabem deste cliente, para a ficha (vem num pedido separado para a ficha abrir logo). Cada parte só para quem tem a área:
+ *   faturas (Leitor ou Cobranças), cobrancas (Cobranças), rateio (Rateio de créditos) e hist (as últimas mudanças).
+ */
+function cadastroLigado(id, usuario) {
+  const linhas = cadastroLinhas_(abaCadastro_()), r = linhas.find(x => String(x[0]) === String(id || '').trim());
+  if (!r) return { ok: false, erro: 'cliente não encontrado (pode ter sido excluído)' };
+  const c = cadastroObj_(r), ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), areas = (PERFIS_[usuario.perfil] || PERFIS_.vendedor).areas, tem = a => areas.indexOf(a) >= 0;
+  const t = x => x instanceof Date ? Utilities.formatDate(x, tz, 'dd/MM/yyyy') : String(x == null ? '' : x).trim(), n = x => typeof x === 'number' && isFinite(x) ? x : null, iso = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : '';
+  const ucs = [c.uc, c.ucAntiga].map(ligDig_).filter(u => u.length >= 7), out = { ok: true, faturas: null, cobrancas: null, k: '', rateio: null, hist: [] };
+  // a planilha de controle pode saber o outro número da UC (antiga × nova)
+  const cl = lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).find(o => [o['UC (chave)'], o['UC'], o['UC antiga']].map(ligDig_).some(u => u.length >= 7 && ucs.indexOf(u) >= 0));
+  if (cl) [cl['UC'], cl['UC antiga']].map(ligDig_).forEach(u => { if (u.length >= 7 && ucs.indexOf(u) < 0) ucs.push(u); });
+  const meu = u => ucs.indexOf(ligDig_(u)) >= 0;
+  if (tem('lei') || tem('cob')) out.faturas = !ucs.length ? [] : lerAbaCob_(ss.getSheetByName('Faturas Lidas')).filter(o => meu(o['UC'])).map(o => ({ uc: t(o['UC']), mes: Number(ligDig_(o['Mês Ref (AAAAMM)'])), venc: t(o['Vencimento']),
+    valor: n(o['Valor Total (R$)']), consumo: n(o['Consumo kWh']), injetada: n(o['Energia Injetada kWh']), saldo: n(o['Saldo kWh']), part: n(o['Participação na Geração %']), pdf: /\/d\//.test(String(o['PDF (Drive)'] || '')), plan: t(o['Planilha de controle']) }))
+    .sort((a, b) => b.mes - a.mes).slice(0, 6);
+  if (tem('cob') || tem('ana')) {
+    out.k = cl ? t(cl['UC (chave)']) : '';
+    out.cobrancas = !out.k ? [] : lerAbaCob_(ss.getSheetByName(ABA_COB)).filter(o => t(o['UC (chave)']) === out.k && t(o['Aba']) !== '(fora das abas)').map(o => ({ c: mesTxt_(o['Mês']), v: n(o['Fatura (R$)']), venc: iso(o['Cobrança']), sit: t(o['Situação']) }))
+      .sort((a, b) => a.c < b.c ? 1 : -1).slice(0, 6);
+  }
+  if (temRat_(usuario)) {
+    const hoje = Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMM'));
+    const ult = {}; ratLer_('gerados').forEach(g => { if (meu(g.uc) && !/^A CONFERIR/i.test(String(g.situacao || ''))) ult[ligDig_(g.ug)] = { mes: Number(g.mes) || 0, pct: n(g.pct), sit: t(g.situacao) }; });
+    out.rateio = ratLer_('benef').filter(b => meu(b.uc)).map(b => ({ ug: t(b.ug), usina: t(b.nomeUg) || t(b.ug), inicio: Number(b.inicio) || 0, termino: Number(b.termino) || 0, viva: !(Number(b.termino) && Number(b.termino) < hoje), ult: ult[ligDig_(b.ug)] || null }))
+      .sort((a, b) => (b.viva ? 1 : 0) - (a.viva ? 1 : 0) || b.termino - a.termino).slice(0, 6);
+  }
+  out.hist = lerAbaCob_(ss.getSheetByName(ABA_CAD_HIST)).filter(o => (String(o['ID do cadastro']).trim() === c.id || meu(o['UC'])) && (temRat_(usuario) || !/^Rateio/.test(o['Onde']) && !/usina|UC geradora|Entrada no rateio/i.test(o['O que mudou'])) && (tem('ana') || !/investidor/i.test(o['O que mudou'])))
+    .slice(-20).reverse().map(o => ({ em: o['Quando'] instanceof Date ? Utilities.formatDate(o['Quando'], 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : t(o['Quando']), quem: t(o['Quem']), onde: t(o['Onde']), que: t(o['O que mudou']).replace(/^Diferença mantida: (\w+)$/, (x, k) => 'Diferença mantida: ' + (CAD_DIF_[k] || k)), de: t(o['De']), para: t(o['Para']), causa: t(o['Por causa de']) }));
   return out;
 }
 
@@ -7492,6 +8064,18 @@ function lerProgramacao(ssAberta) {
  * Confere se a linha ainda é a mesma conta (alguém pode ter ordenado a aba); se não for, procura a conta pelo nome/vencimento/link/PIX.
  * A conta que implantou o script do portal precisa ter permissão de EDIÇÃO na planilha de controle.
  */
+/** A conta da RGE foi paga (ou voltou a AGENDADO): a "última conta RGE" que as Cobranças mostram acompanha na hora, sem esperar a próxima cópia da planilha. */
+function cobRgeSituacao_(ucs, venc, sit) {
+  try {
+    const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), sh = ss.getSheetByName(ABA_COB_CLI), meus = ucs.map(ligDig_).filter(u => u.length >= 7);
+    if (!sh || !meus.length || !/^\d{4}-\d{2}-\d{2}$/.test(venc)) return;
+    const j = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(x => String(x).trim()).indexOf('Última conta RGE: situação');
+    if (j >= 0) lerAbaCob_(sh).forEach(o => {
+      const v = o['Última conta RGE: vencimento'];
+      if ([o['UC (chave)'], o['UC'], o['UC antiga']].map(ligDig_).some(u => meus.indexOf(u) >= 0) && v instanceof Date && Utilities.formatDate(v, tz, 'yyyy-MM-dd') === venc && String(o['Última conta RGE: situação']) !== sit) sh.getRange(o._linha, j + 1).setValue(sit);
+    });
+  } catch (e) { console.error('Conta da RGE → Cobranças: ' + e.message); }
+}
 function programacaoSituacao(req, usuario) {
   const sit = String(req.situacao || '').toUpperCase();
   if (sit !== 'PAGO' && sit !== 'AGENDADO') return { ok: false, erro: 'situação inválida' };
@@ -7549,6 +8133,8 @@ function programacaoSituacao(req, usuario) {
         if (it) { it.situacao = sit; it.pagoEm = pagoEm; delete c.doCache; gravarCacheGrande_(CACHE_PROG_, c); }
       }
     } catch (e) {}
+    const cu = cab.indexOf('NUMERO DA UC'), ca = cab.indexOf('UC ANTIGA'), rowU = sh.getRange(linha, 1, 1, larg).getValues()[0];
+    cobRgeSituacao_([cu, ca].filter(j => j >= 0).map(j => rowU[j]), String(k.venc || ''), sit);
     console.log('Situação ' + sit + ' na linha ' + linha + ' da PROGRAMAÇÃO por ' + usuario.email);
     return { ok: true, linha: linha, situacao: sit, pagoEm: pagoEm };
   } finally { lock.releaseLock(); }
@@ -7676,26 +8262,30 @@ function ratAba_(k) {
   return sh;
 }
 
+/** AAAAMM de uma célula: 202612, "12/2026" ou uma data que a planilha converteu. Vazio = ''; outro texto volta como está. */
+function ratMes_(v, tz) {
+  if (v instanceof Date) return Number(Utilities.formatDate(v, tz, 'yyyyMM'));
+  const t = String(v == null ? '' : v).trim(), m = t.match(/^(\d{1,2})\/(\d{4})$/);
+  if (m) return Number(m[2]) * 100 + Number(m[1]);
+  const d = t.replace(/\D/g, '');
+  return d.length === 6 ? Number(d) : (t ? t : '');
+}
+
 /** Lê uma aba de rateio como lista de objetos (datas viram dd/MM/aaaa; AAAAMM vira número de 6 dígitos). */
 function ratLer_(k) {
   const sh = ratAba_(k), def = RAT_ABAS_[k];
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
   const tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
-  const anoMes = v => {
-    if (v instanceof Date) return Number(Utilities.formatDate(v, tz, 'yyyyMM'));
-    const t = String(v == null ? '' : v).trim(), m = t.match(/^(\d{1,2})\/(\d{4})$/);
-    if (m) return Number(m[2]) * 100 + Number(m[1]);
-    const d = t.replace(/\D/g, '');
-    return d.length === 6 ? Number(d) : (t ? t : '');
-  };
   return sh.getRange(2, 1, n, def.cols.length).getValues()
+    .map((r, k0) => { r._l = k0 + 2; return r; })
     .filter(r => String(r[0]).trim() !== '')
     .map(r => {
       const o = {};
+      if (k === 'benef') o.l = r._l;   // linha da aba: a tela manda de volta para mudar a beneficiária certa
       def.chaves.forEach((c, i) => {
         let v = r[i];
-        if (/^(inicio|termino|mes)$/.test(c)) v = anoMes(v);
+        if (/^(inicio|termino|mes)$/.test(c)) v = ratMes_(v, tz);
         else if (v instanceof Date) v = Utilities.formatDate(v, tz, c === 'geradoEm' ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy');
         else if (/^(ug|uc|doc|id)$/.test(c)) v = String(v).trim().replace(/\.0+$/, '');
         o[c] = v;
@@ -7746,10 +8336,24 @@ function ratUsinaSalvar(u, usuario) {
     const linhaU = [ug, nome, anual, String(u.concessionaria || 'RGE').trim(),
       inicio.length === 6 ? Number(inicio) : (criada ? '' : vU[iU][4]), u.inativa ? 'X' : ''];
     for (let j = 6; j < lu; j++) linhaU.push(criada ? '' : vU[iU][j]);   // dados do titular (Anexo G): ficam como estão
+    const nomeAntes = criada ? '' : String(vU[iU][1] || '').trim(), mem = ligMem_(usuario, 'usina alterada no Rateio');
     if (criada) shU.getRange(shU.getLastRow() + 1, 1, 1, lu).setValues([linhaU]);
     else shU.getRange(2 + iU, 1, 1, lu).setValues([linhaU]);
+    // o nome mudou: as beneficiárias e o cadastro dos clientes dela também (só onde estava o nome antigo)
+    let nomes = 0;
+    if (nomeAntes && nomeAntes !== nome) {
+      const B = ligBenef_(mem), era = x => !normAba_(x) || normAba_(x) === normAba_(nomeAntes);
+      B.v.forEach((r, i) => { if (dig(r[3]) === dig(ug) && era(r[4])) ligPut_(mem, { nome: r[5], uc: r[0] }, i, 4, nome); });
+      const shC = abaCadastro_(), base = { sh: shC, linhas: cadastroLinhas_(shC) }; mem.lote = mem.semRateio = true;
+      base.linhas.forEach((r, i) => {
+        if (!String(r[0]).trim()) return; const o = cadastroObj_(r);
+        if (era(o.usina) && (dig(o.ug) === dig(ug) || (!dig(o.ug) && o.usina)) && cadastroMudar_(base, i, { usina: nome }, mem)) nomes++;
+      });
+    }
+    ligFim_(mem);
+    const ativas = linhaU[5] ? ligBenef_(mem).v.filter(r => dig(r[3]) === dig(ug) && !(Number(ratMes_(r[11], mem.benef.tz)) && Number(ratMes_(r[11], mem.benef.tz)) < mem.hoje)).length : 0;   // inativa com gente recebendo: a tela avisa
     console.log('Rateio: usina ' + ug + (criada ? ' cadastrada' : ' alterada') + ' por ' + usuario.email);
-    return { ok: true, criada: criada, usina: { ug: ug, nome: nome, geracaoAnual: linhaU[2], concessionaria: linhaU[3], inicio: linhaU[4], inativa: linhaU[5] },
+    return { ok: true, criada: criada, nomes: nomes, ativas: ativas, usina: { ug: ug, nome: nome, geracaoAnual: linhaU[2], concessionaria: linhaU[3], inicio: linhaU[4], inativa: linhaU[5] },
       geracao: linhaG ? { ug: ug, ano: ano, m: linhaG.slice(2) } : null };
   } finally { lock.releaseLock(); }
 }
@@ -7786,9 +8390,49 @@ function fatResumo_() {
   }).filter(Boolean);
 }
 
+/** O que o Rateio mostra do cadastro de cada cliente (e usa para ligar a UC nova à antiga). */
+function ratCadastro_(linhas) {
+  return linhas.filter(r => String(r[0]).trim()).map(r => { const o = cadastroObj_(r);
+    return { id: o.id, nome: o.nome, doc: o.doc, uc: o.uc, ucA: o.ucAntiga, ug: o.ug, usina: o.usina, st: o.status, ent: o.entrada, cons: o.consumo, forn: o.fornecimento }; });
+}
+/** As contas da RGE para o Rateio, por UC (só dígitos), as 3 mais novas primeiro: a participação na geração (%) é o rateio que está valendo na RGE.
+ *  Vem das faturas lidas; o mês que ninguém leu vem da aba do mês da planilha de controle (colunas SALDO, RATEIO e INJETADO, na cópia da aba Cobranças: pl = true). */
+function ratContas_() {
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), m = {}, n = x => typeof x === 'number' && isFinite(x) ? x : null;
+  const dt = x => x instanceof Date && !isNaN(x) ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : String(x == null ? '' : x).trim().replace(/^(\d{2})\/(\d{2})\/(\d{4}).*/, '$3-$2-$1');
+  const poe = (uc, x) => { Object.keys(x).forEach(k => { if (x[k] === null || x[k] === '' || x[k] === false) delete x[k]; }); (m[uc] = m[uc] || []).push(x); }, tem = {};
+  lerAbaCob_(ss.getSheetByName('Faturas Lidas')).forEach(o => {
+    const uc = ligDig_(o['UC']), mes = Number(ligDig_(o['Mês Ref (AAAAMM)'])); if (uc.length < 7 || !(mes > 200000)) return;
+    const p = proxLeitura_(o, tz); tem[uc + '|' + mes] = n(o['Participação na Geração %']) !== null;
+    poe(uc, { mes: mes, part: n(o['Participação na Geração %']), saldo: n(o['Saldo kWh']), exp: n(o['Saldo a Expirar kWh']), inj: n(o['Energia Injetada kWh']), cons: n(o['Consumo kWh']), venc: dt(o['Vencimento']),
+      leit: dt(o['Leitura Atual']), prox: p ? p.d : '', est: !!(p && p.est), pdf: /\/d\//.test(String(o['PDF (Drive)'] || '')), us: /usina/i.test(String(o['Tipo da UC'] || '')) });
+  });
+  lerAbaCob_(ss.getSheetByName(ABA_COB)).forEach(o => {
+    const uc = ligDig_(o['UC (chave)']), c = mesTxt_(o['Mês ref. RGE']) || '', rat = n(o['Rateio na RGE (planilha)']), sal = n(o['Saldo kWh (planilha)']); if (uc.length < 7 || (rat === null && sal === null)) return;
+    let mes = /^\d{4}-\d{2}$/.test(c) ? Number(c.replace('-', '')) : 0;
+    if (!mes) { const a = mesTxt_(o['Mês']); if (!/^\d{4}-\d{2}$/.test(a)) return; mes = mesSoma_(Number(a.replace('-', '')), -1); }   // sem REF*: a conta é do mês anterior ao da aba
+    if (tem[uc + '|' + mes]) return;
+    poe(uc, { mes: mes, part: rat === null ? null : Math.round((rat > 1 ? rat : rat * 100) * 10000) / 10000, saldo: sal, inj: n(o['Injetado kWh (planilha)']), pl: true });
+  });
+  Object.keys(m).forEach(uc => { m[uc] = m[uc].sort((a, b) => b.mes - a.mes || (a.pl ? 1 : 0) - (b.pl ? 1 : 0)).slice(0, 4); });
+  return m;
+}
+/** As duas numerações de cada UC (antiga e nova), nos dois sentidos: { dígitos: dígitos }. */
+function ucPares_(linhasCad) {
+  const m = {}, liga = (a, b) => { a = ligDig_(a); b = ligDig_(b); if (a.length < 7 || b.length < 7 || a === b) return; if (!m[a]) m[a] = b; if (!m[b]) m[b] = a; };
+  const ss = SpreadsheetApp.getActive();
+  linhasCad.forEach(r => { if (String(r[0]).trim()) liga(r[11], r[CAD_X_]); });
+  lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).forEach(o => liga(o['UC'], o['UC antiga']));
+  lerAbaCob_(ss.getSheetByName(ABA_COB_US)).forEach(o => liga(o['UC'], o['UC antiga']));
+  return m;
+}
+
 function ratDados() {
   const out = { ok: true };
   Object.keys(RAT_ABAS_).forEach(k => { out[k] = ratLer_(k); });
+  // o cadastro, as contas da RGE e as duas numerações da UC: a tela liga tudo na linha da beneficiária
+  try { const l = cadastroLinhas_(abaCadastro_()); out.cad = ratCadastro_(l); out.par = ucPares_(l); } catch (e) { out.cad = []; out.par = {}; console.error('Rateio × cadastro: ' + e.message); }
+  try { out.contas = ratContas_(); } catch (e) { out.contas = {}; console.error('Rateio × faturas: ' + e.message); }
   // geração real das usinas: o que o medidor da fatura registrou como energia injetada
   try {
     // a usina pode estar no Rateio pela UC antiga e a fatura pela nova (ou o contrário): a aba Cobranças Usinas liga as duas
@@ -7801,7 +8445,148 @@ function ratDados() {
   return out;
 }
 
-/** Guarda um rateio calculado no site: uma linha por UC na aba Rateios Gerados. */
+/**
+ * Beneficiárias do Rateio pela tela (12/2026): incluir, mudar, encerrar, reabrir e trocar de usina, sem abrir a planilha.
+ * O que muda aqui vai para o cadastro do cliente (e dele para as Cobranças), com histórico. d.op:
+ *   incluir  { ug, uc, titular, doc, fornecimento, consumoRef, inicio, obs } · já recebe de outra usina: { tirar: true } sai de lá, { duas: true } fica nas duas
+ *   salvar   { l, uc, ug, campos: { uc, titular, doc, fornecimento, consumoRef, inicio, termino, fator, obs } }   (só os que vierem)
+ *   encerrar { l, uc, ug, ultimo (último mês em que recebe), motivo, cancelou } · reabrir { l, uc, ug } · mover { l, uc, ug, para, desde }
+ *   cadastro { ids } põe no Rateio quem tem usina no cadastro e não está em nenhuma
+ *   acertar  { ids, vale: 'cadastro' | 'rateio' } a usina do cadastro é uma e a do Rateio é outra · esvaziar { ids } tira do cadastro a usina em que já não recebe
+ *   conectar { ids } status CONECTADO em quem já recebe crédito · cadastrar { ucs } põe no cadastro as beneficiárias que não estão nele
+ * l = linha da aba, conferida pela UC e pela usina (se alguém mexeu na planilha, acha pela UC). Meses: AAAAMM, "AAAA-MM" ou "MM/AAAA".
+ */
+function ratBenef(d, usuario) {
+  const dig = ligDig_, t = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n || 200), op = t(d.op, 20), erro = (msg, mais) => Object.assign({ ok: false, erro: msg }, mais || {});
+  const mesDe = x => { if (t(x) === '') return ''; const n = Number(ratMes_(t(x).replace(/^(\d{4})-(\d{2})$/, '$1$2'), 'America/Sao_Paulo')); return n > 200000 && n < 210000 && n % 100 >= 1 && n % 100 <= 12 ? n : null; };
+  const numDe = x => { if (t(x) === '') return ''; const n = Number(t(x).replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
+  if (['incluir', 'salvar', 'encerrar', 'reabrir', 'mover', 'cadastro', 'acertar', 'esvaziar', 'conectar', 'cadastrar'].indexOf(op) < 0) return erro('ação inválida');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return erro('a planilha está gravando agora; tente de novo em 1 minuto');
+  try {
+    const mem = ligMem_(usuario, 'beneficiárias, na tela do Rateio'), B = ligBenef_(mem), usinas = {}, sh = abaCadastro_(), base = { sh: sh, linhas: cadastroLinhas_(sh) };
+    mem.lote = mem.contaCadastro = true;
+    ratLer_('usinas').forEach(u => { if (dig(u.ug)) usinas[dig(u.ug)] = { ug: String(u.ug).trim(), nome: t(u.nome) }; });
+    const fim = i => Number(ratMes_(B.v[i][11], B.tz)) || 0, viva = i => !(fim(i) && fim(i) < mem.hoje), nomeU = i => t(B.v[i][4]) || (usinas[dig(B.v[i][3])] || {}).nome || t(B.v[i][3]) || 'sem nome';
+    // o cliente (no cadastro) e todas as numerações da UC dele
+    const quem = uc => { const i = cadastroAcha_(base.linhas, uc), o = i >= 0 ? cadastroObj_(base.linhas[i]) : null;
+      return { i: i, o: o, ucs: [uc, o && o.uc, o && o.ucAntiga].map(dig).filter((u, k, l) => u.length >= 7 && l.indexOf(u) === k) }; };
+    const vivasDe = ucs => B.v.map((r, i) => i).filter(i => ucs.indexOf(dig(B.v[i][0])) >= 0 && viva(i));
+    // o cadastro diz de qual usina o cliente recebe: acompanha quem entrou, saiu ou voltou (a que não tem a ver com esta mudança fica)
+    const usinaDele = (q, ugMexida) => {
+      if (!q.o) return {};
+      const l = vivasDe(q.ucs), ugC = dig(q.o.ug);
+      if (l.some(i => dig(B.v[i][3]) === ugC) || (ugC && ugC !== dig(ugMexida))) return {};
+      return l.length === 1 ? { ug: t(B.v[l[0]][3]), usina: nomeU(l[0]) } : l.length || !ugC ? {} : { ug: '', usina: '' };
+    };
+    const noCadastro = (q, campos) => { if (q.i < 0 || !Object.keys(campos).length) return; mem.semRateio = true; cadastroMudar_(base, q.i, campos, mem); };
+    const docOk = x => [11, 14].indexOf(dig(x).length) >= 0;
+
+    if (op === 'incluir') {
+      const us = usinas[dig(d.ug)], uc = t(d.uc, 40), ini = mesDe(d.inicio), cons = numDe(d.consumoRef);
+      if (!us) return erro('usina não encontrada: atualize a página');
+      if (dig(uc).length < 7) return erro('informe o número da UC (pelo menos 7 números)');
+      if (ini === null) return erro('o início precisa ser um mês (ex.: 01/2027)');
+      if (cons === null) return erro('o consumo precisa ser um número');
+      if (t(d.doc) && !docOk(d.doc)) return erro('o CPF precisa ter 11 dígitos e o CNPJ, 14');
+      const q = quem(uc), onde = vivasDe(q.ucs);
+      if (onde.some(i => dig(B.v[i][3]) === dig(us.ug))) return erro('esta UC já está na usina ' + us.nome);
+      if (onde.length && !d.tirar && !d.duas) return erro('esta UC já recebe da usina ' + onde.map(nomeU).join(' e '), { emOutra: onde.map(i => ({ ug: t(B.v[i][3]), usina: nomeU(i) })) });
+      const o = q.o || {}, c = { id: o.id, nome: t(d.titular) || o.nome || uc, uc: uc, ucAntiga: o.ucAntiga || '', doc: t(d.doc, 20) || o.doc || '', fornecimento: t(d.fornecimento, 40) || o.fornecimento || '', consumo: cons === '' ? o.consumo || '' : String(cons) };
+      mem.obsNova = t(d.obs, 300) || 'Incluída pela tela do Rateio';
+      const r = ligEntra_(mem, c, q.ucs, d.tirar ? onde : [], us.ug, us.nome, ini || (d.tirar && onde.length ? mem.hoje : ''));
+      mem.tambem.push(r.txt);
+      const ex = { doc: docOk(c.doc) ? c.doc : '', fornecimento: c.fornecimento, consumo: c.consumo };
+      if (q.i < 0) { mem.semRateio = true; cadastroMudar_(base, -1, Object.assign({ nome: c.nome, uc: uc, distribuidora: 'RGE', ug: us.ug, usina: us.nome, origem: 'Rateio (beneficiária)' }, ex), mem); }
+      else {
+        const campos = {}; Object.keys(ex).forEach(k => { if (!o[k] && ex[k]) campos[k] = ex[k]; });
+        if (!dig(o.ug) || (d.tirar && onde.length)) { campos.ug = us.ug; campos.usina = us.nome; }
+        if (ligCanc_(o.status)) mem.tambem.push('⚠️ No cadastro este cliente está como ' + o.status + ': confira o status');
+        noCadastro(q, campos);
+      }
+    } else if (op === 'cadastrar') {
+      let n = 0; mem.semRateio = true;
+      (Array.isArray(d.ucs) ? d.ucs : []).slice(0, 300).forEach(uc => {
+        const q = quem(uc), l = vivasDe(q.ucs); if (q.i >= 0 || !l.length) return;
+        const r = B.v[l[0]], doc = t(r[1], 20), cons = ligNum_(r[7]);
+        cadastroMudar_(base, -1, { nome: t(r[5]) || t(r[0]), doc: docOk(doc) ? doc : '', uc: t(r[0]), distribuidora: 'RGE', ug: t(r[3]), usina: nomeU(l[0]), fornecimento: t(r[6], 40), consumo: cons ? String(cons) : '', origem: 'Rateio (beneficiária)' }, mem); n++;
+      });
+      if (!n) return erro('nada para cadastrar: atualize a página');
+      mem.n = n;
+    } else if (['cadastro', 'acertar', 'esvaziar', 'conectar'].indexOf(op) >= 0) {
+      let n = 0;
+      (Array.isArray(d.ids) ? d.ids : []).slice(0, 300).forEach(id => {
+        const i = base.linhas.findIndex(r => String(r[0]) === String(id)); if (i < 0) return;
+        const o = cadastroObj_(base.linhas[i]), q = quem(o.uc || o.ucAntiga), l = vivasDe(q.ucs);
+        if (op === 'conectar') { if (!ligCanc_(o.status) && !/^CONECTAD/i.test(o.status) && l.length) { noCadastro(q, { status: 'CONECTADO' }); n++; } return; }
+        if (op === 'esvaziar') { if (dig(o.ug) && !l.some(k => dig(B.v[k][3]) === dig(o.ug))) { noCadastro(q, l.length === 1 ? { ug: t(B.v[l[0]][3]), usina: nomeU(l[0]) } : { ug: '', usina: '' }); n++; } return; }
+        if (op === 'cadastro') {
+          if (l.length || dig(o.ug).length < 7 || ligCanc_(o.status)) return;
+          if (ligarRateio_(Object.assign({}, o, { ug: '', usina: '' }), o, mem)) n++;
+          return;
+        }
+        if (l.length !== 1 || dig(B.v[l[0]][3]) === dig(o.ug)) return;   // em duas usinas: acerte uma por uma, na lista de cada usina
+        if (d.vale === 'rateio') { noCadastro(q, { ug: t(B.v[l[0]][3]), usina: nomeU(l[0]) }); n++; }
+        else if (dig(o.ug).length >= 7 && ligarRateio_(Object.assign({}, o, { ug: t(B.v[l[0]][3]), usina: nomeU(l[0]) }), o, mem)) n++;
+      });
+      if (!n) return erro('nada para acertar: atualize a página');
+      mem.n = n;
+    } else {
+      // a linha pedida: pelo número e, se a planilha mudou de lugar, pela UC e usina
+      const bate = i => !!B.v[i] && dig(B.v[i][0]) === dig(d.uc) && dig(B.v[i][3]) === dig(d.ug), todas = B.v.map((r, i) => i).filter(bate);
+      const i = bate(Number(d.l) - 2) ? Number(d.l) - 2 : todas.length === 1 ? todas[0] : -1;
+      if (i < 0) return erro('não achei esta beneficiária (alguém pode ter mexido na planilha): atualize a página');
+      const r = B.v[i], q = quem(r[0]), c = q.o || { nome: t(r[5]), uc: t(r[0]) }, ugAntes = r[3];
+      if (op === 'salvar') {
+        const f = d.campos || {}, nv = {}, veio = k => f[k] !== undefined;
+        if (veio('uc')) { nv[0] = t(f.uc, 40); if (dig(nv[0]).length < 7) return erro('informe o número da UC (pelo menos 7 números)');
+          if (dig(nv[0]) !== dig(r[0]) && B.v.some((x, k) => k !== i && dig(x[0]) === dig(nv[0]) && dig(x[3]) === dig(r[3]) && viva(k))) return erro('esta UC já está nesta usina'); }
+        if (veio('doc')) { nv[1] = t(f.doc, 20); if (nv[1] && !docOk(nv[1]) && nv[1] !== t(r[1])) return erro('o CPF precisa ter 11 dígitos e o CNPJ, 14'); }
+        if (veio('titular')) nv[5] = t(f.titular); if (veio('fornecimento')) nv[6] = t(f.fornecimento, 40); if (veio('obs')) nv[12] = t(f.obs, 600);
+        if (veio('consumoRef')) { nv[7] = numDe(f.consumoRef); if (nv[7] === null) return erro('o consumo precisa ser um número'); }
+        if (veio('fator')) { nv[13] = numDe(f.fator); if (nv[13] === null || nv[13] > 10) return erro('o fator de ajuste precisa ser um número (o normal é 1)'); }
+        if (veio('inicio')) { nv[10] = mesDe(f.inicio); if (nv[10] === null) return erro('o início precisa ser um mês (ex.: 01/2027)'); }
+        if (veio('termino')) { nv[11] = mesDe(f.termino); if (nv[11] === null) return erro('o término precisa ser um mês (ex.: 01/2027)'); }
+        const ini = nv[10] !== undefined ? nv[10] : Number(ratMes_(r[10], B.tz)) || '', ter = nv[11] !== undefined ? nv[11] : fim(i) || '';
+        if (ini && ter && ter < ini && (nv[10] !== undefined || nv[11] !== undefined)) return erro('o término não pode ser antes do início');
+        const antes = r.slice();
+        // mês e número: compara pelo valor (a planilha pode ter guardado como data ou texto)
+        Object.keys(nv).map(Number).forEach(k => { const era = k === 10 || k === 11 ? ratMes_(r[k], B.tz) : r[k]; if (String(era == null ? '' : era).trim() !== String(nv[k])) ligPut_(mem, c, i, k, nv[k]); });
+        const campos = {};
+        if (q.o) {   // o cadastro acompanha o que estava vazio ou igual
+          [[1, 'doc', ligDoc_], [5, 'nome', normAba_], [6, 'fornecimento', normAba_], [7, 'consumo', ligNum_]].forEach(x => { const v = ligSegue_(q.o[x[1]], antes[x[0]], r[x[0]], x[2]); if (v !== null && (x[1] !== 'doc' || docOk(v))) campos[x[1]] = String(v); });
+          if (dig(antes[0]) !== dig(r[0]) && dig(q.o.uc) === dig(antes[0])) { campos.uc = t(r[0]); if (!dig(q.o.ucAntiga) && /^(30|40)\d{8}$/.test(dig(antes[0]))) campos.ucAntiga = dig(antes[0]); }
+          if (fim(i) !== (Number(ratMes_(antes[11], B.tz)) || 0)) Object.assign(campos, usinaDele(q, ugAntes));
+        }
+        noCadastro(q, campos);
+      } else if (op === 'encerrar') {
+        const ultimo = mesDe(d.ultimo); if (!ultimo) return erro('informe o último mês em que esta UC ainda recebe');
+        const porque = t(d.motivo, 200) || (d.cancelou ? 'cliente cancelado' : 'encerrada na tela do Rateio');
+        (d.cancelou ? vivasDe(q.ucs).concat(viva(i) ? [] : [i]) : [i]).forEach(k => ligEncerra_(mem, c, k, ultimo, porque));
+        if (d.cancelou) { if (!q.o) mem.tambem.push('Esta UC não está no cadastro de clientes'); else if (!ligCanc_(q.o.status)) noCadastro(q, { status: 'CANCELAMENTO' }); }
+        else noCadastro(q, usinaDele(q, ugAntes));
+      } else if (op === 'reabrir') {
+        if (vivasDe(q.ucs).some(k => k !== i && dig(B.v[k][3]) === dig(r[3]))) return erro('esta UC já está ativa nesta usina, em outra linha');
+        ligPut_(mem, c, i, 11, ''); ligObs_(mem, i, 'voltou em ' + mesBR_(mem.hoje));
+        const outras = vivasDe(q.ucs).filter(k => k !== i); if (outras.length) mem.tambem.push('⚠️ Rateio: a UC também está na usina ' + outras.map(nomeU).join(' e '));
+        if (q.o && ligCanc_(q.o.status)) mem.tambem.push('⚠️ No cadastro este cliente está como ' + q.o.status + ': confira o status');
+        noCadastro(q, usinaDele(q, ugAntes));
+      } else {   // mover
+        const us = usinas[dig(d.para)], desde = mesDe(d.desde); if (!us) return erro('escolha a usina nova');
+        if (desde === null) return erro('o mês da troca está inválido (ex.: 01/2027)');
+        if (dig(us.ug) === dig(r[3])) return erro('ela já está nesta usina');
+        if (vivasDe(q.ucs).some(k => dig(B.v[k][3]) === dig(us.ug))) return erro('esta UC já está também na usina ' + us.nome + ': encerre aqui');
+        const x = ligEntra_(mem, Object.assign({ consumo: '', fornecimento: '', doc: '' }, c, { uc: t(r[0]) }), q.ucs, [i], us.ug, us.nome, desde || mem.hoje);
+        mem.tambem.push(x.txt);
+        if (q.o) { if (!dig(q.o.ug) || dig(q.o.ug) === dig(ugAntes)) noCadastro(q, { ug: us.ug, usina: us.nome }); else mem.tambem.push('⚠️ No cadastro a usina deste cliente é ' + (q.o.usina || q.o.ug) + ': confira'); }
+      }
+    }
+    ligFim_(mem);
+    console.log('Rateio: beneficiária (' + op + ') por ' + (usuario.email || '?'));
+    return { ok: true, n: mem.n || 1, tambem: ligAvisos_(mem, usuario), benef: ratLer_('benef'), cad: ratCadastro_(base.linhas) };
+  } finally { lock.releaseLock(); }
+}
+
 /**
  * Rateio enviado à RGE (Anexo G): marca a situação do rateio salvo e grava a data como "Entrada no rateio" no cadastro
  * das UCs NOVAS (as que nunca estiveram num rateio enviado e ainda não têm data de entrada). Quem já tinha data não muda.
@@ -7831,27 +8616,16 @@ function ratEnviado(d, usuario) {
     if (d.simular) return res;
     const dataBR = data.slice(8, 10) + '/' + data.slice(5, 7) + '/' + data.slice(0, 4);
     minhas.forEach(({ i }) => sh.getRange(i + 2, cSit + 1).setValue('ENVIADO À RGE ' + dataBR + ' (' + (usuario.nome || usuario.email || '') + ')'));
-    // cadastro: entrada no rateio das UCs novas (e a usina, se estiver vazia)
-    const shC = abaCadastro_(), linhas = cadastroLinhas_(shC), X = n => CAD_X_ + CAMPOS_CADASTRO_EXTRA.indexOf(n);
-    const dt = new Date(Number(data.slice(0, 4)), Number(data.slice(5, 7)) - 1, Number(data.slice(8, 10)), 12), agora = new Date(), quem = usuario.nome || usuario.email || '';
+    // cadastro: entrada no rateio das UCs novas (e a usina, se estiver vazia). O Início delas no Rateio, se vazio, é o mês deste rateio
+    const shC = abaCadastro_(), base = { sh: shC, linhas: cadastroLinhas_(shC) }, mem = ligMem_(usuario, 'Anexo G enviado à RGE em ' + dataBR);
+    mem.lote = mem.soCompleta = true; mem.inicio = Number(ratMes_(minhas[0].r[5], SpreadsheetApp.getActive().getSpreadsheetTimeZone())) || '';
     res.novas.forEach(n => {
-      const k = dig(n.uc);
-      let li = linhas.findIndex(r => String(r[0]).trim() && (dig(r[11]) === k || dig(r[CAD_X_]) === k));
-      if (li < 0) {
-        const row = Array(COLS_CADASTRO.length).fill('');
-        row[0] = 'C' + Utilities.getUuid().replace(/-/g, '').slice(0, 9).toUpperCase(); row[1] = agora; row[2] = quem;
-        row[3] = limpa(n.titular || n.uc); row[11] = n.uc; row[12] = 'RGE'; row[X('origem')] = 'Rateio (Anexo G)';
-        const l0 = shC.getLastRow() + 1;
-        shC.getRange(l0, 4, 1, 12).setNumberFormat('@'); shC.getRange(l0, CAD_X_ + 1).setNumberFormat('@');
-        shC.getRange(l0, 1, 1, row.length).setValues([row]); linhas.push(row); li = linhas.length - 1; res.criadas++;
-      }
-      const l = li + 2;
-      shC.getRange(l, X('entrada') + 1).setValue(dt).setNumberFormat('dd/MM/yyyy');
-      if (!String(linhas[li][X('ug')] || '').trim()) shC.getRange(l, X('ug') + 1).setNumberFormat('@').setValue(ug);
-      if (!String(linhas[li][X('usina')] || '').trim() && nomeUg) shC.getRange(l, X('usina') + 1).setValue(limpa(nomeUg));
-      shC.getRange(l, 16, 1, 2).setValues([[agora, quem]]);
+      const i = cadastroAcha_(base.linhas, n.uc), campos = { entrada: data };
+      if (i < 0) { Object.assign(campos, { nome: n.titular || n.uc, uc: n.uc, distribuidora: 'RGE', ug: ug, usina: nomeUg, origem: 'Rateio (Anexo G)' }); res.criadas++; }
+      else { const at = cadastroObj_(base.linhas[i]); if (!at.ug) campos.ug = ug; if (!at.usina && nomeUg) campos.usina = nomeUg; }
+      cadastroMudar_(base, i, campos, mem);
     });
-    try { CacheService.getScriptCache().remove('tipos_uc_v1'); } catch (e) {}
+    ligFim_(mem);
     // a Situação das cobranças dessas UCs (aguardando 1ª fatura) é recalculada
     res.novas.forEach(n => { try { cobRecalc_(dig(n.uc)); } catch (e) {} });
     console.log('Rateio ' + id + ' enviado à RGE em ' + dataBR + ' por ' + (usuario.email || '?') + ': ' + res.novas.length + ' UCs novas');
@@ -7860,6 +8634,7 @@ function ratEnviado(d, usuario) {
   } finally { lock.releaseLock(); }
 }
 
+/** Guarda um rateio calculado no site: uma linha por UC na aba Rateios Gerados. */
 function ratSalvar(d, usuario) {
   const linhas = Array.isArray(d.linhas) ? d.linhas : [];
   const ug = String(d.ug || '').trim(), mes = Number(d.mes) || 0, ger = Number(d.geracao) || 0;
@@ -7908,7 +8683,8 @@ function ucDaOzz(uc) {
  * RATEIO · "Puxar da planilha de controle" (só LÊ a planilha de controle; escreve só nas abas de rateio do portal).
  *  - INVESTIDORES  → Rateio Usinas (UC geradora nova ou antiga) e Rateio Geração (GERAÇÃO MENSAL nos 12 meses do ano, como estimativa)
  *  - CLIENTES      → Rateio Beneficiárias (só CONECTADO / CONECTADA…; a usina vem pelo nome do INVESTIDOR; MÉDIA = consumo de referência)
- *  - abas dos meses (JUNHO…NOVEMBRO) → Rateio Consumo: INJETADO e SALDO. A aba é o mês de PAGAMENTO: a aba OUTUBRO é a fatura ref. SETEMBRO.
+ *  - abas dos meses (JUNHO…NOVEMBRO, DEZEMBRO.26…) → Rateio Consumo: INJETADO e SALDO, no mês da coluna REF* (vazia: o mês anterior ao da aba,
+ *    que é o de PAGAMENTO: a aba OUTUBRO é a fatura ref. SETEMBRO).
  *  - RATEIOS, blocos "NOVO RATEIO" (de baixo) → último rateio enviado de cada usina (Rateios Gerados, situação IMPORTADO).
  *    Usina que não está nos blocos de baixo: usa o bloco de cima só se a soma der 100%.
  * Nunca apaga nem muda o que já foi lançado: só acrescenta linhas novas e completa células vazias.
@@ -7963,7 +8739,7 @@ function ratImportarControle(usuario, etapa) {
       avisos.push('aba ' + nome + ': não achei o cabeçalho (' + precisa.join(', ') + ')');
       return null;
     };
-    const res = { usinas: 0, geracao: 0, benef: 0, consumo: 0, rateios: 0, semUsina: [], conferir: [] };
+    const res = { usinas: 0, geracao: 0, benef: 0, consumo: 0, rateios: 0, ucNovas: 0, semUsina: [], conferir: [], divergentes: [] };
 
     /* ---------- usinas e geração (INVESTIDORES) ---------- */
     const invPorNome = {};
@@ -8005,9 +8781,7 @@ function ratImportarControle(usuario, etapa) {
     if (tc) {
       const C = { nome: tc.col('CLIENTE'), nova: tc.col('NOVA UC'), antiga: tc.col('ANTIGA UC'), doc: tc.col('CPF/CNPJ') >= 0 ? tc.col('CPF/CNPJ') : tc.col('CPF CNPJ'),
         inv: tc.col('INVESTIDOR'), media: tc.col('MEDIA'), st: tc.col('STATUS'), resp: tc.col('RESPONSAVEL') };
-      const shB = ratAba_('benef'), jaB = {};
-      if (faz('benef')) ratLer_('benef').forEach(b => { jaB[dig(b.uc) + '|' + dig(b.ug)] = true; });   // a mesma UC pode receber de mais de uma usina
-      const novas = [];
+      const lista = [], naPlan = {}, vista = {};   // naPlan: em que usina(s) a planilha põe cada UC (a mesma UC pode receber de mais de uma)
       tc.v.slice(tc.i + 1).forEach(r => {
         const nome = String(r[C.nome] || '').trim(); if (!nome || up(nome) === 'CLIENTE') return;
         const nova = C.nova >= 0 ? txt(r[C.nova]) : '', antiga = C.antiga >= 0 ? txt(r[C.antiga]) : '';
@@ -8018,20 +8792,35 @@ function ratImportarControle(usuario, etapa) {
         const uc = dig(nova) ? nova : antiga; if (dig(uc).length < 7) return;
         const us = usinaDe(r[C.inv]);
         if (!us) { if (String(r[C.inv] || '').trim()) res.semUsina.push(nome + ' (' + String(r[C.inv]).trim() + ')'); return; }
-        if (jaB[dig(uc) + '|' + dig(us.ug)]) return;
-        jaB[dig(uc) + '|' + dig(us.ug)] = true;
+        if (vista[dig(uc) + '|' + dig(us.ug)]) return;
+        vista[dig(uc) + '|' + dig(us.ug)] = true;
+        (naPlan[dig(uc)] = naPlan[dig(uc)] || {})[dig(us.ug)] = true;
         const media = C.media >= 0 ? num(r[C.media]) : null;
-        novas.push([uc, C.doc >= 0 ? txt(r[C.doc]) : '', 'CONSÓRCIO', us.ug, us.nome, nome, '', media ? Math.round(media) : '', '', '', '', '',
-          'Importado da planilha de controle' + (antiga && dig(nova) ? ' · UC antiga ' + antiga : ''), '']);
+        lista.push({ uc: uc, ks: [nova, antiga].map(dig).filter(u => u.length >= 7), us: us, nome: nome, nova: dig(nova).length >= 7 ? nova : '',
+          linha: [uc, C.doc >= 0 ? txt(r[C.doc]) : '', 'CONSÓRCIO', us.ug, us.nome, nome, '', media ? Math.round(media) : '', '', '', '', '',
+            'Importado da planilha de controle' + (antiga && dig(nova) ? ' · UC antiga ' + antiga : ''), ''] });
       });
-      if (novas.length) shB.getRange(shB.getLastRow() + 1, 1, novas.length, novas[0].length).setValues(novas);
-      res.benef = novas.length;
+      if (faz('benef')) {
+        const mem = ligMem_(usuario, 'Puxar da planilha de controle'), B = ligBenef_(mem), cadUc = cadastroPorUc_(); mem.curto = true;
+        const fim = i => Number(ratMes_(B.v[i][11], B.tz)) || 0, viva = i => !(fim(i) && fim(i) < mem.hoje), nomeU = i => String(B.v[i][4] || '').trim() || String(B.v[i][3] || '').trim();
+        lista.forEach(x => {
+          const minhas = B.v.map((r, i) => i).filter(i => x.ks.indexOf(dig(B.v[i][0])) >= 0), nesta = minhas.filter(i => dig(B.v[i][3]) === dig(x.us.ug));
+          if (nesta.length) {   // já está nesta usina (ou saiu dela pelo portal): no máximo o número novo da UC
+            if (x.nova && !nesta.some(i => dig(B.v[i][0]) === dig(x.nova))) nesta.filter(viva).forEach(i => { if (ligPut_(mem, { nome: x.nome, uc: x.nova }, i, 0, x.nova)) res.ucNovas++; });
+            return;
+          }
+          const fora = minhas.filter(viva), cad = x.ks.map(u => cadUc[u]).filter(Boolean)[0];
+          if (fora.some(i => !naPlan[dig(x.uc)][dig(B.v[i][3])])) { res.divergentes.push(x.nome + ': na planilha de controle a usina é ' + x.us.nome + '; aqui, ' + fora.map(nomeU).join(' e ')); return; }
+          if (cad && ligCanc_(cad.status)) { res.divergentes.push(x.nome + ': CONECTADO na planilha de controle e ' + cad.status + ' no portal'); return; }
+          B.v.push(x.linha); res.benef++;
+        });
+        ligFim_(mem);
+      }
     }
     const ucCerta = (nova, antiga) => dig(nova).length >= 7 ? txt(nova) : (ucNova[dig(antiga)] || txt(antiga));
 
     /* ---------- saldo e injetado (abas dos meses) ---------- */
     if (faz('consumo')) {
-    const MESES = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
     const shC = ratAba_('consumo'), larg = RAT_ABAS_.consumo.cols.length;
     const vC = shC.getLastRow() > 1 ? shC.getRange(2, 1, shC.getLastRow() - 1, larg).getValues() : [];
     const idxC = {};
@@ -8042,30 +8831,29 @@ function ratImportarControle(usuario, etapa) {
     const jaTemAba = {};
     vC.forEach(r => { const m = String(r[larg - 1] || '').match(/aba ([^)]+)\)/); if (m) jaTemAba[up(m[1])] = true; });
     const recentes = (() => { let y = anoAtual, m = mesAtual - 3; if (m < 1) { m += 12; y--; } return y * 100 + m; })();
-    ss.getSheets().forEach(sh => {
-      const m = MESES.indexOf(up(sh.getName())); if (m < 0) return;
-      // aba = mês de pagamento; a fatura é do mês anterior. Abas de meses depois do atual são do ano passado.
-      let anoPg = anoAtual; if (m + 1 > mesAtual) anoPg--;
-      let mesRef = m, anoRef = anoPg; if (mesRef === 0) { mesRef = 12; anoRef--; }
-      const am = anoRef * 100 + mesRef;
+    abasDosMeses_(ss).forEach(({ sh, mi, anoAba }) => {   // "NOVEMBRO", "DEZEMBRO.26", "JANEIRO.27"
+      // aba = mês de pagamento. Sem o ano no nome: abas de meses depois do atual são do ano passado.
+      const comp = (anoAba || (mi + 1 > mesAtual ? anoAtual - 1 : anoAtual)) * 100 + mi + 1, am0 = mesSoma_(comp, -1);
       // abas antigas que já foram puxadas não mudam mais: só relê os últimos 3 meses (cada leitura na planilha de controle custa caro)
-      if (am < recentes && jaTemAba[up(sh.getName())]) return;
+      if (am0 < recentes && jaTemAba[up(sh.getName())]) return;
       const nl = sh.getLastRow(), nc = sh.getLastColumn(); if (nl < 2 || nc < 1) return;
       const topo = sh.getRange(1, 1, Math.min(6, nl), nc).getValues();
       let hi = -1, cab = [];
       for (let i = 0; i < topo.length; i++) { const c = topo[i].map(up); if (c.indexOf('CLIENTE') >= 0 && c.indexOf('INJETADO') >= 0) { hi = i; cab = c; break; } }
       if (hi < 0 || nl <= hi + 1) return;
-      const cUc = cab.indexOf('UC'), cNova = cab.indexOf('NOVA UC'), cInj = cab.indexOf('INJETADO'), cSaldo = cab.indexOf('SALDO');
+      const cUc = cab.indexOf('UC'), cNova = cab.indexOf('NOVA UC'), cInj = cab.indexOf('INJETADO'), cSaldo = cab.indexOf('SALDO'), cRef = cab.indexOf('REF');
       if (cSaldo < 0) return;   // só as abas que têm SALDO servem para o rateio
       // uma leitura só, do pedaço entre a primeira e a última coluna usada
-      const usadas = [cUc, cNova, cInj, cSaldo].filter(c => c >= 0), c0 = Math.min.apply(null, usadas), c1 = Math.max.apply(null, usadas);
+      const usadas = [cUc, cNova, cInj, cSaldo, cRef].filter(c => c >= 0), c0 = Math.min.apply(null, usadas), c1 = Math.max.apply(null, usadas);
       const bloco = sh.getRange(hi + 2, c0 + 1, nl - hi - 1, c1 - c0 + 1).getValues();
       const col = c => c < 0 ? null : bloco.map(r => [r[c - c0]]);
-      const kUc = col(cUc), kNova = col(cNova), kInj = col(cInj), kSaldo = col(cSaldo);
+      const kUc = col(cUc), kNova = col(cNova), kInj = col(cInj), kSaldo = col(cSaldo), kRef = col(cRef);
       kInj.forEach((_, j) => {
         const uc = ucCerta(kNova ? kNova[j][0] : '', kUc ? kUc[j][0] : ''); if (dig(uc).length < 7) return;
         const inj = num(kInj[j][0]), saldo = num(kSaldo[j][0]);
         if (inj == null && saldo == null) return;
+        // o mês da conta é o da coluna REF* (na aba de janeiro, DEZEMBRO é do ano anterior); vazio = o mês anterior ao da aba
+        const mr = kRef ? MESES_.indexOf(up(kRef[j][0])) : -1, am = mr < 0 ? am0 : (mr > mi ? Math.floor(comp / 100) - 1 : Math.floor(comp / 100)) * 100 + mr + 1;
         const k = dig(uc) + '|' + am;
         if (idxC[k] != null) {   // já existe (ex.: veio da proposta): só completa o que está vazio
           const row = idxC[k] >= 0 ? vC[idxC[k]] : null; if (!row) return;
@@ -8128,7 +8916,7 @@ function ratImportarControle(usuario, etapa) {
       res.rateios = novasR.length;
     }
     res.avisos = avisos;
-    res.semUsina = res.semUsina.slice(0, 30);
+    res.semUsina = res.semUsina.slice(0, 30); res.divergentes = res.divergentes.slice(0, 40);
     console.log('Rateio: importação da planilha de controle por ' + usuario.email + ' → ' + JSON.stringify(res).slice(0, 400));
     return Object.assign({ ok: true }, res);
   } finally { cache.remove('RAT_IMPORTANDO'); lock.releaseLock(); }
@@ -8245,7 +9033,7 @@ const ABA_SEC = 'Tabela de Faturas';
 const SEC_MESES_ = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 const COLS_SEC = ['Cliente', 'UC', 'Ref. (mês/ano)', 'Vencimento', 'Total a pagar (R$)', 'CNPJ/CPF']
   .concat(SEC_MESES_.map(m => 'Consumo ' + m + ' (kWh)'), ['Média 12 meses (kWh)', 'Energia injetada (kWh)', 'Lido em', 'Lido por', 'Arquivo']);
-function secSalvar(lista, usuario, quemDe) {   // quemDe: quem trouxe cada fatura (pastas da equipe)
+function secSalvar(lista, usuario, quemDe, soConta) {   // quemDe: quem trouxe cada fatura (pastas da equipe) · soConta: não devolve a tabela inteira
   if (!Array.isArray(lista) || !lista.length) return { ok: false, erro: 'nenhuma fatura' };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
@@ -8262,22 +9050,51 @@ function secSalvar(lista, usuario, quemDe) {   // quemDe: quem trouxe cada fatur
       const ok = cons.filter(x => x !== '' && x > 0);
       const linha = [limpa(String(f.cliente || '')), "'" + uc, "'" + ref, String(f.venc || ''), num(f.total), "'" + String(f.doc || '')]
         .concat(cons, [ok.length ? Math.round(ok.reduce((a, b) => a + b, 0) / ok.length) : '', num(f.injetada), agora, (quemDe && quemDe[iF]) || quem, limpa(String(f.arquivo || '').slice(0, 120))]);
-      const k = dig(uc) + '|' + ref;
-      if (idx[k] != null) { v[idx[k]] = linha; atual++; } else { idx[k] = -1; novas.push(linha); novos++; }
+      const k = dig(uc) + '|' + ref, i = idx[k];
+      if (i == null) { idx[k] = -1 - novas.length; novas.push(linha); novos++; }
+      else if (i >= 0) { v[i] = linha; atual++; } else novas[-1 - i] = linha;   // a mesma fatura duas vezes no lote: fica a última
     });
     datasComoTexto_(v, [3]); datasComoTexto_(novas, [3]);   // vencimento como texto: com a planilha no padrão dos EUA, "05/01/2027" virava 1º de maio
     if (v.length) sh.getRange(2, 1, v.length, larg).setValues(v.map(r => r.map((x, j) => (j === 1 || j === 2 || j === 5) && x !== '' && String(x)[0] !== "'" ? "'" + x : x)));
     if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, larg).setValues(novas);
     const n = sh.getLastRow() - 1;
     if (n > 0) { sh.getRange(2, COLS_SEC.indexOf('Lido em') + 1, n, 1).setNumberFormat('dd/MM/yyyy HH:mm'); sh.getRange(2, 5, n, 1).setNumberFormat('#,##0.00'); }
-    return Object.assign(secListar(), { novos: novos, atualizados: atual });
+    return soConta ? { ok: true, novos: novos, atualizados: atual } : Object.assign(secListar(), { novos: novos, atualizados: atual });
   } finally { lock.releaseLock(); }
 }
+/** Uma fatura do Leitor (o que o site manda para fat_salvar) no formato desta tabela. */
+function secDaFatura_(f) {
+  const mes = ligDig_(f.mes), cons = {}; historicoValido_(f.historico).slice(-12).forEach(h => { cons[SEC_MESES_[h.mes % 100 - 1]] = h.kwh; });
+  return { cliente: String(f.titular || ''), uc: String(f.uc || ''), ref: mes.slice(4) + '/' + mes.slice(0, 4), venc: String(f.vencimento || ''), total: f.valor, doc: String(f.doc || '').replace(/^(CPF|CNPJ)\s*/i, ''),
+    consumo: cons, injetada: Number(f.injetada) > 0 ? Math.round(Number(f.injetada)) : Number(f.geracaoMed) || 0, arquivo: f.arquivo };   // usina: a energia que o medidor registrou
+}
+function secDoLeitor_(faturas, usuario) {
+  try { const r = secSalvar((Array.isArray(faturas) ? faturas : []).map(secDaFatura_), usuario, null, true); return r.ok ? { novos: r.novos, atualizados: r.atualizados } : { erro: r.erro }; }
+  catch (e) { console.error('Leitor → Tabela de faturas: ' + e.message); return { erro: e.message }; }
+}
+/** As faturas em PDF que o Leitor já guardou (aba Faturas Lidas) e não estão nesta tabela: [{ f, quem }]. */
+function secFaltam_() {
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone(), tem = {}, t = x => x instanceof Date ? Utilities.formatDate(x, tz, 'dd/MM/yyyy') : String(x == null ? '' : x).trim();
+  lerAbaCob_(ss.getSheetByName(ABA_SEC)).forEach(o => { tem[ligDig_(o['UC']) + '|' + String(o['Ref. (mês/ano)']).trim()] = true; });
+  return lerAbaCob_(ss.getSheetByName('Faturas Lidas')).map(o => {
+    const mes = ligDig_(o['Mês Ref (AAAAMM)']), uc = ligDig_(o['UC']); if (uc.length < 7 || mes.length !== 6 || o['Lido por'] === GDASH_LIDO_POR || tem[uc + '|' + mes.slice(4) + '/' + mes.slice(0, 4)]) return null;
+    const hist = []; String(o['Histórico 12 meses (kWh)'] || '').replace(/(\d{2})\/(\d{4}): ([\d.]+)/g, (x, m, a, k) => { hist.push({ mes: Number(a + m), kwh: Number(k) }); });
+    return { quem: t(o['Lido por']), f: secDaFatura_({ titular: t(o['Titular']), uc: t(o['UC']), mes: mes, vencimento: t(o['Vencimento']), valor: o['Valor Total (R$)'], doc: t(o['CPF/CNPJ']), historico: hist,
+      injetada: o['Energia Injetada kWh'], geracaoMed: o['Geração injetada kWh (medidor)'], arquivo: t(o['Arquivo']) }) };
+  }).filter(Boolean);
+}
+/** Botão "Trazer as do Leitor": põe na tabela as faturas que o Leitor já tinha antes de as duas telas serem ligadas. */
+function secTrazer(usuario) {
+  const l = secFaltam_(); let novos = 0;
+  if (!l.length) return Object.assign(secListar(), { novos: 0, atualizados: 0 });
+  for (let i = 0; i < l.length; i += 300) { const p = l.slice(i, i + 300), r = secSalvar(p.map(x => x.f), usuario, p.map(x => x.quem), true); if (!r.ok) return r; novos += r.novos; }
+  return Object.assign(secListar(), { novos: novos, atualizados: 0 });
+}
 function secListar() {
-  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_SEC);
-  if (!sh || sh.getLastRow() < 2) return { ok: true, linhas: [], meses: SEC_MESES_ };
+  const sh = SpreadsheetApp.getActive().getSheetByName(ABA_SEC); let faltam = 0; try { faltam = secFaltam_().length; } catch (e) {}
+  if (!sh || sh.getLastRow() < 2) return { ok: true, linhas: [], meses: SEC_MESES_, faltam: faltam };
   const tz = 'America/Sao_Paulo', t = x => x instanceof Date ? Utilities.formatDate(x, tz, 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x).trim();
-  return { ok: true, meses: SEC_MESES_, linhas: lerAbaCob_(sh).filter(o => t(o['UC'])).map(o => ({
+  return { ok: true, meses: SEC_MESES_, faltam: faltam, linhas: lerAbaCob_(sh).filter(o => t(o['UC'])).map(o => ({
     cliente: t(o['Cliente']), uc: t(o['UC']), ref: t(o['Ref. (mês/ano)']), venc: t(o['Vencimento']), total: typeof o['Total a pagar (R$)'] === 'number' ? o['Total a pagar (R$)'] : null,
     doc: t(o['CNPJ/CPF']), consumo: SEC_MESES_.reduce((a, m) => { const x = o['Consumo ' + m + ' (kWh)']; a[m] = typeof x === 'number' ? x : null; return a; }, {}),
     media: typeof o['Média 12 meses (kWh)'] === 'number' ? o['Média 12 meses (kWh)'] : null, injetada: typeof o['Energia injetada (kWh)'] === 'number' ? o['Energia injetada (kWh)'] : null,
@@ -8855,7 +9672,7 @@ function pastasGuardar_(d, usuario) {
   if (novas.length) {
     const grava = l => { try { return faturasSalvar(l.map(x => Object.assign({}, x.i.fatura, { arquivo: 'Pasta de ' + x.p.nome + ' › ' + x.f.getName() })), usuario, l.map(x => x.p.nome)); } catch (e) { return { ok: false, quebrou: true, erro: e.message }; } };
     const r = grava(novas);
-    if (r.ok) ['planilha', 'planilhaErro', 'cobrancas', 'usinas'].forEach(k => { if (r[k] !== undefined) out[k] = r[k]; });
+    if (r.ok) ['planilha', 'planilhaErro', 'cobrancas', 'usinas', 'cadastro', 'semCadastro'].forEach(k => { if (r[k] !== undefined) out[k] = r[k]; });
     else if (!r.quebrou) { erro(novas, r.erro); vale = []; }   // planilha ocupada
     else {   // alguma fatura do lote quebra a gravação: grava uma por uma, e só a que quebra vai para "Não lidas" (senão ela segurava a fila inteira)
       console.error('Pastas: o lote não gravou (' + r.erro + '); gravando uma por uma');
@@ -8868,9 +9685,10 @@ function pastasGuardar_(d, usuario) {
   }
   // Tabela de faturas: as novas e as repetidas que ainda não estavam nela
   const naTab = {}; lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_SEC)).forEach(o => { naTab[dig(o['UC']) + '|' + String(o['Ref. (mês/ano)']).trim()] = true; });
+  vale.forEach(x => { if (x.i.tabela) naTab[dig(x.i.tabela.uc) + '|' + x.i.tabela.ref] = true; });   // a repetida do mesmo lote não troca quem trouxe a primeira
   const lt = vale.concat(repetidas).filter(x => x.i.tabela && (vale.indexOf(x) >= 0 || !naTab[dig(x.i.tabela.uc) + '|' + x.i.tabela.ref]));
   if (lt.length) {
-    let r; try { r = secSalvar(lt.map(x => Object.assign({}, x.i.tabela, { arquivo: x.f.getName() })), usuario, lt.map(x => x.p.nome)); }
+    let r; try { r = secSalvar(lt.map(x => Object.assign({}, x.i.tabela, { arquivo: x.f.getName() })), usuario, lt.map(x => x.p.nome), true); }
     catch (e) { r = { ok: true }; console.error('Pastas: Tabela de faturas: ' + e.message); }   // os dados e o PDF valem mais: segue sem a linha na tabela
     if (!r.ok) { erro(lt, r.erro); vale = vale.filter(x => lt.indexOf(x) < 0); }   // ocupada: os arquivos ficam na pasta e o pedido é repetido
   }
@@ -9010,6 +9828,8 @@ function faturasGravar_(lista, usuario, quemDe) {
         if (mudou) shB.getRange(2, 7, vB.length, 1).setValues(vB.map(r => [r[6]]));
       }
     }
+    // o cadastro do cliente ganha o que ainda não tinha (CPF/CNPJ, fornecimento, consumo médio), e a tela fica sabendo de quem não está nele
+    try { const c = cadastroDaFatura_(lista, usuario); res.cadastro = c.completou; res.semCadastro = c.sem; } catch (e) { console.error('Fatura → cadastro: ' + e.message); }
     // a fatura lida vira a cobrança do mês (aba Cobranças Portal)
     try { res.cobrancas = cobPortalGerar_(); } catch (e) { console.error('Cobranças do portal: ' + e.message); res.cobrancasErro = e.message; }
     console.log('Leitor de faturas: ' + lista.length + ' por ' + usuario.email + ' → ' + JSON.stringify(res).slice(0, 300));
