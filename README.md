@@ -221,10 +221,10 @@ nada é apagado sozinho. A planilha de controle continua só sendo **lida**.
 |---|---|
 | **Cadastro do cliente** (Registrar cliente ou ficha) | **Rateio:** usina, nome, CPF/CNPJ, UC nova, fornecimento, consumo e início. Trocou de usina: sai de uma (Término no mês anterior) e entra na outra. Cancelou: sai do Rateio. **Cobranças:** a entrada no rateio e o plano, com as cobranças recalculadas |
 | **Rateio** (incluir, ✏️, trocar de usina, encerrar, reabrir, nome da usina) | **Cadastro:** a usina e o que estava em branco; quem ainda não era cliente entra na tabela |
-| **Fatura da RGE** (Leitor, pasta do Drive, Tabela de faturas ou a usada para cadastrar um cliente) | Cobranças do portal, Fechamento, Tabela de faturas, aba do mês na planilha do portal, geração real da usina, saldo e % que vale na RGE no Rateio e, no cadastro, só o que está em branco (CPF/CNPJ válido, fornecimento e consumo médio) |
+| **Fatura da RGE** (Leitor, pasta do Drive, Tabela de faturas ou a usada para cadastrar um cliente) | Cobranças do portal, Fechamento, Tabela de faturas, aba do mês na planilha do portal, geração real da usina, saldo e % que vale na RGE no Rateio e, no cadastro, só o que está em branco (CPF/CNPJ válido, fornecimento e consumo médio). A **primeira conta com crédito** passa o status para **CONECTADO** |
 | **Planilha de controle** (status, investidor, nome, telefone, responsável, cidade, vendedor, Anexo G, plano, NOVA UC e cliente novo na CLIENTES) | **Cadastro** e, por ele, o Rateio e as Cobranças, na atualização de hora em hora |
 | **Termo** gerado ou assinado | Status do cadastro: EM ASSINATURA e depois CONTRATO ASSINADO |
-| **Anexo G** marcado como enviado | Entrada no rateio no cadastro e nas Cobranças, e o Início no Rateio |
+| **Anexo G** marcado como enviado | Entrada no rateio no cadastro e nas Cobranças, o Início no Rateio e o status **ANDAMENTO** (quem já está adiante ou cancelou não muda) |
 | **Pago, valor e vencimento** marcados nas Cobranças ou no Controle do mês | Fluxo de caixa, Contas a pagar, Relatórios dos investidores e O que fazer hoje |
 
 - **Histórico do cadastro** (aba nova da planilha do portal, e a ficha do cliente): tudo o que mudou, quando, quem, de, para e por causa de quê.
@@ -233,13 +233,24 @@ nada é apagado sozinho. A planilha de controle continua só sendo **lida**.
   mudarem de uma vez, nada é levado sozinho: aparece um aviso e a lista para conferir.
 - **Cadastro × planilha de controle** (Tabela de clientes): o que está diferente nos dois, com um botão para usar o da planilha ou manter o do portal.
 - **UC antiga e UC nova são a mesma UC** em todo o portal, mesmo quando só a planilha de controle liga um número ao outro.
+- **A UC trocou de dono:** a UC de um cliente cancelado aceita um cliente novo (Registrar cliente, Rateio, termo ou uma linha da CLIENTES com outro
+  nome). O portal pergunta antes. Quem cancelou continua na tabela, com as cobranças, as faturas e o plano do tempo dele; o novo passa a valer para as
+  cobranças novas, as faturas e o Rateio. Na aba do mês, o nome que está na linha diz de quem é a cobrança: enquanto ela estiver no nome antigo, o
+  portal avisa e não deixa marcar no nome do novo.
+- **Conta da RGE × cadastro:** se o CPF/CNPJ ou o tipo de fornecimento da última conta lida não for o do cadastro, a diferença aparece em *Ver
+  problemas* (Rateio) e na ficha do cliente, com **Usar o da conta** e **Manter o do cadastro**. Mantido, o aviso só volta se um dos dois mudar.
+  CPF que vem escondido na conta (`***`) é comparado pelos números que aparecem, mas não dá para copiar.
 - **Rateio de créditos:** a tabela *Todas as usinas* (com busca), *➕ Incluir beneficiária* e ✏️ em cada linha; ao lado do % do último rateio,
   o % que veio na última conta da RGE. **⚠️ Ver problemas** junta o que precisa de atenção (cancelado que ainda recebe, usina diferente,
   CPF/CNPJ ou fornecimento diferente, cliente com usina que não está no Rateio, beneficiária fora do cadastro, conectado sem usina, a RGE com
   outro %, rateio salvo e não enviado…), quase tudo com um botão que resolve na hora. Alguém entrou ou saiu da usina depois do último rateio: o
   Quadro da equipe abre a tarefa **Refazer o rateio**.
+- **Saldo de sobra no Rateio:** o % sai do consumo do último mês de cada UC. Quem tem saldo para **2 meses ou mais** (pela média de 3 meses) ganha uma
+  sugestão de % menor, que guarda 1 mês de saldo e usa o resto em 6 meses: *fator = 1 − (saldo − 1 mês) ÷ 6 ÷ disponível*, de 0,05 em 0,05 e no mínimo
+  0,1. Só vale depois de **Aceitar**, vai só para o rateio daquele mês e o total continua fechando 100%. Fator ou % digitado à mão vale mais.
 - **De uma tela para a outra:** nome, UC, tarefa do Quadro, lançamento do Fluxo e conta a pagar abrem a ficha, a cobrança ou a usina certa. Mudou
-  algo numa tela, as outras leem de novo quando forem abertas (Propostas salvas também).
+  algo numa tela, as outras leem de novo quando forem abertas (Propostas salvas também). Quando a fatura entra sozinha pela pasta do Drive, a tela que
+  está aberta não muda no meio do uso: o aviso do canto traz **Atualizar esta tela**.
 
 ## Arquivos
 
