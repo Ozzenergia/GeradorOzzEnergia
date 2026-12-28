@@ -8446,6 +8446,25 @@ function ratDados() {
 }
 
 /**
+ * Quem entrou e quem saiu de cada usina depois do último rateio dela: { k, nome, entrou: [nomes], saiu: [nomes], por }. A mesma conta da tela (ratMudou).
+ * O rateio importado da planilha de controle pode não ter todo mundo: nele só conta quem tem data de entrada ou de saída depois dele.
+ */
+function ratMudou_() {
+  const dig = ligDig_, hoje = Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMM')), par = ucPares_(cadastroLinhas_(abaCadastro_())), K = u => { u = dig(u); return par[u] && par[u] < u ? par[u] : u; };
+  const ben = {}, ult = {}, out = [];
+  ratLer_('benef').forEach(b => { (ben[dig(b.ug)] = ben[dig(b.ug)] || []).push(b); });
+  ratLer_('gerados').forEach(g => { if (/^A CONFERIR/i.test(String(g.situacao || ''))) return; const k = dig(g.ug), u = ult[k]; if (!u || u.id !== g.id) ult[k] = { id: g.id, mes: Number(g.mes) || 0, por: g.geradoPor, imp: /^RAT-IMPORT-/.test(String(g.id)), l: {} }; if (Number(g.pct) > 0) ult[k].l[K(g.uc)] = g.titular || g.uc; });
+  ratLer_('usinas').forEach(us => {
+    const k = dig(us.ug), u = ult[k], bs = ben[k] || []; if (!u || !bs.length || String(us.inativa || '').trim()) return;
+    const viva = b => (!Number(b.inicio) || Number(b.inicio) <= hoje) && (!Number(b.termino) || Number(b.termino) >= hoje), agora = {}; bs.filter(viva).forEach(b => { agora[K(b.uc)] = b; });
+    out.push({ k: k, nome: String(us.nome || us.ug), por: u.por,
+      entrou: Object.keys(agora).filter(x => !u.l[x] && (!u.imp || Number(agora[x].inicio) >= u.mes)).map(x => String(agora[x].titular || agora[x].uc)),
+      saiu: Object.keys(u.l).filter(x => !agora[x] && (!u.imp || bs.some(b => K(b.uc) === x && Number(b.termino) >= mesSoma_(u.mes, -1)))).map(x => String(u.l[x])) });
+  });
+  return out;
+}
+
+/**
  * Beneficiárias do Rateio pela tela (12/2026): incluir, mudar, encerrar, reabrir e trocar de usina, sem abrir a planilha.
  * O que muda aqui vai para o cadastro do cliente (e dele para as Cobranças), com histórico. d.op:
  *   incluir  { ug, uc, titular, doc, fornecimento, consumoRef, inicio, obs } · já recebe de outra usina: { tirar: true } sai de lá, { duas: true } fica nas duas
@@ -8454,13 +8473,14 @@ function ratDados() {
  *   cadastro { ids } põe no Rateio quem tem usina no cadastro e não está em nenhuma
  *   acertar  { ids, vale: 'cadastro' | 'rateio' } a usina do cadastro é uma e a do Rateio é outra · esvaziar { ids } tira do cadastro a usina em que já não recebe
  *   conectar { ids } status CONECTADO em quem já recebe crédito · cadastrar { ucs } põe no cadastro as beneficiárias que não estão nele
+ *   cancelados { ids } encerra (último mês = o anterior) quem está cancelado no cadastro e ainda recebe
  * l = linha da aba, conferida pela UC e pela usina (se alguém mexeu na planilha, acha pela UC). Meses: AAAAMM, "AAAA-MM" ou "MM/AAAA".
  */
 function ratBenef(d, usuario) {
   const dig = ligDig_, t = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n || 200), op = t(d.op, 20), erro = (msg, mais) => Object.assign({ ok: false, erro: msg }, mais || {});
   const mesDe = x => { if (t(x) === '') return ''; const n = Number(ratMes_(t(x).replace(/^(\d{4})-(\d{2})$/, '$1$2'), 'America/Sao_Paulo')); return n > 200000 && n < 210000 && n % 100 >= 1 && n % 100 <= 12 ? n : null; };
   const numDe = x => { if (t(x) === '') return ''; const n = Number(t(x).replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
-  if (['incluir', 'salvar', 'encerrar', 'reabrir', 'mover', 'cadastro', 'acertar', 'esvaziar', 'conectar', 'cadastrar'].indexOf(op) < 0) return erro('ação inválida');
+  if (['incluir', 'salvar', 'encerrar', 'reabrir', 'mover', 'cadastro', 'acertar', 'esvaziar', 'conectar', 'cadastrar', 'cancelados'].indexOf(op) < 0) return erro('ação inválida');
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return erro('a planilha está gravando agora; tente de novo em 1 minuto');
   try {
@@ -8513,11 +8533,12 @@ function ratBenef(d, usuario) {
       });
       if (!n) return erro('nada para cadastrar: atualize a página');
       mem.n = n;
-    } else if (['cadastro', 'acertar', 'esvaziar', 'conectar'].indexOf(op) >= 0) {
+    } else if (['cadastro', 'acertar', 'esvaziar', 'conectar', 'cancelados'].indexOf(op) >= 0) {
       let n = 0;
       (Array.isArray(d.ids) ? d.ids : []).slice(0, 300).forEach(id => {
         const i = base.linhas.findIndex(r => String(r[0]) === String(id)); if (i < 0) return;
         const o = cadastroObj_(base.linhas[i]), q = quem(o.uc || o.ucAntiga), l = vivasDe(q.ucs);
+        if (op === 'cancelados') { if (ligCanc_(o.status) && l.length) { l.forEach(k => ligEncerra_(mem, o, k, mesSoma_(mem.hoje, -1), 'cliente cancelado')); n++; } return; }
         if (op === 'conectar') { if (!ligCanc_(o.status) && !/^CONECTAD/i.test(o.status) && l.length) { noCadastro(q, { status: 'CONECTADO' }); n++; } return; }
         if (op === 'esvaziar') { if (dig(o.ug) && !l.some(k => dig(B.v[k][3]) === dig(o.ug))) { noCadastro(q, l.length === 1 ? { ug: t(B.v[l[0]][3]), usina: nomeU(l[0]) } : { ug: '', usina: '' }); n++; } return; }
         if (op === 'cadastro') {
@@ -8606,7 +8627,7 @@ function ratEnviado(d, usuario) {
     if (!minhas.length) return { ok: false, erro: 'não achei este rateio (atualize a página)' };
     // UCs que já estiveram num rateio ENVIADO (qualquer usina)
     const jaEnviadas = {};
-    v.forEach(r => { if (String(r[0]) !== id && /^ENVIADO/i.test(String(r[cSit]))) jaEnviadas[dig(r[8])] = true; });
+    v.forEach(r => { if (String(r[0]) !== id && /^(ENVIADO|NA RGE)/i.test(String(r[cSit]))) jaEnviadas[dig(r[8])] = true; });
     const cad = cadastroPorUc_(), ug = String(minhas[0].r[3]), nomeUg = String(minhas[0].r[4] || '');
     const res = { ok: true, simulado: !!d.simular, novas: [], jaTinham: [], criadas: 0 };
     minhas.forEach(({ r }) => {
@@ -8634,7 +8655,7 @@ function ratEnviado(d, usuario) {
   } finally { lock.releaseLock(); }
 }
 
-/** Guarda um rateio calculado no site: uma linha por UC na aba Rateios Gerados. */
+/** Guarda um rateio calculado no site: uma linha por UC na aba Rateios Gerados. d.daRge = os % vieram das faturas (é o que já vale na RGE: não precisa de Anexo G). */
 function ratSalvar(d, usuario) {
   const linhas = Array.isArray(d.linhas) ? d.linhas : [];
   const ug = String(d.ug || '').trim(), mes = Number(d.mes) || 0, ger = Number(d.geracao) || 0;
@@ -8647,15 +8668,15 @@ function ratSalvar(d, usuario) {
     const sh = ratAba_('gerados');
     const agora = new Date();
     const id = 'RAT-' + ug + '-' + mes + '-' + Utilities.formatDate(agora, 'America/Sao_Paulo', 'yyMMddHHmmss');
-    const quem = usuario.nome || usuario.email;
+    const quem = usuario.nome || usuario.email, sit = d.daRge ? 'NA RGE (pelas faturas de ' + mesBR_(mes) + ')' : 'GERADO';
     const rows = linhas.map(l => [id, agora, quem, ug, String(d.nomeUg || ''), mes, ger, String(d.base || ''),
       String(l.uc || ''), String(l.titular || ''), Number(l.pct) || 0, Math.round((Number(l.kwh) || 0) * 100) / 100,
-      l.manual == null || l.manual === '' ? '' : Number(l.manual), l.fator == null ? '' : Number(l.fator), 'GERADO']);
+      l.manual == null || l.manual === '' ? '' : Number(l.manual), l.fator == null ? '' : Number(l.fator), sit]);
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
     sh.getRange(sh.getLastRow() - rows.length + 1, 11, rows.length, 1).setNumberFormat('0.00%');
     sh.getRange(sh.getLastRow() - rows.length + 1, 13, rows.length, 1).setNumberFormat('0.00%');
     console.log('Rateio ' + id + ' salvo por ' + usuario.email + ' (' + rows.length + ' UCs)');
-    return { ok: true, id: id, geradoEm: Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') };
+    return { ok: true, id: id, geradoEm: Utilities.formatDate(agora, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'), situacao: sit };
   } finally { lock.releaseLock(); }
 }
 
@@ -10229,6 +10250,7 @@ const TAREFA_CATS_ = [
   { id: 'F1', linha: 'F', nome: 'Ler a fatura da RGE', papel: 'leitor', prazo: 2, tela: 'ana/leitor', faz: 'A conta chegou no e-mail e ainda não passou pelo Leitor de faturas.' },
   { id: 'F2', linha: 'F', nome: 'Resolver fatura não lida', papel: 'leitor', prazo: 3, tela: 'ana/leitor', faz: 'O Leitor não conseguiu ler este PDF: tentar de novo ou tirar da lista.' },
   { id: 'R1', linha: 'R', nome: 'Enviar o Anexo G', papel: 'rateio', prazo: 3, tela: 'ana/rateio', faz: 'Rateio salvo e ainda não marcado como enviado à RGE.' },
+  { id: 'R2', linha: 'R', nome: 'Refazer o rateio', papel: 'rateio', prazo: 3, tela: 'ana/rateio', faz: 'Alguém entrou ou saiu da usina depois do último rateio (cancelou, trocou de usina, cliente novo): calcular de novo, salvar e enviar o Anexo G.' },
   { id: 'X1', linha: 'X', nome: 'Tarefa avulsa', papel: '', prazo: 2, tela: '', soManual: true, faz: 'Tarefa criada à mão no quadro: quem é dono marca como feita.' }
 ];
 const TAREFA_LINHAS_ = { T: 'Termo', A: 'Assinatura', C: 'Cobrança', F: 'Faturas', R: 'Rateio', X: 'Avulsas' };
@@ -10315,7 +10337,7 @@ function tarefasGerar_() {
       // os rateios importados da planilha de controle já foram enviados à RGE: não viram tarefa
       if (/^RAT-IMPORT-/.test(id) || /planilha de controle/i.test(t(r.geradoPor))) return;
       const o = porId[id] || (porId[id] = { id: id, em: tqData_(r.geradoEm), por: t(r.geradoPor), nome: t(r.nomeUg) || t(r.ug), ug: t(r.ug), mes: String(r.mes), sit: '', n: 0 });
-      o.n++; if (/^ENVIADO/i.test(t(r.situacao))) o.sit = t(r.situacao);
+      o.n++; if (/^(ENVIADO|NA RGE)/i.test(t(r.situacao))) o.sit = t(r.situacao);
       const m = t(r.situacao).match(/^ENVIADO.*\(([^)]+)\)\s*$/i); if (m) dica['R1:' + id] = m[1];
     });
     const ult = {}, enviado = {};
@@ -10328,6 +10350,16 @@ function tarefasGerar_() {
     });
     marca(['R1']);
   } catch (e) { console.error('Tarefas (rateio): ' + e.message); }
+  // 6) usinas em que alguém entrou ou saiu depois do último rateio
+  try {
+    ratMudou_().forEach(u => {
+      dica['R2:' + u.k] = u.por;
+      if (!u.entrou.length && !u.saiu.length) return;
+      const q = (l, um, varios) => l.length ? (l.length === 1 ? um : varios + ' ' + l.length) + ': ' + l.slice(0, 3).join(', ') + (l.length > 3 ? '…' : '') : '';
+      add('R2', u.k, u.nome, [q(u.entrou, 'entrou', 'entraram'), q(u.saiu, 'saiu', 'saíram')].filter(Boolean).join(' · '), {});
+    });
+    marca(['R2']);
+  } catch (e) { console.error('Tarefas (refazer rateio): ' + e.message); }
   return { L: L, ok: ok, dica: dica };
 }
 
