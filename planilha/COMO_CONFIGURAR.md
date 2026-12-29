@@ -32,6 +32,30 @@ para dois consultores nunca receberem o mesmo número.
    Assim o endereço `/exec` continua o mesmo.
 3. Recarregue a planilha. Se o menu **OZZ Gerador** pedir, rode **Configurar planilha** (não apaga nada).
 
+## Assinatura eletrônica (ZapSign)
+
+O portal manda o Termo de Adesão e a proposta para o cliente assinar num link só. Para ligar:
+
+1. Crie a conta da OZZ em **zapsign.com.br**, num plano com **API**. Cada PDF conta como um documento do plano:
+   termo + proposta = **2 documentos por cliente**. Ponha o nome e o logo da OZZ na conta: aparecem no e-mail e na
+   página que o cliente abre.
+2. Na ZapSign, abra **Configurações → Integrações → API ZAPSIGN** e copie o token.
+3. No Apps Script da planilha do portal, clique em **⚙️ Configurações do projeto → Propriedades do script → Adicionar
+   propriedade**: nome `ZAPSIGN_TOKEN`, valor = o token. **O token não vai para o site, o GitHub nem o chat.**
+4. No portal, **Clientes → ZapSign** (só TI) → **🔌 Testar conexão**. O portal confere o token e pede à ZapSign para avisar
+   quando o cliente assinar. Se o plano não tiver esse aviso, o portal confere sozinho de hora em hora.
+
+**Testar antes, de graça:** a ZapSign tem uma conta de testes separada (**sandbox.app.zapsign.com.br**), sem custo e sem
+validade jurídica. Crie a conta, copie o token dela no mesmo caminho e guarde na propriedade `ZAPSIGN_TOKEN_TESTE`. Enquanto só
+ela existir, todo envio do portal é de teste e os pedidos não mudam. Quando a `ZAPSIGN_TOKEN` existir, passa a valer de verdade.
+
+**Trocou de conta ou de token:** mude o valor da propriedade e clique em **Testar conexão** de novo. Termo que ainda estava
+esperando assinatura na conta antiga precisa ser enviado outra vez.
+
+**Da Asten para a ZapSign (12/2026):** o portal não fala mais com a Asten. A propriedade `ASTEN_API_KEY` pode ser apagada, e a
+aba **Asten Envelopes** fica só como histórico. Termo que ainda estava esperando assinatura lá aparece com um aviso no portal
+por até 31 dias.
+
 ## Código de sincronização
 
 - Ver o código: **OZZ Gerador → Mostrar código de sincronização**.

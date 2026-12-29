@@ -594,7 +594,18 @@ body.perfil-vendedor #numCfgBtn{display:none!important}
 .cb-passo.sec{color:var(--muted);background:none;padding:6px 4px}
 .cb-and{display:block;font-size:12px;color:var(--ok);margin-top:3px}
 .cb-link{font:600 12.5px Outfit,sans-serif;color:var(--primary);white-space:nowrap}
-#cbAcModal{z-index:20}#astModal{z-index:21}#astModal .card{max-height:92vh;overflow:auto}
+#cbAcModal{z-index:20}#zsModal,#zrModal{z-index:21}
+.zs-caixa{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px}
+.zs-card{max-width:560px!important;max-height:92vh;overflow:auto}.zs-card .alert{margin:0 0 12px;font-size:13.5px}.zs-card .zs-caixa{background:var(--bg);font-size:14px;margin-bottom:14px}.zs-card .zs-caixa ol{margin:4px 0 8px;padding-left:20px}.zs-card .zs-caixa li{margin:3px 0}.zs-card .zs-caixa small.muted{display:block;margin-top:4px}
+.zs-card .btn[hidden]{display:none}.zs-card input:not([type=checkbox]):not([type=radio]){width:100%;min-width:0;box-sizing:border-box}
+.zs-tit{display:block;margin:4px 0 8px}.zs-dupla{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px;align-items:end}.zs-dupla[hidden]{display:none}.zs-nota{font-size:12.5px;margin:0 0 12px}
+.cb-ac label.zs-ck,.zs-ck{display:flex;gap:7px;align-items:flex-start;font-size:14px;font-weight:400;color:var(--ink);margin:0 0 8px;cursor:pointer}.zs-ck input{margin-top:3px;padding:0!important;flex:none}.zs-ck small{color:var(--muted)}.zs-ops{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.zs-card details{border-top:1px solid var(--line);padding-top:10px;margin-bottom:10px}.zs-card details>summary{cursor:pointer;font-weight:600;font-size:14px;margin-bottom:10px}
+.zs-card textarea,.zs-card select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%;box-sizing:border-box}
+.zs-st{flex:1 0 100%;font-size:13.5px;line-height:1.4}.zs-st b{font-weight:600}.zs-st small{display:block;color:var(--muted);font-size:12.5px}.zs-al,.zs-st small.zs-al{color:var(--err)}
+.zs-av{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;margin-bottom:8px}.zs-av>div:first-child{flex:1 1 240px;min-width:0}.zs-av small{display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}.zs-av small.zs-al{color:var(--err)}
+.as-lk{width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.zs-lista{margin:0;padding-left:22px;display:grid;gap:6px;font-size:14px;line-height:1.5}#zsFeito .cb-as-acao,#zrFeito .cb-as-acao{margin:4px 0 12px}#zsFeito p,#zrFeito p{font-size:14px;line-height:1.5;margin:0 0 10px}
 .cb-ac-dica{font-size:13px!important;color:var(--muted);margin:-4px 0 10px!important;line-height:1.45}
 .cb-calc td{padding:7px 16px}.cb-calc tr.tot td{border-top:1px solid var(--line)}.cb-calc tr.cb-ok td{color:var(--primary);font-size:15px}
 .cb-calc small{display:inline!important}.cb-dif{color:var(--err)!important;font-weight:700}
@@ -1621,6 +1632,7 @@ body.locked{overflow:hidden}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="pdAtualizar" type="button">↻ Atualizar</button></div>
   </div>
   <div class="alert" id="pdErro"></div>
+  <div class="alert" id="pdFaixa" style="margin:0 0 12px"></div>
   <div class="pd-esp-bloco hidden" id="pdEsp"></div>
   <div class="fx-tipos" id="pdTipos"></div>
   <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
@@ -1629,36 +1641,37 @@ body.locked{overflow:hidden}
   </table></div><div class="ana-rodape" id="pdRodape"></div></div>
 </section>
 
-<!-- =================== ASSINATURAS (Asten) =================== -->
+<!-- =================== ASSINATURAS (ZapSign) =================== -->
 <section id="tab-assin" class="hidden">
   <div class="ana-top">
-    <div><h2>Assinaturas</h2><p id="asSub">Termos de Adesão enviados pela Asten esperando a assinatura do cliente e os já assinados</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="asLinksBt" type="button" title="Pede à Asten o link atual de cada termo esperando assinatura (pedidos e avulsos)">🔗 Pegar links de assinatura</button><button class="btn sec sm" id="asAtualizar" type="button">↻ Atualizar</button></div>
+    <div><h2>Assinaturas</h2><p id="asSub">Termos de Adesão e propostas esperando a assinatura do cliente e os já assinados</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="asLinksBt" type="button" title="O link de cada envio que espera a assinatura do cliente (pedidos e avulsos)">🔗 Links de assinatura</button><button class="btn sec sm" id="asAtualizar" type="button">↻ Atualizar</button></div>
   </div>
   <div class="alert" id="asErro"></div>
-  <div id="asLinks" hidden style="border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin:0 0 12px">
-    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><b>🔗 Links de assinatura (atuais, pedidos à Asten)</b>
+  <div class="alert" id="asFaixa" style="margin:0 0 12px"></div>
+  <div id="asLinks" hidden class="zs-caixa" style="margin:0 0 12px">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><b>🔗 Links de assinatura</b>
       <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sec sm" id="asLinksTodos" type="button" disabled>📋 Copiar todos</button><button class="btn sec sm" id="asLinksFechar" type="button" aria-label="Fechar os links">✕</button></span></div>
     <div id="asLinksSt" class="muted" style="font-size:13px;margin:4px 0 8px" aria-live="polite"></div><div id="asLinksL"></div></div>
   <div class="as-kpis" id="asKpis"></div>
-  <details class="as-como"><summary>Como o cliente assina pela Asten</summary><ol>
-    <li>Com o termo pronto (pedido <b>Aguardando assinatura</b>), o vendedor clica em <b>✍️ Enviar pela Asten</b>, confere os dados do cliente e envia. O PDF do termo só fica disponível para ele depois de enviar a selfie do cliente (<b>📷 Enviar selfie</b>).</li>
-    <li>O cliente recebe o link de assinatura por e-mail. Para mandar também pelo WhatsApp, use <b>📲 WhatsApp</b> (abre a conversa com a mensagem e o link prontos) ou <b>🔗 Link do cliente</b>.</li>
-    <li>O cliente abre o link, envia os documentos pedidos e assina. Cliente CNPJ: quem assina é o representante legal.</li>
-    <li>O portal confere a Asten de hora em hora (ou na hora, em <b>↻ Asten</b>): quando o envelope é concluído, o termo assinado é guardado e o pedido fica <b>Assinado</b> sozinho.</li></ol></details>
+  <details class="as-como"><summary>Como o cliente assina</summary><ol>
+    <li>Com o termo pronto (pedido <b>Aguardando assinatura</b>), o vendedor clica em <b>✍️ Enviar para assinar</b>, confere os dados do cliente e envia.</li>
+    <li>O cliente recebe <b>um link só, com dois documentos: o Termo de Adesão e a proposta</b> (cada um no seu PDF). O link vai por e-mail; para mandar pelo WhatsApp, use <b>📲 WhatsApp</b> (a conversa abre com a mensagem e o link prontos) ou <b>🔗 Copiar link</b>.</li>
+    <li>Ele abre o link, lê e assina os dois de uma vez, no celular ou no computador. Cliente CNPJ: quem assina é o representante legal.</li>
+    <li>Quando ele assina, os dois PDFs assinados vão para a pasta do pedido e o pedido fica <b>Assinado</b> sozinho. O portal também confere de hora em hora, ou na hora em <b>↻ Conferir</b>.</li></ol></details>
   <div class="ana-tabela cb-lista"><div class="ana-scroll"><table>
     <thead><tr><th>Cliente</th><th>Proposta</th><th id="asThVend">Vendedor</th><th>Situação</th><th>O que fazer</th></tr></thead>
     <tbody id="asCorpo"><tr><td colspan="5" class="ana-vazio">Carregando…</td></tr></tbody>
   </table></div><div class="ana-rodape" id="asRodape"></div></div>
   <div id="asAvBox" hidden><h3 style="margin:18px 0 4px">Termos avulsos (sem pedido de vendedor)</h3>
-    <p class="muted" style="margin:0 0 8px">Termos gerados sem solicitação e enviados pela Asten. Copie o link do cliente para mandar a quem vai repassar.</p>
-    <div id="asAvForm" hidden style="border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin-bottom:10px">
-      <b>✍️ Vários termos da mesma pessoa de uma vez</b>
-      <p class="muted" style="margin:4px 0 8px;font-size:13px">Junte os termos aqui: no <b>Termo de Adesão</b>, depois do PDF pronto, clique em <b>➕ Juntar para enviar junto</b>, ou escolha os PDFs ou Word que você já tem (também dentro de um .zip ou .rar). Vai <b>um envelope para cada termo</b>, todos com os mesmos dados de quem assina: cada termo tem o seu link e volta assinado no seu próprio PDF. Usa 1 envelope do saldo por termo.</p>
+    <p class="muted" style="margin:0 0 8px">Termos gerados sem solicitação de vendedor, ou feitos fora do portal. Copie o link para mandar a quem vai repassar ao cliente.</p>
+    <div id="asAvForm" hidden class="zs-caixa" style="margin-bottom:10px">
+      <b>✍️ Mandar para assinar</b>
+      <p class="muted" style="margin:4px 0 8px;font-size:13px">Um ou vários documentos da mesma pessoa: no <b>Termo de Adesão</b>, depois do PDF pronto, clique em <b>➕ Juntar para enviar junto</b>, ou escolha os PDFs ou Word que você já tem (também dentro de um .zip ou .rar). A proposta de cada termo entra sozinha quando o portal sabe o número dela. Vai tudo num link só, ou um link para cada termo: você escolhe no próximo passo.</p>
       <div class="ana-filtros" style="align-items:center;margin:0">
         <input id="asAvTit" placeholder="Nome de quem assina (ou descrição)" aria-label="Nome de quem assina ou descrição" maxlength="120" style="flex:1 1 240px">
-        <label class="btn sec sm" style="margin:0;cursor:pointer">📄 Escolher termos (PDF, Word, .zip ou .rar)<input type="file" id="asAvArq" accept=".pdf,.docx,.zip,.rar,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,application/x-zip-compressed,application/vnd.rar,application/x-rar-compressed" multiple hidden></label>
-        <button class="btn sm" id="asAvIr" type="button" disabled>✍️ Continuar</button>
+        <label class="btn sec sm" style="margin:0;cursor:pointer">📄 Escolher termos e propostas (PDF, Word, .zip ou .rar)<input type="file" id="asAvArq" accept=".pdf,.docx,.zip,.rar,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,application/x-zip-compressed,application/vnd.rar,application/x-rar-compressed" multiple hidden></label>
+        <button class="btn pri sm" id="asAvIr" type="button" disabled>✍️ Continuar</button>
       </div>
       <div id="asAvDocs" style="margin-top:8px"></div><div id="asAvSt" class="muted" style="font-size:13px" aria-live="polite"></div>
     </div>
@@ -1939,7 +1952,7 @@ body.locked{overflow:hidden}
     <div class="cb-ac-bts"><button class="btn sec sm" type="button" id="cbRgeFechar">Fechar</button></div>
   </div>
 </div>
-<!-- Asten Assinatura (só TI): enviar o termo do pedido para assinatura -->
+<!-- Desconto especial: liberar ou recusar o pedido do vendedor -->
 <div class="modal hidden" id="espModal">
   <div class="card cb-ac" role="dialog" aria-modal="true" aria-labelledby="espMTit" style="max-width:520px">
     <h3 id="espMTit">✨ Liberar desconto especial</h3><p id="espMSub"></p>
@@ -1950,51 +1963,70 @@ body.locked{overflow:hidden}
     <div class="cb-ac-bts" style="flex-wrap:wrap"><button class="btn sec sm" type="button" id="espMFechar">Fechar</button><button class="btn sec sm" type="button" id="espMVer">👁️ Ver a simulação no Gerador</button><button class="btn sec sm" type="button" id="espMRec">❌ Recusar</button><button class="btn sm" type="button" id="espMLib">✅ Liberar</button></div>
   </div>
 </div>
-<div class="modal hidden" id="astModal">
-  <div class="card cb-ac" role="dialog" aria-modal="true" aria-labelledby="astTit" style="max-width:560px">
-    <h3 id="astTit">Enviar pela Asten</h3><p id="astSub"></p>
-    <div id="astCampos">
-      <b style="display:block;margin:4px 0 8px">1º assina: o cliente</b>
-      <label>Nome de quem assina<input id="astCliNome" autocomplete="off"></label>
-      <label>E-mail<input id="astCliEmail" type="email" autocomplete="off"></label>
-      <label>Celular com DDD<input id="astCliCel" inputmode="tel" autocomplete="off" placeholder="55 99999-9999"></label>
-      <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px">Como confirmar que é o cliente</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px;font-size:14px">
-        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="astIdent" style="padding:0">Pedir o número do CPF (digitado, com nome e nascimento)</label>
-        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="4" checked style="padding:0">Código por SMS</label>
-        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="3" style="padding:0">Documento com foto + selfie</label>
-        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-aut="6" style="padding:0">Pix de R$ 0,01</label>
+<!-- ZapSign: mandar o termo e a proposta para o cliente assinar (um link só) -->
+<div class="modal hidden" id="zsModal">
+  <div class="card cb-ac zs-card" role="dialog" aria-modal="true" aria-labelledby="zsTit">
+    <h3 id="zsTit">✍️ Enviar para assinar</h3><p id="zsSub"></p>
+    <div id="zsAviso"></div>
+    <div id="zsCampos" hidden>
+      <div id="zsDocs" class="zs-caixa" aria-live="polite"></div>
+      <b class="zs-tit">Quem assina pelo cliente</b>
+      <label>Nome completo<input id="zsNome" autocomplete="off" maxlength="120"></label>
+      <div class="zs-dupla">
+        <label>E-mail<input id="zsEmail" type="email" autocomplete="off" maxlength="120"></label>
+        <label>Celular (WhatsApp) com DDD<input id="zsCel" inputmode="tel" autocomplete="off" placeholder="(55) 99999-9999"></label>
       </div>
-      <b style="display:block;margin:4px 0 8px">Onde e como assina</b>
-      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;font-size:14px">
-        <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="astPosic" checked style="padding:0;margin-top:3px">Assinatura nas linhas do cliente: no fim do termo e na procuração (Anexo I)</label>
-        <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="astLeitura" style="padding:0;margin-top:3px">Exigir que o cliente passe por todas as páginas antes de assinar</label>
+      <b class="zs-tit">Como o link chega</b>
+      <label class="zs-ck"><input type="checkbox" id="zsPorEmail"><span>A ZapSign manda por e-mail</span></label>
+      <label class="zs-ck"><input type="checkbox" id="zsPorWhats"><span>A ZapSign manda pelo WhatsApp <small>(pode ter custo por mensagem)</small></span></label>
+      <p class="muted zs-nota" id="zsCanalNota"></p>
+      <div class="zs-dupla">
+        <label>Prazo para assinar, em dias<input id="zsDias" type="number" min="1" max="30" value="7"></label>
+        <label>Lembrar a cada X dias (0 = não lembra)<input id="zsLembrete" type="number" min="0" max="15" value="0"></label>
       </div>
-      <div id="astDocsBox">
-      <b style="display:block;margin:4px 0 8px">Documentos que o cliente envia ao assinar</b>
-      <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:8px;font-size:14px">
-        <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-doc="foto" data-nome="RG ou CNH" style="padding:0;margin-top:3px">RG ou CNH</label>
-        <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink)"><input type="checkbox" data-doc="endereco" data-nome="comprovante de endereço" style="padding:0;margin-top:3px">Comprovante de endereço</label>
-      </div>
-      <label>Outro documento (opcional)<input id="astDocOutro" maxlength="100" placeholder="ex.: Cartão CNPJ"></label>
-      </div>
-      <b style="display:block;margin:4px 0 8px">Quem acompanha</b>
-      <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="astObsVend" checked style="padding:0;margin-top:3px"><span id="astObsVendTxt">Avisar o vendedor a cada assinatura</span></label>
-      <label>Outros e-mails para acompanhar (opcional, separados por vírgula)<input id="astObsEmails" placeholder="financeiro@ozzenergia.com.br"></label>
-      <label>Mensagem que o cliente vê ao abrir<textarea id="astMsgCli" rows="2" style="font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px">Olá! Segue o Termo de Adesão da OZZ Energia para a sua assinatura.</textarea></label>
-      <div id="astResumo" style="font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px"></div>
-      <b style="display:block;margin:4px 0 8px">A OZZ</b>
-      <label style="display:flex;gap:6px;align-items:flex-start;margin:0 0 4px;font-weight:400;color:var(--ink);font-size:14px"><input type="checkbox" id="astOzzAssina" style="padding:0;margin-top:3px">A OZZ também assina na Asten (depois do cliente)</label>
-      <p class="muted" id="astOzzNota" style="font-size:12.5px;margin:0 0 10px">O termo do portal já sai com a assinatura da OZZ: desmarcado, só o cliente assina e o envelope termina na assinatura dele.</p>
-      <div id="astOzzBox">
-      <label>Nome de quem assina pela OZZ<input id="astOzzNome" autocomplete="off"></label>
-      <label>E-mail<input id="astOzzEmail" type="email" autocomplete="off"></label>
-      </div>
-      <label>Prazo para assinar (dias)<input id="astDias" type="number" min="1" max="30" value="7"></label>
+      <details id="zsMais"><summary>Mais opções</summary>
+        <label>Mensagem para o cliente<textarea id="zsMsgCli" rows="2" maxlength="900" placeholder="Olá! Segue o link para assinar o Termo de Adesão e a proposta da OZZ Energia. Qualquer dúvida, é só chamar."></textarea></label>
+        <label class="zs-ck"><input type="checkbox" id="zsObsVend"> <span id="zsObsVendTxt">Avisar o vendedor quando o cliente assinar</span></label>
+        <label>Outros e-mails para avisar quando ele assinar (separados por vírgula)<input id="zsObsEmails" autocomplete="off" maxlength="300"></label>
+        <label class="zs-ck"><input type="checkbox" id="zsCopia"><span>Mandar os PDFs assinados pelo WhatsApp do cliente <small>(pode ter custo)</small></span></label>
+        <div id="zsSoFaz">
+          <label>Confirmar que é o cliente<select id="zsCodigo"><option value="">Sem código: ele abre o link, lê e assina</option><option value="email">Código por e-mail</option><option value="sms">Código por SMS (pode ter custo)</option><option value="whats">Código por WhatsApp (pode ter custo)</option></select></label>
+          <label class="zs-ck"><input type="checkbox" id="zsCpf"> Pedir o número do CPF</label>
+          <label class="zs-ck"><input type="checkbox" id="zsFoto"> Pedir foto do documento</label>
+          <label class="zs-ck"><input type="checkbox" id="zsSelfie"> Pedir uma selfie</label>
+          <label class="zs-ck"><input type="checkbox" id="zsOzz"> A OZZ também assina, depois do cliente</label>
+          <p class="muted zs-nota" id="zsOzzNota"></p>
+          <div class="zs-dupla" id="zsOzzBox" hidden>
+            <label>Quem assina pela OZZ<input id="zsOzzNome" autocomplete="off" maxlength="120"></label>
+            <label>E-mail<input id="zsOzzEmail" type="email" autocomplete="off" maxlength="120"></label>
+          </div>
+        </div>
+      </details>
     </div>
-    <div id="astFeito" hidden></div>
-    <p class="cb-ac-msg" id="astMsg"></p>
-    <div class="cb-ac-bts"><button class="btn sec sm" type="button" id="astCancelar">Cancelar</button><button class="btn sm" type="button" id="astOk">✍️ Enviar para assinar</button></div>
+    <div id="zsFeito" hidden></div>
+    <p class="cb-ac-msg" id="zsMsg" aria-live="polite"></p>
+    <div class="cb-ac-bts"><button class="btn sec sm" type="button" id="zsCancelar">Cancelar</button><button class="btn pri sm" type="button" id="zsOk">✍️ Enviar para assinar</button></div>
+  </div>
+</div>
+<!-- ZapSign: lembrar o cliente, corrigir os dados dele e dar mais prazo (o mesmo envio) -->
+<div class="modal hidden" id="zrModal">
+  <div class="card cb-ac zs-card" role="dialog" aria-modal="true" aria-labelledby="zrTit">
+    <h3 id="zrTit">🔔 Reenviar o link</h3><p id="zrSub"></p>
+    <div id="zrAviso"></div>
+    <div id="zrCampos">
+      <label>Nome completo de quem assina<input id="zrNome" autocomplete="off" maxlength="120"></label>
+      <div class="zs-dupla">
+        <label>E-mail<input id="zrEmail" type="email" autocomplete="off" maxlength="120"></label>
+        <label>Celular (WhatsApp) com DDD<input id="zrCel" inputmode="tel" autocomplete="off" placeholder="(55) 99999-9999"></label>
+      </div>
+      <label class="zs-ck"><input type="checkbox" id="zrPorEmail"> Mandar o link de novo por e-mail</label>
+      <label class="zs-ck"><input type="checkbox" id="zrPorWhats"><span>Mandar pelo WhatsApp da ZapSign <small>(pode ter custo por mensagem)</small></span></label>
+      <label><span id="zrDiasTxt">Mais prazo, em dias</span><input id="zrDias" type="number" min="1" max="30"></label>
+      <p class="muted zs-nota">É o mesmo envio e o mesmo link: não gasta outro documento do plano. A ZapSign só deixa lembrar uma vez a cada 30 minutos.</p>
+    </div>
+    <div id="zrFeito" hidden></div>
+    <p class="cb-ac-msg" id="zrMsg" aria-live="polite"></p>
+    <div class="cb-ac-bts"><button class="btn sec sm" type="button" id="zrCancelar">Cancelar</button><button class="btn pri sm" type="button" id="zrOk">Salvar e reenviar</button></div>
   </div>
 </div>
 <!-- Rateio: gerar o Anexo G (formulário G.2 da RGE e a lista de rateio G.3) de um rateio salvo -->
@@ -2181,30 +2213,22 @@ body.locked{overflow:hidden}
   </table></div></div>
 </section>
 
-<section id="tab-asten" class="hidden">
+<section id="tab-zap" class="hidden">
   <div class="ana-top">
-    <div><h2>Asten Assinatura <span class="rat-beta">só TI</span></h2><p>Fase de testes da integração. A chave fica só no Apps Script (propriedade <b>ASTEN_API_KEY</b>) e vai no cabeçalho <b>x-api-key</b>. Só o envio de termo avulso (abaixo) cria envelope.</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="astTestar" type="button">🔌 Testar conexão</button></div>
+    <div><h2>ZapSign <span class="rat-beta">só TI</span></h2><p>A assinatura eletrônica do Termo de Adesão e da proposta. O token fica só no Apps Script e vai no cabeçalho <b>Authorization</b>: nunca no site, no GitHub ou no chat.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" id="zpTestar" type="button">🔌 Testar conexão</button></div>
   </div>
-  <div id="astSt" aria-live="polite">Clique em <b>Testar conexão</b>: o portal confere a chave e mostra a conta, o saldo e os repositórios.</div>
-  <div id="astRes"></div>
-  <h3 style="margin:18px 0 6px">Enviar um termo feito fora do portal</h3>
-  <p class="muted" style="margin:0 0 8px">Para testes: escolha o termo em PDF e diga de quem é. Não cria pedido nem mexe na planilha de controle. Quando os dois assinarem, o PDF assinado vai para a pasta <b>OZZ · Asten · Termos avulsos assinados</b> no Drive. Usa 1 envelope do saldo.</p>
-  <div class="ana-filtros" style="align-items:center">
-    <input id="astAvTit" placeholder="Nome do cliente (ou descrição)" aria-label="Nome do cliente ou descrição" maxlength="120" style="flex:1 1 240px">
-    <label class="btn sec sm" style="margin:0;cursor:pointer">📄 Escolher PDF<input type="file" id="astAvArq" accept="application/pdf,.pdf" hidden></label>
-    <span id="astAvNome" class="muted" style="font-size:13px">nenhum arquivo</span>
-    <button class="btn sm" id="astAvIr" type="button">✍️ Continuar</button>
-  </div>
-  <div id="astAvLista" style="margin-top:10px"></div>
-  <h3 style="margin:18px 0 6px">Consultar um serviço</h3>
-  <p class="muted" style="margin:0 0 8px">Só serviços de consulta (começam com <b>get</b> ou <b>pesquisar</b>). Ex.: <code>getDadosEnvelope</code> com <code>{ "idEnvelope": 1483 }</code>.</p>
-  <div class="ana-filtros" style="align-items:flex-start">
-    <input id="astServ" placeholder="getDadosEnvelope" aria-label="Serviço" style="flex:0 1 260px">
-    <textarea id="astParams" rows="3" aria-label="params (JSON)" placeholder='{ "idEnvelope": 1483 }' style="flex:1 1 300px;font-family:monospace"></textarea>
-    <button class="btn sec sm" id="astExec" type="button">▶ Executar</button>
-  </div>
-  <pre id="astOut" style="white-space:pre-wrap;word-break:break-word;max-height:60vh;overflow:auto;margin-top:10px" hidden></pre>
+  <div id="zpSt" aria-live="polite" style="font-size:14px;margin-bottom:6px">Clique em <b>Testar conexão</b>: o portal confere o token e liga o aviso automático (não cria documento nem gasta nada).</div>
+  <div id="zpRes"></div>
+  <h3 style="margin:18px 0 6px">Como ligar</h3>
+  <ol class="zs-lista">
+    <li>Na conta da ZapSign (app.zapsign.com.br), num plano com <b>API</b>: <b>Configurações → Integrações → API ZAPSIGN</b> e copie o token. Cada PDF conta como 1 documento do plano: termo + proposta = <b>2 por cliente</b>.</li>
+    <li>No Apps Script da planilha do portal: <b>⚙️ Configurações do projeto → Propriedades do script → Adicionar propriedade</b>. Nome <code>ZAPSIGN_TOKEN</code>, valor = o token.</li>
+    <li>Volte aqui e clique em <b>Testar conexão</b>. Depois disso o botão <b>✍️ Enviar para assinar</b> dos pedidos já funciona.</li>
+    <li>Na ZapSign, ponha o nome e o logo da OZZ Energia na conta: aparecem no e-mail e na página que o cliente abre.</li>
+  </ol>
+  <h3 style="margin:18px 0 6px">Testar antes, de graça</h3>
+  <p class="muted" style="margin:0 0 8px;font-size:14px;line-height:1.5;max-width:1000px">A ZapSign tem uma conta de testes separada (sandbox.app.zapsign.com.br), sem custo e sem validade jurídica. Crie a conta, copie o token dela no mesmo caminho e guarde na propriedade <code>ZAPSIGN_TOKEN_TESTE</code>. Enquanto só ela existir, todo envio do portal é de teste e os pedidos não mudam; quando você puser o <code>ZAPSIGN_TOKEN</code>, passa a valer de verdade.</p>
 </section>
 
 <section id="tab-tabfat" class="hidden">
@@ -3177,8 +3201,8 @@ async function sheetApi(acao,payload,opts){
     // "senha inválida" só existe na 1ª versão do script: a implantação não foi atualizada
     if(j.erro==='senha inválida')j.erro='a planilha está com o script antigo publicado. No Apps Script: Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar';
     if(j.sessao)sessGuardar(j.sessao);
-    if(j.ok&&(/^(ped_(abrir|atualizar|corrigir|assinado|selfie|termo_pdf)|asten_enviar)$/.test(acao)||acao==='fat_nl'&&payload&&payload.nl&&payload.nl.op!=='listar'))tq.velho=true;   // o Quadro confere as tarefas ao abrir
-    if(j.ok&&/^(proposta|termo|ped_(abrir|atualizar|corrigir|alteracao|assinado|termo_pdf)|asten_(enviar|atualizar|consultar))$/.test(acao)){ps.velho=true;if(acao==='proposta')ficha.cache={}}   // proposta nova, ou o pedido e o termo dela mudaram: Propostas salvas (e a ficha) lê de novo ao abrir
+    if(j.ok&&(/^(ped_(abrir|atualizar|corrigir|assinado|selfie|termo_pdf)|zap_(enviar|cancelar|atualizar))$/.test(acao)||acao==='fat_nl'&&payload&&payload.nl&&payload.nl.op!=='listar'))tq.velho=true;   // o Quadro confere as tarefas ao abrir
+    if(j.ok&&/^(proposta|termo|ped_(abrir|atualizar|corrigir|alteracao|assinado|termo_pdf)|zap_(enviar|cancelar|atualizar))$/.test(acao)){ps.velho=true;if(acao==='proposta')ficha.cache={}}   // proposta nova, ou o pedido e o termo dela mudaram: Propostas salvas (e a ficha) lê de novo ao abrir
     if(Array.isArray(j.esp)&&j.pedidos)try{espRecebe(j)}catch(e){}   // descontos especiais vêm junto com os pedidos de termo
     // passe recusado (vencido, ou "desconectar todos"): esquece e tenta uma vez com o login do Google
     if(j.auth&&body.sessao&&!(opts&&opts.semRepetir)){sessLimpar();clearTimeout(t);return sheetApi(acao,payload,{...(opts||{}),semRepetir:true})}
@@ -5128,9 +5152,9 @@ async function propostaPdfLocal(V){
   {let sz=10;const t=val('titular');while(sz>7&&F.h.widthOfTextAtSize(limpa(t,F.h),sz)>250)sz-=0.5;
    linha(c6,[[t,F.h]],sz,P.assin_nome.centro,P.assin_nome.base,'centro');}
   linha(c6,[[(V.doc_tipo||'CPF')+': ',F.h],[val('documento'),F.hb]],10,P.assin_doc.centro,P.assin_doc.base,'centro');
-  // proposta que vai para a Asten junto com o termo: marcador invisível (branco, 1 pt) logo acima da linha do cliente,
-  // para a Asten pôr a assinatura dele ali (igual ao termo); no PDF de sempre não entra
-  if(V._asten)c6.drawText('{{cliente#1}}',{x:P.assin_nome.centro-40,y:H-(P.assin_nome.base-26),size:1,font:F.h,color:branco});
+  // proposta que vai junto com o termo para o cliente assinar: marca invisível (branca, 1 pt) logo acima da linha dele, igual à do
+  // termo (o portal mede dali onde a assinatura entra: assinLinhas); no PDF de sempre não vai
+  if(V._assina)c6.drawText('{{cliente#1}}',{x:P.assin_nome.centro-40,y:H-(P.assin_nome.base-26),size:1,font:F.h,color:branco});
   pdf.setTitle('Proposta '+val('numero_proposta')+' – '+val('titular'));pdf.setAuthor('OZZ Energia');pdf.setCreator('Portal OZZ Energia');pdf.setProducer('Portal OZZ Energia');
   return new Blob([await pdf.save()],{type:'application/pdf'});
 }
@@ -9593,203 +9617,316 @@ $('ltPer').onchange=e=>{lt.per=e.target.value;if(lt.per!=='todos'){lt.mes='';$('
 $('ltSit').onchange=e=>{lt.sit=e.target.value;ltRender()};
 let ltT=null;$('ltBusca').oninput=e=>{clearTimeout(ltT);ltT=setTimeout(()=>{lt.busca=e.target.value.trim();ltRender()},150)};
 
+/* ===== ZapSign (12/2026): o cliente assina o termo e a proposta num link só =====
+   Os dois PDFs vão no mesmo envio: o cliente recebe UM link, lê e assina os dois de uma vez, e cada um volta assinado no seu PDF.
+   Quem fala com a ZapSign é o Apps Script (o token fica só lá). Aqui: a janela de envio, os botões dos pedidos e dos termos avulsos
+   e a conta de onde a assinatura entra em cada folha. */
+const zap={env:{},lista:[],antigos:[],modo:null,conf:{},j:null,re:null};
+const zapPode=()=>areasPermitidas().some(a=>a==='ger'||a==='ter'||a==='tix');   // o vendedor manda os pedidos dele
+const zapFaz=()=>areasPermitidas().some(a=>a==='ter'||a==='tix');   // quem faz os termos: avulsos e as opções avançadas
+const zapErro=(r,p)=>{const e=(r&&r.erro)||p||'sem resposta da planilha';return /ação desconhecida/.test(e)?'a planilha do portal ainda não tem a ZapSign: publique o Apps Script novo (Implantar → Gerenciar implantações → ✏️ → Nova versão)':e};
+const zapCaiu=r=>!r||(!r.ok&&/demorou|sem conexão|resposta inválida/.test(r.erro||''));   // a resposta se perdeu: o envio pode ter ido
+const zapAvulso=e=>/^AVULSO/.test(e.pedido);
+const zapVivo=e=>!!e&&/^(Preparando|Aguardando|Prazo)/.test(e.sit);
+const zapCliJa=e=>/^1\..*?\(assinou/.test(String(e.quem||''));   // o cliente já assinou (falta a OZZ)
+async function zapCarregar(depois){
+  const r=await sheetApi('zap_listar',{},{espera:30000});if(!r||!r.ok)return false;
+  zap.modo=r.modo||'';zap.lista=(r.envios||[]).filter(e=>!e.teste||r.modo!=='real');   // com a conta de verdade ligada, os envios de teste somem da tela
+  zap.antigos=r.antigos||[];zap.env={};zap.lista.forEach(e=>{zap.env[e.pedido]=e});   // fica o último de cada pedido
+  depois&&depois();return true}
+/* "o Termo de Adesão e a proposta", conforme os PDFs do envio */
+function zapOque(docs){const p=(docs||[]).filter(d=>d.t==='proposta').length,t=(docs||[]).length-p;
+  return [t&&(t>1?'os Termos de Adesão':'o Termo de Adesão'),p&&(p>1?'as propostas':'a proposta')].filter(Boolean).join(' e ')||'os documentos'}
+/* abre o WhatsApp de quem está usando o portal, com a mensagem e o link prontos (não custa nada) */
+function zapWa(tel,nome,link,docs){let t=String(tel||'').replace(/\D/g,'');if(t.length===10||t.length===11)t='55'+t;
+  const um=String(nome||'').trim().split(/\s+/)[0],varios=(docs||[]).length>1;
+  const m='Olá'+(um?', '+fmtNomeProprio(um):'')+'! Aqui é da OZZ Energia. Segue o link para você assinar '+zapOque(docs)+':\n'+link+'\n\n'+(varios?'É um link só: abra, leia e assine tudo de uma vez':'É só abrir, ler e assinar')+', pelo celular mesmo. Qualquer dúvida, é só chamar.';
+  return 'https://wa.me/'+(t.length>=12?t:'')+'?text='+encodeURIComponent(m)}
+/* como está o envio: uma linha com a situação e outra com as datas */
+function zapInfo(e){const E=anaEsc,q=String(e.quem||''),m=q.match(/^1\..*?\(((?:abriu|assinou)[^)]*?)(?:, falta assinar)?\)/),L=[];
+  const s=e.sit==='Assinado'?'✅ '+(e.docs.length>1?'Assinados':'Assinado')+(e.docs.some(d=>!d.pdf)?' (falta guardar o PDF)':''):e.sit==='Cancelado'?'✖️ Envio cancelado':e.sit==='Preparando'?'⏳ Enviando…'
+    :e.sit==='Prazo vencido'?'⌛ O prazo para assinar venceu':zapCliJa(e)?'✍️ O cliente assinou; falta a OZZ':/^1\..*?\(abriu/.test(q)?'👀 O cliente abriu o link; falta assinar':'✉️ Enviado: esperando o cliente assinar';
+  L.push('enviado em '+e.em.replace(/\/\d{4}/,'')+(e.por?' por '+e.por:''));
+  if(zapVivo(e)&&m)L.push(m[1]);
+  if(zapVivo(e)&&e.prazo)L.push((e.sit==='Prazo vencido'?'venceu em ':'prazo até ')+e.prazo);
+  if(zap.conf[e.id])L.push('conferido às '+zap.conf[e.id]);
+  return `<div class="zs-st" title="${E(q)}"><b>${e.teste?'🧪 TESTE · ':''}${s}</b><small>${E(L.join(' · '))}</small>${e.obs?`<small${e.voltou||/^⚠️|falta guardar/.test(e.obs)?' class="zs-al"':''}>${E(e.obs)}</small>`:''}</div>`}
+function zapBts(e,tel,nome){const E=anaEsc,L=[],ja=zapCliJa(e),bt=(k,t,dica)=>L.push(`<button class="btn sec sm" type="button" data-${k}="${E(k==='zslink'?e.linkCli:e.id)}" title="${E(dica)}">${t}</button>`);
+  if(e.sit==='Aguardando assinatura'&&!ja&&e.linkCli){
+    L.push(`<a class="btn pri sm" href="${E(zapWa((e.cli||{}).cel||tel,(e.cli||{}).nome||nome,e.linkCli,e.docs))}" target="_blank" rel="noopener" title="Abre o WhatsApp com a mensagem e o link prontos">📲 WhatsApp</a>`);
+    bt('zslink','🔗 Copiar link','O link de assinatura do cliente: um só para todos os documentos do envio')}
+  if(e.sit==='Aguardando assinatura'&&ja&&e.linkOzz&&zapFaz())L.push(`<a class="btn pri sm" href="${E(e.linkOzz)}" target="_blank" rel="noopener" title="Abre a página de assinatura da OZZ${e.ozz?' ('+E(e.ozz.nome)+')':''}">✍️ Assinar pela OZZ</a>`);
+  if(zapVivo(e)&&e.sit!=='Preparando'&&!ja)bt('zsre',e.sit==='Prazo vencido'?'⏰ Dar mais prazo':'🔔 Reenviar','Lembra o cliente, corrige o nome, o e-mail ou o celular e dá mais prazo. É o mesmo envio: não gasta outro documento do plano');
+  if(zapVivo(e)||(e.sit==='Assinado'&&e.docs.some(d=>!d.pdf)))bt('zsatu','↻ Conferir','Pergunta à ZapSign agora como está (o portal confere sozinho de hora em hora)');
+  if(zapVivo(e)&&!ja)bt('zscanc','✖️ Cancelar envio','O link que o cliente recebeu para de valer');
+  return L.join('')}
+/* os botões de um pedido: enviar, acompanhar ou enviar de novo */
+function zapBotoes(x){const E=anaEsc,e=zap.env[x.id],espera=x.sit==='Aguardando assinatura',env=zapPode();
+  const manda=t=>env&&espera&&x.temTermoPdf?`<button class="btn pri sm" type="button" data-zsenvia="${E(x.id)}" title="Manda ao cliente um link só, com o Termo de Adesão e a proposta (dois PDFs), para ele assinar tudo de uma vez">${t}</button>`:'';
+  if(e&&(zapVivo(e)||(e.sit==='Assinado'&&(e.teste||e.docs.some(d=>!d.pdf)))))return zapInfo(e)+(env?zapBts(e,x.whats,x.repNome||x.cliente):'')+(e.teste&&!zapVivo(e)?manda('✍️ Enviar de novo'):'');
+  if(!espera)return '';
+  const a=zap.antigos.find(a=>a.pedido===x.id);
+  return (a?zapAntigo(a):'')+(e?zapInfo(e):'')+manda(e?'✍️ Enviar de novo':'✍️ Enviar para assinar')}
+/* o termo mudou ou voltou de outro jeito, mas o envio ficou aberto (a ZapSign não respondeu na hora de cancelar): mostra para cancelar à mão */
+const zapSobra=x=>{const e=zap.env[x.id];return e&&!e.teste&&zapVivo(e)?zapInfo(e)+(zapPode()?zapBts(e,x.whats,x.repNome||x.cliente):''):''};
+/* até 12/2026 os termos iam pela Asten: lembra os que ainda estavam esperando a assinatura lá (o aviso some 31 dias depois do envio) */
+const zapAntigo=a=>`<div class="zs-st"><small class="zs-al">Este termo tinha ido pela Asten em ${anaEsc(a.em)} (envelope nº ${anaEsc(a.env)}), e o portal não acompanha mais. Se o cliente assinou lá, baixe o PDF na Asten e devolva em 🖊️ Assinado manualmente; se não, envie de novo por aqui.</small></div>`;
+/* depois de uma ação: lê de novo os pedidos (quando o pedido mudou) e os envios, e refaz a tela */
+async function zapRele(depois,pedidos){
+  if(pedidos){const r=await sheetApi('ped_listar',{},{espera:40000});if(r&&r.ok)pd.lista=r.pedidos||[]}
+  if(!await zapCarregar(depois))depois()}
+async function zapCopia(b,l,pergunta){const t=b.dataset.t||(b.dataset.t=b.textContent);
+  try{await navigator.clipboard.writeText(l);b.textContent='Copiado ✓';setTimeout(()=>{b.textContent=t},2500)}catch(e){prompt(pergunta||'Link de assinatura:',l)}}
+function zapLiga(raiz,depois){
+  const cada=(k,fn)=>raiz.querySelectorAll('[data-'+k+']').forEach(b=>{b.onclick=()=>fn(b,b.dataset[k])}),envio=id=>zap.lista.find(e=>e.id===id)||{};
+  cada('zsenvia',(b,id)=>zapAbrir({id},depois));
+  cada('zslink',(b,l)=>zapCopia(b,l));
+  cada('zsre',(b,id)=>zapReAbrir(id,depois));
+  cada('zspdf',async(b,v)=>{const [env,i]=v.split('|'),w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Abrindo o arquivo…</p>');
+    b.disabled=true;const r=await sheetApi('zap_arquivo',{pedido:{env,i:Number(i)}},{espera:60000});b.disabled=false;
+    if(!r||!r.ok){if(w)w.close();alert('Não deu para abrir: '+zapErro(r));return}
+    const url=URL.createObjectURL(b64Blob(r.b64,r.tipo));if(w)w.location.href=url;else window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),120000)});
+  cada('zscanc',async(b,id)=>{const e=envio(id),m=prompt('Cancelar o envio de '+(e.cliente||'este cliente')+'?\n\nO link que ele recebeu para de valer. Para mandar de novo depois, os documentos contam outra vez no plano da ZapSign.\n\nMotivo (opcional):','');if(m===null)return;
+    b.disabled=true;b.textContent='⏳ Cancelando…';
+    const r=await sheetApi('zap_cancelar',{pedido:{env:id,motivo:m.trim()}},{espera:90000});
+    if(!r||!r.ok)alert('⚠️ '+zapErro(r,'não consegui cancelar'));
+    await zapRele(depois,!!(r&&r.jaAssinado))});
+  cada('zsatu',async(b,id)=>{const e=envio(id);b.disabled=true;b.textContent='⏳ Conferindo…';
+    const r=await sheetApi('zap_atualizar',{pedido:{env:id}},{espera:120000});
+    if(!r||!r.ok){alert('⚠️ '+zapErro(r,'não consegui falar com a ZapSign'));await zapRele(depois);return}
+    zap.conf[id]=new Date().toTimeString().slice(0,5);
+    if(r.sit==='Assinado'&&!r.erro){if(!e.teste&&!zapAvulso(e))mudou('cadastro');
+      alert('✅ O cliente assinou '+zapOque(e.docs)+'. '+(e.teste?'Era um envio de teste: os PDFs foram para a pasta de testes do Drive e o pedido não mudou.':zapAvulso(e)?'Os PDFs assinados estão guardados no Drive.':'Os PDFs assinados estão na pasta do pedido, que ficou Assinado.'))}
+    else if(r.sit==='Assinado')alert('⚠️ O cliente já assinou, mas ainda não guardei tudo: '+r.erro+'.\n\nO portal tenta de novo sozinho, de hora em hora.');
+    await zapRele(depois,r.sit==='Assinado'&&!zapAvulso(e))})}
+
+/* ----- a janela de envio ----- */
+const zapChave=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+/* alvo: {id} = pedido do vendedor · {avulso:true,titulo,cli,docs:[{id,t,nome,b64,pos,ja,num,desc}],lote} = termos sem pedido */
+async function zapAbrir(alvo,depois){
+  const av=!!alvo.avulso,j=zap.j={alvo,av,depois:depois||(()=>{}),docs:[],comProp:true,junto:true,quer:{email:true,whats:false},chave:zapChave(),modo:'',pad:{}},faz=zapFaz();
+  ['zsCampos','zsFeito'].forEach(i=>{$(i).hidden=true});$('zsOk').hidden=false;$('zsOk').disabled=true;$('zsCancelar').disabled=false;$('zsCancelar').textContent='Cancelar';$('zsMais').open=false;
+  $('zsSub').textContent='';$('zsAviso').innerHTML='';$('zsMsg').textContent='⏳ Lendo os dados…';$('zsModal').classList.remove('hidden');
+  const r=await sheetApi('zap_previa',{pedido:av?{avulso:true}:{id:alvo.id}},{espera:40000});if(zap.j!==j)return;   // fechou a janela enquanto lia
+  if(!r||!r.ok){$('zsMsg').textContent='⚠️ '+zapErro(r);return}
+  const p=j.pad=r.padrao||{},c=(av?alvo.cli:r.cli)||{},v=r.vend||{},q=r.pedido||{},E=anaEsc;j.modo=r.modo||'';
+  $('zsSub').textContent=av?alvo.titulo:q.cliente+(q.uc?' · UC '+q.uc:'')+(c.cnpj?' · CNPJ: assina o representante legal':'');
+  $('zsAviso').innerHTML=(!j.modo?`<div class="alert err" style="display:block">A ZapSign ainda não está ligada: falta o token no Apps Script${areasPermitidas().includes('tix')?' (passo a passo em <b>Clientes → ZapSign</b>)':': avise quem cuida do portal'}. Enquanto isso, o cliente pode assinar à mão (🖊️ Assinado manualmente).</div>`:'')
+    +(j.modo==='teste'?'<div class="alert warn" style="display:block">🧪 <b>Modo de teste:</b> vai pela conta de testes da ZapSign, sem validade jurídica. O pedido não muda. Use o seu próprio e-mail.</div>':'')
+    +(r.aberto?`<div class="alert err" style="display:block">Este pedido já foi enviado para assinar em ${E(r.aberto.em)}${r.aberto.por?' por '+E(r.aberto.por):''}. Use 🔔 Reenviar, ou ✖️ Cancelar envio para mandar de novo.</div>`:'')+(r.antigo?zapAntigo(r.antigo):'');
+  // os documentos: o termo e a proposta (a que já está no pedido, ou o navegador gera agora)
+  if(av){const P=alvo.docs.filter(d=>d.t==='proposta').map(d=>({...d,fixo:true,estado:'ok'})),foi=new Set(P.map(d=>d.num).filter(Boolean));   // cada termo seguido da proposta dele (a que está na lista, ou a do portal pelo número)
+    alvo.docs.filter(d=>d.t!=='proposta').forEach(d=>{j.docs.push({...d,fixo:true,estado:'ok'});if(!d.num)return;
+      const i=P.findIndex(p=>p.num===d.num);if(i>=0)j.docs.push(...P.splice(i,1));
+      else if(!foi.has(d.num))j.docs.push({t:'proposta',num:d.num,nome:'Proposta nº '+d.num,estado:'gerar'});foi.add(d.num)});
+    j.docs.push(...P)}
+  else j.docs.push({t:'termo',nome:'Termo de Adesão',fixo:true,estado:'ok',semPos:!q.temPos},{t:'proposta',num:q.numero,nome:'Proposta nº '+q.numero,estado:q.temPosProp?'ok':'gerar',guardado:!!q.temPosProp});
+  if(av&&j.docs.length>15)j.junto=false;
+  $('zsNome').value=c.nome||'';$('zsEmail').value=c.email||'';$('zsCel').value=fmtFone(c.cel||'');
+  j.quer={email:p.porEmail!==false,whats:!!p.porWhats};$('zsDias').value=p.dias||7;$('zsLembrete').value=p.lembrete||0;$('zsMsgCli').value=p.msg||'';$('zsCopia').checked=!!p.copiaWhats;
+  $('zsObsVend').checked=!av&&p.obsVendedor!==false&&!!v.email;$('zsObsVend').disabled=av||!v.email;$('zsObsEmails').value=p.obsEmails||'';
+  $('zsObsVendTxt').textContent=av?'Termo sem pedido: não há vendedor para avisar':v.email?'Avisar o vendedor quando o cliente assinar ('+(v.nome||'')+' · '+v.email+')':'O pedido está sem o e-mail do vendedor';
+  // só quem faz o termo: confirmações extras e a assinatura da OZZ (o vendedor manda o padrão)
+  $('zsSoFaz').hidden=!faz;$('zsCodigo').value=p.codigo||'';$('zsCpf').checked=!!p.cpf;$('zsFoto').checked=!!p.foto;$('zsSelfie').checked=!!p.selfie;
+  const fora=av&&!j.docs.filter(d=>d.t!=='proposta').every(d=>d.ja);   // termo feito fora do portal: sem a assinatura da OZZ
+  j.doPortal=!fora;$('zsOzz').checked=fora||(!av&&!!p.ozzAssina);$('zsOzz').disabled=fora;$('zsOzzNome').value=p.nome||'';$('zsOzzEmail').value=p.email||'';
+  $('zsOzzNota').textContent=fora?'Há termo feito fora do portal, sem a assinatura da OZZ: ela precisa assinar também.':'O termo do portal já sai com a assinatura da OZZ: desmarcado, só o cliente assina.';
+  if(fora)$('zsMais').open=true;
+  $('zsCampos').hidden=false;$('zsMsg').textContent='';$('zsOk').disabled=!j.modo||!!r.aberto;zapDocs(j);zapCanais();
+  if(!r.aberto)j.fila=zapPrepara(j);
+  setTimeout(()=>{if(zap.j===j&&!('ontouchstart' in window))$('zsNome').focus()},0)}
+/* gera as propostas que faltam e, em termo devolvido antes desta versão, acha as linhas de assinatura (quem pode abrir o PDF) */
+async function zapPrepara(j){
+  const t=j.docs[0];
+  if(!j.av&&t.semPos)try{t.semPos=false;const x=(pd.lista||[]).find(p=>p.id===j.alvo.id)||{};
+    if(zapFaz()||x.temSelfie){const a=await sheetApi('ped_arquivo',{pedido:{id:j.alvo.id,qual:'termo'}},{espera:60000});if(a&&a.ok)t.pos=(await assinLinhas(b64ToBuf(a.b64))).pos}}catch(e){console.warn('linhas de assinatura',e)}
+  for(const d of j.docs){if(d.estado!=='gerar')continue;d.estado='gerando';if(zap.j===j)zapDocs(j);
+    const r=await propostaParaAssinar(d.num);if(r.b64){d.b64=r.b64;d.pos=r.pos;d.estado='ok'}else{d.estado='erro';d.erro=r.erro}
+    if(zap.j===j)zapDocs(j);else return}}
+const zapVao=j=>j.docs.filter(d=>d.t!=='proposta'||d.fixo||j.comProp);
+/* um grupo = um link. "Um para cada termo": cada termo com a proposta dele */
+function zapGrupos(j){const L=zapVao(j);if(j.junto||L.filter(d=>d.t!=='proposta').length<2)return [L];
+  const G=[];L.forEach(d=>{if(d.t==='proposta'&&G.length)G[G.length-1].push(d);else G.push([d])});return G}
+function zapDocs(j){
+  const E=anaEsc,vao=zapVao(j),termos=j.docs.filter(d=>d.t!=='proposta').length,auto=j.docs.filter(d=>d.t==='proposta'&&!d.fixo),muito=vao.length>15,G=zapGrupos(j);
+  if(muito&&j.junto){j.junto=false;return zapDocs(j)}
+  const li=d=>{const sem=d.b64&&d.pos&&!d.pos.some(p=>p.q==='cliente');
+    return `<li>📄 ${E((d.t!=='proposta'&&!/termo/i.test(d.desc||d.nome)?'Termo de Adesão · ':'')+(d.desc||d.nome))}${/^gera/.test(d.estado)?' <small>⏳ gerando o PDF…</small>':d.estado==='erro'?` <small class="zs-al">⚠️ ${E(d.erro)}</small> <button class="btn sec sm" type="button" data-zsprop="${E(d.num)}">🔁 Tentar de novo</button>`:sem?' <small>assina na última página (não achei a linha de assinatura)</small>':''}</li>`};
+  $('zsDocs').innerHTML=G.map((g,i)=>`${G.length>1?`<b>Link ${i+1}</b>`:`<b>O cliente recebe um link só${vao.length>1?' e assina tudo de uma vez':''}</b>`}<ol>${g.map(li).join('')}</ol>`).join('')
+    +(auto.length?`<label class="zs-ck"><input type="checkbox" id="zsComProp"${j.comProp?' checked':''}> ${auto.length>1?'Mandar as propostas junto com os termos':'Mandar a proposta junto com o termo'}</label>`:j.av&&!j.docs.some(d=>d.t==='proposta')?'<small class="muted">Sem a proposta. Se ela também vai ser assinada, junte o PDF dela na lista dos termos avulsos antes de enviar.</small>':'')
+    +(termos>1?`<div class="zs-ops" role="radiogroup" aria-label="Quantos links"><label class="zs-ck"><input type="radio" name="zsJunto" value="1"${j.junto?' checked':''}${muito?' disabled':''}> Um link só para todos${muito?' (cabem até 15 PDFs)':''}</label><label class="zs-ck"><input type="radio" name="zsJunto" value=""${j.junto?'':' checked'}> Um link para cada termo${auto.length?', com a proposta dele':''}</label></div>`:'')
+    +`<small class="muted">Conta ${vao.length} documento${vao.length>1?'s':''} no plano da ZapSign.</small>`;
+  const cp=$('zsComProp');if(cp)cp.onchange=()=>{j.comProp=cp.checked;zapDocs(j)};
+  $('zsDocs').querySelectorAll('[name=zsJunto]').forEach(k=>k.onchange=()=>{j.junto=!!k.value;zapDocs(j)});
+  $('zsDocs').querySelectorAll('[data-zsprop]').forEach(b=>b.onclick=()=>{j.docs.filter(d=>d.estado==='erro').forEach(d=>{d.estado='gerar'});j.fila=zapPrepara(j)});
+  $('zsOk').textContent=G.length>1?'✍️ Enviar os '+G.length+' links':'✍️ Enviar para assinar'}
+/* por onde o link sai sozinho: só marca o que o cliente tem */
+function zapCanais(){const j=zap.j;if(!j)return;const e=!!$('zsEmail').value.trim(),c=$('zsCel').value.replace(/\D/g,'').length>=10;
+  $('zsPorEmail').disabled=!e;$('zsPorEmail').checked=e&&j.quer.email;$('zsPorWhats').disabled=!c;$('zsPorWhats').checked=c&&j.quer.whats;$('zsCopia').disabled=!c;
+  $('zsCanalNota').textContent=$('zsPorEmail').checked||$('zsPorWhats').checked?'Depois de enviar, o botão 📲 WhatsApp abre a conversa com a mensagem e o link prontos, sem custo.':'Assim o link não sai sozinho: depois de enviar, mande pelo botão 📲 WhatsApp ou copie o link.';
+  $('zsOzzBox').hidden=!$('zsOzz').checked}
+$('zsPorEmail').onchange=()=>{zap.j.quer.email=$('zsPorEmail').checked;zapCanais()};$('zsPorWhats').onchange=()=>{zap.j.quer.whats=$('zsPorWhats').checked;zapCanais()};
+$('zsEmail').addEventListener('input',zapCanais);$('zsOzz').onchange=zapCanais;$('zsCel').addEventListener('input',e=>{e.target.value=fmtFone(e.target.value);zapCanais()});
+/* o que falta preencher: [mensagem, campo] */
+function zapFalta(j){const v=i=>$(i).value.trim(),mail=x=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x),cel=v('zsCel').replace(/\D/g,'');
+  if(v('zsNome').split(/\s+/).length<2)return ['Escreva o nome completo de quem assina pelo cliente.','zsNome'];
+  if(v('zsEmail')&&!mail(v('zsEmail')))return ['O e-mail do cliente não está completo.','zsEmail'];
+  if(cel&&!(cel.length===10||cel.length===11))return ['O celular do cliente precisa do DDD e do número completo.','zsCel'];
+  if(!v('zsEmail')&&!cel)return ['Informe o e-mail ou o celular (WhatsApp) do cliente.','zsEmail'];
+  if(!zapFaz())return null;
+  if($('zsCodigo').value==='email'&&!v('zsEmail'))return ['Para o código por e-mail, informe o e-mail do cliente.','zsEmail'];
+  if(/sms|whats/.test($('zsCodigo').value)&&!cel)return ['Para esse código, informe o celular do cliente com DDD.','zsCel'];
+  if($('zsOzz').checked&&(v('zsOzzNome').length<3||!mail(v('zsOzzEmail')))){$('zsMais').open=true;return ['Informe o nome e o e-mail de quem assina pela OZZ.','zsOzzNome']}
+  return null}
+$('zsOk').onclick=async()=>{const j=zap.j,m=t=>{$('zsMsg').textContent=t};if(!j||j.indo||j.enviou)return;
+  const f=zapFalta(j);if(f){m('⚠️ '+f[0]);$(f[1]).focus();return}
+  const faz=zapFaz(),v=i=>$(i).value.trim(),d={cli:{nome:v('zsNome'),email:v('zsEmail'),cel:v('zsCel').replace(/\D/g,'')},porEmail:j.quer.email,porWhats:$('zsPorWhats').checked,copiaWhats:$('zsCopia').checked&&!$('zsCopia').disabled,
+    dias:Number(v('zsDias'))||7,lembrete:Number(v('zsLembrete'))||0,msg:v('zsMsgCli'),obsVendedor:$('zsObsVend').checked,obsEmails:v('zsObsEmails'),ozzAssina:faz?$('zsOzz').checked:!!j.pad.ozzAssina};
+  if(faz)Object.assign(d,{codigo:$('zsCodigo').value,cpf:$('zsCpf').checked,foto:$('zsFoto').checked,selfie:$('zsSelfie').checked,ozz:{nome:v('zsOzzNome'),email:v('zsOzzEmail')}});
+  j.indo=true;$('zsOk').disabled=true;$('zsCancelar').disabled=true;const feitos=[];let erro='';
+  try{
+    m(zapVao(j).some(x=>/^gera/.test(x.estado))?'⏳ Gerando a proposta em PDF…':'⏳ Preparando os documentos…');await j.fila;
+    if(zapVao(j).some(x=>x.estado==='erro')){m('⚠️ A proposta não foi gerada: clique em 🔁 Tentar de novo, ou desmarque a proposta para mandar só o termo.');return}
+    const G=zapGrupos(j),doc=x=>({t:x.t,nome:x.nome,b64:x.b64,pos:x.pos||[]});
+    for(let i=0;i<G.length;i++){const g=G[i];
+      m('⏳ Mandando para a ZapSign'+(G.length>1?' o link '+(i+1)+' de '+G.length:'')+'… Pode levar até um minuto.');
+      if(i)await new Promise(ok=>setTimeout(ok,1200));   // o script numera o termo avulso pelo segundo: nunca dois no mesmo segundo
+      let r;
+      if(j.av){const t=G.length>1?((g[0].desc||g[0].nome)+(j.alvo.titulo&&!norm(g[0].desc||'').includes(norm(j.alvo.titulo))?' · '+j.alvo.titulo:'')):j.alvo.titulo;
+        const q={...d,avulso:true,titulo:t.slice(0,120),doPortal:j.doPortal,docs:g.map(doc),chave:j.chave+'-'+i};
+        r=await sheetApi('zap_enviar',{pedido:q},{espera:240000});
+        if(zapCaiu(r)){m('⏳ A resposta demorou: conferindo se foi…');await new Promise(ok=>setTimeout(ok,5000));r=await sheetApi('zap_enviar',{pedido:q},{espera:240000})}}   // com a mesma chave o script devolve o envio já feito, sem mandar duas vezes
+      else r=await zapManda(j,d,m);
+      if(!r||!r.ok){erro=zapErro(r,'não consegui enviar');break}
+      feitos.push({g,r});
+      if(j.alvo.lote){zapLote.docs=zapLote.docs.filter(y=>!g.some(x=>x.id===y.id));await zapLoteGuardar()}
+      j.docs=j.docs.filter(x=>!g.includes(x));
+    }
+    if(!feitos.length){m('⚠️ '+erro);return}
+    j.enviou=true;if(j.alvo.lote&&!zapLote.docs.length){zapLote.tit='';zapLote.cli=null;zapLoteGuardar();$('asAvTit').value=''}
+    zapFeito(j,d,feitos,erro)
+  }finally{j.indo=false;$('zsOk').disabled=false;$('zsCancelar').disabled=false}};
+/* pedido: a proposta só sobe se ainda não está guardada nele. Se a resposta se perdeu, confere na lista antes de deixar mandar de novo */
+async function zapManda(j,d,m){
+  const id=j.alvo.id,t=j.docs[0],p=j.comProp&&j.docs.find(x=>x.t==='proposta'),q={...d,id,comProposta:!!p,pos:t.pos||[]};
+  if(p&&!p.guardado){q.proposta={b64:p.b64,pos:p.pos||[]};j.subiu=true}   // fica guardada no pedido: a lista precisa ser lida de novo
+  const antes=(zap.env[id]||{}).id,r=await sheetApi('zap_enviar',{pedido:q},{espera:240000});if(!zapCaiu(r))return r;
+  for(let i=0;i<3;i++){m('⏳ A resposta demorou: conferindo se foi…');await new Promise(ok=>setTimeout(ok,6000));
+    if(await zapCarregar()){const e=zap.env[id];if(e&&e.id!==antes&&e.sit==='Aguardando assinatura')return {ok:true,env:e.id,linkCli:e.linkCli,teste:e.teste,docs:e.docs.map(k=>k.n),canal:/só o link/.test(e.canal)?'':e.canal,prazo:e.prazo,avisos:[]};
+      if(!e||e.id===antes)return {ok:false,erro:'não consegui falar com a planilha, e o envio não saiu: tente de novo'}}}
+  return {ok:false,erro:'não deu para saber se o envio saiu: feche, clique em ↻ Atualizar e confira o pedido antes de mandar de novo'}}
+function zapFeito(j,d,feitos,erro){const E=anaEsc,n=feitos.length,r0=feitos[0].r;
+  $('zsCampos').hidden=true;$('zsOk').hidden=true;$('zsAviso').innerHTML='';$('zsMsg').textContent='';$('zsCancelar').textContent='Fechar';$('zsFeito').hidden=false;
+  const um=({g,r})=>`${n>1?`<div class="zs-av"><div><b>${E(g[0].desc||g[0].nome)}</b></div>`:''}${(r.avisos||[]).map(a=>`<p class="alert warn" style="display:block">⚠️ ${E(a)}</p>`).join('')}
+    ${r.linkCli?`<div class="cb-as-acao"><a class="btn pri sm" href="${E(zapWa(d.cli.cel,d.cli.nome,r.linkCli,g))}" target="_blank" rel="noopener">📲 Mandar pelo WhatsApp</a><button class="btn sec sm" type="button" data-zslink="${E(r.linkCli)}">🔗 Copiar link</button></div>
+    ${n>1?'':`<label>Link de assinatura do cliente<input readonly value="${E(r.linkCli)}" onclick="this.select()"></label>`}`:''}${n>1?'</div>':''}`;
+  $('zsFeito').innerHTML=`<p>✅ ${n>1?n+' links prontos':'Pronto'} para <b>${E(d.cli.nome)}</b> assinar ${E(zapOque(feitos.flatMap(x=>x.g)))}. ${r0.canal?'A ZapSign mandou '+(n>1?'os links':'o link')+' por '+E(r0.canal)+(/e-mail/.test(r0.canal)?' ('+E(d.cli.email)+')':'')+'.':'<b>Nada saiu sozinho:</b> mande agora pelo WhatsApp ou copie o link.'} Prazo para assinar: <b>${E(r0.prazo)}</b>.</p>
+    <p class="muted">${r0.teste?'🧪 Envio de teste, sem validade jurídica: o pedido não muda.':(d.ozzAssina?'Depois do cliente, a OZZ recebe o link para assinar. ':'')+(j.av?'Quando ele assinar, os PDFs assinados aparecem em Assinaturas → Termos avulsos.':'Quando ele assinar, os PDFs assinados vão para a pasta do pedido, que fica Assinado sozinho.')}</p>
+    ${erro?`<p class="alert err" style="display:block">⚠️ Parou no link ${n+1}: ${E(erro)}.${j.alvo.lote?' O que faltou continua na lista dos termos avulsos para tentar de novo.':''}</p>`:''}${feitos.map(um).join('')}`;
+  zapLiga($('zsFeito'),()=>{})}
+$('zsCancelar').onclick=()=>{const j=zap.j;if(j&&j.indo)return;zap.j=null;$('zsModal').classList.add('hidden');if(j&&j.enviou)zapRele(j.depois,j.subiu)};
+
+/* ----- 🔔 Reenviar: lembra o cliente, corrige os dados dele e dá mais prazo (o mesmo envio, o mesmo link) ----- */
+function zapReAbrir(id,depois){const e=zap.lista.find(x=>x.id===id);if(!e)return;const c=e.cli||{},venceu=e.sit==='Prazo vencido';zap.re={e,depois};
+  $('zrTit').textContent=venceu?'⏰ Dar mais prazo':'🔔 Reenviar o link';$('zrSub').textContent=e.cliente+' · enviado em '+e.em;
+  $('zrAviso').innerHTML=e.voltou?`<div class="alert err" style="display:block">O e-mail <b>${anaEsc(e.voltou)}</b> voltou (não existe ou recusou a mensagem): corrija antes de reenviar.</div>`:'';
+  $('zrNome').value=c.nome||'';$('zrEmail').value=c.email||'';$('zrCel').value=fmtFone(c.cel||'');$('zrPorEmail').checked=!!c.email;$('zrPorWhats').checked=false;$('zrDias').value=venceu?7:'';
+  $('zrDiasTxt').textContent=venceu?'Novo prazo, em dias a partir de hoje':'Mais prazo, em dias a partir de hoje (vazio: continua até '+(e.prazo||'?')+')';
+  $('zrCampos').hidden=false;$('zrFeito').hidden=true;$('zrOk').hidden=false;$('zrOk').disabled=false;$('zrCancelar').disabled=false;$('zrCancelar').textContent='Cancelar';$('zrMsg').textContent='';$('zrModal').classList.remove('hidden')}
+$('zrCel').addEventListener('input',e=>{e.target.value=fmtFone(e.target.value)});
+$('zrEmail').addEventListener('input',()=>{$('zrPorEmail').checked=!!$('zrEmail').value.trim()});
+$('zrOk').onclick=async()=>{const z=zap.re;if(!z)return;const v=i=>$(i).value.trim(),E=anaEsc;
+  const d={env:z.e.id,nome:v('zrNome'),email:v('zrEmail'),cel:v('zrCel').replace(/\D/g,''),porEmail:$('zrPorEmail').checked,porWhats:$('zrPorWhats').checked,dias:Number(v('zrDias'))||0};
+  if(d.nome.split(/\s+/).length<2){$('zrMsg').textContent='⚠️ Escreva o nome completo de quem assina.';$('zrNome').focus();return}
+  $('zrOk').disabled=true;$('zrCancelar').disabled=true;$('zrMsg').textContent='⏳ Falando com a ZapSign…';
+  const r=await sheetApi('zap_reenviar',{pedido:d},{espera:120000});$('zrOk').disabled=false;$('zrCancelar').disabled=false;
+  if(!r||!r.ok){$('zrMsg').textContent='⚠️ '+zapErro(r,'não consegui reenviar');return}
+  z.fez=true;$('zrCampos').hidden=true;$('zrOk').hidden=true;$('zrCancelar').textContent='Fechar';$('zrMsg').textContent='';$('zrFeito').hidden=false;
+  $('zrFeito').innerHTML=`<p>✅ ${r.canal?'Link mandado de novo por '+E(r.canal)+'.':'Dados atualizados.'} O cliente pode assinar até <b>${E(r.prazo)}</b>, no mesmo link.</p>${r.aviso?`<p class="alert warn" style="display:block">⚠️ ${E(r.aviso)}</p>`:''}
+    <div class="cb-as-acao"><a class="btn pri sm" href="${E(zapWa(d.cel,d.nome,r.linkCli,z.e.docs))}" target="_blank" rel="noopener">📲 Mandar pelo WhatsApp</a><button class="btn sec sm" type="button" data-zslink="${E(r.linkCli)}">🔗 Copiar link</button></div>`;
+  zapLiga($('zrFeito'),()=>{})};
+$('zrCancelar').onclick=()=>{const z=zap.re;zap.re=null;$('zrModal').classList.add('hidden');if(z&&z.fez)zapRele(z.depois)};
+
+/* os termos sem pedido de vendedor: acompanhar, mandar o link e abrir os PDFs assinados */
+function zapAvulsos(box,depois){const E=anaEsc,L=zap.lista.filter(zapAvulso).reverse();
+  box.innerHTML=zap.antigos.filter(zapAvulso).map(a=>`<div class="zs-av"><div><b>${E(a.cliente)}</b><small class="zs-al">Tinha ido pela Asten em ${E(a.em)} (envelope nº ${E(a.env)}), e o portal não acompanha mais. Se já assinou lá, baixe o PDF na Asten; se não, envie de novo por aqui.</small></div></div>`).join('')
+    +L.map(e=>`<div class="zs-av"><div><b>${E(e.cliente)}</b><small>${E(e.docs.map(d=>d.n).join(' · '))}</small>${zapInfo(e)}</div>
+    <div class="cb-as-acao">${e.docs.map((d,i)=>d.pdf?`<button class="btn sec sm" type="button" data-zspdf="${E(e.id)}|${i}" title="${E(d.n)}">📄 ${d.t==='proposta'?'Proposta assinada':'Termo assinado'}</button>`:'').join('')}${zapBts(e,'','')}</div></div>`).join('');
+  zapLiga(box,depois)}
+/* a ZapSign desligada ou em teste: aviso no alto das telas de assinatura */
+function zapFaixa(el){const t=zap.modo===''?'✍️ <b>A ZapSign ainda não está ligada:</b> falta o token no Apps Script'+(areasPermitidas().includes('tix')?' (passo a passo em Clientes → ZapSign)':'')+'. Enquanto isso, o cliente assina à mão (🖊️ Assinado manualmente).'
+    :zap.modo==='teste'?'🧪 <b>ZapSign em modo de teste:</b> os envios não têm validade jurídica e não mudam os pedidos.':'';
+  el.className=t?'alert warn':'alert';el.style.display=t?'block':'';el.innerHTML=t}
+
+/* Onde o cliente assina em cada folha. O navegador lê o texto do PDF, acha as linhas de assinatura e devolve os retângulos em % da folha
+   (a partir do canto de baixo à esquerda): a ZapSign põe a assinatura ali. q: 'cliente' ou 'ozz'.
+   - termo e proposta gerados no portal: têm a marca invisível {{cliente#1}} logo acima de cada linha do cliente;
+   - PDF feito fora: acha pelo texto ("(Consorciado)", "Outorgante – Consorciado"; na proposta, o CPF/CNPJ do termo de aceite).
+   Não achou: a lista volta vazia e a assinatura sai na página de assinaturas, no fim do PDF. */
+const ASSIN_CX={w:116.4,h:79.3};   // tamanho normal da assinatura na ZapSign, em pontos; diminui quando o espaço em cima da linha é menor
+async function assinLinhas(buf){
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:buf.slice(0),verbosity:0}).promise,folhas=[],pos=[];let portal=false,tipo='';
+  for(let n=1;n<=pdf.numPages;n++){
+    const pg=await pdf.getPage(n),vp=pg.getViewport({scale:1}),L=[];
+    (await pg.getTextContent()).items.forEach(i=>{const s=String(i.str||'').trim();if(!s)return;
+      const [x,y]=vp.convertToViewportPoint(i.transform[4],i.transform[5]),h=Math.hypot(i.transform[2],i.transform[3])||10;
+      // junta os pedaços da mesma linha (o Word quebra "Outorgante – Consorciado" em vários); a marca (1 pt) nunca se junta com o texto
+      let l=L.find(l=>(l.h<3)===(h<3)&&Math.abs(l.y-y)<h*0.4&&x>=l.x1-2&&x-l.x1<h*3);
+      if(!l)L.push(l={x0:x,x1:x,y,h,t:''});l.t+=(l.t?' ':'')+s;l.x1=x+(i.width||0)});
+    L.forEach(l=>{l.t=l.t.replace(/\s+/g,' ').trim();l.k=l.t.replace(/\s/g,'');l.top=l.y-0.78*l.h;l.bot=l.y+0.22*l.h;l.cx=(l.x0+l.x1)/2});
+    const f={n,W:vp.width,H:vp.height,T:L.filter(l=>l.h>=3),M:L.filter(l=>/\{\{\w+#\d+\}\}/.test(l.k)),aceite:L.some(l=>/^TERMO DE ACEITE$/i.test(l.t))};
+    if(f.M.some(l=>/\{\{cliente/i.test(l.k)))portal=true;
+    if(f.aceite)tipo='proposta';else if(!tipo&&L.some(l=>/TERMO DE ADES[ÃA]O|\(Consorciado\)/i.test(l.t)))tipo='termo';
+    folhas.push(f)}
+  folhas.forEach(({n,W,H,T,M,aceite})=>{
+    // a caixa fica em cima da linha (base) ou embaixo de um título (topo), sem cobrir o texto vizinho
+    const caixa=(q,cx,esq,base,topo)=>{
+      const a=esq!=null?esq:cx-ASSIN_CX.w/2,cruza=l=>l.x1>a+2&&l.x0<a+ASSIN_CX.w-2;let livre;
+      if(base!=null)livre=base-2-Math.max(0,...T.filter(l=>l.bot<=base-6&&cruza(l)).map(l=>l.bot));
+      else livre=Math.min(H-6,...T.filter(l=>l.top>=topo&&cruza(l)).map(l=>l.top))-2-topo;
+      const k=Math.max(0.45,Math.min(1,livre/ASSIN_CX.h)),w=ASSIN_CX.w*k,h=ASSIN_CX.h*k,r=v=>Math.round(v*100)/100;
+      const x=Math.max(0,Math.min(W-w,esq!=null?esq:cx-w/2)),y=Math.min(H,Math.max(h,base!=null?base:topo+h));
+      pos.push({q,p:n-1,l:r(x/W*100),b:r((H-y)/H*100),w:r(w/W*100),h:r(h/H*100)})};
+    // sobe do rodapé da assinatura ("(Consorciado)") pelo CPF e pelo nome até a linha: um traço "____" ou o espaço em branco
+    const sobe=a=>{let c=a;for(;;){const u=T.filter(l=>l!==c&&l.bot<=c.top+2&&(Math.abs(l.cx-a.cx)<30||Math.abs(l.x0-a.x0)<5)).sort((x,y)=>y.bot-x.bot)[0];
+      if(u&&/^_{6,}$/.test(u.k)&&c.top-u.bot<c.h*2)return {cx:u.cx,base:u.y+1};
+      if(!u||c.top-u.bot>Math.max(c.h,u.h)*1.3)return {cx:a.cx,base:c.top-5};c=u}};
+    const emCima=(q,a)=>{const s=sobe(a);caixa(q,s.cx,null,s.base)};
+    const embaixo=(q,a)=>{let c=a;for(let i=0;i<3&&!/:$/.test(c.t);i++){const d=T.find(l=>l!==c&&l.top>=c.y&&l.top-c.bot<c.h*0.8&&Math.abs(l.x0-a.x0)<5);if(!d)break;c=d}   // o título pode ter 2 linhas
+      caixa(q,0,a.x0,null,c.bot+4)};
+    M.forEach(m=>{const q=/\{\{ozz/i.test(m.k)?'ozz':'cliente';
+      const nome=T.filter(l=>l.top>m.y-1&&l.top-m.y<=40&&l.cx>=m.x0-5&&l.x0<=m.x0+210).sort((a,b)=>a.top-b.top)[0];   // o nome embaixo da linha, na mesma coluna
+      if(nome){caixa(q,nome.cx,null,Math.min(m.y+10,nome.top-2));return}
+      const tit=T.filter(l=>l.bot<=m.y&&m.y-l.bot<=90&&l.x0<=m.x0+10&&l.x1>m.x0).sort((a,b)=>b.bot-a.bot)[0];   // procuração: o espaço embaixo do título
+      if(tit)caixa(q,0,tit.x0,null,tit.bot+4);else caixa(q,0,m.x0,m.y+10)});
+    if(aceite){   // a proposta: a linha da OZZ fica em branco (só é usada se a OZZ também assinar)
+      const o=T.find(l=>/^OZZ ENERGIA LTDA\.?$/i.test(l.t));if(o&&!M.some(m=>/\{\{ozz/i.test(m.k)))emCima('ozz',o);
+      if(!portal){const d=T.find(l=>/^(CPF|CNPJ):?[\d.\/-]+$/i.test(l.k)&&!/48\.?513\.?829/.test(l.k)),nm=d&&T.filter(l=>l.bot<=d.top+2&&Math.abs(l.cx-d.cx)<30).sort((a,b)=>b.bot-a.bot)[0];
+        if(nm)caixa('cliente',nm.cx,null,nm.y-17)}   // no modelo, a linha fica 17 pt acima do nome
+      return}
+    if(portal)return;
+    T.forEach(l=>{
+      if(/^\(Consorciad[oa](\(a\))?\)$/i.test(l.k))emCima('cliente',l);
+      else if(/^\(Gestora[^)]*\)$/i.test(l.t))emCima('ozz',l);
+      else if(/^Outorgante\s*[–-]\s*Consorciad/i.test(l.t))embaixo('cliente',l);
+      else if(/^Outorgada\s*[–-]\s*Gestora/i.test(l.t))embaixo('ozz',l)})});
+  return {pos,portal,tipo,cliente:pos.filter(p=>p.q==='cliente').length};
+}
+
+/* ===== ZapSign (só TI): ligar e testar ===== */
+$('zpTestar').onclick=async()=>{const b=$('zpTestar'),E=anaEsc;b.disabled=true;$('zpSt').textContent='⏳ Falando com a ZapSign…';$('zpRes').innerHTML='';
+  const r=await sheetApi('zap_testar',{pedido:{site:sheetUrl()}},{espera:90000});b.disabled=false;
+  if(!r||!r.ok){$('zpSt').textContent='⚠️ '+zapErro(r);return}
+  const a=r.aviso||{};
+  $('zpSt').innerHTML='✅ Conectado à ZapSign'+(r.modo==='teste'?' na <b>conta de testes</b> (sem validade jurídica).':' na conta de verdade.');
+  $('zpRes').innerHTML='<ul class="zs-lista">'+[
+    r.modo==='teste'?'🧪 Os envios vão pela conta de testes até existir a propriedade <b>ZAPSIGN_TOKEN</b>.':'✍️ Os envios valem de verdade.'+(r.temTeste?' A propriedade ZAPSIGN_TOKEN_TESTE também existe, mas não é usada.':''),
+    a.ok?'🔔 Aviso automático ligado: quando o cliente abre ou assina, a ZapSign avisa o portal na hora.'+(a.voltou?' Também avisa quando o e-mail do cliente volta.':''):'⏱️ Aviso automático desligado ('+E(a.erro||'a conta não aceitou')+'): o portal confere sozinho de hora em hora, e ↻ Conferir pergunta na hora.',
+    '📄 Pelo portal: '+(r.abertos||0)+' esperando assinatura e '+(r.assinados||0)+' assinado'+(r.assinados===1?'':'s')+'.'+(r.docs!=null?' Na conta da ZapSign: '+r.docs+' documento'+(r.docs===1?'':'s')+'.':'')].map(x=>'<li>'+x+'</li>').join('')+'</ul>'};
+
 /* ===== Asaas · UC dos clientes (só TI, script 80) ===== */
 const auc={linhas:null,esc:{},ver:'',busca:''};
-/* ===== Asten Assinatura (só TI) ===== */
-$('astTestar').onclick=async()=>{const b=$('astTestar');b.disabled=true;$('astSt').textContent='⏳ Falando com a Asten…';$('astRes').innerHTML='';
-  const r=await sheetApi('asten_testar',{},{espera:60000});b.disabled=false;
-  if(!r||(!r.ok&&!r.itens)){$('astSt').textContent='⚠️ '+((r&&r.erro)||'sem resposta');return}
-  $('astSt').textContent=r.ok?'✅ Conectado à Asten.'+(r.idUsuario?' Id do usuário da chave: '+r.idUsuario:' (não achei o id do usuário na resposta de getIdentificador)'):'⚠️ '+(r.erro||'erro');
-  $('astRes').innerHTML=(r.itens||[]).map(x=>`<details ${x.ok?'':'open'} style="margin:6px 0"><summary><b>${anaEsc(x.nome)}</b> <small class="muted">${anaEsc(x.servico)}${x.params&&Object.keys(x.params).length?' '+anaEsc(JSON.stringify(x.params)):''}</small> ${x.ok?'✅':'⚠️ '+anaEsc(x.erro||'')}</summary>${x.ok?`<pre style="white-space:pre-wrap;word-break:break-word;max-height:40vh;overflow:auto">${anaEsc(astCru(x.resposta))}</pre>`:''}</details>`).join('')};
-function astCru(r){if(!r||r.corpo==null)return JSON.stringify(r,null,2)||'(vazio)';let c=r.corpo;try{c=JSON.stringify(JSON.parse(c),null,2)}catch(e){}return 'HTTP '+r.http+'\n'+(c||'(corpo vazio)')}
-$('astExec').onclick=async()=>{const sv=$('astServ').value.trim(),o=$('astOut');o.hidden=false;let p={};
-  try{p=$('astParams').value.trim()?JSON.parse($('astParams').value):{}}catch(e){o.textContent='⚠️ params não é um JSON válido: '+e.message;return}
-  if(!sv){o.textContent='⚠️ informe o serviço';return}
-  $('astExec').disabled=true;o.textContent='⏳ Consultando '+sv+'…';
-  const r=await sheetApi('asten_consultar',{servico:sv,params:p},{espera:60000});$('astExec').disabled=false;
-  o.textContent=r&&r.ok?r.resposta:'⚠️ '+((r&&r.erro)||'sem resposta')};
-/* ===== Asten Assinatura (só TI): envio do termo do pedido e acompanhamento ===== */
-const astPed={env:{},alvo:null,depois:null};
-const astTI=()=>areasPermitidas().includes('tix');
-const astEnvia=()=>areasPermitidas().some(a=>a==='ger'||a==='ter'||a==='tix');   // o vendedor manda os pedidos dele pela Asten (quem faz o termo também pode)
-async function astCarregar(depois){const r=await sheetApi('asten_listar',{},{espera:30000});if(!r||!r.ok)return;
-  astPed.env={};astPed.lista=r.envelopes||[];astPed.lista.forEach(e=>{astPed.env[e.pedido]=e});depois&&depois()}
-/* o plano da Asten não manda pelo WhatsApp: o portal abre o WhatsApp de quem está usando, com a mensagem e o link prontos */
-function astWa(tel,nome,link){let t=String(tel||'').replace(/\D/g,'');if(t.length===10||t.length===11)t='55'+t;
-  const m='Olá'+(nome?', '+String(nome).trim().split(/\s+/)[0]:'')+'! Aqui é da OZZ Energia. Segue o link para assinar o seu Termo de Adesão:\n'+link+'\n\nO mesmo link também foi para o seu e-mail. Qualquer dúvida, é só chamar.';
-  return 'https://wa.me/'+(t.length>=12?t:'')+'?text='+encodeURIComponent(m)}
-function astBotoes(x){const E=anaEsc,e=astPed.env[x.id],envia=astEnvia();
-  if(e)return `<span class="pd-ok" title="${E(e.sig||'')}${e.obs?' · '+E(e.obs):''}">✍️ Asten nº ${E(e.env)}: ${E(e.sit)}</span>${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}" data-astenv="${E(e.env)}" title="Pede à Asten o link de assinatura atual do cliente e copia">🔗 Link do cliente</button><a class="btn sec sm" href="${E(astWa(x.whats,x.repNome||x.cliente,e.linkCli))}" data-astwa="${E(e.env)}" data-tel="${E(x.whats||'')}" data-nome="${E(x.repNome||x.cliente||'')}" target="_blank" rel="noopener" title="Pede à Asten o link atual e abre o WhatsApp com a mensagem pronta">📲 WhatsApp</a>`:''}${envia?`<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button>`:''}${envia&&/Cancelado|Expirado/.test(e.sit)&&x.sit==='Aguardando assinatura'&&x.temTermoPdf?`<button class="btn sec sm" type="button" data-asten="${E(x.id)}">✍️ Enviar de novo</button>`:''}`;
-  if(x.sit!=='Aguardando assinatura')return '';
-  return envia&&x.temTermoPdf?`<button class="btn pri sm" type="button" data-asten="${E(x.id)}" title="Cria o envelope na Asten com o termo e manda o link de assinatura para o cliente">✍️ Enviar pela Asten</button>`
-    :''}
-/** O link de acesso da Asten vence antes do envelope ("O link utilizado para acesso ao documento expirou"): pede o link atual à Asten.
- *  Se não der (portal desatualizado, Asten fora do ar), avisa e devolve o link guardado. */
-async function astLinkAtual(env,velho){
-  const r=await sheetApi('asten_link',{pedido:{env}},{espera:60000});
-  if(r&&r.ok&&r.linkCli){Object.values(astPed.env||{}).forEach(e=>{if(e.env===env)e.linkCli=r.linkCli});
-    return r.linkCli}
-  let er=(r&&r.erro)||'não consegui falar com a Asten';if(/ação desconhecida/.test(er))er='a planilha do portal ainda não tem esta função (atualize o Apps Script)';
-  alert('⚠️ Não consegui pegar um link novo: '+er+'.\n\nVou usar o link guardado no envio, que pode estar vencido. Se estiver, na plataforma da Asten: envelope nº '+env+' → Reenviar links de assinatura.');
-  return velho}
-function astLiga(raiz,depois){
-  raiz.querySelectorAll('[data-asten]').forEach(b=>b.onclick=()=>astAbrir(b.dataset.asten,depois));
-  raiz.querySelectorAll('[data-astlink]').forEach(b=>b.onclick=async()=>{const t0=b.textContent;let lk=b.dataset.astlink;
-    if(b.dataset.astenv){b.disabled=true;b.textContent='⏳ pedindo à Asten…';lk=await astLinkAtual(b.dataset.astenv,lk);b.dataset.astlink=lk;b.disabled=false;b.textContent=t0}
-    try{await navigator.clipboard.writeText(lk);b.textContent='Copiado ✓'}catch(e){prompt('Link de assinatura do cliente:',lk)}});
-  // WhatsApp: abre a janela já no clique (senão o celular bloqueia) e põe o link atual quando a Asten responder
-  raiz.querySelectorAll('[data-astwa]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();const w=window.open('about:blank','_blank');
-    const velho=(decodeURIComponent((a.href.split('text=')[1]||'')).match(/https?:\/\/\S+/)||[''])[0];
-    const lk=await astLinkAtual(a.dataset.astwa,velho),url=astWa(a.dataset.tel,a.dataset.nome,lk);a.href=url;
-    if(w&&!w.closed)w.location.href=url;else location.href=url});
-  raiz.querySelectorAll('[data-astatu]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='⏳';
-    const r=await sheetApi('asten_atualizar',{pedido:{env:b.dataset.astatu}},{espera:90000});
-    if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não consegui consultar a Asten'));b.disabled=false;b.textContent='↻ Asten';return}
-    if(r.assinado&&r.assinado.ok&&r.assinado.avulso){alert('✅ Envelope concluído: o termo assinado foi guardado no Drive (pasta OZZ · Asten · Termos avulsos assinados).');await astCarregar(depois);return}
-    if(r.assinado&&r.assinado.ok){mudou('cadastro');alert('✅ Envelope concluído: o termo assinado foi guardado e o pedido ficou Assinado.');pdAbrir(true);return}
-    if(r.assinado&&!r.assinado.ok)alert('⚠️ Concluído na Asten, mas não guardei o PDF: '+r.assinado.erro);
-    await astCarregar(depois)})}
-async function astAbrir(id,depois,avulso){astPed.alvo=id;astPed.depois=depois;astPed.avulso=avulso||null;
-  $('astCampos').hidden=false;$('astFeito').hidden=true;$('astOk').hidden=false;$('astOk').disabled=true;$('astCancelar').textContent='Cancelar';
-  $('astMsg').textContent='⏳ Lendo o pedido…';$('astSub').textContent='';$('astModal').classList.remove('hidden');
-  const r=await sheetApi('asten_previa',{pedido:avulso?{avulso:true}:{id}},{espera:30000});
-  if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'erro');return}
-  const c=r.cli||{},o=r.ozz||{};$('astSub').textContent=avulso?'Termo avulso: '+avulso.titulo+' · '+(avulso.docs&&avulso.docs.length>1?avulso.docs.length+' termos: um envelope para cada (um link por termo; usa '+avulso.docs.length+' envelopes do saldo)':avulso.nomeArq):r.pedido.cliente+' · UC '+r.pedido.uc+(c.cnpj?' · CNPJ: assina o representante legal':'')
-    +(r.pedido.temPropPdf?' · 1 envelope com 2 documentos: o termo e a proposta nº '+r.pedido.numero:(PROPOSTA_NA_ASSINATURA?' · só o termo (a proposta não foi junto quando o termo foi devolvido)':' · só o termo'));
-  $('astCliNome').value=c.nome||'';$('astCliEmail').value=c.email||'';$('astCliCel').value=c.cel||'';
-  $('astOzzNome').value=o.nome||'';$('astOzzEmail').value=o.email||'';$('astDias').value=o.dias||7;
-  if(o.autent!=null)$('astModal').querySelectorAll('[data-aut]').forEach(k=>k.checked=String(o.autent).split(',').includes(k.dataset.aut));
-  $('astIdent').checked=false;   /* 12/2026: não pede mais nome, CPF e nascimento por padrão (o cliente não conseguia ler o termo antes); quem faz o termo pode marcar */
-  /* vendedor (quem não faz o termo): o cliente só recebe o link por e-mail; CPF, SMS, selfie e Pix ficam para quem faz o termo (o script confere) */
-  const soCpf=!avulso&&!areasPermitidas().includes('ter');
-  $('astModal').querySelectorAll('[data-aut]').forEach(k=>{if(soCpf)k.checked=false;k.closest('label').style.display=soCpf?'none':'flex'});
-  /* vendedor também não pede documentos na assinatura (o script confere) */
-  $('astDocsBox').hidden=soCpf;
-  $('astIdent').closest('label').style.display=soCpf?'none':'flex';
-  if(o.campos!=null)$("astPosic").checked=!!o.campos;if(o.leitura!=null)$('astLeitura').checked=!!o.leitura;if(o.msg)$('astMsgCli').value=o.msg;
-  /* documentos: o que ficou salvo da última vez. O contrato social não é pedido na assinatura (ele já vem no pedido do vendedor) */
-  const dk=(o.docs||['foto']).filter(k=>k!=='social');$('astModal').querySelectorAll('[data-doc]').forEach(k=>k.checked=dk.includes(k.dataset.doc));
-  $('astDocOutro').value='';$('astObsEmails').value=o.obsEmails||'';const v=r.vend||{};
-  if(soCpf)$('astModal').querySelectorAll('[data-doc]').forEach(k=>k.checked=false);   // vendedor: nenhum documento
-  $('astObsVend').checked=o.obsVendedor!==false&&!!v.email;$('astObsVend').disabled=!v.email;
-  $('astObsVendTxt').textContent=v.email?'Avisar o vendedor ('+(v.nome||'')+' · '+v.email+') a cada assinatura':'Vendedor sem e-mail no pedido';
-  const avFora=!!avulso&&!avulso.doPortal;   // termo feito fora do portal: sem a assinatura da OZZ
-  if(avulso&&avulso.cli){$('astCliNome').value=avulso.cli.nome||'';$('astCliEmail').value=avulso.cli.email||'';$('astCliCel').value=avulso.cli.cel||''}
-  $('astOzzAssina').checked=avFora||o.ozzAssina===true;$('astOzzAssina').disabled=avFora;
-  $('astOzzNota').textContent=avFora?'Termo feito fora do portal não tem a assinatura da OZZ: a OZZ precisa assinar na Asten.':'O termo do portal já sai com a assinatura da OZZ: desmarcado, só o cliente assina e o envelope termina na assinatura dele.';
-  $('astOzzBox').hidden=!$('astOzzAssina').checked;
-  if(avulso){$('astObsVend').checked=false;$('astObsVend').disabled=true;$('astObsVendTxt').textContent='Termo avulso: sem vendedor'}
-  astResumo();
-  $('astMsg').textContent=r.jaEnviado?'⚠️ Este pedido já tem o envelope nº '+r.jaEnviado.env+' ('+r.jaEnviado.sit+').':'';$('astOk').disabled=false;
-  setTimeout(()=>$('astCliNome').focus(),0)}
-/* resumo do que o cliente vai passar, conforme as opções marcadas */
-function astResumo(){const q=[...$('astModal').querySelectorAll('[data-aut]:checked')].map(k=>k.dataset.aut),L=[];
-  L.push('recebe o link por e-mail');   // WhatsApp: o plano da Asten não permite (só ambientes exclusivos)
-  if($('astIdent').checked)L.push('informa nome completo, CPF e data de nascimento');
-  if(q.includes('4'))L.push('digita o código que chega por SMS');
-    if(q.includes('3'))L.push('fotografa um documento com foto e tira uma selfie');
-  if(q.includes('6'))L.push('faz um Pix de R$ 0,01 pelo app do banco (confirma o CPF)');
-  if($('astLeitura').checked)L.push('passa por todas as páginas do termo');
-  const dn=[...$('astModal').querySelectorAll('[data-doc]:checked')].map(k=>k.dataset.nome);
-  if($('astDocOutro').value.trim())dn.push($('astDocOutro').value.trim());
-  if(dn.length)L.push('envia foto ou PDF de: '+dn.join(', '));
-  L.push($("astPosic").checked?'assina nas linhas dele (fim do termo e procuração)':'assina (a assinatura fica na página de certificado no fim do PDF)');
-  $('astResumo').innerHTML='<b>O cliente vai:</b><ol style="margin:6px 0 0;padding-left:20px">'+L.map(x=>'<li>'+anaEsc(x)+'</li>').join('')+'</ol>'}
-$('astModal').addEventListener('change',e=>{if(e.target.matches('input[type=checkbox]'))astResumo()});
-$('astCliCel').addEventListener('input',()=>astResumo());$('astOzzAssina').addEventListener('change',()=>{$('astOzzBox').hidden=!$('astOzzAssina').checked});$('astDocOutro').addEventListener('input',()=>astResumo());
-$('astCancelar').onclick=()=>{$('astModal').classList.add('hidden');if(!$('astFeito').hidden)astCarregar(astPed.avulso?(astPed.avulso.depois||astAvLista):astPed.depois)};
-/* termo avulso (feito fora do portal): escolhe o PDF e abre a mesma janela de envio */
-const astAv={b64:'',nomeArq:'',marcas:null};
-/* PDF sem as marcas do portal: acha as linhas de assinatura pelo texto do termo e escreve as marcas
-   invisíveis da Asten ({{cliente#1}} / {{ozz#1}}, texto branco de 1 pt) em cima de cada linha */
-async function astMarcarPdf(buf){
-  const pdf=await pdfjsLib.getDocument({data:buf.slice(0),verbosity:0}).promise,pos=[];let ja=false;
-  for(let n=1;n<=pdf.numPages;n++){const pg=await pdf.getPage(n),tc=await pg.getTextContent();
-    // junta os pedaços de texto da mesma linha (o Word quebra "Outorgante – Consorciado" em vários)
-    const L=[];tc.items.filter(i=>i.str&&i.str.trim()).forEach(i=>{const y=i.transform[5],x=i.transform[4],h=Math.abs(i.transform[3])||10;
-      let l=L.find(l=>Math.abs(l.y-y)<h*0.4&&x>=l.x1-2&&x-l.x1<h*3);   // mesma altura e logo à direita: mesma frase
-      if(!l)L.push(l={y,x0:x,x1:x,h,t:''});l.t+=(l.t?' ':'')+i.str.trim();l.x1=x+(i.width||0)});
-    L.forEach(l=>l.t=l.t.replace(/\s+/g,' ').trim());
-    if(L.some(l=>/\{\{[^}]+#\d+\}\}/.test(l.t)))ja=true;
-    L.forEach(l=>{const meio=(l.x0+l.x1)/2;
-      // fim do termo: "(Consorciado)" / "(Gestora ...)" ficam 2 linhas abaixo da linha de assinatura → marca logo acima da linha
-      if(/^\(Consorciado\)$/i.test(l.t))pos.push({n,tag:'cliente',x:meio-60,y:l.y+l.h*7.2});
-      else if(/^\(Gestora[^)]*\)$/i.test(l.t))pos.push({n,tag:'ozz',x:meio-60,y:l.y+l.h*7.2});
-      // procuração (Anexo I): a assinatura vai no espaço logo abaixo do título
-      else if(/^Outorgante\s*[–-]\s*Consorciado/i.test(l.t))pos.push({n,tag:'cliente',x:l.x0,y:l.y-l.h*3});
-      else if(/^Outorgada\s*[–-]\s*Gestora/i.test(l.t))pos.push({n,tag:'ozz',x:l.x0,y:l.y-l.h*3})})}
-  if(ja)return {buf,marcas:{ja:true}};
-  if(!pos.some(p=>p.tag==='cliente'))return {buf,marcas:null};
-  if(!window.PDFLib)await loadScript(PROP_PDF_LIBS[0]);
-  const doc=await PDFLib.PDFDocument.load(buf),f=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
-  pos.forEach(p=>doc.getPage(p.n-1).drawText('{{'+p.tag+'#1}}',{x:Math.max(2,p.x),y:Math.max(2,p.y),size:1,font:f,color:PDFLib.rgb(1,1,1)}));
-  const c={cliente:0,ozz:0};pos.forEach(p=>c[p.tag]++);
-  return {buf:(await doc.save()).buffer,marcas:c}}
-$('astAvArq').onchange=e=>{const f=e.target.files[0];astAv.b64='';astAv.nomeArq='';if(!f){$('astAvNome').textContent='nenhum arquivo';return}
-  if(!/pdf$/i.test(f.type||f.name)){$('astAvNome').textContent='⚠️ escolha um PDF';return}
-  if(f.size>15*1024*1024){$('astAvNome').textContent='⚠️ o PDF passa de 15 MB';return}
-  $('astAvNome').textContent='⏳ lendo…';
-  (async()=>{let buf=await f.arrayBuffer(),m=null;
-    try{const r=await astMarcarPdf(buf);buf=r.buf;m=r.marcas}catch(err){console.warn('marcas Asten',err)}
-    let bin='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
-    astAv.b64=btoa(bin);astAv.nomeArq=f.name;astAv.marcas=m;
-    $('astAvNome').innerHTML='📄 '+anaEsc(f.name)+' ('+Math.max(1,Math.round(f.size/1024))+' KB) · '+(!m?'⚠️ não achei as linhas de assinatura: a assinatura vai para a página de certificado'
-      :m.ja?'✅ já tem as marcas de assinatura':'✅ marquei '+m.cliente+' linha(s) do cliente'+(m.ozz?' e '+m.ozz+' da OZZ':''));
-    if(!$('astAvTit').value.trim())$('astAvTit').value=f.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' ').trim().slice(0,120)})()};
-$('astAvIr').onclick=()=>{const t=$('astAvTit').value.trim();
-  if(!astAv.b64){alert('Escolha o termo em PDF.');return}if(t.length<3){alert('Informe o nome do cliente (ou uma descrição).');$('astAvTit').focus();return}
-  astAbrir('',astAvLista,{titulo:t,nomeArq:astAv.nomeArq,b64:astAv.b64,marcas:astAv.marcas})};
-function astAvLista(box,depois){box=box&&box.nodeType?box:$('astAvLista');depois=depois||astAvLista;const E=anaEsc,L=Object.values(astPed.env).filter(e=>/^AVULSO/.test(e.pedido)).reverse();
-  box.innerHTML=L.map(e=>`<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;margin-bottom:8px">
-    <div style="min-width:220px;flex:1"><b>${E(e.cliente)}</b> <small class="muted">· envelope nº ${E(e.env)} · enviado ${E(e.em)}${e.por?' por '+E(e.por):''}</small>
-      <div style="font-size:14px;margin-top:2px"><b>${E(e.sit)}</b>${e.sig?' · '+E(e.sig):''}</div>${e.obs?`<small class="muted">${E(e.obs)}</small>`:''}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${e.linkCli&&/Aguardando/.test(e.sit)?`<button class="btn sec sm" type="button" data-astlink="${E(e.linkCli)}" data-astenv="${E(e.env)}" title="Pede à Asten o link de assinatura atual do cliente e copia">🔗 Link do cliente</button><a class="btn sec sm" href="${E(astWa('',(e.sig||'').replace(/^1\.\s*/,'').split(' (')[0],e.linkCli))}" data-astwa="${E(e.env)}" data-tel="" data-nome="${E((e.sig||'').replace(/^1\.\s*/,'').split(' (')[0])}" target="_blank" rel="noopener">📲 WhatsApp</a>`:''}<button class="btn sec sm" type="button" data-astatu="${E(e.env)}">↻ Asten</button></div></div>`).join('');
-  astLiga(box,depois)}
-$('astOk').onclick=async()=>{const b=$('astOk');
-  const aut=[...$('astModal').querySelectorAll('[data-aut]:checked')].map(k=>k.dataset.aut).join(',');
-  const d={id:astPed.alvo,cli:{nome:$('astCliNome').value.trim(),email:$('astCliEmail').value.trim(),cel:$('astCliCel').value},
-    ozz:{nome:$('astOzzNome').value.trim(),email:$('astOzzEmail').value.trim()},autent:aut,ident:$('astIdent').checked,whats:false,dias:Number($('astDias').value)||7,
-    campos:$("astPosic").checked,leitura:$('astLeitura').checked,msg:$('astMsgCli').value.trim(),
-    docs:[...$('astModal').querySelectorAll('[data-doc]:checked')].map(k=>k.dataset.doc),docOutro:$('astDocOutro').value.trim(),
-    obsVendedor:$('astObsVend').checked,obsEmails:$('astObsEmails').value.trim(),ozzAssina:$('astOzzAssina').checked};
-  if(astPed.avulso&&astPed.avulso.lote&&astPed.avulso.docs.length>1){astLoteEnviar(d);return}
-  if(astPed.avulso){const A=astPed.avulso,D=A.docs?A.docs[0]:{nomeArq:A.nomeArq,b64:A.b64};
-    Object.assign(d,{avulso:true,doPortal:A.docs?!!D.ja:!!A.doPortal,titulo:A.docs&&D.desc?(A.titulo+' · '+D.desc).slice(0,120):A.titulo,nomeArq:D.nomeArq,pdf:D.b64,ancoraOzz:A.docs?!!D.ozz:!!(A.marcas&&A.marcas.ozz)})}
-  if(!confirm('Criar o envelope na Asten e mandar o termo para '+d.cli.nome+' ('+d.cli.email+') assinar? Isso usa 1 envelope do saldo.'))return;
-  b.disabled=true;$('astMsg').textContent='⏳ Criando o envelope na Asten…';
-  const r=await sheetApi('asten_enviar',{pedido:d},{espera:120000});b.disabled=false;
-  if(!r||!r.ok){$('astMsg').textContent='⚠️ '+((r&&r.erro)||'não consegui enviar');return}
-  if(astPed.avulso&&astPed.avulso.lote){astLote.docs=[];astLote.tit='';astLote.cli=null;astLoteGuardar();$('asAvTit').value=''}
-  $('astMsg').textContent='';$('astCampos').hidden=true;$('astOk').hidden=true;$('astCancelar').textContent='Fechar';
-  $('astFeito').hidden=false;$('astFeito').innerHTML=`<p>✅ Envelope nº <b>${anaEsc(r.envelope)}</b> criado e enviado. A Asten mandou o link para o cliente por e-mail${r.linkCli?'; mande também pelo WhatsApp no botão abaixo':''}. ${d.ozzAssina?'Depois que ele assinar, a OZZ recebe o envelope para assinar.':'Quando ele assinar, o envelope termina.'}</p>${(r.avisos||[]).map(a=>`<p class="alert" style="display:block">⚠️ ${anaEsc(a)}</p>`).join('')}${r.linkCli?`<a class="btn sm" style="margin:4px 0 10px;display:inline-flex" href="${anaEsc(astWa(d.cli.cel,d.cli.nome,r.linkCli))}" target="_blank" rel="noopener">📲 Mandar o link pelo WhatsApp</a><button class="btn sec sm" type="button" data-astlink="${anaEsc(r.linkCli)}" style="margin:4px 0 10px 6px" title="Copia o link para mandar a quem vai repassar ao cliente">🔗 Copiar link do cliente</button><label>Link de assinatura do cliente<input readonly value="${anaEsc(r.linkCli)}" onclick="this.select()"></label>`:''}`;astLiga($('astFeito'),()=>{})};
-/* lote: um envelope por termo, um depois do outro, com os mesmos dados de quem assina. O que foi enviado sai do lote;
-   se um falhar, para ali e o resto continua no lote para tentar de novo. */
-async function astLoteEnviar(d){const b=$('astOk'),A=astPed.avulso,D=A.docs.slice(),n=D.length,feitos=[];
-  if(!confirm('Criar '+n+' envelopes na Asten (um para cada termo) e mandar para '+d.cli.nome+' ('+d.cli.email+') assinar?\n\nEle recebe '+n+' e-mails, um link por termo. Isso usa '+n+' envelopes do saldo.'))return;
-  b.disabled=true;let erro='';
-  for(let i=0;i<n;i++){const x=D[i];
-    $('astMsg').textContent='⏳ Criando o envelope '+(i+1)+' de '+n+' na Asten…';
-    if(i)await new Promise(ok=>setTimeout(ok,1200));   // o script numera o termo avulso pelo segundo: nunca dois no mesmo segundo
-    const p=Object.assign({},d,{avulso:true,doPortal:!!x.ja,titulo:((x.desc||x.nomeArq.replace(/\.pdf$/i,''))+(A.titulo&&!norm(x.desc||'').includes(norm(A.titulo))?' · '+A.titulo:'')).slice(0,120),
-      nomeArq:x.nomeArq,pdf:x.b64,ancoraOzz:!!x.ozz});
-    const r=await sheetApi('asten_enviar',{pedido:p},{espera:120000});
-    if(!r||!r.ok){erro=(r&&r.erro)||'não consegui enviar';break}
-    feitos.push({x,r,t:p.titulo});
-    astLote.docs=astLote.docs.filter(y=>y.id!==x.id);await astLoteGuardar();
-  }
-  b.disabled=false;
-  if(!astLote.docs.length){astLote.tit='';astLote.cli=null;astLoteGuardar();$('asAvTit').value=''}
-  A.docs=D.filter(x=>!feitos.some(f=>f.x.id===x.id));
-  if(!feitos.length){$('astMsg').textContent='⚠️ '+erro;return}
-  $('astMsg').textContent='';$('astCampos').hidden=true;$('astOk').hidden=true;$('astCancelar').textContent='Fechar';
-  const E=anaEsc;
-  $('astFeito').hidden=false;$('astFeito').innerHTML=`<p>✅ ${feitos.length} de ${n} envelopes criados e enviados. A Asten mandou um e-mail para ${E(d.cli.nome)} por termo. ${d.ozzAssina?'Depois que ele assinar cada um, a OZZ recebe aquele envelope para assinar.':'Cada envelope termina quando ele assina.'}</p>`
-    +(erro?`<p class="alert err" style="display:block">⚠️ Parou no termo ${feitos.length+1}: ${E(erro)}. Os ${n-feitos.length} que faltam continuam juntados em Assinaturas → Termos avulsos para tentar de novo.</p>`:'')
-    +feitos.map(f=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0"><b>${E(f.t)}</b> <small class="muted">· envelope nº ${E(f.r.envelope)}</small>
-      ${(f.r.avisos||[]).map(a=>`<div><small>⚠️ ${E(a)}</small></div>`).join('')}
-      ${f.r.linkCli?`<div style="margin-top:4px"><a class="btn sm" style="display:inline-flex" href="${E(astWa(d.cli.cel,d.cli.nome,f.r.linkCli))}" target="_blank" rel="noopener">📲 WhatsApp</a><button class="btn sec sm" type="button" data-astlink="${E(f.r.linkCli)}" style="margin-left:6px" title="Copia o link deste termo">🔗 Copiar link</button></div>`:''}</div>`).join('');
-  astLiga($('astFeito'),()=>{});
-}
 function aucAbrir(){if(auc.linhas)aucRender()}
 function aucDoc(d){d=String(d||'');return d.length===14?d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'):d.length===11?d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4'):d}
 async function aucMontar(){
@@ -9870,10 +10007,9 @@ $('aucHist').addEventListener('click',async e=>{const b=e.target.closest('button
 
 /* Tutorial do vendedor: os slides do PowerPoint em imagens (tutorial/vendedor/01.jpg …) */
 const TUT=['Tutorial do vendedor','Visão geral: o caminho de uma venda no portal','Passo 1: envie a fatura do cliente','Passo 2: confira os dados lidos','Passo 3: escolha o plano de desconto',
-  'Passo 4: baixe e envie a proposta','Propostas salvas','Passo 5: peça o Termo de Adesão','Passo 6: acompanhe as solicitações','Alteração pedida: corrija no mesmo pedido','Dicas rápidas'];
+  'Passo 4: baixe e envie a proposta','Propostas salvas','Passo 5: peça o Termo de Adesão','Passo 6: acompanhe as solicitações','Alteração pedida: corrija no mesmo pedido','Passo 7: mande para o cliente assinar','Dicas rápidas'];
 let tutI=0;
-const TUT_ARQ=[1,2,3,4,5,6,7,8,9,10,12];   // o slide 11 (assinatura pelo gov.br) saiu: a assinatura agora é pela Asten
-const tutSrc=i=>'tutorial/vendedor/'+String(TUT_ARQ[i]).padStart(2,'0')+'.jpg';
+const tutSrc=i=>'tutorial/vendedor/'+String(i+1).padStart(2,'0')+'.jpg';
 function tutIr(i){
   tutI=Math.max(0,Math.min(TUT.length-1,i));
   $('tutImg').src=tutSrc(tutI);$('tutImg').alt='Slide '+(tutI+1)+': '+TUT[tutI];
@@ -9904,9 +10040,9 @@ document.addEventListener('keydown',e=>{if($('tab-tut').classList.contains('hidd
 const tq={dados:null,vista:'plan',pessoa:'',off:{},atras:false,carregando:false,arr:null,aberta:null};
 try{const v=localStorage.getItem('ozz_tq_vista');if(['plan','kan','graf'].includes(v))tq.vista=v}catch(e){}
 const TQ_COLS=[['fazer','A fazer','esperando alguém começar'],['fazendo','Fazendo','alguém está nisso'],['esperando','Esperando','depende do cliente ou de outra pessoa'],['feito','Feito','últimos 7 dias · fecha sozinha']];
-const TQ_FRENTES=[{k:'V',nome:'Vendas',tipos:['proposta','pedido']},{k:'T',nome:'Termo',tipos:['termo']},{k:'A',nome:'Assinatura',tipos:['asten','assinado']},
+const TQ_FRENTES=[{k:'V',nome:'Vendas',tipos:['proposta','pedido']},{k:'T',nome:'Termo',tipos:['termo']},{k:'A',nome:'Assinatura',tipos:['envio','assinado']},
   {k:'C',nome:'Cobrança',tipos:['emitida','enviada','paga','conferida']},{k:'F',nome:'Faturas e cadastro',tipos:['fatura','cliente']},{k:'R',nome:'Rateio',tipos:['rateio','anexo']}];
-const TQ_TIPOS=[['proposta','Propostas'],['pedido','Termos pedidos'],['termo','Termos feitos'],['asten','Envios Asten'],['assinado','Assinados'],['emitida','Cobr. emitidas'],
+const TQ_TIPOS=[['proposta','Propostas'],['pedido','Termos pedidos'],['termo','Termos feitos'],['envio','Enviados p/ assinar'],['assinado','Assinados'],['emitida','Cobr. emitidas'],
   ['enviada','Cobr. enviadas'],['paga','Pagas (à mão)'],['conferida','Conferências'],['fatura','Faturas lidas'],['cliente','Clientes cadastrados'],['rateio','Rateios'],['anexo','Anexos G']];
 const tqNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
 const tqIni=n=>{const p=String(n||'').trim().split(/\s+/).filter(Boolean);return !p.length?'—':(p.length>1?p[0][0]+p[p.length-1][0]:p[0].slice(0,2)).toUpperCase()};
@@ -10276,7 +10412,7 @@ const MENU={
     {id:'tutorial',ic:'🎓',nome:'Tutorial do vendedor',desc:'Passo a passo do portal, da proposta ao termo assinado',sec:'tab-tut',largo:true,aoAbrir:()=>tutAbrir()},
     {id:'salvas',ic:'🗂️',nome:'Propostas salvas',desc:'Ver as propostas já feitas, com a data e a validade',sec:'tab-psal',largo:true,aoAbrir:()=>psAbrir()},
     {id:'pedidos',ic:'📨',nome:'Pedidos de termo',desc:'Acompanhar e atender os pedidos de Termo de Adesão',sec:'tab-ped',largo:true,area:'ped',aoAbrir:()=>pdAbrir()},
-    {id:'assinaturas',ic:'✍️',nome:'Assinaturas',desc:'Termos enviados pela Asten esperando a assinatura do cliente e os já assinados',sec:'tab-assin',largo:true,area:'ter',aoAbrir:()=>asAbrir()},   // só quem faz o Termo (o vendedor não vê)
+    {id:'assinaturas',ic:'✍️',nome:'Assinaturas',desc:'Termos e propostas esperando a assinatura do cliente e os já assinados',sec:'tab-assin',largo:true,area:'ter',aoAbrir:()=>asAbrir()},   // só quem faz o Termo (o vendedor não vê)
     {id:'termo',ic:'📄',nome:'Termo de Adesão',desc:'Termo preenchido a partir da proposta ou da fatura',sec:'tab-termo',area:'ter'}]},
   cli:{nome:'👥 Clientes',itens:[
     {id:'uc',ic:'🔎',nome:'Consultar UC',desc:'Tudo de uma UC ou usina numa tela só',sec:'tab-uc',largo:true,aoAbrir:q=>ucAbrir(q===true)},
@@ -10289,7 +10425,7 @@ const MENU={
     {id:'mes',ic:'📆',nome:'Controle do mês',desc:'A aba do mês no site: cobrança, conta da RGE, PGTO e conferência de cada cliente',sec:'tab-ctl',largo:true,xl:true,area:'ana',aoAbrir:()=>ctlAbrir()},
     {id:'cobrancas',ic:'🧾',nome:'Cobranças',desc:'O que falta emitir, enviar e receber, de todos os meses',sec:'tab-cob',largo:true,area:'cob',aoAbrir:()=>cbAbrir()},
     {id:'avleit',ic:'📟',nome:'Avisos de leitura',desc:'Só TI: avisos aos investidores 2 dias antes e no dia da leitura das usinas rurais (aba LEITURA)',sec:'tab-leit',largo:true,area:'tix',aoAbrir:()=>ltAbrir()},
-    {id:'asten',ic:'✍️',nome:'Asten Assinatura',desc:'Só TI: testes da integração com a Asten (conexão, termo avulso e consultas)',sec:'tab-asten',largo:true,area:'tix',aoAbrir:()=>astCarregar(astAvLista)},
+    {id:'zapsign',ic:'✍️',nome:'ZapSign',desc:'Só TI: ligar e testar a assinatura eletrônica do termo e da proposta',sec:'tab-zap',largo:true,area:'tix'},
     {id:'asaasuc',ic:'🔗',nome:'Asaas · UC dos clientes',desc:'Só TI: grava a UC na Referência externa dos clientes no Asaas',sec:'tab-asuc',largo:true,xl:true,area:'tix',aoAbrir:()=>aucAbrir()},
     {id:'fechamento',ic:'📊',nome:'Fechamento financeiro',desc:'O cálculo de cada cliente no mês (como a aba ASSINATURA), com os totais',sec:'tab-fech',largo:true,xl:true,area:'cob',aoAbrir:()=>fcAbrir()},
     {id:'relinv',ic:'📑',nome:'Relatórios dos investidores',desc:'O relatório de locação de cada usina no mês, em PDF ou Word',sec:'tab-relinv',largo:true,xl:true,area:'cob',aoAbrir:()=>riAbrir()}]},
@@ -11788,7 +11924,7 @@ function psDetalhe(linha){
     if($('psPedBox'))return;
     const pj=String(d['CNPJ']||'').replace(/\D/g,'').length===14;
     const nUcs=propLinhasDoNumero(p).length;
-    $('psMCorpo').insertAdjacentHTML('afterbegin',`<section class="ficha-bloco" id="psPedBox"><h3>Pedir o Termo de Adesão<span>${pj?'cliente CNPJ':'cliente CPF'} · campos com * são obrigatórios</span></h3>${nUcs>1?`<p class="ps-ped">📑 Esta proposta tem <b>${nUcs} UCs</b>: o pedido vale para todas (um termo por UC, que voltam juntos num PDF só). <b>Não vai pela Asten</b>: o cliente assina à mão (ou pelo gov.br) e você devolve o termo assinado em 🖊️ Assinado manualmente.</p>`:''}<div class="ps-ped ps-pedform">
+    $('psMCorpo').insertAdjacentHTML('afterbegin',`<section class="ficha-bloco" id="psPedBox"><h3>Pedir o Termo de Adesão<span>${pj?'cliente CNPJ':'cliente CPF'} · campos com * são obrigatórios</span></h3>${nUcs>1?`<p class="ps-ped">📑 Esta proposta tem <b>${nUcs} UCs</b>: o pedido vale para todas (um termo por UC, que voltam juntos num PDF só). Com várias UCs <b>não há envio pelo portal</b>: o cliente assina à mão (ou pelo gov.br) e você devolve o PDF assinado em 🖊️ Assinado manualmente.</p>`:''}<div class="ps-ped ps-pedform">
       <label>WhatsApp do cliente * <small>DDD + número (10 ou 11 dígitos)</small><input id="psPedWhats" type="tel" inputmode="numeric" maxlength="15" placeholder="(55) 99999-0000" value="${E(fmtFone(d['Celular']||''))}" aria-describedby="psPedWhatsSt"><em class="ps-val" id="psPedWhatsSt" aria-live="polite"></em></label>
       <label>Documento de identificação * <small>RG ou CNH${pj?' do representante':''} · PDF, JPG, PNG ou foto do iPhone, até 8 MB</small><input id="psPedDoc" type="file" accept=".pdf,${FOTO_ACEITA}"></label>
       ${pj?'':`<div class="largo ps-pedemp"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" id="psPedEmp" style="width:auto;margin-top:3px">🏢 No local funciona uma empresa <small style="font-weight:400">(a conta da RGE está no CPF, mas quem usa é uma empresa: o contrato social passa a ser obrigatório)</small></label>
@@ -11866,7 +12002,7 @@ function psApagarBloco(p){
     L.push(z.pedidos.length?'pedido(s) de termo: '+z.pedidos.join(', '):'nenhum pedido de termo');
     if(z.pastas.length)L.push('pasta(s) no Drive: '+z.pastas.join(', ')+' (com documento, selfie, termo, assinado…)');
     box.innerHTML=`<div class="pd-recusa"><b>Vai ser apagado da proposta nº ${E(num)}:</b><ul style="margin:6px 0 6px 18px">${L.map(x=>'<li>'+E(x)+'</li>').join('')}</ul>
-      ${z.astenAbertos.length?'<p>⚠️ Envelope(s) da Asten ainda aguardando assinatura: '+E(z.astenAbertos.join(', '))+'. Cancele na Asten (o portal não cancela).</p>':''}
+      ${z.envios?'<p>⚠️ O cliente tem '+(z.envios>1?z.envios+' links':'um link')+' para assinar esperando: '+(z.envios>1?'vão ser cancelados':'vai ser cancelado')+' também.</p>':''}
       <small>Os arquivos do Drive vão para a lixeira (dá para recuperar por 30 dias). O cadastro de clientes e a planilha de controle não mudam. Fica anotado na aba "Apagados (TI)".</small>
       <label style="display:block;margin-top:8px">Para confirmar, digite o nº da proposta<input type="text" inputmode="numeric" id="psApgNum" autocomplete="off" style="display:block;margin-top:4px"></label>
       <div class="cb-as-acao" style="margin-top:8px"><button class="btn pri sm" type="button" id="psApgOk" disabled>Apagar</button><button class="btn sec sm" type="button" id="psApgCanc">Cancelar</button></div></div>`;
@@ -11876,7 +12012,7 @@ function psApagarBloco(p){
       const a=await sheetApi('prop_apagar',{dados:{numero:num,alcance:alc,apagar:true}},{espera:120000}).catch(e=>({ok:false,erro:e.message}));
       if(!a||!a.ok){ok.disabled=false;ok.textContent='Apagar';alert('⚠️ '+((a&&a.erro)||'não consegui apagar'));return}
       try{pd.lista=null;sinoRender()}catch(e){}
-      alert('✅ Apagado'+(alc==='tudo'?' (proposta, termo e pedidos)':' (termo e pedidos)')+'. '+(a.lixeira?a.lixeira+' item(ns) do Drive foram para a lixeira.':''));
+      alert('✅ Apagado'+(alc==='tudo'?' (proposta, termo e pedidos)':' (termo e pedidos)')+'. '+(a.lixeira?a.lixeira+' item(ns) do Drive foram para a lixeira.':'')+(a.envio?'\n\n'+a.envio:''));
       psFechar();psAbrir(true)}});
 }
 function psFechar(){$('psModal').classList.add('hidden');document.body.style.overflow=''}
@@ -11942,14 +12078,12 @@ async function pdAbrir(forcar){
   const r=await sheetApi('ped_listar',{},{espera:40000});pd.carregando=false;
   if(!r||!r.ok){let e=(r&&r.erro)||'não consegui ler a planilha';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal para a versão 58';
     $('pdErro').className='alert err';$('pdErro').style.display='block';$('pdErro').textContent='⚠️ '+e;$('pdCorpo').innerHTML='<tr><td colspan="6" class="ana-vazio">Sem dados.</td></tr>';return}
-  pd.lista=r.pedidos||[];pdRender();astCarregar(pdRender);
+  pd.lista=r.pedidos||[];pdRender();zapCarregar(pdRender);
 }
-/* assinatura pela Asten: botões das telas Pedidos de termo e Assinaturas (o termo assinado volta sozinho) */
-/* 12/2026: pedido MÚLTIPLO (proposta com várias UCs): um pedido só; o termo é um por UC e volta ao vendedor com os termos
-   de todas as UCs juntos, num PDF só. Não vai pela Asten: o cliente assina à mão (ou pelo gov.br) e o vendedor devolve
-   em 🖊️ Assinado manualmente. */
+/* 12/2026: pedido MÚLTIPLO (proposta com várias UCs): um pedido só; o termo é um por UC e volta ao vendedor com os termos de todas as
+   UCs juntos, num PDF só. Não vai pela ZapSign: o cliente assina à mão (ou pelo gov.br) e o vendedor devolve em 🖊️ Assinado manualmente. */
 const pdUcTxt=x=>x.multi?'📑 '+x.ucs.length+' UCs: '+anaEsc(x.ucs.join(', ')):x.uc?'UC '+anaEsc(x.uc):'';
-const pdAst=x=>x.multi?'<span class="pd-esp" title="Pedido com várias UCs: o cliente assina o PDF dos termos à mão ou pelo gov.br e o vendedor devolve em Assinado manualmente">📑 Várias UCs: sem Asten</span>':astBotoes(x);
+const pdAssinBt=x=>x.multi?'<span class="pd-esp" title="Pedido com várias UCs: o cliente assina os PDFs (os termos e a proposta) à mão ou pelo gov.br, e o vendedor devolve em Assinado manualmente">📑 Várias UCs: assina à mão ou pelo gov.br</span>':zapBotoes(x);
 function pdBotoesUc(x,qual,rot){const E=anaEsc,l=qual==='gerado'?x.ucs.filter(u=>(x.ucsGerado||[]).includes(u)):x.ucs;
   const bts=l.map(u=>`<button class="btn sec sm" type="button" data-arq="${qual}" data-id="${E(x.id)}" data-uc="${E(u)}" title="UC ${E(u)}">${rot} UC ${x.ucs.indexOf(u)+1}</button>`).join('');
   return l.length>4?`<details class="pd-ucs"><summary>${rot} (${l.length} UCs)</summary><div class="cb-as-acao">${bts}</div></details>`:bts}
@@ -11966,9 +12100,6 @@ async function pdJuntarTermos(x,passo){
   return btoa(bin);
 }
 const pdNomeTermos=x=>nomeDocOzz(x.numero,'TERMOS DE ADESAO ('+x.ucs.length+' UCs)','').replace(/\.docx$/,'.pdf');
-/* 12/2026: por enquanto só o TERMO vai para assinatura (Asten ou à mão): a proposta não é mais gerada ao devolver o termo nem
-   aparece no pedido. true = a proposta (aditivo) volta a ir junto, como 2º documento (no script, ASTEN_COM_PROPOSTA). */
-const PROPOSTA_NA_ASSINATURA=false;
 /* Salvar na planilha geral pelo pedido (quando a página do termo fechou antes): mesma prévia da tela do termo */
 async function pdCtlAbrir(x){
   const m=$('pdCtlModal'),c=$('pdCtlCorpo'),fechar=()=>m.classList.add('hidden');
@@ -11982,22 +12113,24 @@ function pdAssinAcoes(x,atende){
   return b+(pode?`<button class="btn sec sm" type="button" data-ctlped="${anaEsc(x.id)}" title="Conferir e salvar o cliente deste termo na aba CLIENTES da planilha geral (se a página do termo fechou antes de salvar)">📋 Salvar na planilha geral</button>`:'');
 }
 function pdAssinAcoes0(x,atende){const E=anaEsc;
-  // o vendedor envia pela Asten mesmo sem a selfie; só o PDF do termo fica travado para ele até a selfie
-  const papelBt=`<label class="btn sec sm pd-up" title="O cliente assinou o termo impresso, à mão: envie o escaneado (PDF) ou fotos de todas as páginas (a selfie pode vir depois)">🖊️ Assinado manualmente<input type="file" accept="application/pdf,${FOTO_ACEITA}" multiple data-papel="${E(x.id)}" hidden></label>`;
+  // o vendedor manda para o cliente assinar mesmo sem a selfie; só os PDFs ficam travados para ele até a selfie
+  const papelBt=`<label class="btn sec sm pd-up" title="O cliente assinou de outro jeito (no papel, no gov.br…): envie o PDF ou fotos de todas as páginas, o termo e a proposta juntos (a selfie pode vir depois)">🖊️ Assinado manualmente<input type="file" accept="application/pdf,${FOTO_ACEITA}" multiple data-papel="${E(x.id)}" hidden></label>`;
   const selfieBt=`<label class="btn sec sm pd-up" title="Foto do cliente, de preferência segurando o documento">📷 Enviar selfie<input type="file" accept="${FOTO_ACEITA}" data-selfie="${E(x.id)}" hidden></label>`;
-  // quem faz o termo troca o PDF para assinar (ex.: corrigido no Word) enquanto não há envelope aberto na Asten
-  const envAb=(astPed.env||{})[x.id],trocaBt=atende&&!x.multi&&x.temTermoPdf&&!(envAb&&/Aguardando|construção/i.test(envAb.sit||''))
+  // quem faz o termo troca o PDF para assinar (ex.: corrigido no Word) enquanto o cliente não está com um link aberto
+  const envAb=zap.env[x.id],trocaBt=atende&&!x.multi&&x.temTermoPdf&&!(zapVivo(envAb)&&!envAb.teste)
     ?`<label class="btn sec sm pd-up" title="Você corrigiu o termo no Word e salvou em PDF: troca o PDF para assinar deste pedido">🔁 Trocar o PDF do termo<input type="file" accept="application/pdf,.pdf" data-trocatermo="${E(x.id)}" hidden></label>`:'';
+  const arqBt=(q,t)=>`<button class="btn sec sm" type="button" data-arq="${q}" data-id="${E(x.id)}">📄 ${t}</button>`;
+  const pdfs=(x.temTermoPdf?arqBt('termo',x.multi?'Termos para assinar ('+x.ucs.length+' UCs)':'Termo para assinar'):'')+(x.temPropPdf?arqBt('proposta','Proposta para assinar'):'');
   if(x.sit==='Aguardando assinatura'&&!x.temSelfie)return atende
-    ?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 ${x.multi?'Termos para assinar ('+x.ucs.length+' UCs)':'Termo para assinar'}</button>`:''}${x.temPropPdf&&PROPOSTA_NA_ASSINATURA?`<button class="btn sec sm" type="button" data-arq="proposta" data-id="${E(x.id)}">📄 Proposta (aditivo)</button>`:''}${pdAst(x)}${trocaBt}${papelBt}<span class="pd-esp">Falta a selfie do cliente (o vendedor envia)</span>${selfieBt}`
-    :`${pdAst(x)}${papelBt}${selfieBt}<span class="pd-esp">🔒 PDF do termo: liberado depois da selfie</span>`;
+    ?`${pdAssinBt(x)}${pdfs}${trocaBt}${papelBt}<span class="pd-esp">Falta a selfie do cliente (o vendedor envia)</span>${selfieBt}`
+    :`${pdAssinBt(x)}${papelBt}${selfieBt}<span class="pd-esp">🔒 PDF do termo: liberado depois da selfie</span>`;
   // assinado manualmente sem a selfie: o pedido está assinado, mas a selfie continua pendente
   const semSelfie=x.sit==='Assinado'&&!x.temSelfie?`<span class="pd-esp">⚠️ Falta a selfie do cliente</span>${selfieBt}`:'';
-  return (x.sit==='Aguardando assinatura'?`${x.temTermoPdf?`<button class="btn sec sm" type="button" data-arq="termo" data-id="${E(x.id)}">📄 ${x.multi?'Termos para assinar ('+x.ucs.length+' UCs)':'Termo para assinar'}</button>`:''}${x.temPropPdf&&PROPOSTA_NA_ASSINATURA?`<button class="btn sec sm" type="button" data-arq="proposta" data-id="${E(x.id)}">📄 Proposta (aditivo)</button>`:''}${pdAst(x)}${trocaBt}${papelBt}`
-    :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?`<button class="btn sec sm" type="button" data-arq="assinado" data-id="${E(x.id)}">📄 Termo assinado</button>`:''}${pdAst(x)}${semSelfie}`:'');
+  return x.sit==='Aguardando assinatura'?`${pdAssinBt(x)}${pdfs}${trocaBt}${papelBt}`
+    :x.sit==='Assinado'?`<span class="pd-ok">✓ Assinado</span>${x.temAssinado?arqBt('assinado',x.multi?'Termos assinados':'Termo assinado'):''}${x.temPropAssinada?arqBt('propassinada','Proposta assinada'):''}${x.multi?'':zapBotoes(x)}${semSelfie}`:'';
 }
 function pdLigaArquivos(raiz,depois){
-  astLiga(raiz,depois);
+  zapLiga(raiz,depois);
   raiz.querySelectorAll('[data-ctlped]').forEach(b=>b.onclick=()=>{const x=(pd.lista||[]).find(p=>p.id===b.dataset.ctlped);if(x)pdCtlAbrir(x)});
   raiz.querySelectorAll('[data-arq]').forEach(b=>b.onclick=async()=>{
     const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Abrindo o arquivo…</p>');
@@ -12020,23 +12153,24 @@ function pdLigaArquivos(raiz,depois){
     if(new TextDecoder().decode(await f.slice(0,5).arrayBuffer())!=='%PDF-'){alert('Este arquivo não é PDF. No Word: Arquivo → Salvar como → PDF, e envie esse arquivo.');return}
     const x=(pd.lista||[]).find(p=>p.id===inp.dataset.trocatermo);if(!x)return;
     if(!confirm('Trocar o PDF do termo para assinar de '+(x.cliente||'o cliente')+' (proposta nº '+x.numero+') pelo arquivo "'+f.name+'"?\n\nO pedido continua Aguardando assinatura e o vendedor é avisado.'))return;
-    lab.classList.add('disabled');lab.firstChild.textContent='⏳ Enviando…';
+    const diz=t=>{lab.firstChild.textContent='⏳ '+t};lab.classList.add('disabled');diz('Enviando…');
     const nome=nomeDocOzz(x.numero,'TERMO DE ADESAO',String(x.uc||'').replace(/\D/g,'')).replace(/\.docx$/,' (corrigido).pdf');
-    const r=await sheetApi('ped_termo_pdf',{pedido:{numero:x.numero,b64:await lerB64(f),nome}},{espera:120000});
+    const {r,txt:fim}=await termoParaPedido(x.numero,await lerB64(f),nome,diz);
     if(!r||!r.ok||r.semPedido){lab.classList.remove('disabled');lab.firstChild.textContent=txt;alert('⚠️ Não consegui trocar: '+((r&&r.erro)||'pedido não encontrado ou sem resposta da planilha'));return}
-    alert('✅ PDF do termo trocado. Agora é só clicar em ✍️ Enviar pela Asten.');await pdAbrir(true);depois()});
+    alert('✅ PDF do termo trocado.'+fim+' Agora é só clicar em ✍️ Enviar para assinar.');await pdAbrir(true);depois()});
   raiz.querySelectorAll('input[data-papel]').forEach(inp=>inp.onchange=async()=>{
     const fs=[...inp.files];inp.value='';if(!fs.length)return;const lab=inp.closest('label'),txt=lab.firstChild.textContent;
     if(fs.some(f=>!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)&&!/\.pdf$/i.test(f.name)&&!ehHeic(f))){alert('Envie o termo escaneado em PDF ou fotos das páginas (JPG, PNG ou do iPhone).');return}
     const x=(pd.lista||[]).find(p=>p.id===inp.dataset.papel)||{};
-    if(!confirm('Confirma que '+(x.cliente||'o cliente')+' assinou o termo impresso, à mão?\n\n'+fs.length+' arquivo'+(fs.length>1?'s':'')+' (na ordem: '+fs.map(f=>f.name).join(', ')+').\nConfira se todas as páginas estão aí: o pedido vira Assinado.'))return;
+    if(!confirm('Confirma que '+(x.cliente||'o cliente')+' já assinou'+(x.temPropPdf?' o termo e a proposta':' o termo')+'?\n\n'+fs.length+' arquivo'+(fs.length>1?'s':'')+' (na ordem: '+fs.map(f=>f.name).join(', ')+').\nConfira se todas as páginas estão aí: o pedido vira Assinado.'))return;
     lab.classList.add('disabled');lab.firstChild.textContent='⏳ Montando o PDF…';
     let b64;try{b64=await pdPapelPdf(fs)}catch(e){lab.classList.remove('disabled');lab.firstChild.textContent=txt;alert('⚠️ '+e.message);return}
     lab.firstChild.textContent='⏳ Enviando…';
     const r=await sheetApi('ped_assinado',{pedido:{id:inp.dataset.papel,b64,fisico:true}},{espera:90000});
     if(!r||!r.ok){let e=(r&&r.erro)||'não foi possível enviar';if(/ação desconhecida/.test(e))e='atualize o script da planilha do portal';alert('⚠️ '+e);depois();return}
     pd.lista=r.pedidos||pd.lista;mudou('cadastro');   // o status do cliente passou para CONTRATO ASSINADO
-    alert('✅ Termo assinado manualmente guardado na pasta do pedido: o pedido está Assinado.'+(r.faltaSelfie?'\n\n📷 Ainda falta a selfie do cliente: envie pelo botão Enviar selfie no pedido assim que tiver.':'')+(r.controle?'\n'+r.controle:'')+(r.astenAberto?'\n\n⚠️ O envelope da Asten nº '+r.astenAberto+' ainda está aberto: cancele lá para o cliente não receber mais lembretes.':''));depois()});
+    if(zapVivo(zap.env[inp.dataset.papel]))await zapCarregar();   // o envio que estava aberto foi cancelado
+    alert('✅ Termo assinado manualmente guardado na pasta do pedido: o pedido está Assinado.'+(r.faltaSelfie?'\n\n📷 Ainda falta a selfie do cliente: envie pelo botão Enviar selfie no pedido assim que tiver.':'')+(r.controle?'\n'+r.controle:'')+(r.envio?'\n\n'+r.envio:''));depois()});
 }
 /* fotos e PDFs do termo assinado manualmente → um PDF só (fotos reduzidas, uma por página A4) */
 async function pdPapelPdf(fs){
@@ -12059,22 +12193,23 @@ async function pdPapelPdf(fs){
   let bin='';for(let i=0;i<by.length;i+=0x8000)bin+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));
   return btoa(bin);
 }
-/* ===== Aba Assinaturas: os termos esperando a assinatura do cliente (Asten) e os já assinados (mesmos dados dos pedidos) ===== */
+/* ===== Aba Assinaturas: o que espera a assinatura do cliente e o que já foi assinado (mesmos dados dos pedidos) ===== */
 const as={f:'agu'};
 async function asAbrir(forcar){
   if(!pd.lista||forcar){$('asCorpo').innerHTML='<tr><td colspan="5" class="ana-vazio">Lendo os pedidos…</td></tr>';
     const r=await sheetApi('ped_listar',{},{espera:40000});
     if(!r||!r.ok){$('asErro').className='alert err';$('asErro').style.display='block';$('asErro').textContent='⚠️ '+((r&&r.erro)||'não consegui ler a planilha');return}
     $('asErro').className='alert';pd.lista=r.pedidos||[]}
-  asRender();astCarregar(asRender);
+  asRender();zapCarregar(asRender);
 }
 function asRender(){
   if(!pd.lista)return;const E=anaEsc,atende=areasPermitidas().includes('ter');
   const agu=pd.lista.filter(x=>x.sit==='Aguardando assinatura'),ass=pd.lista.filter(x=>x.sit==='Assinado');
   const k=(f,n,t,d)=>`<button type="button" class="as-kpi ${as.f===f?'on':''}" data-f="${f}" aria-pressed="${as.f===f}"><b>${n}</b><span>${t}</span><small>${d}</small></button>`;
-  $('asKpis').innerHTML=k('agu',agu.length,'Aguardando assinatura','o cliente ainda não devolveu o termo assinado')+k('ass',ass.length,'Assinados','termo assinado recebido e conferido')+k('todos',agu.length+ass.length,'Todos','');
+  const falta=agu.filter(x=>!x.multi&&!zapVivo(zap.env[x.id])).length,venceu=agu.filter(x=>(zap.env[x.id]||{}).sit==='Prazo vencido').length;
+  $('asKpis').innerHTML=k('agu',agu.length,'Aguardando assinatura',[zap.modo!=null&&falta&&falta+' ainda sem envio',venceu&&venceu+' com o prazo vencido'].filter(Boolean).join(' · ')||'o cliente ainda não assinou')+k('ass',ass.length,'Assinados','termo assinado recebido e conferido')+k('todos',agu.length+ass.length,'Todos','');
   $('asKpis').querySelectorAll('button').forEach(b=>b.onclick=()=>{as.f=b.dataset.f;asRender()});
-  $('asSub').textContent=atende?'Termos de Adesão enviados pela Asten esperando a assinatura do cliente e os já assinados':'Os seus termos esperando a assinatura do cliente (Asten) e os já assinados';
+  $('asSub').textContent=atende?'Termos de Adesão e propostas esperando a assinatura do cliente e os já assinados':'Os seus termos esperando a assinatura do cliente e os já assinados';
   $('asThVend').classList.toggle('hidden',!atende);
   const l=as.f==='agu'?agu:as.f==='ass'?ass:agu.concat(ass);
   $('asCorpo').innerHTML=l.length?l.map(x=>`<tr><td><b>${E(x.cliente)}</b><small>${pdUcTxt(x)}${x.tipo?' · '+E(x.tipo):''}${x.troca==='Sim'?' · 🔁 troca de titularidade':''}${x.injetada==='Sim'?' · ☀️ tem energia injetada':''}</small>${x.whats?`<small>WhatsApp: <a href="https://wa.me/55${E(x.whats.replace(/^55(?=\d{10,11}$)/,''))}" target="_blank" rel="noopener">${E(x.whats)}</a></small>`:''}</td>
@@ -12084,52 +12219,29 @@ function asRender(){
     :`<tr><td colspan="5" class="ana-vazio">${as.f==='agu'?'Nenhum termo esperando assinatura 🎉':'Nada aqui ainda.'}</td></tr>`;
   $('asRodape').innerHTML=`<span>${l.length} termo${l.length===1?'':'s'}</span><span>o termo entra aqui quando é gerado a partir de um pedido do vendedor</span>`;
   pdLigaArquivos($('asCorpo'),asRender);
-  const av=atende&&Object.values(astPed.env).some(e=>/^AVULSO/.test(e.pedido)),pode=atende&&astAvPode();
-  $('asAvBox').hidden=!av&&!pode;$('asAvForm').hidden=!pode;if(pode)asAvRender();if(av)astAvLista($('asAvulsos'),asRender);else $('asAvulsos').innerHTML='';
+  zapFaixa($('asFaixa'));
+  const av=atende&&(zap.lista.some(zapAvulso)||zap.antigos.some(zapAvulso)),pode=atende&&zapFaz();
+  $('asAvBox').hidden=!av&&!pode;$('asAvForm').hidden=!pode;if(pode)asAvRender();if(av)zapAvulsos($('asAvulsos'),asRender);else $('asAvulsos').innerHTML='';
 }
 $('asAtualizar').onclick=()=>asAbrir(true);
-/* Links de assinatura de todos os termos esperando assinatura (pedidos e avulsos): o link de acesso da Asten vence antes do envelope,
-   então pede o atual de cada envelope (asten_link), um por vez, e lista com Copiar e WhatsApp */
-let asLinksVez=0;
-$('asLinksBt').onclick=async()=>{const vez=++asLinksVez,b=$('asLinksBt'),E=anaEsc;
-  $('asLinks').hidden=false;$('asLinksL').innerHTML='';$('asLinksTodos').disabled=true;$('asLinksSt').textContent='Lendo os envelopes…';b.disabled=true;
-  try{
-    await astCarregar();if(vez!==asLinksVez)return;
-    const L=(astPed.lista||[]).filter(e=>/Aguardando/.test(e.sit)).reverse();
-    if(!L.length){$('asLinksSt').textContent='Nenhum termo esperando assinatura na Asten.';return}
-    const ped=id=>(pd.lista||[]).find(x=>x.id===id)||null,res=[];
-    $('asLinksL').innerHTML=L.map((e,i)=>{const p=ped(e.pedido),av=/^AVULSO/.test(e.pedido);
-      const nome=p?(p.repNome||p.cliente):(e.sig||'').replace(/^1\.\s*/,'').split(' (')[0]||e.cliente;
-      return `<div data-i="${i}" style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border-top:1px solid var(--line);padding:8px 0">
-        <div style="flex:1 1 220px;min-width:0"><b>${E(e.cliente||nome)}</b> <small class="muted">· ${av?'termo avulso':'pedido '+E(e.pedido.replace(/^PT-/,''))} · envelope nº ${E(e.env)}${nome&&nome!==e.cliente?' · assina: '+E(nome):''}</small>
-          <input readonly class="as-lk" aria-label="Link de assinatura de ${E(e.cliente||nome)}" value="" placeholder="⏳ pedindo à Asten…" style="width:100%;margin-top:4px;font-size:13px"></div>
-        <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sec sm" type="button" data-cp disabled>📋 Copiar</button><a class="btn sec sm" data-wa target="_blank" rel="noopener" aria-disabled="true" style="pointer-events:none;opacity:.5">📲 WhatsApp</a></span></div>`}).join('');
-    let ok=0,falha=0;
-    for(let i=0;i<L.length;i++){if(vez!==asLinksVez)return;const e=L[i],p=ped(e.pedido),row=$('asLinksL').querySelector(`[data-i="${i}"]`);
-      $('asLinksSt').textContent=`Pedindo à Asten: ${i+1} de ${L.length}…`;
-      const r=await sheetApi('asten_link',{pedido:{env:e.env}},{espera:60000});
-      const inp=row.querySelector('input'),cp=row.querySelector('[data-cp]'),wa=row.querySelector('[data-wa]');
-      let lk='',aviso='';
-      if(r&&r.ok&&r.linkCli){lk=r.linkCli;e.linkCli=lk;ok++}
-      else{falha++;let er=(r&&r.erro)||'a Asten não respondeu';if(/ação desconhecida/.test(er))er='a planilha do portal ainda não tem esta função (atualize o Apps Script)';
-        aviso=er;lk=/Expirado|Concluído|Cancelado/.test(er)?'':(e.linkCli||'');}
-      inp.value=lk;inp.placeholder=lk?'':'sem link';
-      if(aviso)inp.insertAdjacentHTML('afterend',`<small style="color:var(--err);display:block">⚠️ ${E(aviso)}${lk?' · este é o link guardado no envio (pode estar vencido)':''}</small>`);
-      if(lk){cp.disabled=false;cp.onclick=async()=>{try{await navigator.clipboard.writeText(lk);cp.textContent='Copiado ✓'}catch(x){inp.select();prompt('Link de assinatura:',lk)}};
-        const nome=p?(p.repNome||p.cliente):(e.sig||'').replace(/^1\.\s*/,'').split(' (')[0];
-        wa.href=astWa(p?p.whats:'',nome,lk);wa.removeAttribute('aria-disabled');wa.style.pointerEvents='';wa.style.opacity=''}
-      res.push({e,lk})}
-    if(vez!==asLinksVez)return;
-    $('asLinksSt').textContent=`${ok} link${ok===1?'':'s'} atualizado${ok===1?'':'s'} pela Asten`+(falha?` · ${falha} com problema (veja o aviso na linha; na plataforma da Asten: envelope → Reenviar links de assinatura)`:'')+'.';
-    const txt=res.filter(x=>x.lk).map(x=>(x.e.cliente||'')+' (envelope '+x.e.env+'): '+x.lk).join('\n');
-    $('asLinksTodos').disabled=!txt;$('asLinksTodos').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('asLinksTodos').textContent='Copiado ✓'}catch(x){prompt('Links de assinatura:',txt)}};
-    asRender();
-  }finally{if(vez===asLinksVez)b.disabled=false}};
-$('asLinksFechar').onclick=()=>{asLinksVez++;$('asLinks').hidden=true;$('asLinksBt').disabled=false;$('asLinksTodos').textContent='📋 Copiar todos'};
+/* os links de tudo o que espera a assinatura do cliente (pedidos e avulsos): o link da ZapSign é o mesmo até o fim do prazo */
+$('asLinksBt').onclick=async()=>{const b=$('asLinksBt'),E=anaEsc;
+  $('asLinks').hidden=false;$('asLinksL').innerHTML='';$('asLinksTodos').disabled=true;$('asLinksSt').textContent='Lendo os envios…';b.disabled=true;
+  const leu=await zapCarregar(asRender);b.disabled=false;
+  const L=zap.lista.filter(e=>e.sit==='Aguardando assinatura'&&e.linkCli&&!zapCliJa(e)).reverse(),ped=id=>(pd.lista||[]).find(x=>x.id===id)||{};
+  if(!L.length){$('asLinksSt').textContent=leu?'Nenhum envio esperando a assinatura do cliente.':'Não consegui ler os envios: tente de novo.';return}
+  $('asLinksSt').textContent=L.length+' link'+(L.length>1?'s':'')+'. Cada um vale até o fim do prazo do envio.';
+  $('asLinksL').innerHTML=L.map(e=>{const p=ped(e.pedido),c=e.cli||{};
+    return `<div class="zs-av"><div><b>${E(e.cliente)}</b><small>${e.teste?'🧪 teste · ':''}${zapAvulso(e)?'termo avulso':p.numero?'proposta nº '+E(p.numero):'pedido do vendedor'}${c.nome&&norm(c.nome)!==norm(e.cliente)?' · assina: '+E(c.nome):''}${e.prazo?' · até '+E(e.prazo):''}</small>
+      <input readonly class="as-lk" aria-label="Link de assinatura de ${E(e.cliente)}" value="${E(e.linkCli)}" onclick="this.select()"></div>
+      <div class="cb-as-acao"><button class="btn sec sm" type="button" data-zslink="${E(e.linkCli)}">📋 Copiar</button><a class="btn pri sm" href="${E(zapWa(c.cel||p.whats,c.nome||p.repNome||p.cliente,e.linkCli,e.docs))}" target="_blank" rel="noopener">📲 WhatsApp</a></div></div>`}).join('');
+  zapLiga($('asLinksL'),()=>{});
+  const txt=L.map(e=>e.cliente+': '+e.linkCli).join('\n');$('asLinksTodos').disabled=false;$('asLinksTodos').onclick=()=>zapCopia($('asLinksTodos'),txt,'Links de assinatura:')};
+$('asLinksFechar').onclick=()=>{$('asLinks').hidden=true};
 const PD_F={abertos:'Abertos',alterar:'Alteração pedida',assinar:'Aguardando assinatura',feitos:'Termo feito / assinado',recusados:'Recusados',todos:'Todos'};
 const pdNoF=(x,f)=>f==='todos'||(f==='abertos'?x.sit==='Aberto'||x.sit==='Em andamento':f==='alterar'?x.sit==='Alteração pedida':f==='assinar'?x.sit==='Aguardando assinatura':f==='feitos'?x.sit==='Termo feito'||x.sit==='Assinado':x.sit==='Recusado');
 function pdRender(){
-  if(!pd.lista)return;try{sinoRender()}catch(e){}const E=anaEsc;try{pdEspRender()}catch(e){}
+  if(!pd.lista)return;try{sinoRender()}catch(e){}const E=anaEsc;try{pdEspRender()}catch(e){}zapFaixa($('pdFaixa'));
   const atende=areasPermitidas().includes('ter');   // TI, Admin e Administrativo atendem; o vendedor só acompanha as dele
   $('pdTit').textContent=atende?'Pedidos de termo':'Minhas solicitações de termo';
   $('pdSub').textContent=atende?'Os vendedores escolhem a proposta e pedem o Termo de Adesão. Faça o termo e o pedido fecha sozinho. Se faltar algo ou tiver erro, peça alteração: o pedido continua salvo e o vendedor corrige. Recuse só quando o pedido não vale.'
@@ -12139,10 +12251,10 @@ function pdRender(){
   $('pdTipos').querySelectorAll('button').forEach(b=>b.onclick=()=>{pd.f=b.dataset.f;pdRender()});
   const l=pd.lista.filter(x=>pdNoF(x,pd.f));if(foco)setTimeout(()=>{const r=$('pdCorpo').querySelector(`tr[data-id="${CSS.escape(foco.id)}"]`);if(r){r.classList.add('r-flash');r.scrollIntoView({block:'center'})}},50);
   const cls={'Aberto':'ped','Em andamento':'hoje','Termo feito':'val','Recusado':'venc','Alteração pedida':'venc','Aguardando assinatura':'hoje','Assinado':'val'};
-  // assinatura pela Asten: quem faz o termo envia; o termo assinado volta sozinho
   const assin=x=>pdAssinAcoes(x,atende);
   const altBt=x=>`<button class="btn sec sm" type="button" data-alt="${E(x.id)}" title="O pedido volta para o vendedor com tudo o que ele já mandou: ele corrige e reenvia">✏️ Pedir alteração</button>`;
-  const acoes=x=>{
+  const acoes=x=>{const b=acoes0(x);return /^(Aguardando assinatura|Assinado)$/.test(x.sit)?b:zapSobra(x)+b};
+  const acoes0=x=>{
     if(x.sit==='Alteração pedida')return atende?`<span class="pd-esp">Esperando o vendedor corrigir</span><button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`
       :`<button class="btn pri sm" type="button" data-corr="${E(x.id)}">✏️ Corrigir e reenviar →</button>`;
     if(x.sit==='Aguardando assinatura')return assin(x)+(atende?altBt(x):'');
@@ -12151,7 +12263,7 @@ function pdRender(){
     const prog=x.multi?`<span class="pd-esp">📑 Termos gerados: ${(x.ucsGerado||[]).length} de ${x.ucs.length} UCs</span>`:'';
     return x.sit==='Aberto'||x.sit==='Em andamento'?`${prog}<button class="btn pri sm" type="button" data-fazer="${E(x.id)}">${x.multi?'Fazer os termos ('+x.ucs.length+' UCs) →':'Fazer o termo →'}</button>${(x.ucsGerado||[]).length?pdBotoesUc(x,'gerado','📄 Termo'):''}${altBt(x)}<button class="btn sec sm" type="button" data-rec="${E(x.id)}">Recusar</button>`:`${x.sit==='Termo feito'?altBt(x):''}${x.sit==='Termo feito'&&x.multi&&!x.temTermoGerado?prog:''}${x.sit==='Termo feito'&&x.temTermoGerado?(x.multi?`${pdBotoesUc(x,'gerado','📄 Termo')}<button class="btn pri sm" type="button" data-devger="${E(x.id)}" title="Junta os termos gerados das ${x.ucs.length} UCs num PDF só e manda ao vendedor: o pedido fica Aguardando assinatura">✅ Devolver os ${x.ucs.length} termos (um PDF só)</button>`:`<button class="btn sec sm" type="button" data-arq="gerado" data-id="${E(x.id)}">📄 Termo gerado</button><button class="btn pri sm" type="button" data-devger="${E(x.id)}" title="Manda o PDF que foi gerado: o pedido fica Aguardando assinatura">✅ Devolver este termo</button>`):''}${x.sit==='Termo feito'?`<button class="btn sec sm" type="button" data-refazer="${E(x.id)}" title="Abre o termo desta proposta e gera o PDF de novo (não registra o termo outra vez)">🔁 Gerar o PDF de novo</button><label class="btn ${x.temTermoGerado?'sec':'pri'} sm pd-up" title="${x.multi?'Envie um PDF com os termos de TODAS as UCs (conferido ou corrigido): o pedido fica Aguardando assinatura':'Envie o PDF do termo (conferido ou corrigido): o pedido fica Aguardando assinatura'}">📤 ${x.temTermoGerado?'Devolver outro PDF':'Devolver termo em PDF'}<input type="file" accept="application/pdf,.pdf" data-devolver="${E(x.numero)}" hidden></label>`:''}<button class="btn sec sm" type="button" data-reab="${E(x.id)}">Reabrir</button>`};
   $('pdCorpo').innerHTML=l.length?l.map(x=>`<tr data-id="${E(x.id)}"><td><b>${E(atende?x.vend:'Pedido '+x.id.replace(/^PT-/,''))}</b><small>${E(x.em)}</small></td><td data-l="Proposta">nº ${E(x.numero)}</td>
-    <td><b>${E(x.cliente)}</b><small>${pdUcTxt(x)}${x.tipo?' · '+E(x.tipo):''}${x.troca==='Sim'?' · 🔁 troca de titularidade':''}${x.injetada==='Sim'?' · ☀️ tem energia injetada':''}</small>${x.multi?'<small>📑 Pedido com várias UCs: um termo por UC, devolvidos juntos num PDF só; assinatura sem a Asten</small>':''}${x.empresa?'<small>🏢 Empresa no local: CNPJ '+E(x.empresa)+' (contrato social obrigatório)</small>':''}${x.whats?`<small>WhatsApp: <a href="https://wa.me/55${E(x.whats.replace(/^55(?=\d{10,11}$)/,''))}" target="_blank" rel="noopener">${E(x.whats)}</a></small>`:''}${x.repNome?'<small>Representante: '+E(x.repNome)+(x.repCpf?' · CPF '+E(x.repCpf):'')+'</small>':''}
+    <td><b>${E(x.cliente)}</b><small>${pdUcTxt(x)}${x.tipo?' · '+E(x.tipo):''}${x.troca==='Sim'?' · 🔁 troca de titularidade':''}${x.injetada==='Sim'?' · ☀️ tem energia injetada':''}</small>${x.multi?'<small>📑 Pedido com várias UCs: um termo por UC, devolvidos juntos num PDF só; o cliente assina à mão ou pelo gov.br</small>':''}${x.empresa?'<small>🏢 Empresa no local: CNPJ '+E(x.empresa)+' (contrato social obrigatório)</small>':''}${x.whats?`<small>WhatsApp: <a href="https://wa.me/55${E(x.whats.replace(/^55(?=\d{10,11}$)/,''))}" target="_blank" rel="noopener">${E(x.whats)}</a></small>`:''}${x.repNome?'<small>Representante: '+E(x.repNome)+(x.repCpf?' · CPF '+E(x.repCpf):'')+'</small>':''}
       ${atende?`<div class="cb-as-acao" style="margin-top:4px">${x.temDoc?`<button class="btn sec sm" type="button" data-arq="doc" data-id="${E(x.id)}">📄 Documento</button>`:''}${x.temContrato?`<button class="btn sec sm" type="button" data-arq="contrato" data-id="${E(x.id)}">📄 Contrato social</button>`:''}${x.temSelfie?`<button class="btn sec sm" type="button" data-arq="selfie" data-id="${E(x.id)}">📷 Selfie</button>`:''}${x.temFatura?(x.multi?pdBotoesUc(x,'fatura','⚡ Fatura'):`<button class="btn sec sm" type="button" data-arq="fatura" data-id="${E(x.id)}" title="A fatura de energia usada na proposta">⚡ Fatura</button>`):'<small class="pd-esp">sem fatura guardada na proposta</small>'}</div>`:x.temFatura?`<div class="cb-as-acao" style="margin-top:4px">${x.multi?pdBotoesUc(x,'fatura','⚡ Fatura'):`<button class="btn sec sm" type="button" data-arq="fatura" data-id="${E(x.id)}" title="A fatura de energia usada na proposta">⚡ Fatura</button>`}</div>`:''}</td>
     <td class="cb-motivo" data-l="Observação">${E(x.obs)||'—'}${x.resp?(x.sit==='Recusado'?'<div class="pd-recusa"><b>Motivo da recusa:</b> '+E(x.resp)+'</div>':x.sit==='Alteração pedida'?'<div class="pd-recusa"><b>O que alterar:</b> '+E(x.resp)+'</div>':'<small>Resposta: '+E(x.resp)+'</small>'):''}</td>
     <td data-l="Situação"><span class="ps-st ${cls[x.sit]||''}">${E(x.sit)}</span>${x.sit==='Assinado'&&x.assinConf?'<small>'+E(x.assinConf)+'</small><small>'+E(x.assinEm)+'</small>':x.por?'<small>'+E(x.por)+' · '+E(x.atual)+'</small>':''}</td>
@@ -12162,7 +12274,8 @@ function pdRender(){
   $('pdCorpo').querySelectorAll('[data-corr]').forEach(b=>b.onclick=()=>pdCorrigirForm(b.dataset.corr));
   if(!atende){sinoMarcarVistos();return}
   const atual=async(b,id,sit,resp)=>{b.disabled=true;const r=await sheetApi('ped_atualizar',{pedido:{id,sit,resp}},{espera:40000});b.disabled=false;
-    if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não foi possível salvar'));return null}pd.lista=r.pedidos||[];try{sinoRender()}catch(e){}return r};
+    if(!r||!r.ok){alert('⚠️ '+((r&&r.erro)||'não foi possível salvar'));return null}pd.lista=r.pedidos||[];try{sinoRender()}catch(e){}
+    if(r.envio){await zapCarregar();alert(r.envio)}return r};   // o termo que estava com o cliente para assinar foi cancelado
   $('pdCorpo').querySelectorAll('[data-fazer]').forEach(b=>b.onclick=async()=>{const x=pd.lista.find(o=>o.id===b.dataset.fazer);
     if(x.sit==='Aberto'&&!await atual(b,x.id,'Em andamento'))return;
     pdExtra={numero:x.numero,celular:x.whats?x.whats.replace(/^55(?=\d{10,11}$)/,'').replace(/^(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3'):'',rep_nome:x.repNome,rep_cpf:x.repCpf,email:x.emailCli||''};
@@ -12179,21 +12292,19 @@ function pdRender(){
     else a=await sheetApi('ped_arquivo',{pedido:{id:x.id,qual:'gerado'}},{espera:60000});
     if(!a||!a.ok){alert('⚠️ Não consegui abrir o termo gerado: '+((a&&a.erro)||'erro'));pdRender();return}
     b.textContent='⏳ Devolvendo…';
-    const pp=await propostaPdfParaAssinar(x.numero);
-    const r=await sheetApi('ped_termo_pdf',{pedido:{numero:x.numero,b64:a.b64,nome:String(a.nome||'Termo de adesão').replace(/^Termo gerado - /,''),proposta:pp.b64||''}},{espera:120000});
+    const {r,txt}=await termoParaPedido(x.numero,a.b64,String(a.nome||'Termo de adesão').replace(/^Termo gerado - /,''),t=>{b.textContent='⏳ '+t},x.multi);
     if(!r||!r.ok||r.semPedido){alert('⚠️ '+((r&&r.erro)||'pedido não encontrado'));pdRender();return}
-    alert(x.multi?'✅ Os '+x.ucs.length+' termos foram devolvidos num PDF só (Aguardando assinatura). Pedido com várias UCs não vai pela Asten: o cliente assina à mão (ou pelo gov.br) e o vendedor devolve em 🖊️ Assinado manualmente.'+(r.proposta?' A proposta (aditivo) fica no pedido, em PDF separado.':'')
-      :'✅ Termo devolvido (Aguardando assinatura).'+(r.proposta?' A proposta vai no mesmo envelope da Asten, como 2º documento.':pp.desligada?'':'\n⚠️ Sem a proposta: '+(pp.erro||'o script ainda não foi atualizado')+'.'));pdAbrir(true)});
+    alert((x.multi?'✅ Os '+x.ucs.length+' termos foram devolvidos num PDF só (Aguardando assinatura). Com várias UCs, o cliente assina à mão (ou pelo gov.br) e o vendedor devolve em 🖊️ Assinado manualmente.':'✅ Termo devolvido (Aguardando assinatura).')+txt);pdAbrir(true)});
   // termo feito e não devolvido (ex.: a página foi fechada): envia o PDF ao pedido
   $('pdCorpo').querySelectorAll('input[data-devolver]').forEach(inp=>inp.onchange=async()=>{
     const f=inp.files[0];inp.value='';if(!f)return;const lab=inp.closest('label');
     if(f.size>15*1024*1024){alert('O PDF passa de 15 MB.');return}
     if(new TextDecoder().decode(await f.slice(0,5).arrayBuffer())!=='%PDF-'){alert('Este arquivo não é PDF.');return}
     lab.classList.add('disabled');lab.firstChild.textContent='⏳ Devolvendo…';
-    const pp=await propostaPdfParaAssinar(inp.dataset.devolver);
-    const r=await sheetApi('ped_termo_pdf',{pedido:{numero:inp.dataset.devolver,b64:await lerB64(f),nome:f.name,proposta:pp.b64||''}},{espera:120000});
+    const x=pd.lista.find(o=>o.numero===inp.dataset.devolver&&o.sit==='Termo feito')||{};
+    const {r,txt}=await termoParaPedido(inp.dataset.devolver,await lerB64(f),f.name,t=>{lab.firstChild.textContent='⏳ '+t},x.multi);
     if(!r||!r.ok||r.semPedido){alert('⚠️ '+((r&&r.erro)||'pedido não encontrado'));pdRender();return}
-    alert('✅ Termo devolvido ao vendedor (Aguardando assinatura).'+(r.multi?' Pedido com várias UCs: sem a Asten (o cliente assina à mão ou pelo gov.br).':r.proposta?' A proposta vai no mesmo envelope da Asten, como 2º documento.':pp.desligada?'':'\n⚠️ Sem a proposta: '+(pp.erro||'o script ainda não foi atualizado')+'.'));pdAbrir(true)});
+    alert('✅ Termo devolvido ao vendedor (Aguardando assinatura).'+(r.multi?' Com várias UCs, o cliente assina à mão ou pelo gov.br.':'')+txt);pdAbrir(true)});
   // recusar: o motivo é obrigatório (o vendedor recebe o aviso com ele)
   $('pdCorpo').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const id=b.dataset.rec,box=$('pdCorpo').querySelector(`[data-acoes="${CSS.escape(id)}"]`);
     box.innerHTML=`<div class="pd-recform"><label>Motivo da recusa <small>o vendedor recebe este retorno</small><textarea maxlength="500" placeholder="Ex.: o contrato social está ilegível, mande uma foto melhor"></textarea></label>
@@ -12601,7 +12712,7 @@ function termoRegTentar(reg,dados,blob,V,pedAntes){
     if(r.pedidos&&!pedAntes&&$('tmRet').classList.contains('hidden'))termoPdfPreparar(blob,V,true);   // agora achou o pedido do vendedor: mostra as opções de devolver
   };
 }
-/* ===== Termo em PDF para assinar (enviado pela Asten) =====
+/* ===== Termo em PDF para assinar (vai pela ZapSign, junto com a proposta) =====
    O Word vira PDF pelo Google Drive (ação docx_pdf; o termo é texto e tabela, sem caixas soltas). Se o termo veio de um pedido do
    vendedor, o PDF vai para o pedido ("Aguardando assinatura"): o vendedor manda ao cliente e devolve o PDF assinado pelo portal. */
 let termoPdf=null,tmRefazer='';
@@ -12632,60 +12743,47 @@ async function termoPdfPreparar(blob,V,temPedido){
       if(g&&g.ok&&g.multi){termoPdf.multi={id:g.id,numero:termoPdf.numero,ucs:g.ucs,faltam:g.faltam||[]};guardado=termoMultiTxt()}}catch(e){}
     if(termoPdf.multi)termoMultiBotoes();
     st.innerHTML=temPedido?'✅ PDF pronto. Baixe, confira e escolha uma das opções acima.'+guardado
-      :'✅ PDF pronto. Sem pedido do vendedor'+(astAvPode()?': para o cliente assinar, envie pela Asten (o link sai pronto para copiar e mandar a quem vai repassar).':': para mandar assinar pela Asten, fale com quem faz os termos.');
-    if(!temPedido&&astAvPode())termoAstenBt(V);
+      :'✅ PDF pronto. Sem pedido do vendedor'+(zapFaz()?': mande para o cliente assinar daqui, junto com a proposta (o link sai pronto para copiar e mandar a quem vai repassar).':': para mandar para assinar, fale com quem faz os termos.');
+    if(!temPedido&&zapFaz())termoZapBt(V);
   }catch(e){bt.disabled=false;st.textContent='⚠️ Não consegui gerar o PDF: '+e.message+'. Clique em "Termo em PDF" para tentar de novo'+(temPedido?', ou envie o PDF corrigido.':'.')}
 }
-/* termo gerado sem pedido do vendedor: quem faz os termos manda pela Asten como termo avulso (o PDF já tem a assinatura da OZZ
-   e as marcas da assinatura do cliente) e copia o link para mandar a quem vai repassar ao cliente */
-const astAvPode=()=>areasPermitidas().some(a=>a==='ter'||a==='tix');
-function termoAstenBt(V){
-  const st=$('tmPdfSt'),b=document.createElement('button');b.type='button';b.className='btn pri sm';b.id='tmAsten';b.style.marginLeft='8px';
-  b.textContent='✍️ Enviar pela Asten';b.title='Cria o envelope na Asten com este termo (usa 1 envelope do saldo) e mostra o link de assinatura do cliente';st.appendChild(b);
-  b.onclick=async()=>{const t=termoPdf;if(!t||!t.pdf){alert('Gere o PDF do termo primeiro.');return}
-    const doc=String(V.documento||'').replace(/\D/g,''),pj=doc.length===14,uc=String(V.codigo_uc||'').replace(/\D/g,'');
-    const tit=[String(V.titular||'').trim(),uc?'UC '+uc:'',V.num_proposta?'proposta nº '+String(V.num_proposta).trim():''].filter(Boolean).join(' · ').slice(0,120);
-    b.disabled=true;
-    try{await astCarregar();astAbrir('',()=>{},{doPortal:true,titulo:tit||'Termo de Adesão',nomeArq:t.nome,b64:await lerB64(t.pdf),marcas:{cliente:1},
-      cli:{nome:pj?(V.rep_nome||V.titular||''):(V.titular||''),email:V.email||'',cel:String(V.celular||'').replace(/\D/g,'')}})}
-    finally{b.disabled=false}};
-  // vários termos da mesma pessoa: junta este no lote e manda todos de uma vez, um envelope por termo (Assinaturas → Termos avulsos)
-  const j=document.createElement('button');j.type='button';j.className='btn sec sm';j.id='tmJuntar';j.style.marginLeft='8px';
-  j.textContent='➕ Juntar para enviar junto';j.title='Guarda este termo para mandar junto com outros da mesma pessoa: um envelope para cada termo, todos de uma vez';st.appendChild(j);
-  j.onclick=async()=>{const t=termoPdf;if(!t||!t.pdf){alert('Gere o PDF do termo primeiro.');return}
-    const doc=String(V.documento||'').replace(/\D/g,''),pj=doc.length===14,uc=String(V.codigo_uc||'').replace(/\D/g,'');
-    const cli={nome:pj?(V.rep_nome||V.titular||''):(V.titular||''),email:V.email||'',cel:String(V.celular||'').replace(/\D/g,'')};
-    const desc=[String(V.titular||'').trim(),uc?'UC '+uc:'',V.num_proposta?'proposta nº '+String(V.num_proposta).trim():''].filter(Boolean).join(' · ');
-    j.disabled=true;
-    try{await astLoteLer();
-      if(astLote.docs.some(x=>x.nomeArq===t.nome)){alert('Este termo já está junto com os outros.');return}
-      const ja=astLote.docs.length&&astLote.cli&&astLote.cli.nome?astLote.cli.nome:'';
-      if(ja&&norm(ja)!==norm(cli.nome||'')&&!confirm('Os termos juntados até agora são para '+ja+' assinar; este é de '+(cli.nome||'outra pessoa')+'.\n\nJuntar mesmo assim? Todos vão para a mesma pessoa assinar ('+ja+').'))return;
-      astLote.docs.push({id:Date.now()+'-'+astLote.docs.length,nomeArq:t.nome,b64:await lerB64(t.pdf),ja:true,ozz:false,desc});
-      if(!astLote.cli||!astLote.cli.nome)astLote.cli=cli;if(!astLote.tit)astLote.tit=cli.nome||String(V.titular||'');
-      const ok=await astLoteGuardar(),n=astLote.docs.length;
-      j.textContent='✅ Juntado ('+n+' '+(n===1?'termo':'termos')+')';
-      let m=$('tmJuntarSt');if(!m){m=document.createElement('div');m.id='tmJuntarSt';m.style.marginTop='6px';st.appendChild(m)}
-      m.innerHTML=n+' '+(n===1?'termo esperando':'termos esperando')+' para enviar juntos (um envelope para cada). Gere o próximo termo e junte também; quando terminar, envie em '
-        +'<a href="#" id="tmJuntarIr">Assinaturas → Termos avulsos</a>.'+(ok?'':' ⚠️ Este navegador não guardou o lote: envie antes de fechar ou recarregar a página.');
-      $('tmJuntarIr').onclick=e=>{e.preventDefault();abrir('ger','assinaturas')};
-    }finally{if(!/Juntado/.test(j.textContent))j.disabled=false}};
-}
-/* ===== Lote de termos avulsos (12/2026): vários termos da mesma pessoa enviados de uma vez, UM ENVELOPE POR TERMO =====
-   (com assinatura eletrônica a Asten devolve um PDF só com todos os documentos do envelope: um por termo, cada um volta no seu PDF) 
-   Fica guardado neste navegador (IndexedDB) até ser enviado: dá para gerar um termo, juntar, gerar o próximo… e enviar depois. */
-const astLote={docs:[],tit:'',cli:null,lido:false};
-function astLoteDb(modo,fn){return new Promise(ok=>{try{const q=indexedDB.open('ozz_asten_lote',1);
+/* termo gerado sem pedido do vendedor: quem faz os termos manda para assinar daqui, junto com a proposta (o termo já sai com a
+   assinatura da OZZ), e copia o link para mandar a quem vai repassar ao cliente */
+async function termoAvulsoDoc(V){
+  const doc=String(V.documento||'').replace(/\D/g,''),pj=doc.length===14,uc=String(V.codigo_uc||'').replace(/\D/g,''),num=String(V.num_proposta||'').trim(),tit=String(V.titular||'').trim();
+  const buf=await termoPdf.pdf.arrayBuffer();let pos=[];try{pos=(await assinLinhas(buf)).pos}catch(e){console.warn('linhas de assinatura',e)}
+  return {d:{id:zapChave(),t:'termo',nome:'Termo de Adesão'+(tit?' - '+tit:'')+(uc?' - UC '+uc:''),nomeArq:termoPdf.nome,b64:bufToB64(buf),pos,ja:true,num,desc:[tit,uc?'UC '+uc:'',num?'proposta nº '+num:''].filter(Boolean).join(' · ')||'Termo de Adesão'},
+    cli:{nome:pj?(V.rep_nome||V.titular||''):(V.titular||''),email:V.email||'',cel:String(V.celular||'').replace(/\D/g,'')}}}
+function termoZapBt(V){
+  const st=$('tmPdfSt'),cx=document.createElement('div');cx.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';st.appendChild(cx);
+  const bt=(id,cl,t,dica,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn '+cl+' sm';b.id=id;b.textContent=t;b.title=dica;cx.appendChild(b);
+    b.onclick=async()=>{if(!termoPdf||!termoPdf.pdf){alert('Gere o PDF do termo primeiro.');return}b.disabled=true;try{await fn(b)}finally{if(!/Juntado/.test(b.textContent))b.disabled=false}}};
+  bt('tmAssinar','pri','✍️ Enviar para assinar','Manda ao cliente um link só, com este termo e a proposta, para ele assinar tudo de uma vez',async()=>{
+    const x=await termoAvulsoDoc(V);await zapAbrir({avulso:true,titulo:x.d.desc.slice(0,120),docs:[x.d],cli:x.cli})});
+  // vários termos da mesma pessoa: junta este na lista e manda todos de uma vez (Assinaturas → Termos avulsos)
+  bt('tmJuntar','sec','➕ Juntar para enviar junto','Guarda este termo para mandar junto com outros da mesma pessoa, de uma vez',async j=>{
+    await zapLoteLer();if(zapLote.docs.some(x=>x.nomeArq===termoPdf.nome)){alert('Este termo já está junto com os outros.');return}
+    const {d,cli}=await termoAvulsoDoc(V),ja=zapLote.docs.length&&zapLote.cli&&zapLote.cli.nome?zapLote.cli.nome:'';
+    if(ja&&norm(ja)!==norm(cli.nome||'')&&!confirm('Os termos juntados até agora são para '+ja+' assinar; este é de '+(cli.nome||'outra pessoa')+'.\n\nJuntar mesmo assim? Todos vão para a mesma pessoa assinar ('+ja+').'))return;
+    zapLote.docs.push(d);if(!zapLote.cli||!zapLote.cli.nome)zapLote.cli=cli;if(!zapLote.tit)zapLote.tit=cli.nome||String(V.titular||'');
+    const ok=await zapLoteGuardar(),n=zapLote.docs.length;j.textContent='✅ Juntado ('+n+' '+(n===1?'termo':'termos')+')';
+    let m=$('tmJuntarSt');if(!m){m=document.createElement('div');m.id='tmJuntarSt';m.style.marginTop='6px';st.appendChild(m)}
+    m.innerHTML=n+' '+(n===1?'termo esperando':'termos esperando')+' para enviar juntos. Gere o próximo termo e junte também; quando terminar, envie em <a href="#" id="tmJuntarIr">Assinaturas → Termos avulsos</a>.'+(ok?'':' ⚠️ Este navegador não guardou a lista: envie antes de fechar ou recarregar a página.');
+    $('tmJuntarIr').onclick=e=>{e.preventDefault();abrir('ger','assinaturas')}})}
+/* ===== Termos avulsos (12/2026): vários PDFs da mesma pessoa enviados de uma vez, num link só ou um link para cada termo =====
+   A lista fica guardada neste navegador (IndexedDB) até ser enviada: dá para gerar um termo, juntar, gerar o próximo… e enviar depois. */
+const zapLote={docs:[],tit:'',cli:null,lido:false};
+function zapLoteDb(modo,fn){return new Promise(ok=>{try{const q=indexedDB.open('ozz_asten_lote',1);   // nome antigo mantido: não perde os termos que já estavam juntados
   q.onupgradeneeded=()=>q.result.createObjectStore('l');q.onerror=()=>ok(null);
   q.onsuccess=()=>{const db=q.result;try{const t=db.transaction('l',modo),r=fn(t.objectStore('l'));
     t.oncomplete=()=>{db.close();ok(modo==='readonly'?r.result:true)};t.onerror=t.onabort=()=>{db.close();ok(null)}}catch(e){db.close();ok(null)}}}catch(e){ok(null)}})}
-async function astLoteLer(){if(astLote.lido)return;astLote.lido=true;
-  const v=await astLoteDb('readonly',st=>st.get('lote'));
-  if(v&&Array.isArray(v.docs)&&!astLote.docs.length){astLote.docs=v.docs;astLote.tit=v.tit||'';astLote.cli=v.cli||null}}
-const astLoteGuardar=()=>astLoteDb('readwrite',st=>st.put({docs:astLote.docs,tit:astLote.tit,cli:astLote.cli},'lote'));
-const abB64=buf=>{let bin='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(bin)};
-/* um termo escolhido no computador: PDF direto; Word vira PDF pelo Google Drive (como o termo do portal). Marca as linhas de assinatura. */
-async function astLoteArquivo(f){
+const zapNum=x=>(String(x||'').match(/proposta nº\s*(\d+)/i)||String(x||'').match(/^\s*(\d{1,6})\s*-\s*(?:PROPOSTA|TERMO)/i)||[])[1]||'';   // "5-TERMO DE ADESAO. UC 123.pdf" → proposta nº 5
+async function zapLoteLer(){if(zapLote.lido)return;zapLote.lido=true;
+  const v=await zapLoteDb('readonly',st=>st.get('lote'));
+  if(v&&Array.isArray(v.docs)&&!zapLote.docs.length){zapLote.docs=v.docs.map(d=>d.nome?d:{...d,t:'termo',nome:String(d.nomeArq||'Termo de Adesão').replace(/\.pdf$/i,''),num:zapNum(d.desc)||zapNum(d.nomeArq)});zapLote.tit=v.tit||'';zapLote.cli=v.cli||null}}
+const zapLoteGuardar=()=>zapLoteDb('readwrite',st=>st.put({docs:zapLote.docs,tit:zapLote.tit,cli:zapLote.cli},'lote'));
+/* um termo (ou proposta) escolhido no computador: PDF direto; Word vira PDF pelo Google Drive (como o termo do portal) */
+async function zapLoteArquivo(f){
   let buf;
   if(/\.docx$/i.test(f.name)||/wordprocessingml/.test(f.type||'')){
     const z=new PizZip(await f.arrayBuffer());
@@ -12696,69 +12794,67 @@ async function astLoteArquivo(f){
     buf=await b64Blob(r.pdf,'application/pdf').arrayBuffer();
   }else if(/pdf$/i.test(f.type||'')||/\.pdf$/i.test(f.name))buf=await f.arrayBuffer();
   else throw new Error('não é PDF nem Word (.docx)');
-  if(buf.byteLength>15*1024*1024)throw new Error('passa de 15 MB');
-  let m=null;try{const r=await astMarcarPdf(buf);buf=r.buf;m=r.marcas}catch(e){console.warn('marcas Asten',e)}
-  const base=f.name.replace(/\.(pdf|docx)$/i,'');
-  return {id:Date.now()+'-'+Math.random().toString(36).slice(2,7),orig:f.size,nomeArq:base+'.pdf',b64:abB64(buf),ja:!!(m&&m.ja),ozz:!!(m&&m.ozz),semMarca:!m,desc:base};
+  if(new TextDecoder().decode(buf.slice(0,5))!=='%PDF-')throw new Error('não abre como PDF');
+  if(buf.byteLength>10*1024*1024)throw new Error('passa de 10 MB, o limite da ZapSign');
+  let a={pos:[],portal:false,tipo:''};try{a=await assinLinhas(buf)}catch(e){console.warn('linhas de assinatura',e)}
+  const nome=f.name.replace(/\.(pdf|docx)$/i,''),t=a.tipo==='proposta'||(!a.tipo&&/PROPOSTA/i.test(nome)&&!/TERMO/i.test(nome))?'proposta':'termo';
+  return {id:zapChave(),orig:f.size,t,nome,nomeArq:nome+'.pdf',b64:bufToB64(buf),pos:a.pos,ja:a.portal,num:zapNum(nome),desc:nome};
 }
 async function asAvRender(){
-  await astLoteLer();const E=anaEsc,L=astLote.docs,n=L.length;
-  if(document.activeElement!==$('asAvTit')&&!$('asAvTit').value)$('asAvTit').value=astLote.tit||'';
-  $('asAvDocs').innerHTML=n?'<ol style="margin:0;padding-left:22px">'+L.map(x=>`<li style="margin:3px 0">📄 ${E(x.desc||x.nomeArq)} <small class="muted">${x.ja?'· do portal':x.semMarca?'· ⚠️ sem as linhas de assinatura: assina na página de certificado':'· linhas de assinatura marcadas'}</small>
-      <button class="btn sec sm" type="button" data-avtira="${E(x.id)}" title="Tirar este termo do envelope" aria-label="Tirar ${E(x.desc||x.nomeArq)}" style="padding:2px 8px;margin-left:4px">✕</button></li>`).join('')+'</ol>'
-    :'<small class="muted">Nenhum termo juntado ainda.</small>';
-  $('asAvDocs').querySelectorAll('[data-avtira]').forEach(b=>b.onclick=async()=>{astLote.docs=astLote.docs.filter(x=>x.id!==b.dataset.avtira);if(!astLote.docs.length){astLote.cli=null;astLote.tit=''}await astLoteGuardar();asAvRender()});
-  $('asAvIr').disabled=!n;$('asAvIr').textContent=n>1?'✍️ Continuar ('+n+' termos, '+n+' envelopes)':'✍️ Continuar';
+  await zapLoteLer();const E=anaEsc,L=zapLote.docs,n=L.length;
+  if(document.activeElement!==$('asAvTit')&&!$('asAvTit').value)$('asAvTit').value=zapLote.tit||'';
+  $('asAvDocs').innerHTML=n?'<ol class="zs-lista">'+L.map(x=>`<li>📄 ${E(x.desc||x.nome)} <small class="muted">· ${x.t==='proposta'?'proposta':x.ja?'termo do portal':'termo feito fora'}${x.pos&&!x.pos.some(p=>p.q==='cliente')?' · não achei a linha de assinatura: assina na última página':''}</small>
+      <button class="btn sec sm" type="button" data-avtira="${E(x.id)}" title="Tirar da lista" aria-label="Tirar ${E(x.desc||x.nome)}" style="padding:2px 8px;margin-left:4px">✕</button></li>`).join('')+'</ol>'
+    :'<small class="muted">Nenhum termo na lista ainda.</small>';
+  $('asAvDocs').querySelectorAll('[data-avtira]').forEach(b=>b.onclick=async()=>{zapLote.docs=zapLote.docs.filter(x=>x.id!==b.dataset.avtira);if(!zapLote.docs.length){zapLote.cli=null;zapLote.tit=''}await zapLoteGuardar();asAvRender()});
+  $('asAvIr').disabled=!n;$('asAvIr').textContent=n>1?'✍️ Continuar ('+n+' documentos)':'✍️ Continuar';
 }
-$('asAvTit').addEventListener('input',e=>{astLote.tit=e.target.value;astLoteGuardar()});
+$('asAvTit').addEventListener('input',e=>{zapLote.tit=e.target.value;zapLoteGuardar()});
 /* .zip e .rar: abertos no próprio navegador; entram os PDFs e Word de dentro (com subpastas) */
-let astRarLib=null;
-function astUnrarLib(){   // o leitor de .rar fica no próprio site (lib/unrar) e só é carregado quando aparece um .rar
+let unrarVem=null;
+function unrarLib(){   // o leitor de .rar fica no próprio site (lib/unrar) e só é carregado quando aparece um .rar
   if(window.OzzUnrar)return Promise.resolve(window.OzzUnrar);
-  if(!astRarLib)astRarLib=new Promise((ok,erro)=>{const sc=document.createElement('script');sc.src='lib/unrar/unrar.min.js?v=2.0.2';
-    sc.onload=()=>ok(window.OzzUnrar);sc.onerror=()=>{astRarLib=null;sc.remove();erro(new Error('não consegui carregar o leitor de .rar (sem internet?)'))};document.head.appendChild(sc)});
-  return astRarLib}
-const astTermoArq=n=>/\.(pdf|docx)$/i.test(n)&&!/(^|\/)(__MACOSX\/|\._)/.test(n)&&!/(^|\/)~\$/.test(n);
-async function astAbrePacote(f){
+  if(!unrarVem)unrarVem=new Promise((ok,erro)=>{const sc=document.createElement('script');sc.src='lib/unrar/unrar.min.js?v=2.0.2';
+    sc.onload=()=>ok(window.OzzUnrar);sc.onerror=()=>{unrarVem=null;sc.remove();erro(new Error('não consegui carregar o leitor de .rar (sem internet?)'))};document.head.appendChild(sc)});
+  return unrarVem}
+const loteArqOk=n=>/\.(pdf|docx)$/i.test(n)&&!/(^|\/)(__MACOSX\/|\._)/.test(n)&&!/(^|\/)~\$/.test(n);
+async function lotePacote(f){
   const nome=String(f.name||''),out=[];
   if(/\.zip$/i.test(nome)||/zip/.test(f.type||'')){
     const Z=await lfJSZip(),z=await Z.loadAsync(await f.arrayBuffer());
-    for(const n of Object.keys(z.files).sort()){const x=z.files[n];if(x.dir||!astTermoArq(n))continue;
+    for(const n of Object.keys(z.files).sort()){const x=z.files[n];if(x.dir||!loteArqOk(n))continue;
       out.push(new File([await x.async('uint8array')],n.split('/').pop(),{type:/\.pdf$/i.test(n)?'application/pdf':''}))}
   }else{
-    const U=await astUnrarLib(),r=await fetch('lib/unrar/unrar.wasm?v=2.0.2');if(!r.ok)throw new Error('não consegui carregar o leitor de .rar');
+    const U=await unrarLib(),r=await fetch('lib/unrar/unrar.wasm?v=2.0.2');if(!r.ok)throw new Error('não consegui carregar o leitor de .rar');
     let L;
     try{const ex=await U.createExtractorFromData({wasmBinary:await r.arrayBuffer(),data:await f.arrayBuffer()});L=[...ex.extract().files]}
     catch(e){const m=String(e&&(e.reason||e.message)||e);throw new Error(/pass|senha|ERAR_MISSING_PASSWORD|BAD_PASSWORD/i.test(m)?'o .rar tem senha: descompacte no computador e escolha os arquivos':'não consegui abrir o .rar ('+m+')')}
-    L.filter(x=>!x.fileHeader.flags.directory&&x.extraction&&astTermoArq(x.fileHeader.name)).sort((a,b)=>a.fileHeader.name.localeCompare(b.fileHeader.name))
+    L.filter(x=>!x.fileHeader.flags.directory&&x.extraction&&loteArqOk(x.fileHeader.name)).sort((a,b)=>a.fileHeader.name.localeCompare(b.fileHeader.name))
       .forEach(x=>out.push(new File([x.extraction],x.fileHeader.name.split(/[\\/]/).pop(),{type:/\.pdf$/i.test(x.fileHeader.name)?'application/pdf':''})));
   }
   if(!out.length)throw new Error('nenhum PDF ou Word dentro');
   return out}
-$('asAvArq').onchange=async e=>{let F=[...e.target.files];e.target.value='';if(!F.length)return;await astLoteLer();
+$('asAvArq').onchange=async e=>{let F=[...e.target.files];e.target.value='';if(!F.length)return;await zapLoteLer();
   const st=$('asAvSt'),erros=[];let i=0,rep=0;
   // abre os .zip/.rar: a lista passa a ter os termos de dentro
   const soltos=[];for(const f of F){if(!/\.(zip|rar)$/i.test(f.name)){soltos.push(f);continue}
     st.textContent='⏳ Abrindo '+f.name+'…';
-    try{soltos.push(...await astAbrePacote(f))}catch(err){erros.push(f.name+': '+err.message)}}
+    try{soltos.push(...await lotePacote(f))}catch(err){erros.push(f.name+': '+err.message)}}
   F=soltos;
   for(const f of F){i++;st.textContent='⏳ Lendo '+i+' de '+F.length+': '+f.name+(/\.docx$/i.test(f.name)?' (passando o Word para PDF, pode levar alguns segundos)':'')+'…';
     // o mesmo arquivo de novo (mesmo nome e tamanho, solto ou dentro de um .zip/.rar): não repete
-    const nomeP=f.name.replace(/\.(pdf|docx)$/i,'')+'.pdf';if(astLote.docs.some(x=>x.nomeArq===nomeP&&x.orig===f.size)){rep++;continue}
-    try{astLote.docs.push(await astLoteArquivo(f))}catch(err){erros.push(f.name+': '+err.message)}}
-  if(!astLote.tit&&$('asAvTit').value.trim())astLote.tit=$('asAvTit').value.trim();
-  const ok=await astLoteGuardar();
-  st.textContent=(rep?rep+(rep===1?' arquivo já estava':' arquivos já estavam')+' na lista (não repeti). ':'')+(erros.length?'⚠️ Não entrou: '+erros.join(' · '):'')+(ok?'':' ⚠️ Este navegador não guardou o lote: envie antes de fechar a página.');
+    const nomeP=f.name.replace(/\.(pdf|docx)$/i,'')+'.pdf';if(zapLote.docs.some(x=>x.nomeArq===nomeP&&x.orig===f.size)){rep++;continue}
+    try{zapLote.docs.push(await zapLoteArquivo(f))}catch(err){erros.push(f.name+': '+err.message)}}
+  if(!zapLote.tit&&$('asAvTit').value.trim())zapLote.tit=$('asAvTit').value.trim();
+  const ok=await zapLoteGuardar();
+  st.textContent=(rep?rep+(rep===1?' arquivo já estava':' arquivos já estavam')+' na lista (não repeti). ':'')+(erros.length?'⚠️ Não entrou: '+erros.join(' · '):'')+(ok?'':' ⚠️ Este navegador não guardou a lista: envie antes de fechar a página.');
   asAvRender()};
-$('asAvIr').onclick=async()=>{await astLoteLer();const L=astLote.docs,t=$('asAvTit').value.trim();
+$('asAvIr').onclick=async()=>{await zapLoteLer();const L=zapLote.docs,t=$('asAvTit').value.trim(),b=$('asAvIr');
   if(!L.length){alert('Junte pelo menos um termo.');return}
   if(t.length<3){alert('Informe o nome de quem assina (ou uma descrição).');$('asAvTit').focus();return}
-  astLote.tit=t;astLoteGuardar();
-  const todosPortal=L.every(x=>x.ja);   // termo do portal já sai com a assinatura da OZZ (imagem): a OZZ assinar na Asten fica opcional
-  await astCarregar();
-  astAbrir('',asRender,{lote:true,depois:asRender,doPortal:todosPortal,titulo:t.slice(0,120),nomeArq:L[0].nomeArq,b64:L[0].b64,
-    docs:L.map(x=>({id:x.id,nomeArq:x.nomeArq,b64:x.b64,ja:!!x.ja,ozz:!!x.ozz,desc:x.desc||''})),marcas:{cliente:1,ozz:L.some(x=>x.ozz)?1:0},cli:astLote.cli||{nome:t,email:'',cel:''}})};
-/* devolve o termo em PDF ao pedido do vendedor (fica "Aguardando assinatura"); serve para o PDF gerado e para um corrigido */
+  zapLote.tit=t;b.disabled=true;
+  try{for(const x of L)if(!x.pos)try{x.pos=(await assinLinhas(b64ToBuf(x.b64))).pos}catch(e){x.pos=[]}   // juntados na versão anterior: sem as linhas medidas
+    zapLoteGuardar();await zapAbrir({avulso:true,lote:true,titulo:t.slice(0,120),docs:L,cli:zapLote.cli||{nome:t,email:'',cel:''}},asRender)}finally{b.disabled=false}};
 /* a proposta salva com esse número (usa a lista já lida na tela Propostas salvas, ou lê da planilha) */
 async function propostaDoNumero(num){
   num=String(num||'').trim();if(!num)return null;
@@ -12768,19 +12864,33 @@ async function propostaDoNumero(num){
   if(!r||!r.ok)throw new Error((r&&r.erro)||'não consegui ler as propostas');
   ps.lista=r.propostas||[];ps.hoje=r.hoje;return acha()||null;
 }
-/* a proposta (aditivo) em PDF, separada do termo: vai como 2º documento no mesmo envelope da Asten. {b64} ou {erro}
-   (desligado por enquanto: PROPOSTA_NA_ASSINATURA = false devolve {desligada:true}) */
-async function propostaPdfParaAssinar(num){
-  if(!PROPOSTA_NA_ASSINATURA)return {desligada:true};   // por enquanto só o termo vai para assinatura
+/* a proposta em PDF com o lugar da assinatura do cliente: vai junto com o termo, no mesmo link. {b64,pos} ou {erro} */
+async function propostaParaAssinar(num){
   try{const p=await propostaDoNumero(num);if(!p)return {erro:'a proposta nº '+(num||'?')+' não está nas propostas salvas'};
-    return {b64:await lerB64(await propostaPdfLocal({...propVSalvaGrupo(p),_asten:true}))}}
+    const buf=await (await propostaPdfLocal({...propVSalvaGrupo(p),_assina:true})).arrayBuffer();let pos=[];
+    try{pos=(await assinLinhas(buf)).pos}catch(e){console.warn('linhas de assinatura',e)}
+    return {b64:bufToB64(buf),pos}}
   catch(e){return {erro:'não consegui gerar o PDF da proposta ('+e.message+')'}}
+}
+/* Devolve o termo em PDF ao pedido do vendedor (fica "Aguardando assinatura"): o PDF gerado ou um corrigido. Vão junto a proposta em PDF e o
+   lugar da assinatura em cada folha, para quem envia não precisar abrir o termo. Se o cliente já está com um link deste pedido, pergunta antes:
+   trocar o termo cancela aquele envio. Devolve {r: resposta da planilha, txt: o que dizer da proposta e do envio cancelado} */
+async function termoParaPedido(numero,b64,nome,diz,multi){
+  if(!multi&&b64.length*.75>10485760)return {r:{ok:false,erro:'este PDF passa de 10 MB, o limite da ZapSign: salve uma versão menor e envie de novo'},txt:''};
+  diz=diz||(()=>{});diz('Gerando a proposta em PDF…');
+  const pp=await propostaParaAssinar(numero);let pos=[];
+  if(!multi)try{pos=(await assinLinhas(b64ToBuf(b64))).pos}catch(e){console.warn('linhas de assinatura',e)}
+  diz('Devolvendo ao vendedor…');
+  const q={numero,b64,nome,pos,proposta:pp.b64||'',posProposta:pp.pos||[]};let r=await sheetApi('ped_termo_pdf',{pedido:q},{espera:180000});
+  if(r&&!r.ok&&r.envioAberto)r=confirm('⚠️ O cliente já está com o link para assinar este termo (enviado em '+r.envioAberto.em+(r.envioAberto.por?' por '+r.envioAberto.por:'')+').\n\nSe trocar o termo, esse link para de valer e é preciso enviar de novo (os documentos contam outra vez no plano da ZapSign).\n\nTrocar o termo mesmo assim?')
+    ?await sheetApi('ped_termo_pdf',{pedido:{...q,cancelarEnvio:true}},{espera:180000}):{ok:false,erro:'você escolheu não trocar: o link que está com o cliente continua valendo'};
+  return {r,txt:!r||!r.ok?'':(r.proposta?(multi?' A proposta ficou no pedido, em PDF separado, para assinar também.':' A proposta foi junto: o cliente assina os dois documentos num link só.'):' ⚠️ A proposta não foi junto ('+(pp.erro||'a planilha não guardou o PDF')+')'+(multi?'.':': o portal tenta gerar de novo na hora de enviar.'))+(r.envio?' '+r.envio:'')}
 }
 /* pedido múltiplo: quanto falta e os botões (só devolve quando todas as UCs têm o termo) */
 function termoMultiTxt(){const m=termoPdf&&termoPdf.multi;if(!m)return '';const uc=String(termoPdf.uc||'');
   return ' 📑 Pedido com <b>'+m.ucs.length+' UCs</b>: termo '+(uc?'da UC '+anaEsc(uc)+' ':'')+'guardado no pedido ('+(m.ucs.length-m.faltam.length)+' de '+m.ucs.length+').'
     +(m.faltam.length?' Falta'+(m.faltam.length>1?'m':'')+' a'+(m.faltam.length>1?'s':'')+' UC'+(m.faltam.length>1?'s':'')+' <b>'+anaEsc(m.faltam.join(', '))+'</b>: busque a proposta de novo e escolha a UC. Os termos voltam ao vendedor juntos, num PDF só, quando todas as UCs tiverem o termo.'
-      :' Todas as UCs têm o termo: <b>✅ Está tudo certo</b> junta os '+m.ucs.length+' termos num PDF só e devolve ao vendedor (sem a Asten).')}
+      :' Todas as UCs têm o termo: <b>✅ Está tudo certo</b> junta os '+m.ucs.length+' termos num PDF só e devolve ao vendedor.')}
 function termoMultiBotoes(){const m=termoPdf&&termoPdf.multi;if(!m)return;
   $('tmRetOk').disabled=!!m.faltam.length;
   $('tmRetOk').querySelector('small').textContent=m.faltam.length?'Falta o termo de '+m.faltam.length+' UC'+(m.faltam.length>1?'s':'')+': os termos voltam juntos':'Junta os termos das '+m.ucs.length+' UCs num PDF só e envia ao vendedor';
@@ -12796,22 +12906,15 @@ async function termoDevolver(pdf,corrigido){
       if(!g||!g.ok||!g.multi)throw new Error((g&&g.erro)||'não consegui guardar o termo corrigido');m.faltam=g.faltam||[]}
     if(m.faltam.length){st.innerHTML='✅ Termo corrigido guardado no pedido.'+termoMultiTxt();termoMultiBotoes();up.classList.remove('disabled');$('tmRetAlt').disabled=false;return}
     const b64=await pdJuntarTermos(m,(i,n)=>{st.textContent='⏳ Juntando os termos das UCs ('+i+' de '+n+')…'});
-    if(PROPOSTA_NA_ASSINATURA)st.textContent='⏳ Gerando o PDF da proposta (fica no pedido, em arquivo separado)…';
-    const pp=await propostaPdfParaAssinar(termoPdf.numero);
-    st.textContent='⏳ Devolvendo os termos ao vendedor…';
-    const r=await sheetApi('ped_termo_pdf',{pedido:{numero:termoPdf.numero,b64,nome:pdNomeTermos(m),proposta:pp.b64||''}},{espera:120000});
-    if(r&&r.ok&&!r.semPedido){st.innerHTML='✅ Os <b>'+m.ucs.length+' termos</b> foram devolvidos ao vendedor num PDF só: o pedido está <b>Aguardando assinatura</b>. Pedido com várias UCs <b>não vai pela Asten</b>: o cliente assina à mão (ou pelo gov.br) e o vendedor devolve em <b>🖊️ Assinado manualmente</b>.';
+    const {r,txt}=await termoParaPedido(termoPdf.numero,b64,pdNomeTermos(m),t=>{st.textContent='⏳ '+t},true);
+    if(r&&r.ok&&!r.semPedido){st.innerHTML='✅ Os <b>'+m.ucs.length+' termos</b> foram devolvidos ao vendedor num PDF só: o pedido está <b>Aguardando assinatura</b>. Com várias UCs, o cliente assina à mão (ou pelo gov.br) e o vendedor devolve em <b>🖊️ Assinado manualmente</b>.'+anaEsc(txt);
       $('tmRet').classList.add('hidden');try{pd.lista=null;sinoRender()}catch(e){}return}
     throw new Error((r&&r.erro)||(r&&r.semPedido?'pedido não encontrado':'sem resposta da planilha'));
   }catch(e){st.textContent='⚠️ Não consegui devolver: '+e.message+'. Tente de novo.';termoMultiBotoes();up.classList.remove('disabled');$('tmRetAlt').disabled=false;return}
   try{
     const nome=corrigido?termoPdf.nome.replace(/\.pdf$/i,' (corrigido).pdf'):termoPdf.nome;
-    if(PROPOSTA_NA_ASSINATURA)st.textContent='⏳ Gerando o PDF da proposta (vai junto, em arquivo separado)…';
-    const pp=await propostaPdfParaAssinar(termoPdf.numero);
-    st.textContent='⏳ Devolvendo o termo ao vendedor…';
-    const r=await sheetApi('ped_termo_pdf',{pedido:{numero:termoPdf.numero,b64:await lerB64(pdf),nome,proposta:pp.b64||''}},{espera:120000});
-    if(r&&r.ok&&!r.semPedido){st.innerHTML='✅ Termo '+(corrigido?'corrigido ':'')+'devolvido ao vendedor: o pedido está <b>Aguardando assinatura</b>. O vendedor foi avisado e envia para o cliente assinar pela <b>✍️ Asten</b>.'
-      +(r.proposta?' A <b>proposta nº '+anaEsc(termoPdf.numero)+'</b> vai no mesmo envelope, como 2º documento.':pp.desligada?'':' <span style="color:var(--err)">⚠️ Sem a proposta: '+anaEsc(pp.erro||'o script ainda não foi atualizado')+'.</span>');
+    const {r,txt}=await termoParaPedido(termoPdf.numero,await lerB64(pdf),nome,t=>{st.textContent='⏳ '+t});
+    if(r&&r.ok&&!r.semPedido){st.innerHTML='✅ Termo '+(corrigido?'corrigido ':'')+'devolvido ao vendedor: o pedido está <b>Aguardando assinatura</b>. O vendedor foi avisado e manda para o cliente em <b>✍️ Enviar para assinar</b>.'+anaEsc(txt);
       $('tmRet').classList.add('hidden');try{pd.lista=null;sinoRender()}catch(e){}return}
     if(r&&r.ok){st.textContent='Não há pedido do vendedor para esta proposta. Baixe o PDF e mande ao cliente.';$('tmRet').classList.add('hidden');return}
     st.textContent='⚠️ Não consegui devolver: '+((r&&r.erro)||'sem resposta da planilha')+'. Tente de novo.';
@@ -12882,11 +12985,11 @@ $('tmFile').addEventListener('change',async()=>{
 });
 $('tmReset').onclick=()=>{try{localStorage.removeItem('ozz_termo_tpl')}catch(e){}termoMem=null;$('tmErr').style.display='none';termoModelUI()};
 termoModelUI();
-/* Marcadores invisíveis (texto branco de 1 pt) nas linhas de assinatura do cliente, para a Asten pôr o campo de assinatura ali:
+/* Marcas invisíveis (texto branco de 1 pt) nas linhas de assinatura do cliente, para o portal medir onde a assinatura entra (assinLinhas):
    {{cliente#1}} acima do nome do cliente (fim do termo) e abaixo de "Outorgante – Consorciado" (procuração do Anexo I).
-   As linhas da OZZ já têm a imagem da assinatura no modelo; a OZZ assina na Asten e aparece na página de certificado.
-   Usa as linhas em branco que o modelo já tem (não muda o desenho do termo); na assinatura não aparecem. */
-function termoAncorasAsten(xml){
+   As linhas da OZZ já têm a imagem da assinatura no modelo; se a OZZ também assinar, a dela sai na página de assinaturas.
+   Usa as linhas em branco que o modelo já tem (não muda o desenho do termo). */
+function termoMarcasAssina(xml){
   const P=[];xml.replace(/<w:p[ >](?:(?!<\/w:p>).)*?<\/w:p>|<w:p\/>/gs,(m,i)=>{P.push({i,m,t:(m.match(/<w:t[^>]*>[^<]*/g)||[]).map(x=>x.replace(/<w:t[^>]*>/,'')).join('').trim()});return m});
   const vazio=k=>k>=0&&k<P.length&&!P[k].t&&!/<w:drawing|<w:tbl/.test(P[k].m);
   const antes=k=>{for(let j=k-1;j>=Math.max(0,k-4);j--)if(vazio(j))return j;return -1};
@@ -12930,8 +13033,8 @@ function termoAssinaturaJunto(xml){
 }
 /* Linhas de assinatura sempre na mesma altura: no modelo, OZZ e Consorciado ficam na mesma linha da tabela, presas por baixo; quando o
    nome do cliente quebra em 2 linhas, a coluna dele fica mais alta e a linha de assinatura sobe. Aqui a linha da tabela vira duas:
-   em cima o espaço da assinatura (imagem da OZZ / espaço do cliente com a marca da Asten), preso por baixo; embaixo a linha + nome,
-   CNPJ e papel, presos por cima. Roda depois das marcas da Asten (a marca fica no espaço de cima, logo acima da linha). */
+   em cima o espaço da assinatura (imagem da OZZ / espaço do cliente com a marca da assinatura), preso por baixo; embaixo a linha + nome,
+   CNPJ e papel, presos por cima. Roda depois das marcas da assinatura (a marca fica no espaço de cima, logo acima da linha). */
 function termoAssinaturaAlinhada(xml){
   const iCons=xml.indexOf('(Consorciado)');if(iCons<0)return xml;
   let t0=-1;xml.slice(0,iCons).replace(/<w:tr[ >]/g,(m,i)=>{t0=i;return m});
@@ -12966,7 +13069,7 @@ async function buildTermo(){
     return /^\s*E-?\s?mail[^:]*:\s*_*\s*$/i.test(t)?'':p});
   xml=xml.replace(/<w:tc>((?:<w:tcPr>(?:(?!<\/w:tcPr>).)*<\/w:tcPr>)?)<\/w:tc>/gs,'<w:tc>$1<w:p/></w:tc>');   // célula não pode ficar sem parágrafo
   xml=termoAssinaturaJunto(xml);
-  xml=termoAncorasAsten(xml);
+  xml=termoMarcasAssina(xml);
   xml=termoAssinaturaAlinhada(xml);
   z.file('word/document.xml',xml);
   return z.generate({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
