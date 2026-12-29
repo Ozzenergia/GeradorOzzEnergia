@@ -9730,7 +9730,7 @@ async function zapAbrir(alvo,depois){
   $('zsSoFaz').hidden=!faz;$('zsCodigo').value=p.codigo||'';$('zsCpf').checked=!!p.cpf;$('zsFoto').checked=!!p.foto;$('zsSelfie').checked=!!p.selfie;
   const fora=av&&!j.docs.filter(d=>d.t!=='proposta').every(d=>d.ja);   // termo feito fora do portal: sem a assinatura da OZZ
   j.doPortal=!fora;$('zsOzz').checked=fora||(!av&&!!p.ozzAssina);$('zsOzz').disabled=fora;$('zsOzzNome').value=p.nome||'';$('zsOzzEmail').value=p.email||'';
-  $('zsOzzNota').textContent=fora?'Há termo feito fora do portal, sem a assinatura da OZZ: ela precisa assinar também.':'O termo do portal já sai com a assinatura da OZZ: desmarcado, só o cliente assina.';
+  $('zsOzzNota').textContent=fora?'Há termo feito fora do portal, sem a assinatura da OZZ: ela precisa assinar também.':'O termo e a proposta do portal já saem com a assinatura da OZZ: desmarcado, só o cliente assina.';
   if(fora)$('zsMais').open=true;
   $('zsCampos').hidden=false;$('zsMsg').textContent='';$('zsOk').disabled=!j.modo||!!r.aberto;zapDocs(j);zapCanais();
   if(!r.aberto)j.fila=zapPrepara(j);
@@ -9900,8 +9900,7 @@ async function assinLinhas(buf){
       if(nome){caixa(q,nome.cx,null,Math.min(m.y+10,nome.top-2));return}
       const tit=T.filter(l=>l.bot<=m.y&&m.y-l.bot<=90&&l.x0<=m.x0+10&&l.x1>m.x0).sort((a,b)=>b.bot-a.bot)[0];   // procuração: o espaço embaixo do título
       if(tit)caixa(q,0,tit.x0,null,tit.bot+4);else caixa(q,0,m.x0,m.y+10)});
-    if(aceite){   // a proposta: a linha da OZZ fica em branco (só é usada se a OZZ também assinar)
-      const o=T.find(l=>/^OZZ ENERGIA LTDA\.?$/i.test(l.t));if(o&&!M.some(m=>/\{\{ozz/i.test(m.k)))emCima('ozz',o);
+    if(aceite){   // a proposta: a linha da OZZ já sai assinada (imagem no modelo); se a OZZ também assinar, a dela sai na página de assinaturas
       if(!portal){const d=T.find(l=>/^(CPF|CNPJ):?[\d.\/-]+$/i.test(l.k)&&!/48\.?513\.?829/.test(l.k)),nm=d&&T.filter(l=>l.bot<=d.top+2&&Math.abs(l.cx-d.cx)<30).sort((a,b)=>b.bot-a.bot)[0];
         if(nm)caixa('cliente',nm.cx,null,nm.y-17)}   // no modelo, a linha fica 17 pt acima do nome
       return}
