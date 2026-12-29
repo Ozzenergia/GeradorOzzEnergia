@@ -84,6 +84,9 @@ const COLS_PROPOSTAS = ['Data/hora', 'Nº proposta', 'Consultor', 'Cliente', 'CP
   'Fantasia',
   // 12/2026: proposta com várias UCs do mesmo cliente (uma linha por UC, todas com o mesmo número): "3 UCs: 1.569…, 2.262…, …"
   'UCs da proposta'];
+/* Validade da proposta em dias: a mesma da última folha do modelo padrão, onde o texto é fixo ("tem a validade de 20 dias").
+   Mudou uma, mude a outra (no site: PROP_VALIDADE). */
+const PROP_VALIDADE_DIAS = 20, PROP_MODELO_PADRAO = 'Padrão OZZ';
 /* Desconto especial (versão 85): o vendedor negocia e avisa; com a liberação da diretoria, o Admin (ou o TI) faz a proposta
    no login dele com o plano "Especial" e um % maior (até DESC_ESPECIAL_MAX), podendo deixá-la no nome do vendedor. */
 const PLANO_ESPECIAL = 'Especial';
@@ -707,8 +710,8 @@ function registrarProposta(d, usuario) {
     const numero = prefixo + String(prox);
     cfg.getRange('B1').setValue(prox + 1);
     completaCabecalho_(sh, COLS_PROPOSTAS);
-    // validade: o dia em que a proposta deixa de valer (data de hoje + dias de validade da tela da proposta)
-    const validadeDias = Math.max(1, Math.min(365, parseInt(d.validade_dias, 10) || 10));
+    // validade: o dia em que a proposta deixa de valer (hoje + os dias escritos na folha; modelo importado: os dias da tela da proposta)
+    const validadeDias = d.modelo === PROP_MODELO_PADRAO ? PROP_VALIDADE_DIAS : Math.max(1, Math.min(365, parseInt(d.validade_dias, 10) || PROP_VALIDADE_DIAS));
     const hj = new Date(), validaAte = new Date(hj.getFullYear(), hj.getMonth(), hj.getDate() + validadeDias, 12);
     // 12/2026: proposta com várias UCs do mesmo cliente: uma linha por UC (com o consumo, o custo, a economia e o histórico
     // dela), todas com o mesmo número; a coluna "UCs da proposta" lista todas. O Termo de Adesão continua sendo um por UC.
@@ -1820,7 +1823,9 @@ function buscarPorUC(uc, numero) {
 /**
  * Propostas salvas (aba Propostas), da mais nova para a mais antiga, com todas as colunas e a validade.
  * Vendedor vê só as dele (coluna Consultor = nome do usuário); os outros perfis veem todas.
- * Proposta antiga sem "Válida até" usa a data + 10 dias (marcada como estimada).
+ * Proposta antiga sem "Válida até" usa a data + 20 dias (marcada como estimada).
+ * Até 12/2026 o portal gravava 10 dias, mas a folha do modelo padrão sempre disse 20: essas aparecem com os 20 da folha
+ * (a planilha fica como está; modelo importado e "Válida até" mudada à mão na planilha valem como estão gravados).
  */
 function propostasListar(usuario) {
   const sh = SpreadsheetApp.getActive().getSheetByName(ABA_PROPOSTAS);
@@ -1828,7 +1833,7 @@ function propostasListar(usuario) {
   const v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues(), cab = v[0].map(x => String(x).trim());
   const tz = 'America/Sao_Paulo', norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
   const soMinhas = usuario && usuario.perfil === 'vendedor', eu = norm(usuario && usuario.nome);
-  const iDt = cab.indexOf('Data/hora'), iCons = cab.indexOf('Consultor'), iVal = cab.indexOf('Válida até'), iDias = cab.indexOf('Validade (dias)');
+  const iDt = cab.indexOf('Data/hora'), iCons = cab.indexOf('Consultor'), iVal = cab.indexOf('Válida até'), iDias = cab.indexOf('Validade (dias)'), iMod = cab.indexOf('Modelo');
   const hoje = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   const out = [];
   for (let r = v.length - 1; r >= 1; r--) {
@@ -1840,17 +1845,22 @@ function propostasListar(usuario) {
       if (!c) return; const x = row[j];
       o[c] = x instanceof Date ? Utilities.formatDate(x, tz, c === 'Data/hora' ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy') : (x == null ? '' : String(x).trim());
     });
-    const dt = row[iDt] instanceof Date ? row[iDt] : null;
+    const dt = row[iDt] instanceof Date ? row[iDt] : null, mais = n => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n, 12);
     let ate = iVal >= 0 ? row[iVal] : '', est = false;
     if (!(ate instanceof Date)) {
       const m = String(ate || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/);
       if (m) ate = new Date(+m[3], +m[2] - 1, +m[1], 12);
-      else if (dt) { ate = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 10, 12); est = true; }
+      else if (dt) { ate = mais(PROP_VALIDADE_DIAS); est = true; }
       else ate = null;
+    }
+    const dias = parseInt(row[iDias], 10);
+    if (dt && ate && dias < PROP_VALIDADE_DIAS && String(row[iMod]).trim() === PROP_MODELO_PADRAO && ate.toDateString() === mais(dias).toDateString()) {
+      ate = mais(PROP_VALIDADE_DIAS);
+      o['Validade (dias)'] = String(PROP_VALIDADE_DIAS); o['Válida até'] = Utilities.formatDate(ate, tz, 'dd/MM/yyyy');
     }
     const ateIso = ate ? Utilities.formatDate(ate, tz, 'yyyy-MM-dd') : '';
     out.push({ linha: r + 1, d: o, criada: dt ? Utilities.formatDate(dt, tz, 'yyyy-MM-dd') : '', ate: ateIso, estimada: est,
-      dias: iDias >= 0 ? String(row[iDias] || '') : '', vencida: !!ateIso && ateIso < hoje });
+      dias: o['Validade (dias)'] || '', vencida: !!ateIso && ateIso < hoje });
   }
   // pedido de termo e termo já feito de cada proposta
   try { const ped = {}; pedLer_().forEach(x => { ped[x.numero] = x; }); out.forEach(p => { const x = ped[p.d['Nº proposta']]; if (x) p.pedido = { id: x.id, sit: x.sit, em: x.em, resp: x.resp, por: x.por, termo: x.temAssinado ? 'assinado' : x.temTermoPdf ? 'termo' : x.temTermoGerado ? 'gerado' : '' }; }); } catch (e) {}
