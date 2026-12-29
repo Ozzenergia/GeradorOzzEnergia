@@ -2126,6 +2126,12 @@ function relFluxo_() {
   return out;
 }
 
+/** A FATURAS GERADOR ganhou o ano no nome ("FATURAS GERADOR 2026"): abas['FATURAS GERADOR'] passa a ser a mais nova. A "Copia" não entra. */
+function abaFatGerador_(abas) {
+  const k = Object.keys(abas).filter(n => /^FATURAS GERADOR \d{4}$/.test(n)).sort().pop();
+  if (k && !abas['FATURAS GERADOR']) abas['FATURAS GERADOR'] = abas[k];
+}
+
 function lerFluxo() {
   const id = idPlanilhaControle_();
   if (!id) return { ok: false, erro: 'a planilha de controle não está configurada (Config!B4)' };
@@ -2137,7 +2143,7 @@ function lerFluxo() {
   const iso = d => Utilities.formatDate(d, tz, 'yyyy-MM-dd');
   const num = x => typeof x === 'number' && isFinite(x) ? Math.round(x * 100) / 100 : null;
   const avisos = [];
-  const abas = {}; ss.getSheets().forEach(a => { abas[N(a.getName())] = a; });
+  const abas = {}; ss.getSheets().forEach(a => { abas[N(a.getName())] = a; }); abaFatGerador_(abas);
   const anoPara = mes => { const cm = agora.getMonth(), cy = agora.getFullYear(); return mes > cm + 1 ? cy - 1 : cy; };
 
   // --- usinas cujo investidor paga a própria conta (só leitura da FATURAS GERADOR)
@@ -6361,7 +6367,7 @@ function lerCobrancas(ssAberta) {
   const num = x => typeof x === 'number' && isFinite(x) ? Math.round(x * 100) / 100 : null;
   const am = (y, m) => y + '-' + String(m).padStart(2, '0');
   const avisos = [];
-  const abas = {}; ss.getSheets().forEach(a => { abas[N(a.getName())] = a; });
+  const abas = {}; ss.getSheets().forEach(a => { abas[N(a.getName())] = a; }); abaFatGerador_(abas);
 
   /* ---------- CLIENTES: dados do cliente e UC antiga → nova ---------- */
   const cad = {}, ucNova = {};
@@ -8545,7 +8551,7 @@ function lerProgramacao(ssAberta) {
   const doc4 = x => { const d = typeof x === 'number' ? (x > 0 ? String(Math.round(x)).padStart(4, '0') : '') : String(x == null ? '' : x).replace(/\D/g, ''); return d.length >= 4 ? d.slice(0, 4) : ''; };
   for (let i = 1; i < v.length; i++) {
     const r = v[i], nome = txt(r, C.nome);
-    if (!nome) continue;
+    if (!nome || up(txt(r, C.sit)) === 'SUBSTITUIDA') continue;   // a RGE corrigiu e mandou outra conta: só a nova conta a pagar
     const mes = C.mes < 0 ? '' : (r[C.mes] instanceof Date ? Utilities.formatDate(r[C.mes], tz, 'MM/yyyy') : String(r[C.mes] || '').trim());
     const link = txt(r, C.link);
     base.contas.push({ linha: i + 1, nome: nome, uc: txt(r, C.uc), ucAntiga: txt(r, C.ucAnt), cidade: txt(r, C.cidade), mes: mes,
