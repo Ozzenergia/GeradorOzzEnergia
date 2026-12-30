@@ -10185,12 +10185,21 @@ function pastaDe_(arq, ps) {
   }
   return null;
 }
+/** Como pastaDe_, para o arquivo que o portal acabou de entregar ao navegador. Numa pasta que é da própria pessoa (não a que o site criou),
+ *  o Google acha e abre os arquivos, mas pode não dizer em que pasta eles estão: vale a pasta em que pastasPegar_ achou o arquivo. */
+function pastaPega_(arq, ps) {
+  let p = null, temPai = false;
+  try { p = pastaDe_(arq, ps); temPai = p || arq.getParents().hasNext(); } catch (e) {}
+  if (p || temPai) return p;   // tem pasta, e não é da equipe: tiraram de lá
+  const id = CacheService.getScriptCache().get('pdon_' + arq.getId());
+  return id && ps.filter(x => x.id === id)[0] || null;
+}
 /** Tira o arquivo da pasta da pessoa, depois que ele já foi anotado em Faturas Importadas. false = continua lá (o portal pula e tenta tirar de novo). */
 function pastaRetirar_(arq, memo) {
   try { arq.setTrashed(true); if (arq.isTrashed()) return true; } catch (e) {}   // só o dono do arquivo manda para a lixeira
   memo = memo || {};
   try { arq.moveTo(memo.lidas = memo.lidas || subpasta_(pastaEntrada_(true), PASTA_LIDAS_NOME)); return true; }
-  catch (e) { console.warn('Pastas: não consegui tirar "' + arq.getName() + '": ' + e.message); return false; }
+  catch (e) { memo.presos = (memo.presos || 0) + 1; console.warn('Pastas: não consegui tirar "' + arq.getName() + '": ' + e.message); return false; }
 }
 
 /** O painel das pastas, no Leitor. */
@@ -10249,7 +10258,10 @@ function pastasPegar_(usuario) {
       if (lote.length >= PASTA_LOTE_ || (lote.length && bytes + tam > PASTA_LOTE_BYTES_)) break;
       x.tam = tam; bytes += tam; lote.push(x); pega[ch(x)] = eu || '1';
     }
-    if (lote.length) cache.putAll(pega, PASTA_RESERVA_S_);
+    if (lote.length) {
+      cache.putAll(pega, PASTA_RESERVA_S_);
+      const don = {}; lote.forEach(x => { don['pdon_' + x.id] = x.p.id; }); cache.putAll(don, 3600);   // em que pasta estava: pastaPega_
+    }
     out.resta = soltos.length - lote.length; out.outros = livres.length - soltos.length;   // outros = já estão sendo lidos em outro computador
   } finally { lock.releaseLock(); }
   const falhas = [], solta = [];
@@ -10315,7 +10327,7 @@ function pastasGuardar_(d, usuario) {
   (Array.isArray(d.itens) ? d.itens : []).slice(0, 30).forEach(i => {
     const r = { id: String(i.id || ''), nome: '', quem: '', uc: '', mes: '', st: 'saiu', msg: '' }, f = i.fatura; out.itens.push(r);
     let arq; try { arq = DriveApp.getFileById(r.id); r.nome = arq.getName(); } catch (e) { return; }
-    const p = ja[r.id] ? null : pastaDe_(arq, ps); if (!p) return;   // outra pessoa já guardou, ou tiraram da pasta enquanto lia
+    const p = ja[r.id] ? null : pastaPega_(arq, ps); if (!p) return;   // outra pessoa já guardou, ou tiraram da pasta enquanto lia
     const x = { f: arq, id: r.id, p: p, r: r, i: i }; r.quem = p.nome;
     const mes = Number(dig(f && f.mes)), uc = String(f && f.uc || '').trim();
     if (!f || dig(uc).length < 7 || !(mes > 200001 && mes % 100 >= 1 && mes % 100 <= 12)) { falhas.push({ x: x, motivo: String(i.motivo || 'não achei a UC ou o mês de referência') }); return; }
@@ -10372,6 +10384,7 @@ function pastasGuardar_(d, usuario) {
   const foi = {}; out.itens.forEach(r => { if (r.st === 'naolida') foi['pfat_' + r.id] = '1'; });
   if (Object.keys(foi).length) cache.putAll(foi, PASTA_ESPERA_S_);
   if (parou) out.drive = parou;
+  if (memo.presos) out.presos = memo.presos;   // guardadas, mas o original não saiu da pasta: a conta do script não é Editora dela
   console.log('Pastas da equipe (' + (usuario.email || '?') + '): ' + out.itens.map(r => r.st).join(', '));
   return out;
 }
