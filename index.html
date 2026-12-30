@@ -4170,7 +4170,7 @@ async function pfVerificar(manual){
   const vez=pf.vez,saiu=()=>vez!==pf.vez;   // saiu do portal no meio: para e não mostra nada
   pf.lendo=true;store.set('ozz_pf_ver',Date.now());pfRender();
   const s={nova:0,completada:0,repetida:0,naolida:0,saiu:0},cad={n:0,sem:[],con:[]},meio=new Set(),dorme=ms=>new Promise(ok=>setTimeout(ok,ms));
-  let feitos=0,total=0,erro='',tenta=0,voltas=0,outros=0,aviso='',planErro='';
+  let feitos=0,total=0,erro='',tenta=0,voltas=0,outros=0,aviso='',planErro='',presos=0;
   if(manual)pfDiz('Abrindo as pastas…',{soPainel:true});
   try{
     while(!erro&&voltas++<400){
@@ -4189,7 +4189,7 @@ async function pfVerificar(manual){
       let g=await guarda();if(!g||!g.ok){await dorme(6000);g=await guarda()}   // caiu a internet no meio: repetir não duplica
       if(!g||!g.ok){erro=(g&&g.erro)||'sem resposta da planilha';break}
       let n=0;g.itens.forEach(r=>{if(r.st==='erro'||r.st==='depois'){meio.add(r.id);return}n++;s[r.st==='completada'&&meio.has(r.id)?'nova':r.st]++});
-      if(g.planilhaErro)planErro=g.planilhaErro;
+      if(g.planilhaErro)planErro=g.planilhaErro;presos+=g.presos||0;
       feitos+=n;cad.n+=g.cadastro||0;cad.sem.push(...(g.semCadastro||[]));cad.con.push(...(g.conectou||[]));
       if(g.drive){erro=g.drive;break}
       if(n)tenta=0;else if(++tenta>3)erro=(g.itens.find(r=>r.msg)||{}).msg||'a planilha está gravando outra coisa; tente daqui a pouco';else await dorme(8000);
@@ -4199,11 +4199,11 @@ async function pfVerificar(manual){
   pfRender();
   const entrou=s.nova+s.completada,mexeu=entrou+s.repetida+s.naolida+s.saiu;lfSemCad(cad.sem);const nSem=new Set(cad.sem.map(x=>lfDig(x.uc))).size;
   const txt=[entrou&&pfN(entrou,'fatura entrou','faturas entraram'),s.repetida&&pfN(s.repetida,'repetida descartada','repetidas descartadas'),s.naolida&&pfN(s.naolida,'não lida','não lidas')+' (motivo no Leitor, em Faturas não lidas guardadas)',s.saiu&&pfN(s.saiu,'já tinha entrado','já tinham entrado'),
-    cad.n&&'cadastro completado em '+pfN(cad.n,'cliente','clientes'),lfConectou(cad.con),nSem&&pfN(nSem,'UC sem cadastro','UCs sem cadastro')+' (cadastre pelo Leitor)',planErro&&'⚠️ a aba do mês não foi preenchida: '+planErro].filter(Boolean).join(' · ');
+    cad.n&&'cadastro completado em '+pfN(cad.n,'cliente','clientes'),lfConectou(cad.con),nSem&&pfN(nSem,'UC sem cadastro','UCs sem cadastro')+' (cadastre pelo Leitor)',planErro&&'⚠️ a aba do mês não foi preenchida: '+planErro,presos&&'⚠️ '+pfN(presos,'arquivo já guardado continua','arquivos já guardados continuam')+' na pasta: compartilhe a pasta como Editor com a conta do Google que publicou o script'].filter(Boolean).join(' · ');
   if(erro){   // na verificação automática, falha de internet ou planilha ocupada fica quieta: ela tenta de novo sozinha
     if(manual||mexeu||(/Drive/.test(erro)&&!pf.erroDito)){pf.erroDito=true;pfDiz('⚠️ Pastas: '+erro+(txt?' · antes disso: '+txt:'')+(mexeu||/Drive/.test(erro)?'. O que faltou continua nas pastas.':''),{fim:true,erro:true,fica:true,entrou})}
     else pfDiz('');
-  }else if(mexeu)pfDiz('✓ Pastas: '+txt,{fim:true,fica:!!s.naolida||!!planErro,entrou});
+  }else if(mexeu)pfDiz('✓ Pastas: '+txt,{fim:true,fica:!!s.naolida||!!planErro||!!presos,entrou});
   else pfDiz(manual?aviso||(outros?pfN(outros,'fatura já está sendo lida','faturas já estão sendo lidas')+' em outro computador.':'✓ Nada novo nas pastas.'):'',{soPainel:true});
   if(mexeu){pf.sujo=true;LIGA_QUEM.fatura.forEach(k=>{ligaVez[k]=(ligaVez[k]||0)+1})}
   if(pfNoLeitor())pfPainel();
