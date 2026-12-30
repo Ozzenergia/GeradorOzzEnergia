@@ -220,6 +220,8 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   - **Completar pela planilha de controle:** lê a aba INVESTIDORES e mostra antes de gravar: as usinas novas, os campos em branco que vai
     preencher, os acumulados e as diferenças. O que já está preenchido no portal só muda se for marcado. Já vêm marcadas as correções seguras:
     a UC nova que a RGE deu, a usina cadastrada duas vezes (com a UC antiga e com a nova) e o saldo do acumulado que tinha entrado como geração.
+    Avisa também quando o investidor de um cliente da CLIENTES (conectado ou a caminho) não é o nome de nenhuma usina: falta cadastrar a usina ou
+    acertar o nome, senão o cliente não entra no Rateio.
   - Trocou o número ou o nome da usina: as beneficiárias, o cadastro dos clientes e os rateios salvos acompanham. Usina **Inativa** ou
     **Cancelada** sai do Rateio. Só dá para excluir usina sem beneficiária e sem rateio salvo.
 - **Geração real das usinas:** o Leitor lê na tabela do medidor a "Energia Injetada" (na fatura da usina, é a geração do

@@ -9156,6 +9156,21 @@ function usAcompanha_(mem, B, trocas, ac) {
   return n;
 }
 
+/** O investidor escrito na CLIENTES que não é de nenhuma usina, da INVESTIDORES ou do portal: assim o cliente não entra no Rateio. Só quem está conectado ou a caminho. */
+function usSemUsina_(ss, inv) {
+  const tb = relColunas_(ss.getSheetByName('CLIENTES'), ['CLIENTE', 'INVESTIDOR', 'STATUS'], { nome: 'CLIENTE', inv: 'INVESTIDOR', st: 'STATUS' }); if (!tb || !tb.inv) return [];
+  const N = normAba_, t = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim(), I = usNomes_(), noPortal = usinaPorNome_(), por = {};
+  inv.lista.forEach(g => g.nomes.forEach(x => I.poe(x.nome, { ug: g.ug, ugA: g.ugA, nome: x.nome, ac: x.ac })));
+  tb.inv.forEach((x, i) => {
+    const quem = t(x), k = N(quem), nome = t(tb.nome[i]);
+    if (!nome || k.replace(/[^A-Z]/g, '').length < 3 || !/^(CONECTAD|(EM )?ANDAMENTO|CONTRATO|EM ASSINATURA)/.test(N(tb.st[i])) || I.acha(quem) || noPortal(quem)) return;
+    (por[k] = por[k] || { quem: quem, l: [] }).l.push(nome);
+  });
+  return Object.keys(por).map(k => {
+    const l = por[k].l, mais = l.length > 5 ? ' e mais ' + (l.length - 5) : '';
+    return por[k].quem + ': é o investidor de ' + l.slice(0, 5).join(', ') + mais + ' na aba CLIENTES, mas não é o nome de nenhuma usina (cadastre a usina ou acerte o nome)';
+  });
+}
 /** Botão "Completar pela planilha de controle": { } mostra o que falta e o que está diferente; { aplicar: true, vale: [chaves] } grava (usCompara_). */
 function usCompletar(d, usuario) {
   const id = idPlanilhaControle_(), erro = m => ({ ok: false, erro: m }), aplicar = !!d.aplicar; let ss;
@@ -9166,6 +9181,7 @@ function usCompletar(d, usuario) {
   if (lock && !lock.tryLock(20000)) return erro('a planilha está gravando agora; tente de novo em 1 minuto');
   try {
     const B = usBase_(), r = usCompara_(inv, B, aplicar ? (Array.isArray(d.vale) ? d.vale : []) : null, mem);
+    if (!aplicar) r.conferir = r.conferir.concat(usSemUsina_(ss, inv));
     if (aplicar) { usGrava_(B); ligFim_(mem); console.log('Usinas: completadas pela planilha de controle por ' + (usuario.email || '?') + ' (' + r.novas.length + ' novas, ' + r.campos + ' campos, ' + r.trocas + ' trocas)'); }
     return Object.assign({ ok: true, aplicado: aplicar }, r, aplicar ? usDados_(r.trocas > 0) : {});
   } finally { if (lock) lock.releaseLock(); }
