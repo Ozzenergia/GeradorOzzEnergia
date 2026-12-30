@@ -5662,6 +5662,8 @@ async function ratOp(dados,feito,bt,acao){
   if(!r||!r.ok){if(bt&&bt.isConnected){bt.disabled=false;bt.textContent=t}alert('⚠️ '+ratErroB(r));return}
   ratAplica(r,typeof feito==='function'?feito(r.n):feito);
 }
+/** Quanto o cliente usa por mês: a média dos últimos 12 meses ou, sem histórico, o último consumo que se conhece. */
+const ratUsa=l=>l.s12||l.consumo||0;
 /** Quem recebe do acumulado do investidor, por acumulado: o saldo e para quantos meses ele dá. Não entra no % do mês. */
 function ratAcum(M){
   const box=$('ratAcum'),E=anaEsc,g=[];
@@ -5669,10 +5671,10 @@ function ratAcum(M){
   box.hidden=!g.length;if(!g.length){box.innerHTML='';return}
   box.innerHTML=`<summary>🔋 ${M.acum.length===1?'1 cliente recebe':M.acum.length+' clientes recebem'} do acumulado, fora do rateio do mês</summary>`+g.map(x=>{const m=ratAcMeses(x.a,x.l);
     return `<p><b>${E(x.n)}</b>${x.a?` · ${+x.a.saldo>0?ratN(+x.a.saldo)+' kWh guardados'+(m==null?'':', dá para '+m):'sem o saldo no cadastro'} ${irBt('usina',x.a.ug,'ver no cadastro')}`:' <small>(este acumulado não está no cadastro da usina)</small>'}</p><ul>${
-    x.l.map(l=>`<li data-k="${l.k}"><b>${l.cad&&irPode('ficha')?irBt('ficha',l.cad.id,l.titular||l.cad.nome):E(l.titular||l.uc)}</b><small>UC ${E(l.uc)}${l.consumo?' · usa '+ratN(l.consumo)+' kWh por mês':''}${l.saldo?' · saldo na conta '+ratN(l.saldo)+' kWh':''}${l.cad&&ratCanc(l.cad.st)?' · cancelado':''}</small><span class="sp"></span>${rat.dados.cad?`<button type="button" class="vai" data-rat-mx="${l.b.l}">Mudar</button>`:''}</li>`).join('')}</ul>`}).join('');
+    x.l.map(l=>`<li data-k="${l.k}"><b>${l.cad&&irPode('ficha')?irBt('ficha',l.cad.id,l.titular||l.cad.nome):E(l.titular||l.uc)}</b><small>UC ${E(l.uc)}${ratUsa(l)?' · usa '+ratN(ratUsa(l))+' kWh por mês':''}${l.saldo?' · saldo na conta '+ratN(l.saldo)+' kWh':''}${l.cad&&ratCanc(l.cad.st)?' · cancelado':''}</small><span class="sp"></span>${rat.dados.cad?`<button type="button" class="vai" data-rat-mx="${l.b.l}">Mudar</button>`:''}</li>`).join('')}</ul>`}).join('');
 }
 /** Quanto tempo o saldo do acumulado dura para quem recebe dele, pelo que cada um usa acima do mínimo. null = não dá para dizer. */
-function ratAcMeses(a,l){const uso=l.reduce((t,x)=>t+Math.max(0,(x.s12||x.consumo||0)-(x.minimo||0)),0),n=a&&+a.saldo>0&&uso>0?+a.saldo/uso:null;return n==null?null:n<1?'menos de 1 mês':n>=24?'mais de 2 anos':ratPl(Math.floor(n),'mês','meses')}
+function ratAcMeses(a,l){const uso=l.reduce((t,x)=>t+Math.max(0,ratUsa(x)-(x.minimo||0)),0),n=a&&+a.saldo>0&&uso>0?+a.saldo/uso:null;return n==null?null:n<1?'menos de 1 mês':n>=24?'mais de 2 anos':ratPl(Math.floor(n),'mês','meses')}
 $('ratAcum').addEventListener('click',e=>{const m=e.target.closest('button[data-rat-mx]'),b=m&&rat.dados&&rat.dados.benef.find(x=>x.l===+m.dataset.ratMx);if(b)ratBAbrir(b)});
 /** Quem é desta usina mas não entra no mês escolhido: já saiu ou ainda vai entrar. */
 function ratFora(){
@@ -5800,7 +5802,7 @@ function usiReais(u){const ks=[u.ug,u.ugA].map(ratDig).filter(k=>k.length>=7),o=
 /** Tudo o que a lista e a ficha mostram de uma usina: geração, o que os clientes usam, o que sobra e o que falta preencher. */
 function usiConta(u){
   const h=ratHoje(),M=ratMontar(u.ug,h),g=usiGer(u.ug),re=usiReais(u),ms=Object.keys(re).map(Number).filter(m=>m>ratAM(h,-13)&&m<=h).sort((a,b)=>b-a),est=ms.map(m=>[re[m],ratGer(u.ug,m).v]).filter(x=>x[1]>0),s=i=>est.reduce((t,x)=>t+x[i],0);
-  const fora=ratInat(u),obra=usiEmObra(u),kwp=+u.kwp>0?+u.kwp:0,acs=ratAcs(u.ug),soAc=!g&&!M.linhas.length&&acs.length>0,med=g?g.media:0,uso=M.linhas.reduce((t,l)=>t+Math.max(0,(l.s12||l.consumo||0)-(l.minimo||0)),0),porKwp=med&&kwp?med/kwp:0,falta=[],sem=k=>String(u[k]==null?'':u[k]).trim()==='';
+  const fora=ratInat(u),obra=usiEmObra(u),kwp=+u.kwp>0?+u.kwp:0,acs=ratAcs(u.ug),soAc=!g&&!M.linhas.length&&acs.length>0,med=g?g.media:0,uso=M.linhas.reduce((t,l)=>t+Math.max(0,ratUsa(l)-(l.minimo||0)),0),porKwp=med&&kwp?med/kwp:0,falta=[],sem=k=>String(u[k]==null?'':u[k]).trim()==='';
   if(!fora){
     if(!g&&!soAc)falta.push('geração');if(sem('situacao'))falta.push('situação');if(sem('cidade'))falta.push('cidade');if(sem('doc'))falta.push('CPF/CNPJ');if(sem('tel'))falta.push('telefone');
     if(sem('titular')||sem('docTitular'))falta.push('titular na RGE');if(!kwp)falta.push('potência');if(sem('vlKwh')&&!soAc)falta.push('R$/kWh');
@@ -5926,7 +5928,7 @@ function usiResumo(){
     kp('','Recebem dela',x.n,[x.M.acum.length&&`+ ${x.M.acum.length} do acumulado`,ult?'último rateio '+ratMesTxt(+ult.linhas[0].mes):'sem rateio salvo'].filter(Boolean).join(' · '));
   const L=x.M.linhas.map(l=>[l,0]).concat(x.M.acum.map(l=>[l,1]));
   $('us_quem').innerHTML=`<h3>👥 Quem recebe <span>para incluir, trocar ou encerrar, abra o Rateio</span></h3>`+(L.length?`<div class="ana-tabela"><div class="ana-scroll"><table><thead><tr><th>Cliente</th><th>UC</th><th class="num">Usa por mês</th><th class="num">% no último rateio</th></tr></thead><tbody>${
-    L.map(([l,ac])=>`<tr><td><b>${l.cad?irNome('ficha',l.cad.id,l.titular||l.cad.nome):E(l.titular||l.uc)}</b>${ac?' <span class="rat-tag">DO ACUMULADO</span>':''}${l.cad&&l.cad.st&&!/^CONECTAD/i.test(l.cad.st)?` <span class="rat-tag ${ratCanc(l.cad.st)?'err':'info'}">${E(l.cad.st)}</span>`:''}</td><td data-l="UC">${E(l.uc)}</td><td class="num" data-l="Usa por mês">${l.s12||l.consumo?ratN(l.s12||l.consumo)+' kWh':'—'}</td><td class="num" data-l="% no último rateio">${ac?'fora do rateio':ratP(l.atual)}</td></tr>`).join('')}</tbody></table></div></div>`
+    L.map(([l,ac])=>`<tr><td><b>${l.cad?irNome('ficha',l.cad.id,l.titular||l.cad.nome):E(l.titular||l.uc)}</b>${ac?' <span class="rat-tag">DO ACUMULADO</span>':''}${l.cad&&l.cad.st&&!/^CONECTAD/i.test(l.cad.st)?` <span class="rat-tag ${ratCanc(l.cad.st)?'err':'info'}">${E(l.cad.st)}</span>`:''}</td><td data-l="UC">${E(l.uc)}</td><td class="num" data-l="Usa por mês">${ratUsa(l)?ratN(ratUsa(l))+' kWh':'—'}</td><td class="num" data-l="% no último rateio">${ac?'fora do rateio':ratP(l.atual)}</td></tr>`).join('')}</tbody></table></div></div>`
     :'<p class="fx-nota" style="margin-top:0">Ninguém recebe desta usina ainda.</p>')+`<div class="us-bts" style="margin-top:12px">${irBt('rat',u.ug+'|','⚖️ Abrir no Rateio','btn sec sm')}</div>`;
 }
 /** Aviso embaixo de um campo. dica = só informa (cinza); sem dica, é erro. */
