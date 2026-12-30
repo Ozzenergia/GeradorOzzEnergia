@@ -10781,6 +10781,9 @@ function renderRules(){
 }
 renderRules();
 
+/* Validade da proposta em dias: a mesma da última folha do modelo padrão, onde o texto é fixo ("tem a validade de 20 dias", no Word e no
+   PDF de base). Mudou uma, mude a outra (no script: PROP_VALIDADE_DIAS). */
+const PROP_VALIDADE=20;
 /* Campos conhecidos: chave canônica → rótulo e origem. Placeholders do template são casados por nome normalizado. */
 const KNOWN={
   numero_proposta:{label:'Número da proposta',src:'calc',alias:['numero','nproposta','proposta','numeroproposta','num']},
@@ -10823,7 +10826,7 @@ const KNOWN={
   valor_total:{label:'Valor total',src:'man',alias:['valortotal','preco','investimento']},
   condicoes_pagamento:{label:'Condições de pagamento',src:'man',alias:['condicoespagamento','pagamento'],def:'100% em até 03 dias após a liberação do crédito bancário.'},
   prazo_entrega:{label:'Prazo de entrega (dias)',src:'man',alias:['prazoentrega','prazo'],def:'40'},
-  validade_dias:{label:'Validade (dias)',src:'man',alias:['validadedias'],def:'10'},
+  validade_dias:{label:'Validade (dias)',src:'man',alias:['validadedias'],def:String(PROP_VALIDADE)},
 };
 KNOWN.cidade.alias.push('municipio');
 KNOWN.endereco.alias.push('enderecoinstalacao','localinstalacao');
@@ -11530,7 +11533,7 @@ function buildValues(){
   o.energia_compensavel=isFinite(v.comp)?fmtBR(Math.round(v.comp)):'';
   o.tarifa=fmtBR(Number(cfg.tarifa),2);
   o.numero_proposta=propData.numero_proposta;o.data=hoje();
-  const vd=new Date();vd.setDate(vd.getDate()+(parseInt(o.validade_dias)||15));o.validade=vd.toLocaleDateString('pt-BR');
+  const vd=new Date();vd.setDate(vd.getDate()+(parseInt(o.validade_dias)||PROP_VALIDADE));o.validade=vd.toLocaleDateString('pt-BR');
   h.forEach((x,i)=>o['mes'+(i+1)]=isFinite(x)?fmtBR(x):'');
   o._hist=h;o._media=m;o._histMes=propData.histMes;
   if(propMulti())propValoresVarias(o,v);
@@ -11658,7 +11661,7 @@ $('propGen').onclick=async()=>{
         custo_mensal:V.custo_mensal,custo_anual:V.custo_anual,economia_mensal:V.economia_mensal,economia_anual:V.economia_anual,modelo:$('pmName').textContent,
         // o que mais a fatura trouxe: guardado na planilha (o histórico também alimenta o Rateio)
         classe_uc:propData.classe_uc||'',bairro:propData.bairro||'',email:V.email||'',celular:V.celular||'',tarifa:V.tarifa||'',fantasia:propData.fantasia||'',
-        consumo_te:propData.consumo_te||'',inj_te:propData.inj_te||'',historico:historicoParaPlanilha(),validade_dias:parseInt(V.validade_dias)||15,dia_leitura:propData.dia_leitura||'',dia_vencimento:propData.dia_vencimento||'',calculo:calcRegistro(),
+        consumo_te:propData.consumo_te||'',inj_te:propData.inj_te||'',historico:historicoParaPlanilha(),validade_dias:parseInt(V.validade_dias)||PROP_VALIDADE,dia_leitura:propData.dia_leitura||'',dia_vencimento:propData.dia_vencimento||'',calculo:calcRegistro(),
         ucs:propMulti()?propUcRegistro():undefined,liberacao:planSel===PLANO_ESP&&esp.atual?esp.atual.id:undefined};   // o mesmo prazo que vai no documento; várias UCs: uma linha por UC, com o mesmo número
       // a mesma proposta que acabou de falhar (gerada de novo): o script confere se a planilha já gravou, para não repetir a linha
       const chReg=propRegChave(dadosReg);if(chReg===propRegFalhou)dadosReg.tentativa=true;
