@@ -10626,7 +10626,7 @@ function ctlPreencherFaturas_(itens, usuario, o) {
       rat: Number(x.part) > 0 && Number(x.part) <= 100 ? Math.round(Number(x.part) * 100) / 10000 : null,
       venc: vm ? Utilities.parseDate(vm[3] + '-' + vm[2] + '-' + vm[1], tz, 'yyyy-MM-dd') : null   // no fuso da planilha de destino, senão vira o dia anterior
     };
-    const NOME = { saldo: 'SALDO', rat: 'RATEIO', venc: 'VENCIMENTO RGE' }, fez = [], iguais = [], difs = [], semCol = [], comF = [], poe = [];
+    const NOME = { saldo: 'SALDO', rat: 'RATEIO', venc: 'VENCIMENTO RGE' }, fez = [], iguais = [], difs = [], semCol = [], comF = [], poe = [], falhas = [];
     ['venc', 'saldo', 'rat'].forEach(k => {
       const val = novo[k], j = a.C[k];
       if (val == null) return;
@@ -10642,25 +10642,31 @@ function ctlPreencherFaturas_(itens, usuario, o) {
       const de = k => (poe.filter(p => p[0] === k)[0] || [])[2];
       if (!noPortal) abaCob_(ABA_PREENCHIDAS, COLS_PREENCHIDAS).appendRow([agora, limpa(quem), a.nome, "'" + dig(x.uc), "'" + x.mes, limpa(r.cli), de('venc') === undefined ? '' : "'" + dataTxt(de('venc')),
         de('saldo') === undefined ? '' : de('saldo'), de('rat') === undefined ? '' : de('rat'), '']);   // antes de gravar: se cair no meio, dá para desfazer
-      poe.forEach(([k, j, val]) => {
-        const cel = a.sh.getRange(lin, j + 1);
-        cel.setValue(val);
-        if (k === 'venc') cel.setNumberFormat('dd/MM/yyyy');
-        cel.setNote(FAT_NOTA_ + nomeMes(x.mes).toLowerCase() + ' (upload em ' + quando + (x.quem || quem ? ' por ' + (x.quem || quem) : '') + ')');
-        row[j] = val;
+      // o valor de cada célula primeiro; formato e nota depois: se a planilha recusar um deles, os outros entram do mesmo jeito.
+      // flush: o Apps Script junta as gravações, e sem ele o erro de uma célula só apareceria mais adiante, em outra linha
+      const cel = j => a.sh.getRange(lin, j + 1), grava = f => { try { f(); SpreadsheetApp.flush(); return ''; } catch (e) { return String(e && e.message || e).slice(0, 160); } };
+      const juntas = !grava(() => poe.forEach(([k, j, val]) => cel(j).setValue(val)));
+      const foram = poe.filter(([k, j, val]) => {
+        const erro = juntas ? '' : grava(() => cel(j).setValue(val));   // alguma foi recusada: uma por uma, para saber qual
+        if (erro) { falhas.push(NOME[k] + ' (' + erro + ')'); fez.splice(fez.findIndex(t => t.indexOf(NOME[k] + ' ') === 0), 1); return false; }
+        row[j] = val; return true;
       });
+      const nota = FAT_NOTA_ + nomeMes(x.mes).toLowerCase() + ' (upload em ' + quando + (x.quem || quem ? ' por ' + (x.quem || quem) : '') + ')';
+      const resto = [grava(() => foram.forEach(p => cel(p[1]).setNote(nota))), grava(() => foram.filter(p => p[0] === 'venc').forEach(p => { if (!/d.*m.*y/i.test(cel(p[1]).getNumberFormat())) cel(p[1]).setNumberFormat('dd/MM/yyyy'); }))].filter(Boolean);   // já é data: não mexe no formato
+      if (resto.length) console.warn('Aba do mês, linha ' + lin + ': os valores entraram, mas a nota ou o formato não: ' + resto.join(' · '));
     }
     const onde = a.nome + (noPortal ? ' (planilha do portal)' : ' (planilha principal)') + ', linha ' + lin + (dup ? ' (há mais ' + dup + ' linha' + (dup > 1 ? 's' : '') + ' com a mesma UC e REF*: confira)' : '');
     const partes = [];
     if (fez.length) partes.push((simula ? 'vai preencher ' : 'preenchi ') + fez.join(', '));
+    if (falhas.length) partes.push('a planilha não aceitou ' + falhas.join(', '));
     if (difs.length) partes.push((simula ? 'não vai trocar ' : 'não troquei ') + difs.join('; '));
     if (iguais.length) partes.push(iguais.join(', ') + ' já estava' + (iguais.length > 1 ? 'm' : '') + ' igual');
     if (semCol.length) partes.push('a aba não tem a coluna ' + semCol.join(', '));
     if (comF.length) partes.push(comF.join(', ') + ' tem fórmula e não foi tocad' + (comF.length > 1 ? 'os' : 'o'));
-    if (!fez.length && !difs.length && !iguais.length && !comF.length) partes.push('a fatura não trouxe saldo, participação nem vencimento');
+    if (!fez.length && !falhas.length && !difs.length && !iguais.length && !comF.length) partes.push('a fatura não trouxe saldo, participação nem vencimento');
     r.det = onde + ': ' + partes.join(' · ');
     r.aba = a.nome; r.l = lin;
-    if (difs.length) { r.st = FAT_PLAN_.dif; out.diferentes++; }
+    if (difs.length || falhas.length) { r.st = FAT_PLAN_.dif; out.diferentes++; }
     else if (fez.length) { r.st = FAT_PLAN_.ok; out.preenchidas++; }
     else { r.st = FAT_PLAN_.igual; out.iguais++; }
   });
