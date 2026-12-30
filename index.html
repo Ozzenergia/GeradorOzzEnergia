@@ -3865,8 +3865,9 @@ function extrasFatura(t){
   const pl=t.match(/Pr[óo]xima leitura\s*:?\s*(\d\d\/\d\d\/20\d\d)/i);if(pl)x.proxLeitura=pl[1];
   const nf=t.match(/NOTA FISCAL N[ºo°]\s*(\d+)/i);if(nf)x.nf=nf[1];
   const pa=t.match(/Participa[çc][ãa]o na gera[çc][ãa]o\s*([\d.,]+)\s*%/i);if(pa)x.participacao=+pa[1].replace(',','.');
-  const sa=t.match(/Saldo em Energia da Instala[çc][ãa]o:[^\d\n]*([\d.]*\d,\d+|\d+)\s*kWh/i);if(sa)x.saldo=n(sa[1]);
-  const se=t.match(/Saldo a expirar pr[óo]ximo m[êe]s:\s*([\d.]*\d,\d+|\d+)\s*kWh/i);if(se)x.saldoExpirar=n(se[1]);
+  // a unidade pode vir cortada na conta ("18.235,3000000000 kW"): com a vírgula do número, não precisa dela
+  const sa=t.match(/Saldo em Energia da Instala[çc][ãa]o:[^\d\n]*([\d.]*\d,\d+|\d+(?=\s*k))/i);if(sa)x.saldo=n(sa[1]);
+  const se=t.match(/Saldo a expirar pr[óo]ximo m[êe]s:\s*([\d.]*\d,\d+|\d+(?=\s*k))/i);if(se)x.saldoExpirar=n(se[1]);
   // documento do cliente (o CNPJ do cabeçalho é o da distribuidora: "Inscrição no CNPJ")
   const doc=t.match(/(?:^|INSC\.?\s*EST[^\/\n]*\/\s*)(CPF|CNPJ):\s*([\d*.\/-]{8,})/im);if(doc)x.doc=doc[1]+' '+doc[2];
   // energia injetada por mês (linhas TE, que a fatura repete na TUSD)
