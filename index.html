@@ -5777,15 +5777,15 @@ function usiSit(u){
 }
 const usiKwpTx=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})+' kWp';
 const usiEmObra=u=>usiSit(u)==='ANDAMENTO',usiVelho=()=>!!rat.dados&&!rat.dados.acum;   // usiVelho: o script publicado ainda é o de antes do cadastro
-const USI_NUM=/^(modulos|modW|kwp|vlKwh|adesao|saldo|ger)$/,usiN=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:4});
+const USI_NUM=/^(modulos|modW|kwp|vlKwh|adesao|saldo|ger)$/,usiN=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:4}),usiR=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4});
 /** Como o valor da planilha aparece no campo. */
-const usiTx=(k,v)=>v==null||v===''?'':k==='inicio'?ratMI(v):/^(doc|docTitular|respCpf)$/.test(k)?docTxt(v):typeof v==='number'&&USI_NUM.test(k)?usiN(v):k==='tel'&&/^\d{10,11}$/.test(String(v).trim())?mascTel(v):String(v).trim();
+const usiTx=(k,v)=>v==null||v===''?'':k==='inicio'?ratMI(v):/^(doc|docTitular|respCpf)$/.test(k)?docTxt(v):typeof v==='number'&&USI_NUM.test(k)?(k==='vlKwh'?usiR:usiN)(v):k==='tel'&&/^\d{10,11}$/.test(String(v).trim())?mascTel(v):String(v).trim();
 /** O que está no campo é o mesmo que estava? ("1500" e "1.500" são) */
 const usiMesmo=(k,a,b)=>a===b||USI_NUM.test(k)&&usiNum(a)!=null&&usiNum(a)===usiNum(b);
 /** O mesmo valor num texto, com a unidade. */
 function usiVal(k,v){
   if(v==null||v==='')return '(vazio)';const n=usiNum(v);
-  return n==null||/^(ug|ugA|doc|docTitular|tel|nome|inversor|app|respCpf|ancora)$/.test(k)?usiTx(k,v):/^(ger|saldo)$/.test(k)?ratN(n)+' kWh':/^(vlKwh|adesao)$/.test(k)?'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4}):k==='kwp'?usiKwpTx(n):k==='modW'?ratN(n)+' W':usiTx(k,v);
+  return n==null||/^(ug|ugA|doc|docTitular|tel|nome|inversor|app|respCpf|ancora)$/.test(k)?usiTx(k,v):/^(ger|saldo)$/.test(k)?ratN(n)+' kWh':/^(vlKwh|adesao)$/.test(k)?'R$ '+usiR(n):k==='kwp'?usiKwpTx(n):k==='modW'?ratN(n)+' W':usiTx(k,v);
 }
 /* ----- os números de cada usina ----- */
 /** A média por mês. Com o ano pela metade, desconta a estação do ano dos meses que tem. */
@@ -5856,7 +5856,7 @@ function usiRender(){
       <td class="num" data-l="Geração">${x.med?ratN(x.med)+' kWh':x.soAc?'só acumulado':'—'}${x.porKwp?`<small${x.anormal?` class="av" title="O normal fica entre ${USI_NORMAL[0]} e ${USI_NORMAL[1]} kWh por kWp: confira a potência ou a geração"`:''}>${ratN(x.porKwp)} por kWp${x.anormal?' ⚠️':''}</small>`:''}${x.real&&x.real.dif!=null?`<small title="${ratPl(x.real.n,'fatura lida','faturas lidas')} nos últimos 12 meses">real: ${usiPct(x.real.dif)}</small>`:''}</td>
       <td class="num" data-l="Recebem">${x.n}${x.M.acum.length?`<small>+ ${x.M.acum.length} do acumulado</small>`:''}</td>
       <td class="num" data-l="Comprometido">${x.ocup==null?'—':ratN(x.ocup*100)+'%'}${x.livre==null||x.obra&&!x.n?'':x.livre>=0?`<small class="ok">livre ${ratN(x.livre)} kWh</small>`:`<small class="av">passa ${ratN(-x.livre)} kWh</small>`}</td>
-      <td class="num" data-l="R$/kWh">${x.vl!=null?x.vl.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4}):E(u.vlKwh)||'—'}</td>
+      <td class="num" data-l="R$/kWh">${x.vl!=null?usiR(x.vl):E(u.vlKwh)||'—'}</td>
       <td class="fal" data-l="Falta">${x.falta.length?`<small>${x.falta.join(', ')}</small>`:x.fora?'—':'<span class="ok">✓</span>'}</td>
       <td><div class="ana-acoes">${irBt('rat',u.ug+'|','Rateio','')}</div></td></tr>`}).join('')
     :`<tr><td colspan="9" class="ana-vazio">${T.length?'Nenhuma usina com esses filtros.':'Nenhuma usina cadastrada ainda.'}</td></tr>`;
