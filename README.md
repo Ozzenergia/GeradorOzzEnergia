@@ -203,6 +203,25 @@ Portal de uso interno da OZZ Energia / Energia Certa Consórcio.
   motivo, problema, próximo passo, anotações, indicações, brinde e o link da assinatura. O portal só **lê** a aba Visitas da
   planilha central "OZZ Visitas": cole o ID ou link dela em **Config!B7** da planilha do portal (a conta que implantou o
   Apps Script precisa ter acesso a ela). Acha as visitas pela UC (nova ou antiga) e, se a visita não tiver UC, pelo nome.
+- **Usinas e investidores** (Análise → ☀️ Usinas e investidores; TI e Admin) — o cadastro de cada usina e do dono dela, que o Rateio, o
+  Anexo G e os contatos do WhatsApp usam:
+  - **Ficha da usina:** UC nova e antiga, situação, concessionária, cidade, modalidade e quem faz a leitura; CPF/CNPJ, telefone, e-mail, R$/kWh e
+    adesão do investidor; inversor, módulos, potência instalada e aplicativo; o titular na RGE (que assina o Anexo G) e observações. Login e
+    senha dos aplicativos e da RGE e a CNH **não** ficam aqui.
+  - **Geração estimada:** 12 valores por ano, que podem ser digitados, colados do Excel ou preenchidos por botão: igual nos 12 meses, **pela
+    estação do ano** (mais no verão, menos no inverno, com a mesma média), pela potência (kWp × a geração por kWp dos Ajustes), pelas faturas da
+    usina que já foram lidas ou copiando outro ano. Ano novo em branco: o Rateio usa o do último ano preenchido e avisa. A curva da estação é a
+    média de 7 cidades do RS e do oeste de SC, placas a 20°, de 2001 a 2020 (dados do [NASA POWER](https://power.larc.nasa.gov/), CC BY 4.0).
+  - **Acumulado:** os créditos guardados do investidor (na planilha de controle, as linhas ACUMULADO e "(AC)"). O saldo vai para os clientes uma
+    vez, então quem recebe dele **não entra no rateio do mês**: aparece numa lista à parte no Rateio, com o saldo e para quantos meses dá. Em ✏️ na
+    linha do cliente, **Recebe de** troca entre a geração do mês e o acumulado.
+  - **A lista** mostra a geração por mês, quantos recebem, quanto já está comprometido, quanto ainda está **livre para clientes** e o que falta
+    preencher, com busca (também pelo nome de quem recebe), filtros e ordem por coluna. Geração fora de 70 a 150 kWh por kWp no mês fica marcada.
+  - **Completar pela planilha de controle:** lê a aba INVESTIDORES e mostra antes de gravar: as usinas novas, os campos em branco que vai
+    preencher, os acumulados e as diferenças. O que já está preenchido no portal só muda se for marcado. Já vêm marcadas as correções seguras:
+    a UC nova que a RGE deu, a usina cadastrada duas vezes (com a UC antiga e com a nova) e o saldo do acumulado que tinha entrado como geração.
+  - Trocou o número ou o nome da usina: as beneficiárias, o cadastro dos clientes e os rateios salvos acompanham. Usina **Inativa** ou
+    **Cancelada** sai do Rateio. Só dá para excluir usina sem beneficiária e sem rateio salvo.
 - **Geração real das usinas:** o Leitor lê na tabela do medidor a "Energia Injetada" (na fatura da usina, é a geração do
   mês) e grava em Faturas Lidas. No Rateio de créditos aparece "Fatura da usina de MM/AAAA: X kWh injetados (±% da estimada)",
   e o quadro "Geração estimada × real". **A fatura é o número oficial:** quando há fatura lida da usina no mês, o Rateio já
@@ -224,6 +243,7 @@ nada é apagado sozinho. A planilha de controle continua só sendo **lida**.
 |---|---|
 | **Cadastro do cliente** (Registrar cliente ou ficha) | **Rateio:** usina, nome, CPF/CNPJ, UC nova, fornecimento, consumo e início. Trocou de usina: sai de uma (Término no mês anterior) e entra na outra. Cancelou: sai do Rateio. **Cobranças:** a entrada no rateio e o plano, com as cobranças recalculadas. **Contatos do WhatsApp:** o telefone e o status |
 | **Rateio** (incluir, ✏️, trocar de usina, encerrar, reabrir, nome da usina) | **Cadastro:** a usina e o que estava em branco; quem ainda não era cliente entra na tabela |
+| **Cadastro da usina** (Usinas e investidores) | **Rateio:** nome, geração, acumulado e situação. **Anexo G:** o titular. **Contatos do WhatsApp:** o telefone do investidor. Número ou nome novo: as beneficiárias, o **Cadastro** dos clientes e os rateios salvos |
 | **Fatura da RGE** (Leitor, pasta do Drive, Tabela de faturas ou a usada para cadastrar um cliente) | Cobranças do portal, Fechamento, Tabela de faturas, aba do mês na planilha do portal, geração real da usina, saldo e % que vale na RGE no Rateio e, no cadastro, só o que está em branco (CPF/CNPJ válido, fornecimento e consumo médio). A **primeira conta com crédito** passa o status para **CONECTADO** |
 | **Planilha de controle** (status, investidor, nome, telefone, responsável, cidade, vendedor, Anexo G, plano, NOVA UC e cliente novo na CLIENTES) | **Cadastro** e, por ele, o Rateio e as Cobranças, na atualização de hora em hora |
 | **Termo** gerado ou assinado | Status do cadastro: EM ASSINATURA e depois CONTRATO ASSINADO |
@@ -244,7 +264,8 @@ nada é apagado sozinho. A planilha de controle continua só sendo **lida**.
 - **Conta da RGE × cadastro:** se o CPF/CNPJ ou o tipo de fornecimento da última conta lida não for o do cadastro, a diferença aparece em *Ver
   problemas* (Rateio) e na ficha do cliente, com **Usar o da conta** e **Manter o do cadastro**. Mantido, o aviso só volta se um dos dois mudar.
   CPF que vem escondido na conta (`***`) é comparado pelos números que aparecem, mas não dá para copiar.
-- **Rateio de créditos:** a tabela *Todas as usinas* (com busca), *➕ Incluir beneficiária* e ✏️ em cada linha; ao lado do % do último rateio,
+- **Rateio de créditos:** a tabela *Todas as usinas* (com busca), *➕ Incluir beneficiária* e ✏️ em cada linha, *➕ Nova usina* e *✏️ Editar usina* (abrem a
+  ficha em Usinas e investidores e voltam para o Rateio); ao lado do % do último rateio,
   o % que veio na última conta da RGE. **⚠️ Ver problemas** junta o que precisa de atenção (cancelado que ainda recebe, usina diferente,
   CPF/CNPJ ou fornecimento diferente, cliente com usina que não está no Rateio, beneficiária fora do cadastro, conectado sem usina, a RGE com
   outro %, rateio salvo e não enviado…), quase tudo com um botão que resolve na hora. Alguém entrou ou saiu da usina depois do último rateio: o
@@ -267,7 +288,8 @@ nada é apagado sozinho. A planilha de controle continua só sendo **lida**.
   novo. Quando a PGTO INVEST. do mês é preenchida, vale só ela.
 - **Contatos do WhatsApp:** os clientes da aba CLIENTES e os do cadastro do portal, juntos. Quem está nos dois lugares (mesma UC, ou mesmo nome quando falta
   a UC) aparece uma vez só, com o telefone e o status do portal; o que estiver diferente na planilha aparece embaixo do nome. Um telefone fixo no
-  portal não tira o celular da planilha. Sem a planilha de controle, a lista sai só com o portal. Investidores continuam vindo das abas INVESTIDORES e LEITURA.
+  portal não tira o celular da planilha. Sem a planilha de controle, a lista sai só com o portal. Os investidores vêm do cadastro das usinas
+  e das abas INVESTIDORES e LEITURA.
 - **De uma tela para a outra:** nome, UC, tarefa do Quadro, lançamento do Fluxo e conta a pagar abrem a ficha, a cobrança ou a usina certa. Mudou
   algo numa tela, as outras leem de novo quando forem abertas (Propostas salvas também). Quando a fatura entra sozinha pela pasta do Drive, a tela que
   está aberta não muda no meio do uso: o aviso do canto traz **Atualizar esta tela**.
