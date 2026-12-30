@@ -2242,7 +2242,7 @@ body.locked{overflow:hidden}
 
 <section id="tab-tabfat" class="hidden">
   <div class="ana-top">
-    <div><h2>Tabela de faturas</h2><p>Arraste os PDFs das faturas da RGE/CPFL: o portal lê e monta a tabela (aba <b>Tabela de Faturas</b> da planilha do portal). É a mesma fatura do Leitor: a que entra aqui já vale para Cobranças, Rateio e cadastro, e a que entra pelo Leitor ou pelas pastas da equipe aparece aqui.</p></div>
+    <div><h2>Tabela de faturas</h2><p>Arraste os PDFs das faturas da RGE/CPFL ou da CELESC: o portal lê e monta a tabela (aba <b>Tabela de Faturas</b> da planilha do portal). É a mesma fatura do Leitor: a que entra aqui já vale para Cobranças, Rateio e cadastro, e a que entra pelo Leitor ou pelas pastas da equipe aparece aqui.</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm hidden" id="tfTrazer" type="button"></button><button class="btn sec sm" id="tfCsv" type="button">⬇️ Baixar planilha (Excel)</button><button class="btn sec sm" id="tfAtualizar" type="button">↻ Atualizar</button></div>
   </div>
   <label class="tf-drop" id="tfDrop"><input type="file" id="tfFile" accept=".pdf,application/pdf" multiple hidden>
@@ -2259,12 +2259,12 @@ body.locked{overflow:hidden}
 
 <section id="tab-leitor" class="hidden">
   <div class="ana-top">
-    <div><h2>Leitor de faturas</h2><p>Lê os PDFs da CPFL/RGE e guarda tudo o que o rateio usa: consumo, energia injetada, saldo, participação, fornecimento e o histórico de 12 meses</p></div>
+    <div><h2>Leitor de faturas</h2><p>Lê os PDFs da CPFL/RGE e da CELESC e guarda tudo o que o rateio usa: consumo, energia injetada, saldo, participação, fornecimento e o histórico de 12 meses</p></div>
   </div>
   <div class="pf-duo">
     <section class="pf" aria-labelledby="pfTit">
       <div class="pf-top">
-        <div><h3 id="pfTit">📥 Pastas da equipe</h3><p>Baixe as faturas da RGE na sua pasta do Google Drive. O portal lê, guarda todas em um lugar só e esvazia a pasta. <b>Pasta vazia: tudo entrou.</b></p></div>
+        <div><h3 id="pfTit">📥 Pastas da equipe</h3><p>Baixe as faturas da RGE e da CELESC na sua pasta do Google Drive. O portal lê, guarda todas em um lugar só e esvazia a pasta. <b>Pasta vazia: tudo entrou.</b></p></div>
         <button class="btn sec sm" id="pfVerificar" type="button">↻ Verificar agora</button>
       </div>
       <div class="pf-st" id="pfSt" role="status" aria-live="polite"></div>
@@ -2892,6 +2892,7 @@ async function ocrFatura(src,prog){
   const ws=(r1.data.words||[]).filter(x=>x.text.length>2&&x.confidence>40);
   if(ws.length<15)throw new Error('não deu para ler o texto da foto. Tire a foto de frente, com boa luz e a fatura inteira aparecendo');
   const pg={x0:Math.min(...ws.map(x=>x.bbox.x0)),y0:Math.min(...ws.map(x=>x.bbox.y0)),x1:Math.max(...ws.map(x=>x.bbox.x1)),y1:Math.max(...ws.map(x=>x.bbox.y1))};
+  if(ehCelesc(T))return celFoto(T,src,cv,r1.data.lines,pg);
   // titular: na foto o OCR junta o nome do 2º bloco com o quadro da UC ao lado ("VITORINO WEBER CIA LTDA SA 394! 180.001-80").
   // Refaz as linhas só com as palavras da coluna da esquerda (onde ficam nome, endereço e CPF/CNPJ) e procura o nome de novo.
   try{const lim=pg.x0+(pg.x1-pg.x0)*0.46;
@@ -3922,6 +3923,7 @@ function ratCalcular(D,linhas){
 const MESES_ABR='JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ'.split('|');
 // o que a fatura traz além do que a proposta usa (saldo, participação, datas, valor…)
 function extrasFatura(t){
+  if(ehCelesc(t))return extrasCelesc(t);
   const x={};
   // tabela do medidor: "Energia Injetada único 94440 859 1,00 6.419" (leitura anterior, atual, constante, kWh). Na usina, é a geração do mês
   {let g=0,ok=false;(t.match(/Energia Injetada\s+[^\d\n]*?\s+\d[\d.]*\s+\d[\d.]*\s+\d+(?:,\d+)?\s+\d[\d.]*(?:,\d+)?\s*$/gim)||[]).forEach(l=>{const m=l.match(/(\d[\d.]*(?:,\d+)?)\s*$/);if(m){g+=+m[1].replace(/\./g,'').replace(',','.');ok=true}});if(ok)x.geracaoMed=Math.round(g)}
@@ -3952,6 +3954,7 @@ function extrasFatura(t){
 /* Itens da conta (linhas da tabela da fatura CPFL/RGE): tarifas e valores de TUSD e TE, bandeira, iluminação pública,
    energia injetada e os outros débitos/créditos. É o que o cálculo da cobrança usa (conferido com a aba ASSINATURA). */
 function itensFatura(t){
+  if(ehCelesc(t))return itensCelesc(t);
   const n=v=>+String(v).replace(/\./g,'').replace(',','.');
   const L=t.split('\n').map(s=>s.replace(/\s+/g,' ').trim());
   const i0=L.findIndex(s=>/^Consumo (Uso Sistema|- TE)/i.test(s)),i1=L.findIndex((s,i)=>i>i0&&/^Indicadores de continuidade/i.test(s));
@@ -4037,7 +4040,7 @@ async function lfOcrTexto(file,it){
   ocrProg=()=>{};
   return T;
 }
-const lfUcValida=u=>/^\d{1,3}(?:\.\d{3}){1,2}\.00\d-\d{2}$/.test(String(u||''))||/^(30|40)\d{8}$/.test(soDig(u));   // UC nova (1.234.567.001-00) ou antiga (10 dígitos)
+const lfUcValida=(u,dist)=>dist==='CELESC'?/^\d{1,3}(?:\.\d{3}){2,3}-\d{2}$/.test(String(u||'')):/^\d{1,3}(?:\.\d{3}){1,2}\.00\d-\d{2}$/.test(String(u||''))||/^(30|40)\d{8}$/.test(soDig(u));   // RGE: UC nova (1.234.567.001-00) ou antiga (10 dígitos)
 function lfOcrBasico(T){   // quando o texto do OCR não passa no leitor do PDF digital: os campos básicos pelo leitor de fotos
   const o=parseFaturaOCR(T)||{};
   // a UC no formato completo vale mais que o pedaço que o leitor de fotos às vezes pega
@@ -4077,16 +4080,16 @@ async function lfLer(files,metas){
       if(!d&&t.replace(/\s/g,'').length<80){   // escaneado: lê como imagem
         it.prog='PDF escaneado: preparando o leitor de imagem…';lfRender();
         t=await lfOcrTexto(file,it);ocr=true;d=parseCPFL(t);if(!d||!d.codigo_uc)d=lfOcrBasico(t);
-        if(!d)throw new Error('PDF escaneado: não consegui ler a UC na imagem (a digitalização pode estar ruim). Baixe a conta digital pelo site da CPFL');
+        if(!d)throw new Error('PDF escaneado: não consegui ler a UC na imagem (a digitalização pode estar ruim). Baixe a conta digital pelo site da distribuidora');
       }
-      if(!d)throw new Error('não parece uma fatura da CPFL/RGE');
+      if(!d)throw new Error('não parece uma fatura da CPFL/RGE nem da CELESC');
       const c=lfCampos(t,d,ocr),ic=c.ic;Object.assign(it,{estado:'ok'},c.it);
       if(ocr){
         if(!it.consumo&&ic&&ic.te)it.consumo=Math.round(ic.te.kwh);
         if(!it.consumo){const m=t.match(/Consumo\s*-\s*TE[^\n]*?\s(\d{1,3}(?:\.\d{3})*,\d{4})\s/i);if(m)it.consumo=Math.round(num(m[1]))}   // o OCR às vezes troca "kWh" por outra coisa
         if(!it.injetada&&ic&&ic.injKwh)it.injetada=Math.round(ic.injKwh);
-        if(!it.mes)throw new Error('PDF escaneado: li a UC '+(it.uc||'')+', mas não o mês de referência. Baixe a conta digital pelo site da CPFL');
-        it.ocr=true;it.contaOk=!!ic;it.arquivo='[escaneado] '+it.arquivo;it.ucDuvida=!lfUcValida(it.uc);
+        if(!it.mes)throw new Error('PDF escaneado: li a UC '+(it.uc||'')+', mas não o mês de referência. Baixe a conta digital pelo site da distribuidora');
+        it.ocr=true;it.contaOk=!!ic;it.arquivo='[escaneado] '+it.arquivo;it.ucDuvida=!lfUcValida(it.uc,it.distribuidora);
       }
       // a mesma UC e mês já na lista: fica a leitura mais nova
       const dup=lf.itens.findIndex(o=>o!==it&&o.estado!=='erro'&&soDig(o.uc)===soDig(it.uc)&&o.mes===it.mes);if(dup>=0)lf.itens.splice(dup,1);
@@ -4103,7 +4106,7 @@ function lfDetalhe(i){
     ['Tipo de fornecimento',i.fornecimento],['Tensão',n(i.tensao)?n(i.tensao)+' V':''],['Mês de referência',mm(i.mes)],['Vencimento',i.vencimento],
     ['Total a pagar',i.valor!=null&&i.valor!==''?brl(i.valor):''],['Consumo',kwh(i.consumo)],['Energia injetada',kwh(i.injetada)],
     ['Injetada por mês',i.injetadaMeses],['Saldo',n(i.saldo,1)?n(i.saldo,1)+' kWh':''],['Saldo a expirar',n(i.saldoExpirar,1)?n(i.saldoExpirar,1)+' kWh':''],
-    ['Participação na geração',n(i.participacao,2)?n(i.participacao,2)+'%':''],['Custo mínimo',kwh(i.minimo)],
+    ['Participação na geração',n(i.participacao,2)?n(i.participacao,2)+'%':i.distribuidora==='CELESC'?'a conta da CELESC não informa':''],['Custo mínimo',kwh(i.minimo)],
     ['Energia injetada no medidor',n(i.geracaoMed)?n(i.geracaoMed)+' kWh'+(ucTipo(i.uc)&&ucTipo(i.uc).tipo==='usina'?' (geração da usina no mês)':''):''],
     ['Leitura anterior',i.leituraAnt],['Leitura atual',i.leitura],['Dias',n(i.dias)],['Próxima leitura',i.proxLeitura],['Data de emissão',i.emissao],['Nota fiscal',i.nf],
     ['TUSD (R$/kWh com tributos)',i.tusdTarifa?String(i.tusdTarifa).replace('.',','):''],['TE (R$/kWh com tributos)',i.teTarifa?String(i.teTarifa).replace('.',','):''],
@@ -4232,7 +4235,7 @@ async function pfLerPdf(x){
       if(/worker|pdfjsLib/i.test(q))return {semLeitor:true};
       return {motivo:/password/i.test(q)?'o PDF tem senha: abra, imprima em PDF sem a senha e coloque na pasta de novo':'o PDF não abre (arquivo com defeito): baixe a fatura de novo'}}
     const d=parseCPFL(t);
-    if(!d||!d.codigo_uc)return {motivo:t.replace(/\s/g,'').length<80?'PDF escaneado (só imagem): clique em "Tentar de novo" para o portal ler a imagem, ou baixe a conta digital no site da RGE':d?'é da RGE/CPFL, mas não achei o número da UC':'não parece uma fatura da RGE/CPFL'};
+    if(!d||!d.codigo_uc)return {motivo:t.replace(/\s/g,'').length<80?'PDF escaneado (só imagem): clique em "Tentar de novo" para o portal ler a imagem, ou baixe a conta digital no site da distribuidora':d?'é da '+(d.distribuidora==='CELESC'?'CELESC':'RGE/CPFL')+', mas não achei o número da UC':'não parece uma fatura da RGE/CPFL nem da CELESC'};
     const it=lfCampos(t,d,false).it;
     if(!it.mes||!it.vencimento)return {motivo:'li a UC '+it.uc+', mas não achei '+(!it.mes?'o mês de referência':'o vencimento')};
     return {fatura:lfParaScript(it),tabela:tfCampos(t,d,x.nome)};
@@ -4570,7 +4573,7 @@ $('lfCorpo').addEventListener('click',e=>{const cf=e.target.closest('button[data
     if(!it.ocr){it.conferido=true;lfRender();return}
     let uc=prompt(`Fatura escaneada (${it.arquivo.replace(/^\[escaneado\] /,'')}).\nConfira com o PDF a UC (Número da UC) e corrija se precisar:`,it.uc||'');
     if(uc==null)return;uc=uc.trim();
-    if(!lfUcValida(uc)){alert('A UC precisa estar completa, como 1.575.566.001-07 ou 763.071.001-39 (ou a antiga, com 10 dígitos).');return}
+    if(!lfUcValida(uc,it.distribuidora)){alert('A UC precisa estar completa, '+(it.distribuidora==='CELESC'?'como 1.234.567-89 (com os pontos e o traço, igual na conta).':'como 1.575.566.001-07 ou 763.071.001-39 (ou a antiga, com 10 dígitos).'));return}
     it.uc=uc;it.ucDuvida=false;it.conferido=true;lfRender();return}const v=e.target.closest('button[data-lf-ver]');if(v){const it=lf.itens[+v.dataset.lfVer];it.aberta=!it.aberta;lfRender();return}const b=e.target.closest('button[data-lf-tira]');if(!b)return;lf.itens.splice(+b.dataset.lfTira,1);lfRender()});
 $('lfLimpar').onclick=()=>{lf.itens=[];$('lfMsg').textContent='';lfRender()};
 /** Guarda no portal as faturas já lidas, em lotes de 100 (uma pasta pode ter centenas). É o mesmo caminho para o Leitor e a Tabela de faturas.
@@ -5238,7 +5241,7 @@ const TF_MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV
 const tf={linhas:null,ref:'',busca:'',faltam:0,velho:false,lendo:null,subindo:false};
 async function tfLerPdf(file){const t=await readPdf(file);return tfCampos(t,parseCPFL(t),file.name)}
 function tfCampos(t,d,arquivo){
-  if(!d||!d.codigo_uc)throw new Error(t.replace(/\s/g,'').length<80?'PDF escaneado (só imagem): baixe a conta digital no site da CPFL':'não parece uma fatura da RGE/CPFL');
+  if(!d||!d.codigo_uc)throw new Error(t.replace(/\s/g,'').length<80?'PDF escaneado (só imagem): baixe a conta digital no site da distribuidora':'não parece uma fatura da RGE/CPFL nem da CELESC');
   const e=extrasFatura(t),cons={};
   (d.histMes||[]).forEach((mm,i)=>{const m=String(mm).slice(0,3).toUpperCase(),v=(d.hist||[])[i];if(TF_MESES.includes(m)&&isFinite(v)&&v!=null)cons[m]=v});
   const ref=e.mes?String(e.mes).slice(4)+'/'+String(e.mes).slice(0,4):'';
@@ -9403,7 +9406,7 @@ $('cbIrLeitor').onclick=()=>window.abrirTab&&window.abrirTab('leitor');
    desconto = % × (TUSD + TE + bandeira)  ou, "sobre o injetado", % × (injetado × (tarifa TUSD + tarifa TE) + bandeira)
    cobrança = sem a OZZ − desconto · investidor = injetado × R$/kWh · lucro = cobrança − conta da RGE − investidor
    Parcelamento da distribuidora (Art. 321/323) e "Ajuste Saldo" não são repassados (como na ASSINATURA). */
-const CB_NAO_REPASSA=/Art\.?\s*32[13]|Ajuste Saldo|R\$|^\d{2}\/\d{2}\/\d{2,4}\b/i;   // parcelamento, ajuste de saldo e avisos lidos por engano ("10/11/26 R$ …") não vão para o cliente
+const CB_NAO_REPASSA=/Art\.?\s*32[13]|Ajuste Saldo|^Acerto da distribuidora|R\$|^\d{2}\/\d{2}\/\d{2,4}\b/i;   // parcelamento, ajuste de saldo e avisos lidos por engano ("10/11/26 R$ …") não vão para o cliente
 function cbCalcFatura(f,plano){
   if(!f||!f.itens||!plano||plano.pct==null)return null;
   // parcelamento da RGE (Art. 321/323): a OZZ paga (padrão) ou, se o cadastro diz "pago pelo cliente", vai na cobrança
@@ -11133,6 +11136,148 @@ $('skipFat').onclick=()=>{   // a fatura que deu erro na leitura (nos últimos 3
   const fl=propFatFalhou&&Date.now()-propFatFalhou.t<30*60000?propFatFalhou.f:null;propFatFalhou=null;propFatArq=fl;
   openReview({},fl?'A fatura '+fl.name+' não deu para ler: digite os dados olhando a conta. Ela vai ser guardada no Drive com a proposta mesmo assim.':'')};
 
+/* ===== Fatura da CELESC (Santa Catarina) =====
+   Entra pelos mesmos três leitores da RGE/CPFL (parseCPFL, extrasFatura e itensFatura), então vale em todo lugar que lê conta.
+   No texto do PDF, o rótulo vem quase sempre DEPOIS do valor ("NOME DO CLIENTE   NOME:"); aqui valem as duas ordens.
+   - saldo: "Saldo de créditos atualizados", na tabela da página 2, na coluna do mês da conta;
+   - a conta não traz a participação na geração (% do rateio): fica em branco;
+   - as linhas têm um código, e a LEGENDA diz o nome inteiro de cada uma. */
+// o nome dela sozinho não basta: termo e proposta também citam a distribuidora
+const ehCelesc=t=>/Celesc Distribui[çc][ãa]o|agenciaweb\.celesc|0?8\.?336\.?783\/0001-90/i.test(t||'')&&
+  [/Dias Faturados/i,/Grupol?\/Subgrupo/i,/DATA EMISS[ÃA]O/i,/NOTA FISCAL N/i,/sef\.sc\.gov/i,/^\s*\(\w{2}\) (?:Consumo|COSIP)/im].filter(x=>x.test(t)).length>1;
+const CEL_ACERTO='Acerto da distribuidora: ';   // devolução, anulação, crédito para a próxima conta: não vão para o cliente (como na ASSINATURA)
+function celCab(t){   // referência, vencimento e total
+  const m=t.match(/(?:^|\s)(0[1-9]|1[0-2])\/(20\d\d)\s+(\d\d\/\d\d\/20\d\d)\s+(?:R\$\s*)?(-?[\d.]*\d,\d\d|\*{3,})/);
+  return m?{mes:+m[2]*100+ +m[1],venc:m[3],valor:/\*/.test(m[4])?null:num(m[4])}:null;
+}
+/** As linhas da conta: { linhas:[{cod,desc,kwh,preco,valor}], total }. */
+function celLinhas(t){
+  const L=t.split('\n').map(s=>s.replace(/\s+/g,' ').trim()),leg={},out=[];let total=null;   // na foto, os riscos da tabela viram "—" e "|"
+  const i0=L.findIndex(s=>/^(?:LEGENDA:? ?)?\(\w{2}\) [^|(]*\| ?\(\w{2}\)/.test(s));
+  if(i0>=0){let j=i0;while(j+1<L.length&&L[j+1]&&!/^[A-Z]{3}\/\d\d\b/.test(L[j+1])&&j<i0+12)j++;
+    L.slice(i0,j+1).join(' ').split('|').forEach(x=>{const m=x.trim().match(/^(?:LEGENDA:? ?)?\((\w{2})\) (.+)$/);if(m)leg[m[1]]=m[2].trim()})}
+  const re=/^\((\w{2})\) (.+?) (KWH )?(-?[\d.]*\d,\d{3}) (-?[\d.]*\d,\d{4,8}) (-?[\d.]*\d,\d\d)(?= |$)/i;
+  L.forEach(s=>{s=s.replace(/[—–|]/g,' ').replace(/ +/g,' ');let m=s.match(re);if(m)out.push({cod:m[1],desc:m[2],nome:leg[m[1]]||m[2],kwh:m[3]?num(m[4]):0,preco:num(m[5]),valor:num(m[6])});
+    else if((m=s.match(/^TOTAL (-?[\d.]*\d,\d\d)(?= |$)/)))total=num(m[1])});
+  return {linhas:out,total};
+}
+/** Tabela de créditos da página 2: o valor de uma linha no mês da conta (com mais de um posto horário, a soma deles). null = não tem. */
+function celCredito(t,rotulo,mes){
+  const L=t.split('\n').map(s=>s.replace(/\s+/g,' ').trim()),i=L.findIndex(s=>/^[A-Z]{3}\/\d\d( [A-Z]{3}\/\d\d)*$/.test(s)&&/^((Único|Ponta|Fora|Interm|Reserv)\S*\s*)+/i.test(L[L.indexOf(s)+1]||''));
+  if(i<0)return null;
+  const ms=L[i].split(' '),k=ms.indexOf(MES3.split('|')[mes%100-1]+'/'+String(mes).slice(2,4)),l=L.slice(i).find(s=>s.toLowerCase().startsWith(rotulo.toLowerCase()+' ')&&/^[-\d., ]+$/.test(s.slice(rotulo.length)));
+  if(k<0||!l)return null;
+  const v=l.slice(rotulo.length).trim().split(' ').map(num),n=v.length/ms.length;
+  return n>=1&&n%1===0&&v.every(isFinite)?v.slice(k*n,k*n+n).reduce((a,b)=>a+b,0):null;
+}
+function celHistorico(t){   // os meses, os kWh e os dias podem vir em três blocos seguidos (um valor por linha) ou na mesma linha
+  const i=t.search(/Dias Faturados/i),por={};if(i<0)return por;
+  let ms=[],ns=[];const fecha=()=>{if(ms.length&&ns.length===ms.length*2)ms.forEach((m,k)=>{por[m]=ns[k]});ms=[];ns=[]},re=new RegExp('^('+MES3+')/(\\d\\d)(?: ([\\d.]+) (\\d{1,2}))?$');
+  for(const s of t.slice(i).split('\n').slice(1).map(x=>x.replace(/\s+/g,' ').trim())){
+    const m=s.match(re);if(!s)continue;
+    if(m){if(ns.length)fecha();if(m[3])por[m[1]+'/'+m[2]]=num(m[3]);else ms.push(m[1]+'/'+m[2])}
+    else if(/^\d[\d.]*$/.test(s))ns.push(num(s));
+    else break;
+  }
+  fecha();return por;
+}
+function parseCelesc(t){
+  const L=t.split('\n').map(s=>s.replace(/\s+/g,' ').trim()),d={distribuidora:'CELESC'},cab=celCab(t);let m;
+  const corta=x=>x.replace(/\s*(?:Cliente:|Etapa:|NOTA FISCAL|C[óo]digo para|Grupol?\/Sub).*$/,'').trim();   // na foto, o quadro do lado cai na mesma linha
+  const uc='\\d{1,3}(?:\\.\\d{3})+-\\d{2}|\\d{7,12}';
+  m=t.match(new RegExp('(?:^|\\n)\\s*('+uc+')\\s*\\n\\s*\\d+\\s*Cliente:'))||t.match(new RegExp('Unidade Consumidora:?\\s+('+uc+')(?=\\s|$)','i'))||t.match(/(?:^|[^\d.])(\d{1,2}(?:\.\d{3}){2,3}-\d{2})(?!\d)/);   // o CPF tem três números antes do primeiro ponto
+  if(m)d.codigo_uc=m[1];
+  // nome: pode ocupar mais de uma linha, até a do CPF/CNPJ
+  const iN=L.findIndex(s=>/\bNOME:/.test(s)),iD=L.findIndex((s,i)=>i>=iN&&/CPF.?CNPJ:/.test(s));
+  if(iN>=0&&iD>iN)d.titular=[L[iN].replace(/\s*\bNOME:\s*/,' '),...L.slice(iN+1,iD)].map(corta).join(' ').replace(/\s+/g,' ').trim();
+  if(!d.titular&&(m=t.match(/([^\n]*\S)[ \t]*Pagador:|Pagador:[ \t]*([^\n]+)/)))d.titular=corta((m[1]||m[2]).replace(/\s+/g,' '));
+  const doc=iD>=0&&L[iD].match(/[\d*][\d*.\/-]{9,}[\d*]/);
+  if(doc&&!/\*/.test(doc[0])){const n=doc[0].replace(/\D/g,'').length;if(n===14)d.cnpj=doc[0];else if(n===11)d.cpf=doc[0]}
+  if((m=t.match(/(\d{5}-\d{3})\s*CEP:\s*([^\n]+?)\s([A-Z]{2})\s*CIDADE:/)||t.match(/CEP:\s*(\d{5}-\d{3})\s*(?:CIDADE|Cidade):\s*([^\n]+?)\s(SC|PR)\b/))){d.cep=m[1];d.cidade=titleCase(m[2].trim());d.uf=m[3]}
+  // endereço: "RUA TAL 10 -" e, na outra linha, "CIDADE-BAIRRO"
+  const iE=L.findIndex((s,i)=>i>iD&&/ENDERE[ÇC]O:/.test(s));
+  if(iD>=0&&iE>=0){
+    const sem=x=>corta(x.replace(/\s*ENDERE[ÇC]O:\s*/,' ')),fim=L.findIndex((s,i)=>i>=iE&&/CEP:/.test(s));
+    const b=[...L.slice(iD+1,iE+1),...(sem(L[iE])&&fim>iE?L.slice(iE+1,fim):[])].map(sem).filter(Boolean),cid=munChave(d.cidade||'');
+    const k=b.findIndex((x,i)=>i>0&&cid&&munChave(x.split('-')[0])===cid);
+    if(k>0)d.bairro=titleCase(b[k].split('-').slice(1).join('-').trim());
+    d.logradouro=(k>0?b.slice(0,k):b).join(' ').replace(/\s*-\s*$/,'').trim();
+    d.endereco=[d.logradouro,d.bairro].filter(Boolean).join(', ');
+  }
+  // "COMERCIAL - … - B3 Outros demais classes - TRIFÁSIC" (a conta corta o fim)
+  const cl=L.find(s=>/ - .*\b(MONO|BI|TRI)F[ÁA]S/i.test(s))||'',g=cl.match(/\b(A[1-4]S?|AS|B[1-4])\b/),f=cl.match(/\b(MONO|BI|TRI)F[ÁA]S/i);
+  if(cl)d.classe_uc=[g&&g[1],titleCase(cl.split(' - ')[0])].filter(Boolean).join(' ');
+  if(f)d.fornecimento={MONO:'Monofásico',BI:'Bifásico',TRI:'Trifásico'}[f[1].toUpperCase()];
+  const le=celLeitura(t);if(le.prox)d.dia_leitura=String(+le.prox.slice(0,2));
+  if(cab)d.dia_vencimento=String(+cab.venc.slice(0,2));
+  const li=celLinhas(t).linhas,te=li.filter(x=>x.kwh&&!celBand(x)&&/^Consumo TE\b/i.test(x.desc)),inj=li.filter(x=>x.kwh&&celEhInj(x)&&celTE(x)),soma=l=>String(Math.round(l.reduce((a,x)=>a+x.kwh,0)));
+  if(te.length)d.consumo_te=soma(te);
+  if(inj.length)d.inj_te=soma(inj);
+  const por=celHistorico(t);
+  if(cab&&Object.keys(por).length){
+    const meses=mesesHist([MES3.split('|')[cab.mes%100-1],Math.floor(cab.mes/100)%100]).slice(0,12).reverse();
+    d.hist=meses.map(x=>x in por?por[x]:null);d.histMes=meses;
+    const faltam=d.hist.filter(v=>v==null).length;if(faltam)d._histFaltam=faltam;
+  }
+  return d;
+}
+const celBand=x=>/\bBand/i.test(x.desc+' '+x.nome),celTE=x=>/\bTE\b|TE ?G\d/.test(x.desc+' '+x.nome),celEhInj=x=>!celBand(x)&&(/^E[I1l]\b|Inje/i.test(x.desc)||/Injetada/i.test(x.nome));
+function celLeitura(t){const m=t.match(/(\d\d\/\d\d\/20\d\d)\s+(\d\d\/\d\d\/20\d\d)\s+(\d{1,3})(?:\s+(\d\d\/\d\d\/20\d\d))?(?=\s|$)/);return m?{ant:m[1],atual:m[2],dias:+m[3],prox:m[4]||''}:{}}
+function extrasCelesc(t){
+  const x={injetadaMeses:''},cab=celCab(t),d=parseCelesc(t),le=celLeitura(t);let m;
+  if(cab){x.mes=cab.mes;x.vencimento=cab.venc;x.valor=cab.valor}
+  if(d.fornecimento)x.fornecimento=d.fornecimento;
+  x.minimo=x.fornecimento?(/mono/i.test(x.fornecimento)?30:/bi/i.test(x.fornecimento)?50:100):'';
+  if(le.atual){x.leitura=le.atual;x.leituraAnt=le.ant;x.dias=le.dias;if(le.prox)x.proxLeitura=le.prox}
+  if((m=t.match(/(\d\d\/\d\d\/20\d\d)\s*DATA EMISS[ÃA]O|DATA EMISS[ÃA]O:\s*(\d\d\/\d\d\/20\d\d)/i)))x.emissao=m[1]||m[2];
+  if((m=t.match(/(\d{5,})\s*NOTA FISCAL N|NOTA FISCAL N[ºo°]\s*(\d{5,})/i)))x.nf=m[1]||m[2];
+  if(d.cnpj||d.cpf)x.doc=d.cnpj?'CNPJ '+d.cnpj:'CPF '+d.cpf;
+  if(cab){
+    const sa=celCredito(t,'Saldo de créditos atualizados',cab.mes),ge=celCredito(t,'Energia Injetada',cab.mes);
+    if(sa!=null)x.saldo=sa;
+    if(ge>0)x.geracaoMed=Math.round(ge);   // usina: o que o medidor registrou no mês
+  }
+  return x;
+}
+/** Foto ou PDF escaneado da CELESC, na proposta e no cadastro. Os 12 meses do gráfico saem ruins na foto: ficam para a pessoa digitar, com o recorte ao lado. */
+function celFoto(T,src,cv,linhas,pg){
+  const d=parseCelesc(T),cab=celCab(T),incertos=new Set(['titular','endereco','consumo_te']);let histImg=null;
+  delete d.hist;delete d._histFaltam;for(let i=0;i<12;i++)incertos.add('h'+i);
+  if(cab)d.histMes=mesesHist([MES3.split('|')[cab.mes%100-1],Math.floor(cab.mes/100)%100]).slice(0,12).reverse();else delete d.histMes;
+  ['codigo_uc','cep','cidade','uf'].forEach(k=>{if(!d[k])incertos.add(k)});if(!d.cpf&&!d.cnpj){incertos.add('cpf');incertos.add('cnpj')}if(d.inj_te)incertos.add('inj_te');
+  try{const l=(linhas||[]).find(x=>/Dias Faturados/i.test(x.text||''));
+    if(l){const k=src.width/cv.width,W=pg.x1-pg.x0,x=(pg.x0+W*0.72)*k,y=Math.max(0,l.bbox.y0-W*0.01)*k,w=Math.min(src.width-x,W*0.3*k),h=Math.min(src.height-y,W*0.29*k),z=Math.min(2,Math.max(1,700/w)),c=document.createElement('canvas');
+      c.width=Math.round(w*z);c.height=Math.round(h*z);const cx=c.getContext('2d');cx.imageSmoothingQuality='high';cx.drawImage(src,x,y,w,h,0,0,c.width,c.height);histImg=c.toDataURL('image/jpeg',0.9)}}catch(e){}
+  return {d,incertos,histImg,injImg:null,histIlegivel:true,texto:T};
+}
+/** Como itensFatura. Se a soma das linhas não bater com o TOTAL da conta, devolve null: melhor não calcular do que calcular errado. */
+function itensCelesc(t){
+  const {linhas,total}=celLinhas(t),r2=v=>Math.round(v*100)/100;
+  if(!linhas.length||total==null||Math.abs(linhas.reduce((a,l)=>a+l.valor,0)-total)>0.05)return null;
+  const x={tusd:null,te:null,bandeira:0,bandeiraCred:0,cip:0,injKwh:0,injValor:0,outros:[],injOuc:0,injOucValor:0};
+  let propKwh=0,propValor=0,benef=0;
+  const poe=(k,l)=>{const a=x[k]||{kwh:0,valor:0,n:0};a.kwh+=l.kwh;a.valor=r2(a.valor+l.valor);a.tarifa=a.n++?a.valor/a.kwh:l.preco;x[k]=a};
+  for(const l of linhas){
+    const nome=l.desc+' '+l.nome,te=celTE(l);
+    if(celBand(l)){if(l.valor<0)x.bandeiraCred=r2(x.bandeiraCred-l.valor);else x.bandeira=r2(x.bandeira+l.valor);continue}
+    if(l.kwh&&/^Consumo TUSD\b/i.test(l.desc)){poe('tusd',l);continue}
+    if(l.kwh&&/^Consumo TE\b/i.test(l.desc)){poe('te',l);continue}
+    if(l.kwh&&celEhInj(l)){
+      if(te)x.injKwh+=l.kwh;x.injValor=r2(x.injValor-l.valor);
+      if(/\boUC|outra UC/i.test(nome)){if(te)x.injOuc+=l.kwh;x.injOucValor=r2(x.injOucValor-l.valor)}
+      else{if(te)propKwh+=l.kwh;propValor+=l.valor}
+      continue}
+    if(l.kwh)return null;   // linha de energia que eu não conheço
+    if(/COSIP|\bCIP\b|Ilum/i.test(nome)){x.cip=r2(x.cip+l.valor);continue}
+    if(/Benef[íi]cio Tarif|^Ben Tar/i.test(nome)){benef=r2(benef+l.valor);continue}   // o bruto e o líquido se anulam
+    if(!l.valor)continue;
+    const acerto=/Anula|Dobro|Monet\.? (?:Dob|Rev)|Devol|Estorno|Revisada|Cr[ée]d(?:ito)? pr[óo]x|Penal/i.test(nome);
+    x.outros.push({desc:(acerto?CEL_ACERTO:'')+l.nome,valor:l.valor,repassa:!acerto});
+  }
+  if(benef)x.outros.push({desc:'Benefício tarifário (bruto menos líquido)',valor:benef,repassa:true});
+  if(propKwh>0)x.outros.push({desc:INJ_PROPRIA+' '+Math.round(propKwh)+' kWh',valor:r2(propValor),repassa:true});
+  return x;
+}
 /* Leitor específico: fatura DANF3E do grupo CPFL (RGE Sul, CPFL Paulista, Piratininga, Santa Cruz) */
 /* Nome do TITULAR da UC: o 2º bloco da fatura (junto do CPF/CNPJ e da UC). O 1º bloco, no topo, é só o endereço de ENTREGA
    da conta e pode ser de outra pessoa/empresa. L = linhas; di = linha do CPF/CNPJ. Devolve '' se não achar. */
@@ -11160,7 +11305,8 @@ function enderecoInstalacao(L,iE,di){
     if(MUN_RS.has(munChave(c)))return {bairro:w.slice(0,k).join(' '),cidade:c,uf:m[2],cep:m[3]?m[3]+'-'+m[4]:''}}
   return null;
 }
-function parseCPFL(t){
+function parseCPFL(t){   // também a da CELESC: quem chama não precisa saber de qual distribuidora é
+  if(ehCelesc(t))return parseCelesc(t);
   if(!/DANF3E/i.test(t)||!/(RGE|CPFL)/i.test(t))return null;
   const L=t.split('\n').map(s=>s.replace(/\s+/g,' ').trim());
   const d={};
@@ -11962,7 +12108,7 @@ $('srcSeg').addEventListener('click',e=>{
   $('srcSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
   const f=termoSrc==='fatura';
   $('dropT').textContent=f?'Arraste a fatura aqui ou clique para selecionar':'Arraste a proposta aqui ou clique para selecionar';
-  $('dropS').textContent=f?'PDF ou foto da fatura (RGE/CPFL lida automaticamente)':'Aceita PDF, Word (.docx) ou foto (JPG, PNG) · a fatura pode ser adicionada depois';
+  $('dropS').textContent=f?'PDF ou foto da fatura (RGE/CPFL e CELESC lidas automaticamente)':'Aceita PDF, Word (.docx) ou foto (JPG, PNG) · a fatura pode ser adicionada depois';
   $('file').accept=f?'.pdf,image/*':'.pdf,.docx,image/*';
   $('loadT').textContent=f?'Lendo a fatura...':'Analisando a proposta...';
   const amb=termoSrc==='ambos';
@@ -11991,7 +12137,7 @@ async function dualLoad(file,kind){
     else{let text=await readAny(file);
       if(!text.trim()&&(/^image\//.test(file.type||'')||/\.(jpe?g|png|webp)$/i.test(file.name))){
         const r=await lerFatura(file,t=>$('loadDProg').textContent=t).catch(()=>null);text=(r&&r.texto)||'';
-        if(r&&/DANF3E|N[úu]mero da UC|Distribuidora de Energia/i.test(text)){dual.f=fromFaturaD(r.d);dual.fn=file.name+' (era a fatura — confira)';return}
+        if(r&&(ehCelesc(text)||/DANF3E|N[úu]mero da UC|Distribuidora de Energia/i.test(text))){dual.f=fromFaturaD(r.d);dual.fn=file.name+' (era a fatura — confira)';return}
       }
       if(!text.trim())throw new Error('não foi possível ler o texto (imagem ou PDF escaneado)');
       dual.p=fromProposta(text);dual.pn=file.name}
@@ -12968,7 +13114,7 @@ setupDrop($('drop'),$('file'),async file=>{
       // foto na opção "Proposta aprovada": lê a imagem e decide se é fatura ou proposta
       const r=await lerFatura(file,t=>$('load1Prog').textContent=t).catch(e=>({erro:e}));
       const T=(r&&r.texto)||'';
-      if(r&&!r.erro&&/DANF3E|N[úu]mero da UC|Data de Vencimento/i.test(T)&&!/PROPOSTA T[ÉE]CNICA/i.test(T)){
+      if(r&&!r.erro&&(ehCelesc(T)||/DANF3E|N[úu]mero da UC|Data de Vencimento/i.test(T))&&!/PROPOSTA T[ÉE]CNICA/i.test(T)){
         {const t=fromFaturaD(r.d),sol=t._solar;delete t._solar;openTermo(t,'fatura',[sol,'A imagem enviada é uma fatura de energia, então foi lida como fatura. '+r.aviso].filter(Boolean).join(' '));termoInjOzz(t,sol)}
       }else if(T.trim()){
         openTermo(fromProposta(T),'proposta','Proposta lida a partir da foto: confira todos os campos.');
@@ -12979,7 +13125,7 @@ setupDrop($('drop'),$('file'),async file=>{
       else if(name.endsWith('.docx'))text=(await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value;
       // PDF de fatura enviado na opção "Proposta aprovada": lê como fatura (igual já acontece com foto)
       // proposta da OZZ cita "distribuidora de energia" no aceite: só é fatura se tiver a cara de fatura (DANF3E / Número da UC)
-      if(name.endsWith('.pdf')&&/DANF3E|N[úu]mero da UC/i.test(text)&&!/PROPOSTA T[ÉE]CNICA/i.test(text)){
+      if(name.endsWith('.pdf')&&(ehCelesc(text)||/DANF3E|N[úu]mero da UC/i.test(text))&&!/PROPOSTA T[ÉE]CNICA/i.test(text)){
         const t=fromFatura(text),sol=t._solar;delete t._solar;
         openTermo(t,'fatura',[sol,'O PDF enviado é uma fatura de energia, então foi lido como fatura.'].filter(Boolean).join(' '));termoInjOzz(t,sol);return}
       openTermo(fromProposta(text),'proposta',!text.trim()?'Não foi possível ler o texto do arquivo (imagem ou PDF escaneado). Preencha os campos manualmente.':'');
