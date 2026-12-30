@@ -2351,7 +2351,7 @@ const COLS_COB_PORTAL = ['Chave', 'UC (chave)', 'Mês', 'Mês ref. RGE', 'Client
   'Vencimento da cobrança', 'Valor ajustado (R$)', 'Motivo do ajuste', 'Ajustado por', 'Situação', 'Aviso', 'Plano de', 'Calculada em',
   'Valores GDASH (R$)'];   // versão 88: cobrança criada pelo GDASH (cada cobrança do GDASH daquele mês, separadas por +)
 const COB_PARCELA_ = /Art\.?\s*32[13]/i;   // parcelamento da distribuidora: vai para o cliente só quando o cadastro diz 'Parcelamento RGE pago por: cliente'
-const COB_NAO_REPASSA_ = /Art\.?\s*32[13]|Ajuste Saldo|R\$|^\d{2}\/\d{2}\/\d{2,4}\b/i;   // parcelamento da distribuidora, ajuste de saldo e avisos de débito lidos por engano ("10/11/26 R$ 571,39") não vão para o cliente
+const COB_NAO_REPASSA_ = /Art\.?\s*32[13]|Ajuste Saldo|^Acerto da distribuidora|R\$|^\d{2}\/\d{2}\/\d{2,4}\b/i;   // parcelamento da distribuidora, ajuste de saldo e avisos de débito lidos por engano ("10/11/26 R$ 571,39") não vão para o cliente; "Acerto da distribuidora": devoluções e anulações da conta da CELESC
 const SIT_COB_ = { pago: 'Pago', atrasado: 'Atrasado', vencida: 'Vencida', aguardando: 'Aguardando', enviar: 'Disponível upload da fatura', nao_emitiu: 'Não emitida',
   sem_fatura: 'Sem fatura', sem_status: 'Sem status', outro: 'Outro', aguarda_1a: 'Aguardando 1ª fatura' };
 
