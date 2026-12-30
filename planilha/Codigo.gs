@@ -39,6 +39,7 @@ const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter',
   rel_inv_dados: ['ana', 'cob'], rel_inv_salvar: ['ana', 'cob'], rel_inv_excluir: ['ana', 'cob'], rel_inv_ajuste: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 AREA_DA_ACAO_.rat_benef = 'rat';   // beneficiárias pela tela do Rateio
+AREA_DA_ACAO_.us_salvar = AREA_DA_ACAO_.us_excluir = AREA_DA_ACAO_.us_completar = 'rat';   // cadastro das usinas e dos investidores
 AREA_DA_ACAO_.cli_ligado = 'cli'; AREA_DA_ACAO_.cli_dif = AREA_DA_ACAO_.cli_conta = 'cad';
 AREA_DA_ACAO_.fat_pastas = AREA_DA_ACAO_.aba_mes = 'lei';   // pastas da equipe no Google Drive e aba do mês na planilha do portal
 
@@ -357,6 +358,10 @@ function doPost(e) {
     if (req.acao === 'rat_benef') {   // beneficiárias pela tela do Rateio (incluir, mudar, encerrar, mover)
       if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o rateio é só para TI e Admin', perfil: true });
       return json(ratBenef(req.dados || {}, usuario));
+    }
+    if (req.acao === 'us_salvar' || req.acao === 'us_excluir' || req.acao === 'us_completar') {   // cadastro das usinas e dos investidores (a base do Rateio)
+      if (!usuario.email || !temRat_(usuario)) return json({ ok: false, erro: 'o cadastro das usinas é só para TI e Admin', perfil: true });
+      return json((req.acao === 'us_salvar' ? usSalvar : req.acao === 'us_excluir' ? usExcluir : usCompletar)(req.dados || {}, usuario));
     }
     if (req.acao === 'pos_visitas') {   // ficha do cliente (Cobranças e Clientes): só quem vê pós-venda ou análise (versão 63: Clientes sozinho não basta)
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -2338,7 +2343,7 @@ function tiposUc_() {
   const usina = (ucs, nome) => ucs.map(dig).filter(u => u.length >= 7).forEach(u => { m[u] = ['usina', t(nome), '', '']; });
   const benef = (ucs, nome, us) => ucs.map(dig).filter(u => u.length >= 7).forEach(u => { if (!m[u]) m[u] = ['beneficiaria', t(nome), t(us), '']; else if (m[u][0] === 'beneficiaria' && !m[u][2] && us) m[u][2] = t(us); });
   lerAbaCob_(ss.getSheetByName(ABA_COB_US)).forEach(o => usina([o['UC'], o['UC antiga']], o['Usina / investidor']));
-  try { ratLer_('usinas').forEach(u => usina([u.ug], u.nome)); } catch (e) {}
+  try { ratLer_('usinas').forEach(u => usina([u.ug, u.ugA], u.nome)); } catch (e) {}
   try { const cad = cadastroPorUc_(); Object.keys(cad).forEach(u => { benef([u], cad[u].nome, cad[u].usina); m[u][3] = cad[u].id; }); } catch (e) {}
   lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).forEach(o => benef([o['UC (chave)'], o['UC'], o['UC antiga']], o['Cliente'], o['Investidor']));
   try { ratLer_('benef').forEach(b => benef([b.uc], b.titular || b.favorecido, b.nomeUg)); } catch (e) {}
@@ -5772,7 +5777,7 @@ function cobParaCadastro_(o, ent, plano, usuario) {
   if (i < 0) {
     mem.soCompleta = true;
     const us = usinaPorNome_()(o['Investidor']);
-    Object.assign(campos, { nome: t(o['Cliente']), telefone: t(o['Telefone']), cidade: t(o['Cidade']), uc: t(o['UC']) || t(o['UC (chave)']), distribuidora: 'RGE',
+    Object.assign(campos, { nome: t(o['Cliente']), telefone: t(o['Telefone']), cidade: t(o['Cidade']), uc: t(o['UC']) || t(o['UC (chave)']), distribuidora: us && us.conc || 'RGE',
       vendedor: t(o['Vendedor']), ucAntiga: t(o['UC antiga']), ug: us ? us.ug : '', usina: us ? us.nome : t(o['Investidor']), status: t(o['Status na CLIENTES']),
       responsavel: t(o['Responsável']), origem: 'Cobranças (ficha do cliente)' });
   }
@@ -6391,7 +6396,7 @@ function lerCobrancas(ssAberta) {
         if (nova.length >= 7 && ant.length >= 7) ucNova[ant] = nova;
         const ax = C.anexo >= 0 ? r[C.anexo] : '';
         const o = { n: nome, st: C.st >= 0 ? String(r[C.st] || '').trim().toUpperCase() : '', anexo: iso(ax), anexoTxt: ax instanceof Date ? '' : txt(ax),
-          inv: C.inv >= 0 ? limparNome(r[C.inv]) || String(r[C.inv] || '').trim() : '', vend: C.vend >= 0 ? String(r[C.vend] || '').trim() : '',
+          inv: C.inv >= 0 ? limpaInv_(r[C.inv]) : '', vend: C.vend >= 0 ? String(r[C.vend] || '').trim() : '',
           tel: C.cont >= 0 ? telefone_(r[C.cont]) : '', resp: C.resp >= 0 ? String(r[C.resp] || '').trim() : '', cid: C.cid >= 0 ? String(r[C.cid] || '').trim() : '',
           ucN: C.nova >= 0 ? txt(r[C.nova]) : '', ucA: C.ant >= 0 ? txt(r[C.ant]) : '',
           // UC do próprio usineiro (RESPONSAVEL/CONTATO = "INVESTIDOR"): recebe créditos da usina dele, mas não é cobrada
@@ -6471,7 +6476,7 @@ function lerCobrancas(ssAberta) {
       poe('n', nome);
       if (temUc) { if (ucOk(nova)) poe('ucN', txt(nova)); if (ucOk(uc)) poe('ucA', txt(uc)); }
       if (C.vend >= 0) poe('vend', String(r[C.vend] == null ? '' : r[C.vend]).trim());
-      if (C.inv >= 0) { const x = String(r[C.inv] == null ? '' : r[C.inv]).trim(); poe('inv', x && (limparNome(x) || x)); }
+      if (C.inv >= 0) { const x = String(r[C.inv] == null ? '' : r[C.inv]).trim(); poe('inv', limpaInv_(x)); }
     }
   });
   meses.sort((a, b) => a.comp < b.comp ? -1 : 1);
@@ -6818,7 +6823,7 @@ function ligUcs_(mem, ucs) {
 function ratOndeEsta_(ucs) {
   const mem = ligMem_(null, ''), meus = ligUcs_(mem, ucs), B = ligBenef_(mem);
   if (!meus.length) return [];
-  return B.v.map((r, i) => ({ r: r, i: i })).filter(x => meus.indexOf(ligDig_(x.r[0])) >= 0).map(x => ({ l: x.i + 2, uc: ligDig_(x.r[0]), ug: ligDig_(x.r[3]), usina: String(x.r[4] || '').trim(), titular: String(x.r[5] || '').trim(),
+  return B.v.map((r, i) => ({ r: r, i: i })).filter(x => meus.indexOf(ligDig_(x.r[0])) >= 0).map(x => ({ l: x.i + 2, uc: ligDig_(x.r[0]), ug: ligDig_(x.r[3]), usina: String(x.r[4] || '').trim(), recebe: String(x.r[14] || '').trim(), titular: String(x.r[5] || '').trim(),
     inicio: ratMes_(x.r[10], B.tz), termino: ratMes_(x.r[11], B.tz) })).filter(x => !(Number(x.termino) && Number(x.termino) < mem.hoje));
 }
 
@@ -6865,7 +6870,7 @@ function ligEntra_(mem, c, ucs, saem, ug, usina, desde) {
   }
   if (saem.length === 1 && (desde || mem.hoje) <= mem.hoje && !ligJaUsou_(ucs, dig(B.v[saem[0]][3]), mem)) {
     const de = nomeU(saem[0]);
-    ligPut_(mem, c, saem[0], 3, ug); ligPut_(mem, c, saem[0], 4, usina || '');
+    ligPut_(mem, c, saem[0], 3, ug); ligPut_(mem, c, saem[0], 4, usina || ''); ligPut_(mem, c, saem[0], 14, '');   // na outra usina recebe da geração do mês
     return { res: 'movida', txt: 'Rateio: passou da usina ' + de + ' para a ' + para };
   }
   const m = saem.length ? B.v[saem[0]] : null, veio = m ? nomeU(saem[0]) : '';
@@ -6884,7 +6889,7 @@ function ligPassa_(mem, ex, c, l) {
   l.forEach(i => {
     const r = B.v[i];
     if ((Number(ratMes_(r[10], B.tz)) || 0) >= hoje) { ligPut_(mem, c, i, 5, c.nome); ligPut_(mem, c, i, 1, c.doc || ''); ligObs_(mem, i, 'era de ' + ex.nome); return; }   // ainda nem tinha começado: só troca o nome
-    B.v.push([ligDig_(c.uc).length >= 7 ? c.uc : r[0], c.doc || '', r[2], r[3], r[4], c.nome, c.fornecimento || r[6], cons || r[7], r[8], r[9], hoje, '', 'era de ' + ex.nome + ' até ' + mesBR_(passado), '']);
+    B.v.push([ligDig_(c.uc).length >= 7 ? c.uc : r[0], c.doc || '', r[2], r[3], r[4], c.nome, c.fornecimento || r[6], cons || r[7], r[8], r[9], hoje, '', 'era de ' + ex.nome + ' até ' + mesBR_(passado), '', r[14] || '']);
     ligHist_(mem, c, 'Rateio · ' + nomeU(i), 'Entrou nas beneficiárias', ex.nome, c.nome);
     ligEncerra_(mem, ex, i, passado, 'a UC passou para ' + c.nome);
   });
@@ -6977,6 +6982,7 @@ function ligarRateio_(a, c, mem) {
       const ini = Number(ratMes_(r[10], B.tz)) || 0;
       if ((!ini || (ini === mesDeIso_(a.entrada) && ini !== mesEnt)) && ligPut_(mem, c, i, 10, mem.inicio && !ini ? mem.inicio : mesEnt)) campos['Início'] = true;
     }
+    if (campos['Usina'] && String(r[14] || '').trim()) ligPut_(mem, c, i, 14, '');   // "Recebe de" era do nome antigo
   });
   const nomes = Object.keys(campos);
   if (nomes.length && !/criada|movida/.test(res)) { mem.tambem.push('Rateio: ' + nomes.join(', ').toLowerCase().replace('cpf/cnpj', 'CPF/CNPJ')); if (!res) res = 'atualizada'; }
@@ -7049,6 +7055,7 @@ function ligGravar_(mem) {
   if (B) {
     Object.keys(B.mudou).map(Number).forEach(i => { if (i < B.n0) B.sh.getRange(i + 2, 1, 1, B.larg).setValues([B.v[i].map(cel)]); });
     const novas = B.v.slice(B.n0);
+    novas.forEach(r => { while (r.length < B.larg) r.push(''); });
     if (novas.length) B.sh.getRange(B.n0 + 2, 1, novas.length, B.larg).setValues(novas.map(r => r.map(cel)));
     B.n0 = B.v.length; B.mudou = {};
   }
@@ -7069,14 +7076,37 @@ function ligFim_(mem) {
   if (mem.regerar && !mem.semGerar) { mem.regerar = false; try { cobPortalGerar_(); } catch (e) { console.error('Cobranças do portal: ' + e.message); } }   // o plano ou a UC mudou: recalcula
 }
 
-/** Devolve uma função: nome do investidor → { ug, nome } da aba Rateio Usinas (nome igual ou, se só uma começa igual, ela); null = não achei. */
-function usinaPorNome_() {
-  const us = {}, N = x => normAba_(limparNome(x) || x);
-  try { ratLer_('usinas').forEach(u => { if (String(u.ug || '').trim() && N(u.nome)) us[N(u.nome)] = { ug: String(u.ug).trim(), nome: String(u.nome).trim() }; }); } catch (e) {}
-  return nome => {
-    const k = N(nome); if (!k) return null; if (us[k]) return us[k];
-    const ks = Object.keys(us).filter(n => n.indexOf(k) === 0 || k.indexOf(n) === 0); return ks.length === 1 ? us[ks[0]] : null;
+/** O número do fim do nome ("FULANO 2", "FULANO - UC 15"): é ele que separa as usinas da mesma pessoa. */
+const usFim_ = nome => ((normAba_(nome).replace(/ AC$/, '').match(/ (\d[\d ]*)$/) || [])[1] || '').replace(/ /g, '');
+/** Os dois nomes são da mesma usina? Os números soltos não contam, a não ser que os dois terminem em números diferentes ("FULANO - UC 12" e "FULANO - UC 15" são duas). */
+const usMesmo_ = (a, b) => { const L = x => normAba_(limparNome(x) || x), x = usFim_(a), y = usFim_(b); return normAba_(a) === normAba_(b) || (L(a) === L(b) && !(x && y && x !== y)); };
+/**
+ * Índice de usinas pelo nome do investidor: poe(nome, { ug, nome, ac… }) e acha(nome). Vale o nome igual; senão, sem os números soltos ("12.345.678 FULANO" é o FULANO), se só
+ * uma usina fica com esse nome; senão, a única que começa igual ("FULANO DE TAL DA SIL…"). O número do fim separa as usinas da mesma pessoa: "FULANO 2" não vira "FULANO".
+ * Quem não diz "(AC)" não cai no acumulado; quem diz e não tem acumulado cadastrado continua com o "(AC)" no nome.
+ */
+function usNomes_() {
+  const cheio = {}, limpo = {}, N = normAba_, L = x => N(limparNome(x) || x);
+  const comeca = (k, ac) => { const ks = Object.keys(limpo).filter(n => n.indexOf(k) === 0 || k.indexOf(n) === 0), l = ks.length > 1 && !ac ? ks.filter(n => !limpo[n].ac) : ks; return l.length === 1 ? limpo[l[0]] : null; };
+  return {
+    poe: (nome, u) => { if (!N(nome)) return; cheio[N(nome)] = u; const k = L(nome), ja = limpo[k]; limpo[k] = ja && ligDig_(ja.ug) !== ligDig_(u.ug) ? { duas: true, ac: ja.ac && u.ac } : u; },
+    acha: nome => {
+      const k = N(nome), ac = usEhAc_(nome); if (!k) return null;
+      let r = cheio[k]; if (!r) { r = limpo[L(nome)] || comeca(L(nome), ac); if (!r || r.duas) return null; const f = usFim_(nome); if (f && [usFim_(r.nome), ligDig_(r.ug), ligDig_(r.ugA)].indexOf(f) < 0) return null; }
+      return ac && !r.ac ? Object.assign({}, r, { nome: String(nome).replace(/\s+/g, ' ').trim(), ac: true }) : r;
+    }
   };
+}
+/** Devolve uma função: nome do investidor → { ug, ugA, nome, conc } das usinas do portal; null = não achei. O nome de quem é do acumulado é o do acumulado: é por ele que o Rateio sabe de onde o cliente recebe. */
+function usinaPorNome_() {
+  const I = usNomes_();
+  try {
+    const l = ratLer_('usinas').filter(u => String(u.ug || '').trim()), de = {}, o = (u, nome, ac) => ({ ug: String(u.ug).trim(), ugA: String(u.ugA || '').trim(), nome: String(nome).trim(), conc: String(u.concessionaria || '').trim(), ac: ac });
+    l.forEach(u => { de[ligDig_(u.ug)] = u; });
+    ratLer_('acum').forEach(a => { const u = de[ligDig_(a.ug)]; if (u) I.poe(a.nome, o(u, a.nome, true)); });
+    l.forEach(u => I.poe(u.nome, o(u, u.nome, false)));
+  } catch (e) {}
+  return I.acha;
 }
 
 /** O número de um cliente mudou (UC antiga → nova): o que o portal marcou nas cobranças dele com a chave antiga passa para a nova.
@@ -7126,11 +7156,12 @@ function cadastroDaPlanilha_(antes, clientes) {
     });
     const sA = N(a['Status na CLIENTES']), sN = N(c.stCli), sC = N(o.status), nC = statusNivel_(sC);
     if (sN && sA !== sN && sC !== sN && (!sC || sC === sA || (nC >= 0 && nC !== 9 && statusNivel_(sN) > nC))) campos.status = t(c.stCli);
-    if (c.inv && NU(a['Investidor']) !== NU(c.inv)) {
+    if (c.inv && !usMesmo_(a['Investidor'], c.inv)) {
       const us = usinaDe(c.inv), uA = usinaDe(a['Investidor']);
-      if ((!o.usina && !dig(o.ug)) || (uA && dig(uA.ug) === dig(o.ug)) || (o.usina && NU(o.usina) === NU(a['Investidor']))) {
+      if ((!o.usina && !dig(o.ug)) || (uA && dig(uA.ug) === dig(o.ug)) || (o.usina && usMesmo_(o.usina, a['Investidor']))) {
         if (!us) out.avisos.push('Cadastro: ' + (c.n || c.k) + ' passou para a usina ' + c.inv + ' na planilha de controle, mas ela não está no Rateio (aba Rateio Usinas)');
         else if (dig(us.ug) !== dig(o.ug)) { campos.ug = us.ug; campos.usina = us.nome; }
+        else if (uA && N(us.nome) !== N(o.usina) && (!o.usina || N(uA.nome) === N(o.usina))) campos.usina = us.nome;   // na mesma usina, passou do acumulado para a geração do mês (ou o contrário)
       }
     }
     const pc = planoCadastro_(o), pl = c.plano || {};
@@ -7168,7 +7199,7 @@ function cadastroDaPlanilha_(antes, clientes) {
     if (cadastroDe_(base.linhas, [c.uc, c.ucA], c.n) >= 0) return;
     const us = usinaDe(c.inv), ex = donoAntes_(base.linhas, [c.uc, c.ucA]), a = antes[c.k];
     // a data do Anexo G que ficou na linha pode ser a do cliente antigo
-    cadastroMudar_(base, -1, { nome: t(c.n), telefone: t(c.tel), cidade: t(c.cid), uc: t(c.uc), distribuidora: 'RGE', vendedor: t(c.vend), ucAntiga: t(c.ucA), ug: us ? us.ug : '', usina: us ? us.nome : t(c.inv),
+    cadastroMudar_(base, -1, { nome: t(c.n), telefone: t(c.tel), cidade: t(c.cid), uc: t(c.uc), distribuidora: us && us.conc || 'RGE', vendedor: t(c.vend), ucAntiga: t(c.ucA), ug: us ? us.ug : '', usina: us ? us.nome : t(c.inv),
       status: t(c.stCli), entrada: ex && c.anexo === ex.entrada ? '' : c.anexo || '', responsavel: t(c.resp), origem: 'Planilha de controle' }, mem);
     if (ex && a) {   // o que estava escrito nas Cobranças era do cliente antigo
       ['Entrada no rateio (ajuste manual)', 'Desconto % (ajuste manual)', 'Desconto sobre (ajuste manual)', 'R$/kWh investidor (ajuste manual)'].forEach(k => { a[k] = ''; });
@@ -7183,7 +7214,7 @@ function cadastroDaPlanilha_(antes, clientes) {
 /** Cliente sem usina no cadastro que o Rateio já põe em uma (e só uma) usina: o cadastro passa a dizer qual é. Só preenche o que está em branco, até 40 por vez (roda de hora em hora). */
 function cadastroUsinaDoRateio_() {
   const dig = ligDig_, vivas = {}, hoje = ligMem_({}, '').hoje, tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone(), nomes = {};
-  ratLer_('usinas').forEach(u => { nomes[dig(u.ug)] = String(u.nome || '').trim(); });
+  ratLer_('usinas').forEach(u => { nomes[dig(u.ug)] = String(u.nome || '').trim(); }); const doAc = ratAcum_();
   ratLer_('benef').forEach(b => { const u = dig(b.uc), fim = Number(ratMes_(b.termino, tz)) || 0; if (u.length >= 7 && dig(b.ug) && !(fim && fim < hoje)) (vivas[u] = vivas[u] || {})[dig(b.ug)] = b; });
   if (!Object.keys(vivas).length) return 0;
   const sh = abaCadastro_(), base = { sh: sh, linhas: cadastroLinhas_(sh) }, mem = ligMem_({ nome: 'Rateio' }, 'a usina que o Rateio já tinha'); let n = 0;
@@ -7192,8 +7223,8 @@ function cadastroUsinaDoRateio_() {
     const c = cadastroObj_(r); if (n >= 40 || !c.id || dig(c.ug) || ligCanc_(c.status)) return;
     const l = {}; [c.uc, c.ucAntiga].map(dig).filter(u => u.length >= 7).forEach(u => Object.assign(l, vivas[u] || {}));
     const ks = Object.keys(l); if (ks.length !== 1) return;
-    const nome = nomes[ks[0]] || String(l[ks[0]].nomeUg || '').trim();
-    if (c.usina && normAba_(limparNome(c.usina) || c.usina) !== normAba_(limparNome(nome) || nome)) return;   // o cadastro diz outra: é diferença, para uma pessoa resolver
+    const nome = (!doAc(l[ks[0]]) && nomes[ks[0]]) || String(l[ks[0]].nomeUg || '').trim() || nomes[ks[0]];
+    if (c.usina && !usMesmo_(c.usina, nome)) return;   // o cadastro diz outra: é diferença, para uma pessoa resolver
     if (cadastroAcha_(base.linhas, [c.uc, c.ucAntiga]) !== i) return;   // a UC já é de outro cliente
     if (cadastroMudar_(base, i, { ug: String(l[ks[0]].ug).trim(), usina: nome }, mem)) n++;
   });
@@ -7295,7 +7326,7 @@ function cadastroJaSabe_(c, ex) {
     const us = ligDig_(c.ug).length >= 7 || ligCanc_(c.status) ? [] : ratOndeEsta_(ucs).filter((x, i, a) => x.ug.length >= 7 && a.findIndex(y => y.ug === x.ug) === i);
     if (us.length === 1) {
       const u = ratLer_('usinas').find(x => ligDig_(x.ug) === us[0].ug) || {};
-      c.ug = String(u.ug || us[0].ug).trim(); c.usina = String(u.nome || us[0].usina || '').trim();
+      c.ug = String(u.ug || us[0].ug).trim(); c.usina = String((!(us[0].usina && ratAcum_()({ ug: us[0].ug, nomeUg: us[0].usina, recebe: us[0].recebe })) && u.nome) || us[0].usina || '').trim();
       if (!ex) txt.push('Rateio: ele já recebe da usina ' + (c.usina || c.ug) + ' (ficou no cadastro)');   // com dono antigo, quem conta é o Rateio (ligarRateio_)
     }
   } catch (e) { console.error('Cliente novo × Rateio: ' + e.message); }
@@ -7513,7 +7544,7 @@ function cadastroCompletar(aplicar, usuario) {
       const vl = n(o['R$/kWh investidor (ajuste manual)']) != null ? n(o['R$/kWh investidor (ajuste manual)']) : n(o['R$/kWh investidor (ASSINATURA)']);
       const ent = o['Entrada no rateio (ajuste manual)'] instanceof Date ? o['Entrada no rateio (ajuste manual)'] : (o['Anexo G (planilha de controle)'] instanceof Date ? o['Anexo G (planilha de controle)'] : '');
       const us = usinaDe(o['Investidor']);
-      const val = { nome: t(o['Cliente']), telefone: t(o['Telefone']), cidade: t(o['Cidade']), uc: uc, distribuidora: 'RGE', vendedor: t(o['Vendedor']),
+      const val = { nome: t(o['Cliente']), telefone: t(o['Telefone']), cidade: t(o['Cidade']), uc: uc, distribuidora: us && us.conc || 'RGE', vendedor: t(o['Vendedor']),
         ucAntiga: ucA, ug: us ? us.ug : '', usina: t(o['Investidor']), status: t(o['Status na CLIENTES']), entrada: ex && ent && Utilities.formatDate(ent, 'America/Sao_Paulo', 'yyyy-MM-dd') === ex.entrada ? '' : ent, responsavel: t(o['Responsável']),
         fornecimento: forn[dig(uc)] || forn[dig(ucA)] || '', descPct: pct == null ? '' : Math.round((pct > 1 ? pct : pct * 100) * 100) / 100,
         descSobre: /^(total|injetado)$/.test(sob) ? sob : '', vlKwh: vl == null ? '' : vl };
@@ -7593,7 +7624,8 @@ function cadastroDif_(linhas, usuario) {
     };
     const br = s => s.split('-').reverse().join('/'), virg = x => String(x).replace('.', ','), vend = [N(c.vendedor), N(o['Vendedor'])], tel = [dig(c.telefone).slice(-8), dig(o['Telefone']).slice(-8)];
     if (N(c.status) !== N(o['Status na CLIENTES'])) poe('status', c.status, t(o['Status na CLIENTES']));
-    if (rat && (us ? dig(us.ug) !== dig(c.ug) && NU(us.nome) !== NU(c.usina) : NU(o['Investidor']) !== NU(c.usina))) poe('usina', c.usina || c.ug, t(o['Investidor']), us ? us : false);
+    const usC = us && usinaDe(c.usina), mesma = us && (dig(us.ug) === dig(c.ug) || (dig(us.ugA) && dig(us.ugA) === dig(c.ug)));   // na mesma usina, um diz acumulado e o outro geração do mês: também é diferença
+    if (rat && (us ? (mesma ? usC && dig(usC.ug) === dig(us.ug) && usC.ac !== us.ac : dig(c.ug).length >= 7 || !usMesmo_(us.nome, c.usina)) : !usMesmo_(o['Investidor'], c.usina))) poe('usina', c.usina || c.ug, t(o['Investidor']), us ? us : false);
     const ax = iso(o['Anexo G (planilha de controle)']); if (rat && ax && c.entrada && ax !== c.entrada) poe('entrada', br(c.entrada), br(ax), ax);
     // o número novo só na planilha: o do cadastro é o antigo
     if (dig(o['UC antiga']).length >= 7 && dig(o['UC']) !== dig(o['UC antiga']) && dig(c.uc) === dig(o['UC antiga'])) poe('uc', c.uc, t(o['UC']));
@@ -7862,7 +7894,7 @@ function cadastroLigado(id, usuario) {
   if (temRat_(usuario)) {
     const hoje = Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMM'));
     const ult = {}; ratLer_('gerados').forEach(g => { if (meu(g.uc) && !/^A CONFERIR/i.test(String(g.situacao || ''))) ult[ligDig_(g.ug)] = { mes: Number(g.mes) || 0, pct: n(g.pct), sit: t(g.situacao) }; });
-    out.rateio = ratLer_('benef').filter(b => meu(b.uc) && dele(b.titular, am(Number(b.termino) || ''))).map(b => ({ ug: t(b.ug), usina: t(b.nomeUg) || t(b.ug), inicio: Number(b.inicio) || 0, termino: Number(b.termino) || 0, viva: !(Number(b.termino) && Number(b.termino) < hoje), ult: ult[ligDig_(b.ug)] || null }))
+    const doAc = ratAcum_(); out.rateio = ratLer_('benef').filter(b => meu(b.uc) && dele(b.titular, am(Number(b.termino) || ''))).map(b => ({ ug: t(b.ug), usina: t(b.nomeUg) || t(b.ug), ac: doAc(b), inicio: Number(b.inicio) || 0, termino: Number(b.termino) || 0, viva: !(Number(b.termino) && Number(b.termino) < hoje), ult: ult[ligDig_(b.ug)] || null }))
       .sort((a, b) => (b.viva ? 1 : 0) - (a.viva ? 1 : 0) || b.termino - a.termino).slice(0, 6);
   }
   // quem não usa o Rateio não vê usina nem entrada, e o R$/kWh do investidor é só de TI e Admin (também dentro do texto de um cliente excluído)
@@ -7910,6 +7942,8 @@ function importador_(acao, usuario) {
   return { ok: true, estado: est, jaEmAndamento: !!r.jaEmAndamento };
 }
 
+/** O nome do investidor sem o número do MEI que vem na frente ("12.345.678 FULANO"). O do fim fica: é ele que separa as usinas da mesma pessoa ("FULANO 2", "FULANO - UC 15"). */
+const limpaInv_ = nome => { const s = String(nome == null ? '' : nome).replace(/\s+/g, ' ').trim(); return s.replace(/^\d[\d.\/\-]{6,}\s+(?=\S)/, ''); };
 /** Tira do nome os números soltos de CPF/CNPJ ("60.897.570 FLAVIO" → "FLAVIO"). */
 function limparNome(nome) {
   return String(nome == null ? '' : nome).replace(/(^|\s)[\d.\/\-]*\d[\d.\/\-]*(?=\s|$)/g, ' ')
@@ -8713,10 +8747,21 @@ function contatosWa() {
   // aba LEITURA: o contato do investidor que a INVESTIDORES não tiver (o site junta pelo número e pelo nome)
   if (abas['LEITURA']) ler('investidor', 'LEITURA', ['INVESTIDOR'], { nome: 'INVESTIDOR', tel: TEL });
   try { contatosPortal_(lista); } catch (e) { avisos.push('não consegui juntar os clientes do cadastro do portal: ' + e.message); }
+  try { contatosUsinas_(lista); } catch (e) { avisos.push('não consegui juntar os investidores do cadastro do portal: ' + e.message); }
   if (erro && !lista.length) return { ok: false, erro: erro };
   if (erro) avisos.push(erro + ' (aqui só estão os clientes do cadastro do portal)');
   lista.forEach(x => { delete x.ucs; });
   return { ok: true, lista: lista, avisos: avisos };
+}
+/** Os investidores do cadastro das usinas (e os donos dos acumulados): o telefone e a situação do portal valem mais que os da planilha; quem só está no portal entra na lista. */
+function contatosUsinas_(lista) {
+  const N = normAba_, inv = lista.filter(x => x.tipo === 'investidor' && x.aba === 'INVESTIDORES'), todos = lista.filter(x => x.tipo === 'investidor'), tem = (x, tl) => x.tels.some(m => tl.tels.some(n => n.n === m.n));
+  ratLer_('usinas').map(u => ({ nome: u.nome, tel: u.tel, st: usSitDe_(u.situacao, u.inativa) })).concat(ratLer_('acum').map(a => ({ nome: a.nome, tel: a.tel, st: usSit_(a.situacao) }))).forEach(u => {
+    const nome = String(u.nome || '').trim(), tl = telefonesWa_(u.tel), x = inv.filter(y => N(y.nome) === N(nome))[0]; if (!/[A-Z]{2}/.test(N(nome))) return;
+    if (!x) { if ((tl.tels.length || tl.ruins.length) && !todos.some(y => tem(y, tl))) lista.push({ tipo: 'investidor', aba: 'USINAS', linha: 0, nome: nome, resp: '', fan: '', st: u.st, tels: tl.tels, ruins: tl.ruins }); return; }
+    if (u.st && u.st !== usSit_(x.st)) { x.stPla = x.st; x.st = u.st; }
+    if (tl.tels.length && !tem(x, tl)) { if (x.tels.length) x.telPla = x.tels.map(m => m.n); x.tels = tl.tels; x.ruins = []; }
+  });
 }
 /** Junta os clientes do cadastro do portal aos da aba CLIENTES (lista: muda ela mesma). Quem só está no portal entra com o telefone e o status dele.
  *  Quem está nos dois lugares (a mesma UC, nova ou antiga) aparece uma vez só, com o nome e o status do portal e, se o telefone for diferente, o do portal
@@ -8783,11 +8828,16 @@ function limpa(x) {
  * ====================================================================== */
 const RAT_ABAS_ = {
   usinas:  { nome: 'Rateio Usinas', cols: ['Unidade Geradora UC', 'Nome da UG', 'Geração Anual (kWh)', 'Concessionária', 'Início Operação (AAAAMM)', 'Inativar (X)',
-             'Titular da UG (Anexo G)', 'CPF/CNPJ do titular', 'E-mail do titular', 'Responsável (quando PJ)', 'CPF do responsável', 'UC âncora'],
-             chaves: ['ug', 'nome', 'geracaoAnual', 'concessionaria', 'inicio', 'inativa', 'titular', 'docTitular', 'emailTitular', 'resp', 'respCpf', 'ancora'] },
+             'Titular da UG (Anexo G)', 'CPF/CNPJ do titular', 'E-mail do titular', 'Responsável (quando PJ)', 'CPF do responsável', 'UC âncora',
+             // o cadastro da usina e do investidor (tela Usinas e investidores). Login e senha dos aplicativos não entram aqui
+             'UC antiga', 'Situação', 'Cidade', 'UF', 'Modalidade', 'Quem faz a leitura', 'CPF/CNPJ do investidor', 'Telefone do investidor', 'E-mail do investidor', 'Inversor',
+             'Quantidade de módulos', 'Potência do módulo (W)', 'Potência instalada (kWp)', 'Aplicativo de monitoramento', 'Valor ao investidor (R$/kWh)', 'Adesão (R$)', 'Observações', 'Atualizado em', 'Atualizado por'],
+             chaves: ['ug', 'nome', 'geracaoAnual', 'concessionaria', 'inicio', 'inativa', 'titular', 'docTitular', 'emailTitular', 'resp', 'respCpf', 'ancora',
+             'ugA', 'situacao', 'cidade', 'uf', 'modalidade', 'leitura', 'doc', 'tel', 'email', 'inversor', 'modulos', 'modW', 'kwp', 'app', 'vlKwh', 'adesao', 'obs', 'atualizado', 'atualizadoPor'] },
   benef:   { nome: 'Rateio Beneficiárias', cols: ['Número da UC', 'CNPJ/CPF', 'Favorecido', 'Unidade Geradora', 'Nome da UG', 'Titular da UC',
-             'Tipo Fornecimento', 'Consumo Referência kWh', 'Desconto', 'Grupo Tarifário', 'Início Titularidade (AAAAMM)', 'Término Titularidade (AAAAMM)', 'Observações', 'Fator Ajuste'],
-             chaves: ['uc', 'doc', 'favorecido', 'ug', 'nomeUg', 'titular', 'fornecimento', 'consumoRef', 'desconto', 'grupo', 'inicio', 'termino', 'obs', 'fator'] },
+             'Tipo Fornecimento', 'Consumo Referência kWh', 'Desconto', 'Grupo Tarifário', 'Início Titularidade (AAAAMM)', 'Término Titularidade (AAAAMM)', 'Observações', 'Fator Ajuste',
+             'Recebe de'],   // ACUMULADO = dos créditos guardados do investidor, fora do rateio do mês; vazio = da geração do mês (ou do acumulado, se o nome da usina termina em "(AC)")
+             chaves: ['uc', 'doc', 'favorecido', 'ug', 'nomeUg', 'titular', 'fornecimento', 'consumoRef', 'desconto', 'grupo', 'inicio', 'termino', 'obs', 'fator', 'recebe'] },
   geracao: { nome: 'Rateio Geração', cols: ['Unidade Geradora', 'Ano', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
              chaves: ['ug', 'ano', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11', 'm12'] },
   consumo: { nome: 'Rateio Consumo', cols: ['Número da UC', 'Mês Referência (AAAAMM)', 'Consumo kWh', 'Energia Compensada kWh', 'Saldo Acumulado kWh',
@@ -8795,17 +8845,22 @@ const RAT_ABAS_ = {
              chaves: ['uc', 'mes', 'consumo', 'compensada', 'saldo', 'minimo', 'leitura', 'emissao', 'leituraAnt', 'origem'] },
   gerados: { nome: 'Rateios Gerados', cols: ['ID', 'Gerado em', 'Gerado por', 'Unidade Geradora', 'Nome da UG', 'Ano Mês Ref', 'Geração Estimada kWh', 'Base',
              'Número da UC', 'Titular', 'Rateio %', 'Injeção kWh', 'Rateio Manual', 'Fator Ajuste', 'Situação'],
-             chaves: ['id', 'geradoEm', 'geradoPor', 'ug', 'nomeUg', 'mes', 'geracao', 'base', 'uc', 'titular', 'pct', 'kwh', 'manual', 'fator', 'situacao'] }
+             chaves: ['id', 'geradoEm', 'geradoPor', 'ug', 'nomeUg', 'mes', 'geracao', 'base', 'uc', 'titular', 'pct', 'kwh', 'manual', 'fator', 'situacao'] },
+  // créditos guardados de um investidor (o "ACUMULADO" da planilha de controle): um saldo que vai para os clientes uma vez, fora do rateio do mês
+  acum:    { nome: 'Usinas Acumulado', cols: ['ID', 'UC geradora', 'Nome', 'CPF/CNPJ', 'Telefone', 'Saldo acumulado (kWh)', 'Valor (R$/kWh)', 'Adesão (R$)', 'Situação', 'Observações', 'Atualizado em', 'Atualizado por'],
+             chaves: ['id', 'ug', 'nome', 'doc', 'tel', 'saldo', 'vlKwh', 'adesao', 'situacao', 'obs', 'atualizado', 'atualizadoPor'] }
 };
 
 function ratAba_(k) {
   const ss = SpreadsheetApp.getActive(), def = RAT_ABAS_[k];
   let sh = ss.getSheetByName(def.nome);
+  const cabe = () => { const falta = def.cols.length - sh.getMaxColumns(); if (falta > 0) sh.insertColumnsAfter(sh.getMaxColumns(), falta); };   // uma aba nova tem 26 colunas
   if (!sh) {
-    sh = ss.insertSheet(def.nome);
+    sh = ss.insertSheet(def.nome); cabe();
     sh.getRange(1, 1, 1, def.cols.length).setValues([def.cols]).setFontWeight('bold').setBackground('#ede7f6');
     sh.setFrozenRows(1);
   } else if (sh.getLastColumn() < def.cols.length) {   // aba criada numa versão anterior: acrescenta as colunas novas
+    cabe();
     sh.getRange(1, sh.getLastColumn() + 1, 1, def.cols.length - sh.getLastColumn()).setValues([def.cols.slice(sh.getLastColumn())])
       .setFontWeight('bold').setBackground('#ede7f6');
   }
@@ -8836,76 +8891,428 @@ function ratLer_(k) {
       def.chaves.forEach((c, i) => {
         let v = r[i];
         if (/^(inicio|termino|mes)$/.test(c)) v = ratMes_(v, tz);
-        else if (v instanceof Date) v = Utilities.formatDate(v, tz, c === 'geradoEm' ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy');
-        else if (/^(ug|uc|doc|id)$/.test(c)) v = String(v).trim().replace(/\.0+$/, '');
+        else if (v instanceof Date) v = Utilities.formatDate(v, tz, /^(geradoEm|atualizado)$/.test(c) ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy');
+        else if (/^(ug|ugA|uc|doc|id|tel)$/.test(c)) v = String(v).trim().replace(/\.0+$/, '');
         o[c] = v;
       });
       return o;
     });
 }
 
-/**
- * Cadastra ou altera uma usina do rateio (abas Rateio Usinas e Rateio Geração da planilha do portal).
- * A usina é achada pela UC geradora (só os números): se já existe, a linha é atualizada; senão, entra uma nova.
- * A geração estimada vai numa linha por ano (Jan a Dez); meses deixados em branco não apagam o que já estava lá.
+/* ===================== USINAS E INVESTIDORES (12/2026) =====================
+ * O cadastro das usinas (tela "Usinas e investidores", TI e Admin). Uma linha por usina na aba Rateio Usinas: dela saem o Rateio, o Anexo G e a
+ * etiqueta USINA do site. A geração de cada mês fica na Rateio Geração e os créditos guardados do investidor (o "ACUMULADO" da planilha de
+ * controle), na Usinas Acumulado: esse saldo vai para os clientes uma vez, não entra no rateio do mês.
+ * A aba INVESTIDORES da planilha de controle só é lida, e só nas colunas do cadastro (login, senha, CNH e e-mail ficam de fora).
  */
-function ratUsinaSalvar(u, usuario) {
-  const dig = x => String(x == null ? '' : x).replace(/\.0+$/, '').replace(/\D/g, '');
-  const ug = String(u.ug || '').trim(), nome = String(u.nome || '').trim();
-  if (dig(ug).length < 7) return { ok: false, erro: 'informe a UC geradora (pelo menos 7 números)' };
-  if (!nome) return { ok: false, erro: 'informe o nome da usina' };
-  const ano = Number(u.ano) || 0;
-  const meses = Array.isArray(u.meses) ? u.meses.slice(0, 12).map(v => v === '' || v == null || !isFinite(Number(v)) || Number(v) < 0 ? '' : Math.round(Number(v))) : [];
-  const inicio = String(u.inicio || '').replace(/\D/g, '');
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { ok: false, erro: 'outra gravação em andamento; tente de novo' };
+/** Situação da usina: CONECTADA, ANDAMENTO, PARCIAL, INATIVA, CANCELADA ou o texto que estiver lá. */
+const usSit_ = v => { const s = normAba_(v); return !s ? '' : /CANCEL/.test(s) ? 'CANCELADA' : /INATIV/.test(s) ? 'INATIVA' : /^(CONECTAD|ATIV)/.test(s) ? 'CONECTADA' : /ANDAMENTO/.test(s) ? 'ANDAMENTO' : /PARCIAL/.test(s) ? 'PARCIAL' : s.slice(0, 40); };
+const usFora_ = sit => /^(INATIVA|CANCELADA)$/.test(sit);
+/** A situação que vale. Quem tira a usina do rateio é o X da coluna Inativa: ele manda. */
+const usSitDe_ = (sit, inativa) => { const s = usSit_(sit); return String(inativa == null ? '' : inativa).trim() ? (usFora_(s) ? s : 'INATIVA') : usFora_(s) ? '' : s; };
+/** "FULANO (AC)" é o acumulado do FULANO. */
+const usEhAc_ = nome => / AC$/.test(normAba_(nome));
+const usSemAc_ = nome => usEhAc_(nome) ? String(nome).replace(/[\s\-–—]*\(?\s*AC\s*\)?[\s.]*$/i, '').trim() || String(nome).trim() : String(nome == null ? '' : nome).trim();
+/** Número que já é número ou texto da planilha ("13.200", "0,35", "R$ 1.500,00"). null = não é número. */
+function usNum_(x) {
+  if (typeof x === 'number') return isFinite(x) ? x : null;
+  const s = String(x == null ? '' : x).replace(/R\$|\s/g, ''), mil = /^[1-9]\d{0,2}(\.\d{3})+$/;
+  if (/^\d[\d.]*,\d+$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  return mil.test(s) ? Number(s.replace(/\./g, '')) : /^\d+(\.\d+)?$/.test(s) ? Number(s) : null;
+}
+/** O mesmo valor escrito de outro jeito não é diferença. */
+function usIgual_(campo, a, b) {
+  const n = casas => x => { const v = usNum_(x); return v == null ? normAba_(x) : String(Math.round(v * casas) / casas); };
+  const f = /^(ug|ugA|tel)$/.test(campo) ? ligDig_ : /^doc/.test(campo) ? ligDoc_ : campo === 'vlKwh' ? n(10000) : /^(modulos|modW|kwp|adesao|saldo)$/.test(campo) ? n(100) : normAba_;
+  return f(a) === f(b);
+}
+
+/**
+ * Diz se uma beneficiária ({ ug, nomeUg, recebe }) recebe do acumulado do investidor, e não da geração do mês (então ela fica fora do rateio do mês).
+ * Vale o que está em "Recebe de"; vazio = pelo nome da usina na linha dela: "FULANO (AC)", o nome de um acumulado dessa usina ou um nome que só existe como acumulado.
+ */
+function ratAcum_(usinas, acum) {
+  const us = {}, nomes = {}, ac = {}, so = {};
+  (usinas || ratLer_('usinas')).forEach(u => { const n = normAba_(u.nome); us[ligDig_(u.ug)] = n; nomes[n] = true; });
+  (acum || ratLer_('acum')).forEach(a => { const k = ligDig_(a.ug), n = normAba_(a.nome); if (!n) return; if (n !== us[k]) ac[k + '|' + n] = true; if (!nomes[n]) so[n] = true; });
+  return b => { const r = normAba_(b.recebe), n = normAba_(b.nomeUg); return r ? /^ACUM/.test(r) : usEhAc_(b.nomeUg) || !!ac[ligDig_(b.ug) + '|' + n] || !!so[n]; };
+}
+
+/** As três abas do cadastro lidas uma vez só. Muda na memória (mudou, sai e linhas novas no fim) e usGrava_ escreve. c = coluna de cada campo. */
+function usBase_() {
+  const B = {};
+  ['usinas', 'geracao', 'acum'].forEach(k => {
+    const sh = ratAba_(k), larg = RAT_ABAS_[k].cols.length, n = sh.getLastRow() - 1, v = n > 0 ? sh.getRange(2, 1, n, larg).getValues() : [], c = {};
+    RAT_ABAS_[k].chaves.forEach((x, j) => { c[x] = j; });
+    B[k] = { sh: sh, larg: larg, v: v, n0: v.length, mudou: {}, sai: {}, c: c };
+  });
+  return B;
+}
+function usGrava_(B) {
+  // colunas de texto [a primeira, quantas]: senão a planilha tira o zero da frente ou transforma em data
+  const TEXTO = { usinas: [[1, 2], [4, 1], [7, 16], [26, 1], [29, 1]], geracao: [[1, 1]], acum: [[1, 5], [9, 2]] }, tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+  Object.keys(TEXTO).forEach(k => {
+    const T = B[k], ehTexto = {}; TEXTO[k].forEach(x => { for (let j = 0; j < x[1]; j++) ehTexto[x[0] - 1 + j] = true; });
+    const cel = (x, j) => ehTexto[j] ? limpa(x instanceof Date ? Utilities.formatDate(x, tz, 'dd/MM/yyyy') : typeof x === 'number' ? String(x) : x)
+      : j === T.c.vlKwh && typeof x === 'string' && x.trim() ? "'" + x.replace(/^'+/, '') : limpa(x);   // "15 / 20%" não pode virar data
+    const escreve = (i, q) => {
+      TEXTO[k].forEach(x => T.sh.getRange(i + 2, x[0], q, x[1]).setNumberFormat('@'));
+      T.sh.getRange(i + 2, 1, q, T.larg).setValues(T.v.slice(i, i + q).map(r => r.map(cel)));
+      if (T.c.atualizado !== undefined) T.sh.getRange(i + 2, T.c.atualizado + 1, q, 1).setNumberFormat('dd/MM/yyyy HH:mm');
+    };
+    const is = Object.keys(T.mudou).map(Number).filter(i => i < T.n0 && !T.sai[i]).sort((a, b) => a - b);
+    for (let a = 0; a < is.length;) { let b = a; while (is[b + 1] === is[b] + 1) b++; escreve(is[a], b - a + 1); a = b + 1; }   // linhas seguidas vão de uma vez
+    if (T.v.length > T.n0) escreve(T.n0, T.v.length - T.n0);
+    Object.keys(T.sai).map(Number).sort((a, b) => b - a).forEach(i => T.sh.deleteRow(i + 2));
+  });
+}
+const usLista_ = (B, k) => B[k].v.map((r, i) => ({ r: r, i: i })).filter(x => !B[k].sai[x.i]).map(x => ({ i: x.i, ug: x.r[B[k].c.ug], nome: x.r[B[k].c.nome] }));
+/** As linhas da usina pela UC, nova ou antiga (a que tem o número como o principal vem primeiro). */
+function usAcha_(B, ucs) {
+  const T = B.usinas, ks = ucs.map(ligDig_).filter(u => u.length >= 7), com = c => T.v.map((r, i) => i).filter(i => !T.sai[i] && ks.indexOf(ligDig_(T.v[i][T.c[c]])) >= 0), a = com('ug');
+  return a.concat(com('ugA').filter(i => a.indexOf(i) < 0));
+}
+const usUcs_ = (B, i) => [B.usinas.v[i][B.usinas.c.ug], B.usinas.v[i][B.usinas.c.ugA]].map(ligDig_).filter(u => u.length >= 7);
+/** A geração que vale para a usina: a do ano atual ou, se ele está vazio, a do ano mais novo que tem algum mês. { i, ano, media } ou null. */
+function usGer_(B, ks, ano) {
+  const T = B.geracao, l = T.v.map((r, i) => ({ i: i, ano: Number(r[1]) || 0, m: r.slice(2, 14).map(usNum_).filter(x => x > 0) })).filter(x => !T.sai[x.i] && x.m.length && ks.indexOf(ligDig_(T.v[x.i][0])) >= 0);
+  const p = l.filter(x => x.ano === ano)[0] || l.sort((a, b) => b.ano - a.ano)[0];
+  return p ? { i: p.i, ano: p.ano, media: p.m.reduce((t, v) => t + v, 0) / p.m.length } : null;
+}
+/** Os 12 meses de um ano da usina (null = deixa como está, '' = apaga). A "Geração Anual" acompanha o ano atual (ou o que houver, se ela está vazia). Devolve [soma antes, soma depois] ou null. */
+function usMeses_(B, i, ks, ano, m, anoHoje) {
+  const T = B.geracao, U = B.usinas, soma = r => r.slice(2, 14).reduce((t, v) => t + (usNum_(v) || 0), 0);
+  let g = T.v.findIndex((r, j) => !T.sai[j] && Number(r[1]) === ano && ks.indexOf(ligDig_(r[0])) >= 0);
+  if (g < 0) { if (!m.some(v => v !== null && v !== '')) return null; T.v.push([U.v[i][U.c.ug], ano].concat(Array(12).fill(''))); g = T.v.length - 1; }
+  const r = T.v[g], antes = soma(r), era = r.slice(2, 14).join('|');
+  m.forEach((v, k) => { if (v !== null) r[2 + k] = v; });
+  if (g < T.n0 && era === r.slice(2, 14).join('|')) return null;
+  T.mudou[g] = true;
+  const d = soma(r), an = U.v[i][U.c.geracaoAnual];
+  if ((ano === anoHoje || an === '' || an == null) && String(an) !== String(d || '')) { U.v[i][U.c.geracaoAnual] = d || ''; U.mudou[i] = true; }
+  return [antes, d];
+}
+
+/**
+ * A aba INVESTIDORES por usina. A mesma UC aparece em mais de uma linha: a da geração do mês (RECORRENTE) e as dos créditos guardados (ACUMULADO, quase
+ * sempre "FULANO (AC)"), em que GERAÇÃO MENSAL é o saldo guardado. As linhas se juntam por qualquer uma das duas numerações da UC.
+ * { linhas, lista: [{ ks (dígitos), ug, ugA, nome, …campos da aba Rateio Usinas, ger (kWh por mês), acum: [{ nome, doc, tel, saldo, … }], nomes: [{ nome, ac }] }], semUc, conferir } ou null (sem a aba).
+ */
+function usInvestidores_(ss) {
+  const tb = relColunas_(ss.getSheetByName('INVESTIDORES'), ['INVESTIDOR', 'UC GERADORA'], { nome: 'INVESTIDOR', doc: /^CPF( CNPJ)?$/, tel: /^(CONTATO|TELEFONE|CELULAR|FONE|WHATSAPP)$/, concessionaria: /^CONCESS/,
+    cidade: /^CIDADE/, leitura: 'LEITURA', modalidade: 'ANEXO', vlKwh: /^VALOR/, ger: /^GERACAO/, inversor: /^INVERSOR/, modulos: /^(QTE|QTD|QUANTIDADE)( DE)? MODULOS$/, modW: /^POTENCIA/, ucN: 'NOVA UC GERADORA', ucA: 'UC GERADORA',
+    tipo: /^TIPO/, adesao: /^ADESAO/, app: /^APLICATIVO/, situacao: 'STATUS' });
+  if (!tb) return null;
+  const t = x => { const s = x instanceof Date ? '' : String(x == null ? '' : x).replace(/\s+/g, ' ').trim().replace(/\.0+$/, ''); return /^(N\/?A|#.*|-+|\.|0)$/i.test(s) ? '' : s; };
+  const n = (x, casas) => { const v = usNum_(t(x)), p = Math.pow(10, casas || 0); return v > 0 ? Math.round(v * p) / p : ''; };
+  const UF = /^(.*?)[\s\-–\/,]+(A[CLMP]|BA|CE|DF|ES|GO|M[AGST]|P[ABEIR]|R[JNORS]|S[CEP]|TO)$/i, UF_DE = { RGE: 'RS', CEEE: 'RS', COPREL: 'RS', CERMISSOES: 'RS', CELETRO: 'RS', CELESC: 'SC' };   // cada distribuidora é de um estado só
+  const grupos = [], por = {}, semUc = [], conferir = []; let linhas = 0;
+  for (let i = 0; i < tb._n; i++) {
+    const g = k => tb[k] ? tb[k][i] : '', nome = t(g('nome')); if (!/[A-Z]{2}/.test(normAba_(nome)) || normAba_(nome) === 'INVESTIDOR') continue;
+    linhas++;
+    const nova = ligDig_(g('ucN')).length >= 7 ? t(g('ucN')) : '', antiga = ligDig_(g('ucA')).length >= 7 ? t(g('ucA')) : '', ks = [nova, antiga].map(ligDig_).filter(Boolean);
+    if (!ks.length) { semUc.push(nome); continue; }
+    if (t(g('ucN')) && !nova) conferir.push(nome + ': a NOVA UC GERADORA está incompleta na planilha (fica o número antigo)');
+    const doc = docInteiro_(t(g('doc'))), docOk = [0, 11, 14].indexOf(ligDig_(doc).length) >= 0, cid = t(g('cidade')).match(UF) || [0, t(g('cidade')), ''], conc = t(g('concessionaria')).toUpperCase(), vl = usNum_(t(g('vlKwh')));
+    if (!docOk) conferir.push(nome + ': o CPF/CNPJ da planilha não tem 11 nem 14 números');
+    const r = { nome: nome, nova: nova, antiga: antiga, ac: /^ACUM/.test(normAba_(g('tipo'))) || usEhAc_(nome), doc: docOk ? doc : '', tel: t(g('tel')), concessionaria: conc, cidade: cid[1], uf: cid[2].toUpperCase(), ufDe: UF_DE[normAba_(conc)] || '',
+      leitura: t(g('leitura')).toUpperCase(), modalidade: t(g('modalidade')).toUpperCase(), vlKwh: vl == null ? t(g('vlKwh')).slice(0, 40) : vl > 0 ? Math.round(vl * 10000) / 10000 : '', ger: n(g('ger')), inversor: t(g('inversor')),
+      modulos: n(g('modulos')), modW: n(g('modW'), 1), adesao: n(g('adesao'), 2), app: t(g('app')), situacao: usSit_(t(g('situacao'))) };
+    const meus = ks.map(k => por[k]).filter((x, j, a) => x && a.indexOf(x) === j), G = meus[0] || { l: [] };
+    if (!meus.length) grupos.push(G);
+    meus.slice(1).forEach(x => { G.l = G.l.concat(x.l); x.l = []; Object.keys(por).forEach(k => { if (por[k] === x) por[k] = G; }); });
+    G.l.push(r); ks.forEach(k => { por[k] = G; });
+  }
+  const lista = grupos.filter(G => G.l.length).map(G => {
+    const rec = G.l.filter(r => !r.ac), ac = G.l.filter(r => r.ac), p = rec.filter(r => !usFora_(r.situacao))[0] || rec[0] || null, b = p || ac[0], um = k => (p && p[k]) || G.l.map(r => r[k]).filter(Boolean)[0] || '';
+    if (rec.length > 1) conferir.push(p.nome + ': a UC está em ' + rec.length + ' linhas RECORRENTE da INVESTIDORES (' + rec.filter(r => r !== p).map(r => r.nome).join(', ') + '); valeu a primeira');
+    const nova = um('nova'), antiga = um('antiga'), o = { ks: [], ug: nova || antiga, ugA: nova && antiga && ligDig_(nova) !== ligDig_(antiga) ? antiga : '', nome: p ? p.nome : usSemAc_(b.nome), ger: p ? p.ger : '', soAc: !p,
+      acum: ac.map(r => ({ nome: r.nome, doc: r.doc, tel: r.tel, saldo: r.ger, vlKwh: r.vlKwh, adesao: r.adesao, situacao: r.situacao })), nomes: ac.map(r => ({ nome: r.nome, ac: true })).concat(rec.map(r => ({ nome: r.nome, ac: false }))) };
+    G.l.forEach(r => [r.nova, r.antiga].map(ligDig_).forEach(k => { if (k && o.ks.indexOf(k) < 0) o.ks.push(k); }));
+    ['doc', 'tel', 'concessionaria', 'cidade', 'uf', 'ufDe', 'leitura', 'modalidade', 'inversor', 'modulos', 'modW', 'app', 'situacao'].forEach(k => { o[k] = b[k]; });
+    o.vlKwh = p ? p.vlKwh : ''; o.adesao = p ? p.adesao : '';   // só com acumulado, o valor é o do acumulado
+    return o;
+  });
+  return { linhas: linhas, lista: lista, semUc: semUc, conferir: conferir };
+}
+
+const US_DA_PLANILHA_ = ['nome', 'ugA', 'concessionaria', 'situacao', 'cidade', 'uf', 'modalidade', 'leitura', 'doc', 'tel', 'inversor', 'modulos', 'modW', 'app', 'vlKwh', 'adesao'], US_AC_DA_PLANILHA_ = ['nome', 'doc', 'tel', 'saldo', 'vlKwh', 'adesao', 'situacao'];
+/**
+ * A INVESTIDORES (usInvestidores_) contra o cadastro do portal (usBase_). vale = null: só mostra. vale = [chaves]: cadastra as usinas e os acumulados que faltam,
+ * preenche o que está em branco e troca as diferenças escolhidas ("<UC>|<campo>" ou "ac:<ID>|<campo>"). O que está preenchido no portal não muda sozinho.
+ * rec = a planilha é que está certa: a RGE deu o número novo, o nome ficou com "(AC)" ou a geração é o saldo do acumulado (a cópia antiga lia a primeira linha da UC).
+ */
+function usCompara_(inv, B, vale, mem) {
+  const dig = ligDig_, tem = v => String(v == null ? '' : v).trim() !== '', aplica = !!vale, quer = {}; (vale || []).forEach(k => { quer[String(k)] = true; });
+  const U = B.usinas, A = B.acum, c = U.c, ano = Math.floor(mem.hoje / 100), agora = new Date(), vistas = {}, trocas = [], ac0 = ratAcum_(usLista_(B, 'usinas'), usLista_(B, 'acum'));
+  const out = { lidas: inv.linhas, novas: [], faltam: [], dif: [], acum: [], semUc: inv.semUc, soPortal: [], conferir: inv.conferir.slice(), usinas: 0, campos: 0, trocas: 0, geracao: 0, blocos: 0, clientes: 0 };
+  const quem = r => { r[c.atualizado] = agora; r[c.atualizadoPor] = mem.quem; }, onde = 'Rateio · cadastro da usina', perto = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.01);
+  const blocoNovo = (i, a) => { const r = Array(A.larg).fill(''), id = 'AC' + Utilities.getUuid().replace(/-/g, '').slice(0, 9).toUpperCase();
+    r[A.c.id] = id; r[A.c.ug] = U.v[i][c.ug]; US_AC_DA_PLANILHA_.forEach(k => { r[A.c[k]] = a[k]; }); r[A.c.atualizado] = agora; r[A.c.atualizadoPor] = mem.quem; A.v.push(r); out.blocos++; };
+  inv.lista.forEach(g => {
+    let is = usAcha_(B, g.ks); const certo = is.filter(i => dig(U.v[i][c.ug]) === dig(g.ug))[0]; if (certo !== undefined) is = [certo].concat(is.filter(i => i !== certo));
+    is.forEach(i => { vistas[i] = true; });
+    if (!is.length) {   // usina nova
+      out.novas.push({ ug: g.ug, ugA: g.ugA, nome: g.nome, situacao: g.situacao, ger: g.ger, concessionaria: g.concessionaria, cidade: g.cidade, acum: g.acum.map(a => ({ nome: a.nome, saldo: a.saldo })) });
+      if (!aplica) return;
+      const i = U.v.length, r = Array(U.larg).fill(''); U.v.push(r); vistas[i] = true;
+      US_DA_PLANILHA_.forEach(k => { r[c[k]] = g[k]; }); r[c.ug] = g.ug; r[c.uf] = g.uf || g.ufDe; r[c.inativa] = usFora_(g.situacao) ? 'X' : ''; if (!r[c.concessionaria]) r[c.concessionaria] = 'RGE';
+      if (g.modulos && g.modW) r[c.kwp] = Math.round(g.modulos * g.modW / 10) / 100;
+      quem(r); ligHist_(mem, { nome: g.nome, uc: g.ug }, onde, 'Usina cadastrada', '', 'planilha de controle');
+      if (g.ger && !usGer_(B, g.ks, ano)) { usMeses_(B, i, g.ks, ano, Array(12).fill(g.ger), ano); out.geracao++; }
+      g.acum.forEach(a => blocoNovo(i, a));
+      return;
+    }
+    const i = is[0], r = U.v[i], k0 = dig(r[c.ug]), ks = usUcs_(B, i).concat(g.ks), falta = [], dif = [], nome0 = String(r[c.nome] || '').trim(), sit = usSitDe_(r[c.situacao], r[c.inativa]);
+    if (is.length > 1) dif.push({ k: 'juntar', aqui: is.length + ' cadastros da mesma usina (UC ' + is.map(j => String(U.v[j][c.ug]).trim()).join(' e UC ') + ')', la: 'um só, com a UC ' + g.ug, rec: true });   // puxada antes e depois de a RGE dar a UC nova
+    else if (k0 !== dig(g.ug)) dif.push({ k: 'ug', aqui: String(r[c.ug]).trim(), la: g.ug, rec: k0 === dig(g.ugA) });   // a RGE deu a UC nova
+    US_DA_PLANILHA_.forEach(k => {
+      const la = k === 'uf' && !g.uf && !tem(r[c.uf]) ? g.ufDe : g[k], aqui = k === 'situacao' ? sit : r[c[k]];
+      if (!tem(la) || (k === 'ugA' && (k0 !== dig(g.ug) || is.length > 1))) return;
+      if (k === 'situacao' ? !tem(r[c.situacao]) && usFora_(sit) === usFora_(la) : !tem(aqui)) falta.push({ k: k, la: la });
+      else if (!usIgual_(k, aqui, la)) dif.push({ k: k, aqui: aqui, la: la, rec: k === 'nome' && usEhAc_(aqui) && !usEhAc_(la) });
+    });
+    const gp = usGer_(B, ks, ano), estoque = !!gp && !(g.ger && perto(gp.media, g.ger)) && g.acum.some(a => a.saldo && perto(gp.media, a.saldo));
+    if (g.ger && !gp) falta.push({ k: 'ger', la: g.ger });
+    else if (gp && (g.ger ? !perto(gp.media, g.ger) : estoque)) dif.push({ k: 'ger', aqui: Math.round(gp.media), la: g.ger, ano: gp.ano, rec: estoque });
+    if (falta.length) out.faltam.push({ ug: String(r[c.ug]).trim(), nome: nome0 || g.nome, campos: falta });
+    if (dif.length) out.dif.push({ id: k0, ug: String(r[c.ug]).trim(), nome: nome0 || g.nome, campos: dif });
+    // o acumulado: o mesmo nome (ou o mesmo CPF/CNPJ) na mesma usina
+    const meus = usLista_(B, 'acum').map(x => x.i).filter(j => ks.indexOf(dig(A.v[j][A.c.ug])) >= 0), usado = {}, blocos = {};
+    g.acum.forEach(a => {
+      const livre = meus.filter(j => !usado[j]), j = livre.filter(x => normAba_(A.v[x][A.c.nome]) === normAba_(a.nome)).concat(livre.filter(x => ligDoc_(a.doc) && ligDoc_(A.v[x][A.c.doc]) === ligDoc_(a.doc)))[0];
+      if (j === undefined) { out.acum.push({ ug: String(r[c.ug]).trim(), usina: !nome0 || usEhAc_(nome0) ? g.nome : nome0, nome: a.nome, saldo: a.saldo }); if (aplica) blocoNovo(i, a); return; }
+      usado[j] = true; const l = A.v[j], id = String(l[A.c.id]), fa = [], di = [];
+      US_AC_DA_PLANILHA_.forEach(k => { if (!tem(a[k])) return; if (!tem(l[A.c[k]])) fa.push({ k: k, la: a[k] }); else if (!usIgual_(k, l[A.c[k]], a[k])) di.push({ k: k, aqui: l[A.c[k]], la: a[k], rec: false }); });
+      const oq = { ug: String(r[c.ug]).trim(), nome: nome0 || g.nome, acum: String(l[A.c.nome]).trim() };
+      if (fa.length) out.faltam.push(Object.assign({ campos: fa }, oq)); if (di.length) out.dif.push(Object.assign({ id: 'ac:' + id, campos: di }, oq));
+      if (!aplica) return;
+      const vai = fa.concat(di.filter(x => quer['ac:' + id + '|' + x.k])); if (!vai.length) return;
+      vai.forEach(x => { const de = l[A.c[x.k]]; if (tem(de)) { ligHist_(mem, { nome: nome0, uc: r[c.ug] }, onde, 'Acumulado ' + oq.acum + ' · ' + RAT_ABAS_.acum.cols[A.c[x.k]], de, x.la); out.trocas++; } else out.campos++; if (x.k === 'nome') blocos[normAba_(de)] = x.la; l[A.c[x.k]] = x.la; });
+      l[A.c.atualizado] = agora; l[A.c.atualizadoPor] = mem.quem; A.mudou[j] = true;
+    });
+    if (!aplica) return;
+    const quero = dif.filter(x => quer[k0 + '|' + x.k]), vai = falta.concat(quero), troca = { ks: usUcs_(B, i), nomeDe: nome0, blocos: blocos };
+    vai.forEach(x => {
+      if (x.k === 'juntar') is.slice(1).forEach(j => trocas.push(usJunta_(B, mem, i, j, g)));
+      else if (x.k === 'ger') {   // o saldo do acumulado que entrou como geração sai de todos os anos
+        const anos = !x.rec ? [] : B.geracao.v.filter((l, j) => !B.geracao.sai[j] && ks.indexOf(dig(l[0])) >= 0).filter(l => { const m = l.slice(2, 14).map(usNum_).filter(v => v > 0); return m.length && g.acum.some(a => a.saldo && perto(m.reduce((t, v) => t + v, 0) / m.length, a.saldo)); }).map(l => Number(l[1]));
+        anos.concat(x.la ? [ano] : []).filter((y, j, a) => a.indexOf(y) === j).forEach(y => usMeses_(B, i, ks, y, Array(12).fill(x.la), ano));
+        if (!x.la) r[c.geracaoAnual] = ''; out.geracao++;
+      }
+      else if (x.k === 'ug') { troca.ug = x.la; if (!tem(r[c.ugA])) r[c.ugA] = r[c.ug]; r[c.ug] = x.la; }
+      else if (x.k === 'situacao') { r[c.situacao] = x.la; r[c.inativa] = usFora_(x.la) ? 'X' : ''; }
+      else { if (x.k === 'nome') troca.nomePara = x.la; r[c[x.k]] = x.la; }
+    });
+    if (Number(r[c.modulos]) > 0 && Number(r[c.modW]) > 0) r[c.kwp] = Math.round(r[c.modulos] * r[c.modW] / 10) / 100;
+    if (falta.length) ligHist_(mem, { nome: r[c.nome], uc: r[c.ug] }, onde, 'Campos vazios preenchidos', '', falta.map(x => usTitulo_(x.k)).join(', '));
+    quero.forEach(x => ligHist_(mem, { nome: r[c.nome], uc: r[c.ug] }, onde, usTitulo_(x.k), x.aqui, x.la));
+    if (vai.length) { quem(r); U.mudou[i] = true; out.usinas++; out.campos += falta.length; out.trocas += quero.length; }
+    if (troca.ug || troca.nomePara || Object.keys(blocos).length) trocas.push(troca);
+  });
+  U.v.forEach((r, i) => { if (!vistas[i] && dig(r[c.ug])) out.soPortal.push({ ug: String(r[c.ug]).trim(), nome: String(r[c.nome] || '').trim() }); });
+  if (trocas.length) out.clientes = usAcompanha_(mem, B, trocas, ac0);
+  return out;
+}
+/** A mesma usina cadastrada duas vezes (com a UC antiga e com a nova): a linha j sai e o que era dela passa para a i. Devolve a troca para usAcompanha_. */
+function usJunta_(B, mem, i, j, g) {
+  const U = B.usinas, c = U.c, a = U.v[i], b = U.v[j], dig = ligDig_, vazio = v => String(v == null ? '' : v).trim() === '', dela = usUcs_(B, j), minha = usUcs_(B, i), G = B.geracao;
+  RAT_ABAS_.usinas.chaves.forEach(k => { if (k !== 'ug' && k !== 'inativa' && vazio(a[c[k]]) && !vazio(b[c[k]])) a[c[k]] = b[c[k]]; });
+  if (vazio(a[c.ugA]) || dig(a[c.ugA]) === dig(a[c.ug])) a[c.ugA] = [g.ugA, b[c.ug]].filter(x => dig(x).length >= 7 && dig(x) !== dig(a[c.ug]))[0] || '';
+  G.v.forEach((r, q) => { if (dela.indexOf(dig(r[0])) >= 0 && G.v.some((x, p) => p !== q && !G.sai[p] && minha.indexOf(dig(x[0])) >= 0 && Number(x[1]) === Number(r[1]) && x.slice(2, 14).some(v => usNum_(v) > 0))) G.sai[q] = true; });   // o ano que a outra já tem
+  U.sai[j] = true; U.mudou[i] = true;
+  ligHist_(mem, { nome: a[c.nome], uc: a[c.ug] }, 'Rateio · cadastro da usina', 'Cadastro repetido juntado', String(b[c.nome]).trim() + ' (UC ' + String(b[c.ug]).trim() + ')', String(a[c.nome]).trim() + ' (UC ' + String(a[c.ug]).trim() + ')');
+  return { ks: dela, ug: String(a[c.ug]).trim(), nomeDe: String(b[c.nome] || '').trim(), nomePara: normAba_(b[c.nome]) === normAba_(a[c.nome]) ? '' : String(a[c.nome]).trim(), blocos: {}, junta: minha };
+}
+const usTitulo_ = k => k === 'juntar' ? 'Cadastro repetido' : k === 'ger' ? 'Geração média (kWh por mês)' : RAT_ABAS_.usinas.cols[RAT_ABAS_.usinas.chaves.indexOf(k)].replace(' (Anexo G)', '');
+
+/**
+ * A usina trocou de número ou de nome (ou um acumulado dela trocou de nome): a geração, os acumulados, as beneficiárias, o cadastro dos clientes e os rateios salvos acompanham.
+ * trocas: [{ ks (as UCs dela antes, só dígitos), ug (o número novo), nomeDe, nomePara, blocos: { nome antigo normalizado: nome novo } }] · ac = ratAcum_ de antes da mudança. Devolve quantos clientes mudaram no cadastro.
+ */
+function usAcompanha_(mem, B, trocas, ac) {
+  const dig = ligDig_, da = u => { const k = dig(u); return k.length >= 7 ? trocas.filter(x => x.ks.indexOf(k) >= 0)[0] : null; };
+  // quem recebe do acumulado leva o nome do acumulado; os outros, o da usina. Só troca onde estava o nome antigo (ou nenhum)
+  const nomeNovo = (x, atual, doAc) => { const n = normAba_(atual); if (doAc && x.blocos && x.blocos[n]) return x.blocos[n]; return x.nomePara && !(doAc && usEhAc_(atual)) && (!n || n === normAba_(x.nomeDe)) ? x.nomePara : ''; };
+  ['geracao', 'acum'].forEach(k => B[k].v.forEach((r, i) => { const x = da(r[B[k].c.ug]); if (x && x.ug && !B[k].sai[i] && dig(r[B[k].c.ug]) !== dig(x.ug)) { r[B[k].c.ug] = x.ug; B[k].mudou[i] = true; } }));
+  const F = ligBenef_(mem), viva = r => !(Number(ratMes_(r[11], F.tz)) && Number(ratMes_(r[11], F.tz)) < mem.hoje), jaTem = {};
+  F.v.forEach(r => { if (viva(r)) trocas.forEach((x, q) => { if (x.junta && x.junta.indexOf(dig(r[3])) >= 0) jaTem[q + '|' + dig(r[0])] = true; }); });
+  F.v.forEach((r, i) => {
+    const x = da(r[3]); if (!x) return; if (x.junta && viva(r) && jaTem[trocas.indexOf(x) + '|' + dig(r[0])]) ligEncerra_(mem, { nome: r[5], uc: r[0] }, i, mesSoma_(mem.hoje, -1), 'a UC já estava na usina, no outro cadastro dela');
+    const c = { nome: r[5], uc: r[0] }, n = nomeNovo(x, r[4], ac({ ug: r[3], nomeUg: r[4], recebe: r[14] }));
+    if (n) ligPut_(mem, c, i, 4, n); if (x.ug && dig(r[3]) !== dig(x.ug)) ligPut_(mem, c, i, 3, x.ug);
+  });
+  const sh = abaCadastro_(), base = { sh: sh, linhas: cadastroLinhas_(sh) }; let n = 0; mem.lote = mem.semRateio = true;
+  base.linhas.forEach((r, i) => {
+    if (!String(r[0]).trim()) return; const o = cadastroObj_(r), x = dig(o.ug) ? da(o.ug) : o.usina ? trocas.filter(y => y.nomePara && normAba_(y.nomeDe) === normAba_(o.usina))[0] : null; if (!x) return;
+    const campos = {}, nn = nomeNovo(x, o.usina, ac({ ug: o.ug, nomeUg: o.usina })); if (nn) campos.usina = nn; if (x.ug && dig(o.ug) && dig(o.ug) !== dig(x.ug)) campos.ug = x.ug;
+    if (Object.keys(campos).length && cadastroMudar_(base, i, campos, mem)) n++;
+  });
+  if (trocas.some(x => x.ug)) {
+    const sG = ratAba_('gerados'), q = sG.getLastRow() - 1, rg = q > 0 ? sG.getRange(2, 4, q, 1) : null, v = rg ? rg.getValues() : []; let foi = false;
+    v.forEach(l => { const x = da(l[0]); if (x && x.ug && dig(l[0]) !== dig(x.ug)) { l[0] = x.ug; foi = true; } });
+    if (foi) rg.setNumberFormat('@').setValues(v.map(l => [String(l[0])]));
+  }
+  return n;
+}
+
+/** O investidor escrito na CLIENTES que não é de nenhuma usina, da INVESTIDORES ou do portal: assim o cliente não entra no Rateio. Só quem está conectado ou a caminho. */
+function usSemUsina_(ss, inv) {
+  const tb = relColunas_(ss.getSheetByName('CLIENTES'), ['CLIENTE', 'INVESTIDOR', 'STATUS'], { nome: 'CLIENTE', inv: 'INVESTIDOR', st: 'STATUS' }); if (!tb || !tb.inv) return [];
+  const N = normAba_, t = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim(), I = usNomes_(), noPortal = usinaPorNome_(), por = {};
+  inv.lista.forEach(g => g.nomes.forEach(x => I.poe(x.nome, { ug: g.ug, ugA: g.ugA, nome: x.nome, ac: x.ac })));
+  tb.inv.forEach((x, i) => {
+    const quem = t(x), k = N(quem), nome = t(tb.nome[i]);
+    if (!nome || k.replace(/[^A-Z]/g, '').length < 3 || !/^(CONECTAD|(EM )?ANDAMENTO|CONTRATO|EM ASSINATURA)/.test(N(tb.st[i])) || I.acha(quem) || noPortal(quem)) return;
+    (por[k] = por[k] || { quem: quem, l: [] }).l.push(nome);
+  });
+  return Object.keys(por).map(k => {
+    const l = por[k].l, mais = l.length > 5 ? ' e mais ' + (l.length - 5) : '';
+    return por[k].quem + ': é o investidor de ' + l.slice(0, 5).join(', ') + mais + ' na aba CLIENTES, mas não é o nome de nenhuma usina (cadastre a usina ou acerte o nome)';
+  });
+}
+/** Botão "Completar pela planilha de controle": { } mostra o que falta e o que está diferente; { aplicar: true, vale: [chaves] } grava (usCompara_). */
+function usCompletar(d, usuario) {
+  const id = idPlanilhaControle_(), erro = m => ({ ok: false, erro: m }), aplicar = !!d.aplicar; let ss;
+  if (!id) return erro('a planilha de controle não está configurada (Config!B4)');
+  try { ss = SpreadsheetApp.openById(id); } catch (e) { return erro('não consegui abrir a planilha de controle: ' + e.message); }
+  const inv = usInvestidores_(ss); if (!inv) return erro('não achei a aba INVESTIDORES na planilha de controle (ou ela está sem as colunas INVESTIDOR e UC GERADORA)');
+  const mem = ligMem_(usuario, 'Completar pela planilha de controle'), lock = aplicar ? LockService.getScriptLock() : null;
+  if (lock && !lock.tryLock(20000)) return erro('a planilha está gravando agora; tente de novo em 1 minuto');
   try {
-    // usinas
-    const shU = ratAba_('usinas'), lu = RAT_ABAS_.usinas.cols.length;
-    const vU = shU.getLastRow() > 1 ? shU.getRange(2, 1, shU.getLastRow() - 1, lu).getValues() : [];
-    let iU = vU.findIndex(r => dig(r[0]) === dig(ug));
-    const criada = iU < 0;
-    if (criada && u.novo === false) return { ok: false, erro: 'usina não encontrada (pode ter sido apagada da planilha)' };
-    if (!criada && u.novo === true) return { ok: false, erro: 'já existe uma usina com essa UC geradora: use Editar', existe: true };
-    // geração
-    const shG = ratAba_('geracao'), lg = RAT_ABAS_.geracao.cols.length;
-    const vG = shG.getLastRow() > 1 ? shG.getRange(2, 1, shG.getLastRow() - 1, lg).getValues() : [];
-    let linhaG = null;
-    if (ano > 2000 && meses.some(v => v !== '')) {
-      let iG = vG.findIndex(r => dig(r[0]) === dig(ug) && Number(r[1]) === ano);
-      if (iG < 0) { linhaG = [ug, ano].concat(Array(12).fill('')); vG.push(linhaG); iG = vG.length - 1; }
-      else linhaG = vG[iG];
-      meses.forEach((v, k) => { if (v !== '') linhaG[2 + k] = v; });
-      shG.getRange(2 + iG, 1, 1, lg).setValues([linhaG]);
+    const B = usBase_(), r = usCompara_(inv, B, aplicar ? (Array.isArray(d.vale) ? d.vale : []) : null, mem);
+    if (!aplicar) r.conferir = r.conferir.concat(usSemUsina_(ss, inv));
+    if (aplicar) { usGrava_(B); ligFim_(mem); console.log('Usinas: completadas pela planilha de controle por ' + (usuario.email || '?') + ' (' + r.novas.length + ' novas, ' + r.campos + ' campos, ' + r.trocas + ' trocas)'); }
+    return Object.assign({ ok: true, aplicado: aplicar }, r, aplicar ? usDados_(r.trocas > 0) : {});
+  } finally { if (lock) lock.releaseLock(); }
+}
+/** O cadastro como ficou, para a tela trocar o que tem na memória. */
+const usDados_ = comBenef => { const o = { usinas: ratLer_('usinas'), geracao: ratLer_('geracao'), acum: ratLer_('acum') }; if (comBenef) o.benef = ratLer_('benef'); return { dados: o }; };
+
+/** Confere e arruma um campo que veio da tela: { v } ou { erro }. */
+function usValor_(k, x) {
+  const s = String(x == null ? '' : x).replace(k === 'obs' ? /[ \t]+/g : /\s+/g, ' ').trim(), D = ligDig_(s), num = typeof x === 'number' ? x : usNum_(s), nao = m => ({ erro: m });
+  const TXT = { nome: 120, concessionaria: 40, cidade: 60, uf: 2, modalidade: 40, leitura: 40, inversor: 160, app: 80, obs: 600, titular: 200, resp: 120, ancora: 40, tel: 60 };
+  if (TXT[k]) return { v: (k === 'uf' ? s.toUpperCase() : s).slice(0, TXT[k]) };
+  if (k === 'situacao') return { v: usSit_(s) };
+  if (k === 'ug' || k === 'ugA') return s === '' && k === 'ugA' ? { v: '' } : D.length < 7 ? nao('a UC ' + (k === 'ug' ? 'geradora' : 'antiga') + ' precisa ter pelo menos 7 números') : { v: s.slice(0, 40) };
+  if (s === '') return { v: '' };
+  if (k === 'doc' || k === 'docTitular') return D.length === 11 || D.length === 14 ? { v: s.slice(0, 20) } : nao('o CPF precisa ter 11 dígitos e o CNPJ, 14');
+  if (k === 'respCpf') return D.length === 11 ? { v: s.slice(0, 20) } : nao('o CPF do responsável precisa ter 11 dígitos');
+  if (k === 'email' || k === 'emailTitular') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? { v: s.slice(0, 120) } : nao('o e-mail está incompleto');
+  if (k === 'inicio') { const n = Number(ratMes_(s.replace(/^(\d{4})-(\d{2})$/, '$1$2'), 'America/Sao_Paulo')); return n > 190000 && n < 210000 && n % 100 >= 1 && n % 100 <= 12 ? { v: n } : nao('o início precisa ser um mês (ex.: 01/2027)'); }
+  if (k === 'vlKwh') return num == null ? { v: s.slice(0, 40) } : num >= 0 && num < 5 ? { v: Math.round(num * 10000) / 10000 } : nao('o valor do kWh é em reais (ex.: 0,35)');   // também aceita um acordo escrito ("15 / 20%")
+  if (num == null || num < 0) return nao((RAT_ABAS_.usinas.chaves.indexOf(k) >= 0 ? usTitulo_(k) : RAT_ABAS_.acum.cols[RAT_ABAS_.acum.chaves.indexOf(k)]) + ' precisa ser um número');
+  return { v: Math.round(num * 100) / 100 };
+}
+
+/**
+ * Cadastra (d.novo = true) ou altera (false) uma usina. d.ug = a UC geradora, nova ou antiga. Só muda o que vier:
+ *   campos { chave da aba Rateio Usinas: valor } ('' apaga; ug = trocar o número da UC: o antigo vai para a "UC antiga")
+ *   geracao [{ ano, m: [12] }] ('' apaga o mês, null deixa como está)
+ *   acum [{ id ('' = novo), nome, doc, tel, saldo, vlKwh, adesao, situacao, obs } ou { id, apagar: true }]
+ *   titularEm: true = repete o titular na RGE nas usinas ativas que estão sem titular
+ * Trocou o número ou o nome: beneficiárias, cadastro dos clientes e rateios salvos acompanham (usAcompanha_).
+ */
+function usSalvar(d, usuario) {
+  const dig = ligDig_, C = d.campos || {}, tem = v => String(v == null ? '' : v).trim() !== '', erro = (m, x) => Object.assign({ ok: false, erro: m }, x || {}), onde = 'Rateio · cadastro da usina';
+  if (dig(d.ug).length < 7) return erro('informe a UC geradora (pelo menos 7 números)', { campo: 'ug' });
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return erro('outra gravação em andamento; tente de novo');
+  try {
+    const mem = ligMem_(usuario, 'cadastro da usina'), B = usBase_(), U = B.usinas, A = B.acum, c = U.c, agora = new Date(), anoHoje = Math.floor(mem.hoje / 100), ac0 = ratAcum_(usLista_(B, 'usinas'), usLista_(B, 'acum'));
+    let i = usAcha_(B, [d.ug])[0]; const criada = i === undefined;
+    if (criada && d.novo === false) return erro('usina não encontrada (pode ter sido apagada da planilha)');
+    if (!criada && d.novo === true) return erro('já existe uma usina com essa UC geradora (' + String(U.v[i][c.nome]).trim() + '): use Editar', { existe: true, campo: 'ug' });
+    // confere tudo antes de mudar qualquer coisa
+    const nv = {}; let mau = null;
+    RAT_ABAS_.usinas.chaves.forEach(k => { if (mau || C[k] === undefined || /^(geracaoAnual|kwp|inativa|atualizado|atualizadoPor)$/.test(k)) return; const x = usValor_(k, C[k]); if (x.erro) mau = erro(x.erro, { campo: k }); else nv[k] = x.v; });
+    if (!mau && C.kwp !== undefined) { const x = usValor_('kwp', C.kwp); if (x.erro) mau = erro(x.erro, { campo: 'kwp' }); else nv.kwp = x.v; }
+    if (mau) return mau;
+    const r = criada ? Array(U.larg).fill('') : U.v[i], ks = criada ? [dig(d.ug)] : usUcs_(B, i), nome0 = criada ? '' : String(r[c.nome] || '').trim(), depois = k => nv[k] !== undefined ? nv[k] : r[c[k]];
+    if (criada && !nv.ug) nv.ug = String(d.ug).trim();
+    if (!tem(depois('nome'))) return erro('informe o nome da usina', { campo: 'nome' });
+    if (!criada && nv.ug !== undefined && dig(nv.ug) !== dig(r[c.ug]) && nv.ugA === undefined && (!tem(r[c.ugA]) || dig(r[c.ugA]) === dig(nv.ug))) nv.ugA = String(r[c.ug]).trim();   // o número que sai continua como a UC antiga
+    if (dig(depois('ugA')) && dig(depois('ugA')) === dig(depois('ug'))) return erro('a UC nova e a antiga estão com o mesmo número', { campo: 'ugA' });
+    for (const k of ['ug', 'ugA']) { const o = nv[k] ? usAcha_(B, [nv[k]]).filter(j => j !== i)[0] : undefined; if (o !== undefined) return erro('a UC ' + nv[k] + ' já é da usina ' + String(U.v[o][c.nome]).trim() + ' (se é a mesma usina cadastrada duas vezes, "Completar pela planilha de controle" junta as duas)', { campo: k }); }
+    const ger = []; for (const g of (Array.isArray(d.geracao) ? d.geracao.slice(0, 10) : [])) {
+      const ano = Number(g && g.ano), m = (Array.isArray(g && g.m) ? g.m : []).slice(0, 12).map(v => v === null || v === undefined ? null : v === '' ? '' : usNum_(v) >= 0 && usNum_(v) != null ? Math.round(usNum_(v)) : NaN);
+      if (!(ano > 2000 && ano < 2100)) return erro('o ano da geração está inválido'); if (m.some(v => typeof v === 'number' && isNaN(v))) return erro('a geração de cada mês precisa ser um número', { campo: 'geracao' });
+      while (m.length < 12) m.push(null); ger.push({ ano: ano, m: m });
     }
-    const somaAno = linhaG ? linhaG.slice(2).reduce((t, v) => t + (Number(v) || 0), 0) : 0;
-    // "Geração Anual" = soma do ano atual (outro ano só preenche se ainda estiver vazio)
-    const anoHoje = Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMM').slice(0, 4));
-    const anualAntes = criada ? '' : vU[iU][2];
-    const anual = somaAno && (ano === anoHoje || anualAntes === '' || anualAntes == null) ? somaAno : (anualAntes !== '' && anualAntes != null ? anualAntes : (Number(u.geracaoAnual) || ''));
-    const linhaU = [ug, nome, anual, String(u.concessionaria || 'RGE').trim(),
-      inicio.length === 6 ? Number(inicio) : (criada ? '' : vU[iU][4]), u.inativa ? 'X' : ''];
-    for (let j = 6; j < lu; j++) linhaU.push(criada ? '' : vU[iU][j]);   // dados do titular (Anexo G): ficam como estão
-    const nomeAntes = criada ? '' : String(vU[iU][1] || '').trim(), mem = ligMem_(usuario, 'usina alterada no Rateio');
-    if (criada) shU.getRange(shU.getLastRow() + 1, 1, 1, lu).setValues([linhaU]);
-    else shU.getRange(2 + iU, 1, 1, lu).setValues([linhaU]);
-    // o nome mudou: as beneficiárias e o cadastro dos clientes dela também (só onde estava o nome antigo)
-    let nomes = 0;
-    if (nomeAntes && nomeAntes !== nome) {
-      const B = ligBenef_(mem), era = x => !normAba_(x) || normAba_(x) === normAba_(nomeAntes);
-      B.v.forEach((r, i) => { if (dig(r[3]) === dig(ug) && era(r[4])) ligPut_(mem, { nome: r[5], uc: r[0] }, i, 4, nome); });
-      const shC = abaCadastro_(), base = { sh: shC, linhas: cadastroLinhas_(shC) }; mem.lote = mem.semRateio = true;
-      base.linhas.forEach((r, i) => {
-        if (!String(r[0]).trim()) return; const o = cadastroObj_(r);
-        if (era(o.usina) && (dig(o.ug) === dig(ug) || (!dig(o.ug) && o.usina)) && cadastroMudar_(base, i, { usina: nome }, mem)) nomes++;
-      });
+    const F = ligBenef_(mem), viva = x => !(Number(ratMes_(x[11], F.tz)) && Number(ratMes_(x[11], F.tz)) < mem.hoje), minhas = criada ? [] : F.v.filter(x => ks.indexOf(dig(x[3])) >= 0 && viva(x)), blocos = [];
+    for (const a of (Array.isArray(d.acum) ? d.acum.slice(0, 20) : [])) {
+      const j = a.id ? usLista_(B, 'acum').map(x => x.i).filter(x => String(A.v[x][A.c.id]) === String(a.id) && ks.indexOf(dig(A.v[x][A.c.ug])) >= 0)[0] : -1; if (j === undefined) return erro('não achei este acumulado (alguém pode ter mexido): atualize a página');
+      const b = { j: j, apagar: !!a.apagar, v: {} }, nomeB = j >= 0 ? String(A.v[j][A.c.nome]).trim() : '';
+      if (b.apagar) { const q = minhas.filter(x => ac0({ ug: x[3], nomeUg: x[4], recebe: x[14] }) && normAba_(x[4]) === normAba_(nomeB)).length; if (q) return erro(q + (q > 1 ? ' clientes ainda recebem' : ' cliente ainda recebe') + ' do acumulado ' + nomeB + ': passe para a geração do mês ou encerre antes'); }
+      else {
+        for (const k of ['nome', 'doc', 'tel', 'saldo', 'vlKwh', 'adesao', 'situacao', 'obs']) if (a[k] !== undefined) { const x = usValor_(k, a[k]); if (x.erro) return erro('Acumulado ' + (nomeB || a.nome || '') + ': ' + x.erro, { campo: 'acum', pos: blocos.length, k: k }); b.v[k] = x.v; }
+        if (!tem(b.v.nome !== undefined ? b.v.nome : nomeB)) return erro('informe o nome do acumulado', { campo: 'acum', pos: blocos.length });
+        const nn = normAba_(b.v.nome !== undefined ? b.v.nome : nomeB); if (blocos.some(x => !x.apagar && x.nome === nn) || usLista_(B, 'acum').some(x => x.i !== j && ks.indexOf(dig(x.ug)) >= 0 && normAba_(x.nome) === nn && !(d.acum || []).some(y => String(y.id) === String(A.v[x.i][A.c.id])))) return erro('esta usina já tem um acumulado com o nome ' + (b.v.nome || nomeB), { campo: 'acum', pos: blocos.length });
+        b.nome = nn;
+      }
+      blocos.push(b);
     }
-    ligFim_(mem);
-    const ativas = linhaU[5] ? ligBenef_(mem).v.filter(r => dig(r[3]) === dig(ug) && !(Number(ratMes_(r[11], mem.benef.tz)) && Number(ratMes_(r[11], mem.benef.tz)) < mem.hoje)).length : 0;   // inativa com gente recebendo: a tela avisa
-    console.log('Rateio: usina ' + ug + (criada ? ' cadastrada' : ' alterada') + ' por ' + usuario.email);
-    return { ok: true, criada: criada, nomes: nomes, ativas: ativas, usina: { ug: ug, nome: nome, geracaoAnual: linhaU[2], concessionaria: linhaU[3], inicio: linhaU[4], inativa: linhaU[5] },
-      geracao: linhaG ? { ug: ug, ano: ano, m: linhaG.slice(2) } : null };
+
+    // a usina
+    if (criada) { i = U.v.length; U.v.push(r); if (!tem(nv.concessionaria)) nv.concessionaria = 'RGE'; }
+    const c0 = () => ({ nome: r[c.nome], uc: r[c.ug] }), mudou = [], troca = { ks: ks, nomeDe: nome0, blocos: {} };
+    if (nv.situacao !== undefined) nv.inativa = usFora_(nv.situacao) ? 'X' : ''; else if (C.inativa !== undefined) nv.inativa = C.inativa ? 'X' : '';
+    const mod = Number(depois('modulos')), pot = Number(depois('modW')); if (mod > 0 && pot > 0) nv.kwp = Math.round(mod * pot / 10) / 100;
+    if (!criada && nv.ug !== undefined && dig(nv.ug) !== dig(r[c.ug])) troca.ug = nv.ug;
+    if (nome0 && nv.nome !== undefined && nv.nome !== nome0) troca.nomePara = nv.nome;
+    Object.keys(nv).forEach(k => { const de = k === 'inicio' ? ratMes_(r[c[k]], F.tz) : r[c[k]]; if (String(de == null ? '' : de).trim() === String(nv[k])) return; mudou.push([k, de, nv[k]]); r[c[k]] = nv[k]; });
+    if (criada) ligHist_(mem, c0(), onde, 'Usina cadastrada', '', r[c.nome]); else mudou.filter(x => x[0] !== 'inativa' || nv.situacao === undefined).forEach(x => ligHist_(mem, c0(), onde, usTitulo_(x[0]), x[1], x[2]));
+    let mexeu = criada || mudou.length > 0;
+    // a geração e os acumulados
+    ger.forEach(g => { const x = usMeses_(B, i, ks.concat(usUcs_(B, i)), g.ano, g.m, anoHoje); if (x) { mexeu = true; if (!criada) ligHist_(mem, c0(), onde, 'Geração de ' + g.ano + ' (kWh no ano)', x[0] || '', x[1] || ''); } });
+    blocos.forEach(b => {
+      const novo = b.j < 0; let l = novo ? null : A.v[b.j], x = [];
+      if (b.apagar) { A.sai[b.j] = true; mexeu = true; ligHist_(mem, c0(), onde, 'Acumulado excluído', l[A.c.nome] + (l[A.c.saldo] ? ' · ' + l[A.c.saldo] + ' kWh' : ''), ''); return; }
+      if (novo) { l = Array(A.larg).fill(''); l[A.c.id] = 'AC' + Utilities.getUuid().replace(/-/g, '').slice(0, 9).toUpperCase(); l[A.c.ug] = r[c.ug]; A.v.push(l); }
+      Object.keys(b.v).forEach(k => { const de = l[A.c[k]]; if (String(de == null ? '' : de).trim() === String(b.v[k])) return; x.push([k, de, b.v[k]]); if (k === 'nome' && !novo) troca.blocos[normAba_(de)] = b.v[k]; l[A.c[k]] = b.v[k]; });
+      if (!x.length) return; mexeu = true; l[A.c.atualizado] = agora; l[A.c.atualizadoPor] = mem.quem; if (!novo) A.mudou[b.j] = true;
+      if (novo) ligHist_(mem, c0(), onde, 'Acumulado cadastrado', '', l[A.c.nome] + (l[A.c.saldo] ? ' · ' + l[A.c.saldo] + ' kWh' : '')); else x.forEach(y => ligHist_(mem, c0(), onde, 'Acumulado ' + l[A.c.nome] + ' · ' + RAT_ABAS_.acum.cols[A.c[y[0]]], y[1], y[2]));
+    });
+    let titulares = 0;
+    if (d.titularEm && tem(r[c.titular])) U.v.forEach((x, j) => { if (j === i || U.sai[j] || tem(x[c.titular]) || tem(x[c.docTitular]) || String(x[c.inativa]).trim() || !dig(x[c.ug])) return;
+      ['titular', 'docTitular', 'emailTitular', 'resp', 'respCpf'].forEach(k => { x[c[k]] = r[c[k]]; }); x[c.atualizado] = agora; x[c.atualizadoPor] = mem.quem; U.mudou[j] = true; titulares++; ligHist_(mem, { nome: x[c.nome], uc: x[c.ug] }, onde, usTitulo_('titular'), '', r[c.titular]); });
+    if (mexeu) { r[c.atualizado] = agora; r[c.atualizadoPor] = mem.quem; if (!criada) U.mudou[i] = true; }
+    // quem acompanha: também as linhas que estavam com a outra numeração desta usina
+    if (tem(nv.ugA)) { troca.ug = String(r[c.ug]).trim(); troca.ks = ks.concat(usUcs_(B, i)); }
+    const nomes = troca.ug || troca.nomePara || Object.keys(troca.blocos).length ? usAcompanha_(mem, B, [troca], ac0) : 0;
+    usGrava_(B); ligFim_(mem);
+    const ativas = String(r[c.inativa]).trim() ? F.v.filter(x => dig(x[3]) === dig(r[c.ug]) && viva(x)).length : 0;   // fora do rateio com gente recebendo: a tela avisa
+    console.log('Usinas: ' + r[c.ug] + (criada ? ' cadastrada' : ' alterada') + ' por ' + (usuario.email || '?'));
+    return Object.assign({ ok: true, criada: criada, mudou: mexeu, ug: String(r[c.ug]).trim(), nomes: nomes, ativas: ativas, titulares: titulares, recarregar: !!troca.ug }, usDados_(!!(troca.ug || troca.nomePara || Object.keys(troca.blocos).length)));
   } finally { lock.releaseLock(); }
+}
+
+/** Apaga uma usina cadastrada por engano. Com beneficiária, rateio salvo ou cliente apontando para ela, não apaga: ela vira INATIVA. */
+function usExcluir(d, usuario) {
+  const dig = ligDig_, erro = m => ({ ok: false, erro: m }), lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return erro('outra gravação em andamento; tente de novo');
+  try {
+    const mem = ligMem_(usuario, 'usina excluída'), B = usBase_(), U = B.usinas, i = usAcha_(B, [d.ug])[0]; if (i === undefined) return erro('usina não encontrada: atualize a página');
+    const outra = {}; usLista_(B, 'usinas').forEach(x => { if (x.i !== i) usUcs_(B, x.i).forEach(k => { outra[k] = true; }); });
+    const ks = usUcs_(B, i).filter(k => !outra[k]), dela = u => ks.indexOf(dig(u)) >= 0, em = 'marque como inativa em vez de excluir', nome = String(U.v[i][U.c.nome]).trim();   // o número que também está em outra linha é da outra
+    const b = ligBenef_(mem).v.filter(r => dela(r[3])).length; if (b) return erro('a usina tem ' + b + (b > 1 ? ' beneficiárias' : ' beneficiária') + ' (contando as que já saíram): ' + em);
+    const sG = ratAba_('gerados'), q = sG.getLastRow() - 1; if (q > 0 && sG.getRange(2, 4, q, 1).getValues().some(l => dela(l[0]))) return erro('já existe rateio salvo desta usina: ' + em);
+    const cl = cadastroLinhas_(abaCadastro_()).filter(r => String(r[0]).trim()).map(cadastroObj_).filter(o => dela(o.ug) && !ligCanc_(o.status)); if (cl.length) return erro(cl.length + (cl.length > 1 ? ' clientes do cadastro recebem' : ' cliente do cadastro recebe') + ' desta usina (' + cl.slice(0, 3).map(o => o.nome).join(', ') + (cl.length > 3 ? '…' : '') + '): troque a usina antes ou ' + em);
+    U.sai[i] = true; ['geracao', 'acum'].forEach(k => B[k].v.forEach((r, j) => { if (dela(r[B[k].c.ug])) B[k].sai[j] = true; }));
+    ligHist_(mem, { nome: nome, uc: U.v[i][U.c.ug] }, 'Rateio · cadastro da usina', 'Usina excluída', nome, '');
+    usGrava_(B); ligFim_(mem);
+    console.log('Usinas: ' + U.v[i][U.c.ug] + ' excluída por ' + (usuario.email || '?'));
+    return Object.assign({ ok: true, nome: nome }, usDados_(false));
+  } finally { lock.releaseLock(); }
+}
+
+/** O formulário antigo do Rateio (páginas abertas antes de 12/2026): mês em branco não apaga e o início em branco fica como está. */
+function ratUsinaSalvar(u, usuario) {
+  const m = (Array.isArray(u.meses) ? u.meses : []).slice(0, 12).map(v => v === '' || v == null || !(Number(v) >= 0) ? null : Number(v)), ini = ligDig_(u.inicio), ano = Number(u.ano) || 0;
+  const campos = { nome: u.nome, concessionaria: u.concessionaria || 'RGE', inativa: !!u.inativa }; if (ini.length === 6) campos.inicio = ini;
+  const r = usSalvar({ novo: u.novo, ug: u.ug, campos: campos, geracao: ano > 2000 && m.some(v => v !== null) ? [{ ano: ano, m: m }] : [] }, usuario); if (!r.ok) return r;
+  const x = r.dados.usinas.find(y => ligDig_(y.ug) === ligDig_(r.ug)) || {}, g = r.dados.geracao.find(y => ligDig_(y.ug) === ligDig_(r.ug) && Number(y.ano) === ano);
+  return { ok: true, criada: r.criada, nomes: r.nomes, ativas: r.ativas, usina: { ug: x.ug, nome: x.nome, geracaoAnual: x.geracaoAnual, concessionaria: x.concessionaria, inicio: x.inicio, inativa: x.inativa },
+    geracao: g && m.some(v => v !== null) ? { ug: g.ug, ano: g.ano, m: Array(12).fill(0).map((_, k) => g['m' + (k + 1)]) } : null };
 }
 
 /** Anexo G: grava os dados do titular da usina (nome, CPF/CNPJ, e-mail, responsável, UC âncora) na aba Rateio Usinas. */
@@ -8998,6 +9405,7 @@ function ucPares_(linhasCad) {
   linhasCad.forEach(r => { if (String(r[0]).trim()) liga(r[11], r[CAD_X_]); });
   lerAbaCob_(ss.getSheetByName(ABA_COB_CLI)).forEach(o => liga(o['UC'], o['UC antiga']));
   lerAbaCob_(ss.getSheetByName(ABA_COB_US)).forEach(o => liga(o['UC'], o['UC antiga']));
+  try { ratLer_('usinas').forEach(u => liga(u.ug, u.ugA)); } catch (e) {}
   return m;
 }
 
@@ -9014,8 +9422,12 @@ function ratDados() {
     // a usina pode estar no Rateio pela UC antiga e a fatura pela nova (ou o contrário): a aba Cobranças Usinas liga as duas
     const par = {}, d = v => String(v == null ? '' : v).replace(/\.0+$/, '').replace(/\D/g, '');
     lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_COB_US)).forEach(o => { const a = d(o['UC']), b = d(o['UC antiga']); if (a && b) { par[a] = b; par[b] = a; } });
+    out.usinas.forEach(u => { const a = d(u.ug), b = d(u.ugA); if (a && b && a !== b) { par[a] = b; par[b] = a; } });
     out.reais = fatResumo_(lidas).filter(f => f.gerMed > 0).map(f => Object.assign(f, { alt: par[f.uc] || '' }));
-  } catch (e) { out.reais = []; }
+    // em nome de quem está a conta de cada usina na RGE (a última lida): confere o titular do Anexo G
+    const us = {}; out.titRge = {}; out.usinas.forEach(u => [u.ug, u.ugA].map(d).forEach(k => { if (k.length >= 7) us[k] = d(u.ug); }));
+    lidas.forEach(o => { const k = us[d(o['UC'])], m = Number(d(o['Mês Ref (AAAAMM)'])) || 0, nome = String(o['Titular'] || '').trim(), doc = String(o['CPF/CNPJ'] == null ? '' : o['CPF/CNPJ']); if (k && nome && m > (out.titRge[k] || { mes: 0 }).mes) out.titRge[k] = { mes: m, nome: nome, doc: /\*/.test(doc) ? '' : docInteiro_(doc) }; });
+  } catch (e) { out.reais = out.reais || []; }
   out.gerados = out.gerados.slice(-3000);
   out.planilha = SpreadsheetApp.getActive().getUrl();
   return out;
@@ -9028,7 +9440,7 @@ function ratDados() {
 function ratMudou_() {
   const dig = ligDig_, hoje = Number(Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMM')), par = ucPares_(cadastroLinhas_(abaCadastro_())), K = u => { u = dig(u); return par[u] && par[u] < u ? par[u] : u; };
   const ben = {}, ult = {}, out = [];
-  ratLer_('benef').forEach(b => { (ben[dig(b.ug)] = ben[dig(b.ug)] || []).push(b); });
+  const doAc = ratAcum_(); ratLer_('benef').forEach(b => { if (!doAc(b)) (ben[dig(b.ug)] = ben[dig(b.ug)] || []).push(b); });   // quem recebe do acumulado fica fora do rateio do mês
   ratLer_('gerados').forEach(g => { if (/^A CONFERIR/i.test(String(g.situacao || ''))) return; const k = dig(g.ug), u = ult[k]; if (!u || u.id !== g.id) ult[k] = { id: g.id, mes: Number(g.mes) || 0, por: g.geradoPor, imp: /^RAT-IMPORT-/.test(String(g.id)), l: {} }; if (Number(g.pct) > 0) ult[k].l[K(g.uc)] = g.titular || g.uc; });
   ratLer_('usinas').forEach(us => {
     const k = dig(us.ug), u = ult[k], bs = ben[k] || []; if (!u || !bs.length || String(us.inativa || '').trim()) return;
@@ -9043,9 +9455,10 @@ function ratMudou_() {
 /**
  * Beneficiárias do Rateio pela tela (12/2026): incluir, mudar, encerrar, reabrir e trocar de usina, sem abrir a planilha.
  * O que muda aqui vai para o cadastro do cliente (e dele para as Cobranças), com histórico. d.op:
- *   incluir  { ug, uc, titular, doc, fornecimento, consumoRef, inicio, obs } · já recebe de outra usina: { tirar: true } sai de lá, { duas: true } fica nas duas
+ *   incluir  { ug, uc, titular, doc, fornecimento, consumoRef, inicio, obs, acum } · já recebe de outra usina: { tirar: true } sai de lá, { duas: true } fica nas duas
  *            UC de quem cancelou com outro titular: a tela confirma ({ troca }) e manda { trocaDono: true }: entra como cliente novo
- *   salvar   { l, uc, ug, campos: { uc, titular, doc, fornecimento, consumoRef, inicio, termino, fator, obs } }   (só os que vierem)
+ *   salvar   { l, uc, ug, campos: { uc, titular, doc, fornecimento, consumoRef, inicio, termino, fator, obs, acum } }   (só os que vierem)
+ *            acum = o ID do acumulado da usina de onde a UC recebe ('' = da geração do mês, o normal)
  *   encerrar { l, uc, ug, ultimo (último mês em que recebe), motivo, cancelou } · reabrir { l, uc, ug } · mover { l, uc, ug, para, desde }
  *   cadastro { ids } põe no Rateio quem tem usina no cadastro e não está em nenhuma
  *   acertar  { ids, vale: 'cadastro' | 'rateio' } a usina do cadastro é uma e a do Rateio é outra · esvaziar { ids } tira do cadastro a usina em que já não recebe
@@ -9065,7 +9478,11 @@ function ratBenef(d, usuario) {
   try {
     const mem = ligMem_(usuario, 'beneficiárias, na tela do Rateio'), B = ligBenef_(mem), usinas = {}, sh = abaCadastro_(), base = { sh: sh, linhas: cadastroLinhas_(sh) };
     mem.lote = mem.contaCadastro = true;
-    ratLer_('usinas').forEach(u => { if (dig(u.ug)) usinas[dig(u.ug)] = { ug: String(u.ug).trim(), nome: t(u.nome) }; });
+    ratLer_('usinas').forEach(u => { if (dig(u.ug)) usinas[dig(u.ug)] = { ug: String(u.ug).trim(), nome: t(u.nome), conc: t(u.concessionaria) || 'RGE' }; });
+    const acs = ratLer_('acum').map(a => ({ id: String(a.id), ug: dig(a.ug), nome: t(a.nome) })), doAc = ratAcum_(), acDe = (id, ug) => acs.filter(a => a.id === String(id) && a.ug === dig(ug))[0];
+    // de onde a linha recebe: o nome do acumulado (ou o da usina) basta; "Recebe de" só é escrito quando o nome não diz
+    const recebeDe = (c, i, ac) => { const us = usinas[dig(B.v[i][3])] || {}, nome = ac ? ac.nome : us.nome || usSemAc_(B.v[i][4]), pelo = doAc({ ug: B.v[i][3], nomeUg: nome });
+      ligPut_(mem, c, i, 4, nome); ligPut_(mem, c, i, 14, ac ? (pelo ? '' : 'ACUMULADO') : pelo ? 'GERAÇÃO' : ''); };
     const fim = i => Number(ratMes_(B.v[i][11], B.tz)) || 0, viva = i => !(fim(i) && fim(i) < mem.hoje), nomeU = i => t(B.v[i][4]) || (usinas[dig(B.v[i][3])] || {}).nome || t(B.v[i][3]) || 'sem nome';
     // o cliente (no cadastro) e todas as numerações da UC dele
     const quem = (uc, nome, doc) => { const us = ligUcs_(mem, [uc]), i = nome ? cadastroDe_(base.linhas, us, nome, doc) : cadastroAcha_(base.linhas, us), o = i >= 0 ? cadastroObj_(base.linhas[i]) : null;
@@ -9082,8 +9499,9 @@ function ratBenef(d, usuario) {
     const docOk = x => [11, 14].indexOf(dig(x).length) >= 0;
 
     if (op === 'incluir') {
-      const us = usinas[dig(d.ug)], uc = t(d.uc, 40), ini = mesDe(d.inicio), cons = numDe(d.consumoRef);
+      const us = usinas[dig(d.ug)], uc = t(d.uc, 40), ini = mesDe(d.inicio), cons = numDe(d.consumoRef), ac = d.acum && us ? acDe(d.acum, us.ug) : null;
       if (!us) return erro('usina não encontrada: atualize a página');
+      if (d.acum && !ac) return erro('não achei este acumulado: atualize a página');
       if (dig(uc).length < 7) return erro('informe o número da UC (pelo menos 7 números)');
       if (ini === null) return erro('o início precisa ser um mês (ex.: 01/2027)');
       if (cons === null) return erro('o consumo precisa ser um número');
@@ -9103,12 +9521,13 @@ function ratBenef(d, usuario) {
       const o = q.o || {}, c = { id: o.id, nome: t(d.titular) || o.nome || uc, uc: uc, ucAntiga: o.ucAntiga || '', doc: t(d.doc, 20) || o.doc || '', fornecimento: t(d.fornecimento, 40) || o.fornecimento || '', consumo: cons === '' ? o.consumo || '' : String(cons) };
       mem.obsNova = t(d.obs, 300) || 'Incluída pela tela do Rateio';
       const r = ligEntra_(mem, c, q.ucs, d.tirar ? onde : [], us.ug, us.nome, ini || (d.tirar && onde.length ? mem.hoje : ''));
-      mem.tambem.push(r.txt);
+      mem.tambem.push(r.txt + (ac ? ', recebendo do acumulado' : ''));
+      if (ac) vivasDe(q.ucs.concat(dig(uc))).filter(i => dig(B.v[i][3]) === dig(us.ug)).forEach(i => recebeDe(c, i, ac));
       const ex = { doc: docOk(c.doc) ? c.doc : '', fornecimento: c.fornecimento, consumo: c.consumo };
-      if (q.i < 0) { mem.semRateio = true; cadastroMudar_(base, -1, Object.assign({ nome: c.nome, uc: uc, distribuidora: 'RGE', ug: us.ug, usina: us.nome, origem: 'Rateio (beneficiária)' }, ex), mem); }
+      if (q.i < 0) { mem.semRateio = true; cadastroMudar_(base, -1, Object.assign({ nome: c.nome, uc: uc, distribuidora: us.conc, ug: us.ug, usina: ac ? ac.nome : us.nome, origem: 'Rateio (beneficiária)' }, ex), mem); }
       else {
         const campos = {}; Object.keys(ex).forEach(k => { if (!o[k] && ex[k]) campos[k] = ex[k]; });
-        if (!dig(o.ug) || (d.tirar && onde.length)) { campos.ug = us.ug; campos.usina = us.nome; }
+        if (!dig(o.ug) || (d.tirar && onde.length)) { campos.ug = us.ug; campos.usina = ac ? ac.nome : us.nome; }
         if (ligCanc_(o.status)) mem.tambem.push('⚠️ No cadastro este cliente está como ' + o.status + ': confira o status');
         noCadastro(q, campos);
       }
@@ -9117,7 +9536,7 @@ function ratBenef(d, usuario) {
       (Array.isArray(d.ucs) ? d.ucs : []).slice(0, 300).forEach(uc => {
         const q = quem(uc), l = vivasDe(q.ucs).filter(k => !q.o || (ligCanc_(q.o.status) && outraPessoa_(q.o, B.v[k][5], B.v[k][1]))); if (!l.length) return;   // só o de quem cancelou está no cadastro e a linha é de outro: cliente novo
         const r = B.v[l[0]], doc = docInteiro_(r[1]), cons = ligNum_(r[7]);
-        cadastroMudar_(base, -1, { nome: t(r[5]) || t(r[0]), doc: docOk(doc) ? doc : '', uc: t(r[0]), distribuidora: 'RGE', ug: t(r[3]), usina: nomeU(l[0]), fornecimento: t(r[6], 40), consumo: cons ? String(cons) : '', origem: 'Rateio (beneficiária)' }, mem); n++;
+        cadastroMudar_(base, -1, { nome: t(r[5]) || t(r[0]), doc: docOk(doc) ? doc : '', uc: t(r[0]), distribuidora: (usinas[dig(r[3])] || {}).conc || 'RGE', ug: t(r[3]), usina: nomeU(l[0]), fornecimento: t(r[6], 40), consumo: cons ? String(cons) : '', origem: 'Rateio (beneficiária)' }, mem); n++;
       });
       if (!n) return erro('nada para cadastrar: atualize a página');
       mem.n = n;
@@ -9179,16 +9598,19 @@ function ratBenef(d, usuario) {
         if (veio('fator')) { nv[13] = numDe(f.fator); if (nv[13] === null || nv[13] > 10) return erro('o fator de ajuste precisa ser um número (o normal é 1)'); }
         if (veio('inicio')) { nv[10] = mesDe(f.inicio); if (nv[10] === null) return erro('o início precisa ser um mês (ex.: 01/2027)'); }
         if (veio('termino')) { nv[11] = mesDe(f.termino); if (nv[11] === null) return erro('o término precisa ser um mês (ex.: 01/2027)'); }
+        if (f.acum && !acDe(f.acum, r[3])) return erro('não achei este acumulado: atualize a página');
         const ini = nv[10] !== undefined ? nv[10] : Number(ratMes_(r[10], B.tz)) || '', ter = nv[11] !== undefined ? nv[11] : fim(i) || '';
         if (ini && ter && ter < ini && (nv[10] !== undefined || nv[11] !== undefined)) return erro('o término não pode ser antes do início');
         const antes = r.slice();
         // mês e número: compara pelo valor (a planilha pode ter guardado como data ou texto)
         Object.keys(nv).map(Number).forEach(k => { const era = k === 10 || k === 11 ? ratMes_(r[k], B.tz) : r[k]; if (String(era == null ? '' : era).trim() !== String(nv[k])) ligPut_(mem, c, i, k, nv[k]); });
+        if (veio('acum')) recebeDe(c, i, f.acum ? acDe(f.acum, r[3]) : null);
         const campos = {};
         if (q.o) {   // o cadastro acompanha o que estava vazio ou igual
           [[1, 'doc', ligDoc_], [5, 'nome', normAba_], [6, 'fornecimento', normAba_], [7, 'consumo', ligNum_]].forEach(x => { const v = ligSegue_(q.o[x[1]], antes[x[0]], r[x[0]], x[2]); if (v !== null && (x[1] !== 'doc' || docOk(v))) campos[x[1]] = String(v); });
           if (dig(antes[0]) !== dig(r[0]) && dig(q.o.uc) === dig(antes[0])) { campos.uc = t(r[0]); if (!dig(q.o.ucAntiga) && /^(30|40)\d{8}$/.test(dig(antes[0]))) campos.ucAntiga = dig(antes[0]); }
           if (fim(i) !== (Number(ratMes_(antes[11], B.tz)) || 0)) Object.assign(campos, usinaDele(q, ugAntes));
+          if (t(antes[4]) !== t(r[4]) && dig(q.o.ug) === dig(r[3]) && (!q.o.usina || normAba_(q.o.usina) === normAba_(antes[4]))) campos.usina = t(r[4]);   // passou para o acumulado ou voltou: o cadastro diz de quem ele recebe
         }
         noCadastro(q, campos);
       } else if (op === 'encerrar') {
@@ -9242,7 +9664,7 @@ function ratEnviado(d, usuario) {
     // UCs que já estiveram num rateio ENVIADO (qualquer usina), com o número antigo ou o novo
     const jaEnviadas = {}, shC = abaCadastro_(), base = { sh: shC, linhas: cadastroLinhas_(shC) }, mem = ligMem_(usuario, 'Anexo G enviado à RGE em ' + data.split('-').reverse().join('/')), num = uc => ligUcs_(mem, [uc]);
     v.forEach(r => { if (String(r[0]) !== id && /^(ENVIADO|NA RGE)/i.test(String(r[cSit]))) num(r[8]).forEach(u => { (jaEnviadas[u] = jaEnviadas[u] || []).push(String(r[9])); }); });
-    const ug = String(minhas[0].r[3]), nomeUg = String(minhas[0].r[4] || ''), anda = {};
+    const ug = String(minhas[0].r[3]), nomeUg = String(minhas[0].r[4] || ''), anda = {}, conc = String((ratLer_('usinas').find(u => dig(u.ug) === dig(ug)) || {}).concessionaria || '').trim() || 'RGE';
     const res = { ok: true, simulado: !!d.simular, novas: [], jaTinham: [], criadas: 0, andamento: 0 };
     minhas.forEach(({ r }) => {
       const uc = String(r[8]), us = num(uc), i = cadastroAcha_(base.linhas, us), o = i >= 0 ? cadastroObj_(base.linhas[i]) : null, ex = o && !ligCanc_(o.status) ? donoAntes_(base.linhas, us, o.id) : null;
@@ -9259,7 +9681,7 @@ function ratEnviado(d, usuario) {
     mem.lote = mem.soCompleta = true; mem.inicio = Number(ratMes_(minhas[0].r[5], SpreadsheetApp.getActive().getSpreadsheetTimeZone())) || '';
     res.novas.forEach(n => {
       const i = cadastroAcha_(base.linhas, num(n.uc)), campos = { entrada: data };
-      if (i < 0) { Object.assign(campos, { nome: n.titular || n.uc, uc: n.uc, distribuidora: 'RGE', ug: ug, usina: nomeUg, status: STATUS_ANDAMENTO, origem: 'Rateio (Anexo G)' }); res.criadas++; }
+      if (i < 0) { Object.assign(campos, { nome: n.titular || n.uc, uc: n.uc, distribuidora: conc, ug: ug, usina: nomeUg, status: STATUS_ANDAMENTO, origem: 'Rateio (Anexo G)' }); res.criadas++; }
       else { const at = cadastroObj_(base.linhas[i]); if (!at.ug) campos.ug = ug; if (!at.usina && nomeUg) campos.usina = nomeUg; if (anda[at.id]) { campos.status = STATUS_ANDAMENTO; delete anda[at.id]; } }
       cadastroMudar_(base, i, campos, mem);
     });
@@ -9320,7 +9742,8 @@ function ucDaOzz(uc) {
 
 /**
  * RATEIO · "Puxar da planilha de controle" (só LÊ a planilha de controle; escreve só nas abas de rateio do portal).
- *  - INVESTIDORES  → Rateio Usinas (UC geradora nova ou antiga) e Rateio Geração (GERAÇÃO MENSAL nos 12 meses do ano, como estimativa)
+ *  - INVESTIDORES  → Rateio Usinas (o cadastro da usina e do investidor), Rateio Geração (GERAÇÃO MENSAL nos 12 meses do ano, como estimativa) e
+ *                    Usinas Acumulado (as linhas ACUMULADO: ali GERAÇÃO MENSAL é o saldo guardado, não a geração do mês)
  *  - CLIENTES      → Rateio Beneficiárias (só CONECTADO / CONECTADA…; a usina vem pelo nome do INVESTIDOR; MÉDIA = consumo de referência)
  *  - abas dos meses (JUNHO…NOVEMBRO, DEZEMBRO.26…) → Rateio Consumo: INJETADO e SALDO, no mês da coluna REF* (vazia: o mês anterior ao da aba,
  *    que é o de PAGAMENTO: a aba OUTUBRO é a fatura ref. SETEMBRO).
@@ -9378,41 +9801,25 @@ function ratImportarControle(usuario, etapa) {
       avisos.push('aba ' + nome + ': não achei o cabeçalho (' + precisa.join(', ') + ')');
       return null;
     };
-    const res = { usinas: 0, geracao: 0, benef: 0, consumo: 0, rateios: 0, ucNovas: 0, semUsina: [], conferir: [], divergentes: [] };
+    const res = { usinas: 0, geracao: 0, acumulados: 0, completadas: 0, difUsinas: 0, benef: 0, consumo: 0, rateios: 0, ucNovas: 0, semUsina: [], conferir: [], divergentes: [] };
 
-    /* ---------- usinas e geração (INVESTIDORES) ---------- */
-    const invPorNome = {};
-    const ti = etapa === 'consumo' ? null : tabela('INVESTIDORES', ['INVESTIDOR', 'UC GERADORA']);
-    if (ti) {
-      const cNova = ti.col('NOVA UC GERADORA'), cUg = ti.col('UC GERADORA'), cNome = ti.col('INVESTIDOR'), cGer = ti.col('GERACAO MENSAL'),
-        cConc = ti.col('CONCESSAO'), cSt = ti.col('STATUS');
-      const shU = ratAba_('usinas'), jaU = {};
-      if (faz('usinas')) ratLer_('usinas').forEach(u => { jaU[dig(u.ug)] = true; });
-      const shG = ratAba_('geracao'), ano = anoAtual, jaG = {};
-      if (faz('usinas')) ratLer_('geracao').forEach(g => { if (Number(g.ano) === ano) jaG[dig(g.ug)] = true; });
-      const novasU = [], novasG = [];
-      ti.v.slice(ti.i + 1).forEach(r => {
-        const nome = String(r[cNome] || '').trim(); if (!nome) return;
-        const ugTxt = cNova >= 0 && r[cNova] ? txt(r[cNova]) : txt(r[cUg]), ug = dig(ugTxt); if (ug.length < 7) return;
-        const ger = cGer >= 0 ? num(r[cGer]) : null;
-        invPorNome[up(nome)] = { ug: ugTxt, nome: nome };   // a UC fica escrita igual em todas as abas de rateio
-        if (faz('usinas') && !jaU[ug]) {
-          jaU[ug] = true;
-          novasU.push([ugTxt, nome, ger ? Math.round(ger * 12) : '', cConc >= 0 ? txt(r[cConc]) : '', '',
-            cSt >= 0 && /CANCEL|INATIV/i.test(String(r[cSt])) ? 'X' : '']);
-        }
-        if (faz('usinas') && ger && !jaG[ug]) { jaG[ug] = true; novasG.push([ugTxt, ano].concat(Array(12).fill(Math.round(ger)))); }
-      });
-      if (novasU.length) shU.getRange(shU.getLastRow() + 1, 1, novasU.length, novasU[0].length).setValues(novasU);
-      if (novasG.length) shG.getRange(shG.getLastRow() + 1, 1, novasG.length, novasG[0].length).setValues(novasG);
-      res.usinas = novasU.length; res.geracao = novasG.length;
+    /* ---------- usinas, geração e acumulado (INVESTIDORES) ---------- */
+    const I = usNomes_(), inv = etapa === 'consumo' ? null : usInvestidores_(ss);
+    if (etapa !== 'consumo' && !inv) avisos.push('aba INVESTIDORES não encontrada (ou sem as colunas INVESTIDOR e UC GERADORA)');
+    if (inv) {
+      const B = usBase_();
+      if (faz('usinas')) {   // cadastra as que faltam e preenche o que está em branco; o que está diferente fica para a tela Usinas e investidores
+        const memU = ligMem_(usuario, 'Puxar da planilha de controle'), r = usCompara_(inv, B, [], memU);
+        usGrava_(B); ligFim_(memU);
+        res.usinas = r.novas.length; res.geracao = r.geracao; res.acumulados = r.blocos; res.completadas = r.usinas; res.difUsinas = r.dif.length;
+      }
+      // o investidor de cada cliente → a usina do portal (pela UC, nova ou antiga: a UC fica escrita igual em todas as abas de rateio)
+      const nomeDe = i => String(B.usinas.v[i][B.usinas.c.nome] || '').trim();
+      inv.lista.forEach(g => { const i = usAcha_(B, g.ks)[0], ug = i === undefined ? g.ug : String(B.usinas.v[i][B.usinas.c.ug]).trim();
+        g.nomes.filter(x => x.ac).forEach(x => I.poe(x.nome, { ug: ug, nome: x.nome, ac: true }));
+        g.nomes.filter(x => !x.ac).forEach(x => I.poe(x.nome, { ug: ug, nome: i !== undefined && nomeDe(i) && !usEhAc_(nomeDe(i)) ? nomeDe(i) : g.nome, ac: false })); });
     }
-    const usinaDe = nome => {
-      const k = up(nome); if (!k) return null;
-      if (invPorNome[k]) return invPorNome[k];
-      const ks = Object.keys(invPorNome).filter(n => n.indexOf(k) === 0 || k.indexOf(n) === 0);   // "NELSON ANTONIO ARNHOLD" x "NELSON ANTONIO ARNHO…"
-      return ks.length === 1 ? invPorNome[ks[0]] : null;
-    };
+    const usinaDe = I.acha;
 
     /* ---------- beneficiárias (CLIENTES) ---------- */
     const tc = etapa === 'usinas' ? null : tabela('CLIENTES', ['CLIENTE', 'NOVA UC', 'INVESTIDOR']);
@@ -9437,21 +9844,24 @@ function ratImportarControle(usuario, etapa) {
         const media = C.media >= 0 ? num(r[C.media]) : null;
         lista.push({ uc: uc, ks: [nova, antiga].map(dig).filter(u => u.length >= 7), us: us, nome: nome, nova: dig(nova).length >= 7 ? nova : '',
           linha: [uc, C.doc >= 0 ? docInteiro_(r[C.doc]) : '', 'CONSÓRCIO', us.ug, us.nome, nome, '', media ? Math.round(media) : '', '', '', '', '',
-            'Importado da planilha de controle' + (antiga && dig(nova) ? ' · UC antiga ' + antiga : ''), ''] });
+            'Importado da planilha de controle' + (antiga && dig(nova) ? ' · UC antiga ' + antiga : ''), '', ''] });
       });
       if (faz('benef')) {
-        const mem = ligMem_(usuario, 'Puxar da planilha de controle'), B = ligBenef_(mem), cadL = cadLidas_(), cadUc = cadastroPorUc_(cadL), donos = donosUc_(cadL); mem.curto = true;
+        const doAc = ratAcum_(), mem = ligMem_(usuario, 'Puxar da planilha de controle'), B = ligBenef_(mem), cadL = cadLidas_(), cadUc = cadastroPorUc_(cadL), donos = donosUc_(cadL); mem.curto = true;
         const fim = i => Number(ratMes_(B.v[i][11], B.tz)) || 0, viva = i => !(fim(i) && fim(i) < mem.hoje), nomeU = i => String(B.v[i][4] || '').trim() || String(B.v[i][3] || '').trim();
         lista.forEach(x => {
           const dn = x.ks.map(u => donos[u]).filter(Boolean)[0];   // a UC trocou de dono: a linha encerrada do antigo não é a deste cliente
           const minhas = B.v.map((r, i) => i).filter(i => x.ks.indexOf(dig(B.v[i][0])) >= 0 && (viva(i) || !donoAntigo_(dn, B.v[i][5], ''))), nesta = minhas.filter(i => dig(B.v[i][3]) === dig(x.us.ug));
           if (nesta.length) {   // já está nesta usina (ou saiu dela pelo portal): no máximo o número novo da UC
             if (x.nova && !nesta.some(i => dig(B.v[i][0]) === dig(x.nova))) nesta.filter(viva).forEach(i => { if (ligPut_(mem, { nome: x.nome, uc: x.nova }, i, 0, x.nova)) res.ucNovas++; });
+            const i = nesta.filter(viva)[0];   // entra ou não no rateio do mês: o que está aqui não muda sozinho
+            if (i !== undefined && doAc({ ug: B.v[i][3], nomeUg: B.v[i][4], recebe: B.v[i][14] }) !== !!x.us.ac) res.divergentes.push(x.nome + ': na planilha de controle recebe ' + (x.us.ac ? 'do acumulado' : 'da geração do mês') + ' (' + x.us.nome + '); aqui, ' + (x.us.ac ? 'da geração do mês' : 'do acumulado'));
             return;
           }
           const fora = minhas.filter(viva), cad = x.ks.map(u => cadUc[u]).filter(Boolean)[0];
           if (fora.some(i => !naPlan[dig(x.uc)][dig(B.v[i][3])])) { res.divergentes.push(x.nome + ': na planilha de controle a usina é ' + x.us.nome + '; aqui, ' + fora.map(nomeU).join(' e ')); return; }
           if (cad && ligCanc_(cad.status)) { res.divergentes.push(x.nome + ': CONECTADO na planilha de controle e ' + cad.status + ' no portal'); return; }
+          if (x.us.ac && !doAc({ ug: x.us.ug, nomeUg: x.us.nome })) x.linha[14] = 'ACUMULADO';
           B.v.push(x.linha); res.benef++;
         });
         ligFim_(mem);
@@ -9526,7 +9936,7 @@ function ratImportarControle(usuario, etapa) {
         if (!cab || !c0) return;
         const cInv = cab.indexOf('INVESTIDOR'), cPct = baixo ? cab.indexOf('NOVO RATEIO') : cab.indexOf('RATEIO');
         const pct = num(r[cPct]); if (pct == null) return;
-        const us = usinaDe(r[cInv]); if (!us) return;
+        const us = usinaDe(r[cInv]); if (!us || us.ac) return;   // o rateio do acumulado não é o do mês
         const uc = ucCerta(r[cab.indexOf('NOVA UC')], r[cab.indexOf('UC')]); if (dig(uc).length < 7) return;
         const g = grupos[baixo ? 'baixo' : 'cima'];
         (g[dig(us.ug)] = g[dig(us.ug)] || { us: us, linhas: {} }).linhas[dig(uc)] = { uc: uc, titular: String(r[1]).trim(), pct: pct };
