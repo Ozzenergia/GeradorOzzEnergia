@@ -35,7 +35,7 @@ const PERFIS_ = {
 function temRat_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('rat') >= 0); }
 function temLei_(u) { const p = PERFIS_[u && u.perfil]; return !!(p && p.areas.indexOf('lei') >= 0); }   // Leitor de faturas
 const AREA_DA_ACAO_ = { proposta: 'ger', docx_pdf: ['ger', 'ter'], termo: 'ter', buscar: 'ger', clientes: 'pos', programacao: 'ana', fluxo: 'ana',
-  cli_listar: 'cli', contatos_wa: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_hist: 'lei', fat_conferir: 'lei', fat_ctl: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], rge_pix_resolver: 'ana', asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', asten_testar: 'tix', asten_consultar: 'tix', asten_previa: 'ger', asten_enviar: 'ger', asten_listar: 'ger', asten_atualizar: 'ger', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger',
+  cli_listar: 'cli', contatos_wa: 'cli', cli_salvar: 'cad', cli_excluir: 'cad', cli_ficha: 'cli', cli_completar: 'ana', importar_contas: 'cad', importar_status: 'cad', prog_situacao: 'ana', cobrancas: ['ana', 'cob'], cob_cliente: ['ana', 'cob'], cob_marcar: ['ana', 'cob'], ctl_marcar: 'ana', cob_portal_gerar: ['ana', 'cob'], cob_portal_ajustar: ['ana', 'cob'], rat_dados: 'rat', rat_salvar: 'rat', rat_enviado: 'rat', rat_importar: 'rat', fat_salvar: 'lei', fat_hist: 'lei', fat_conferir: 'lei', fat_ctl: 'lei', sec_salvar: 'lei', sec_listar: 'lei', sec_excluir: 'lei', fat_pdf: 'lei', fat_pdf_organizar: 'lei', fat_pasta_listar: 'lei', fat_nl: 'lei', uc_tipos: 'cli', fat_pasta_baixar: 'lei', fat_pdf_ler: ['ana', 'cob', 'lei'], fat_ozz: ['ana', 'cob'], rat_usina: 'rat', rat_titular: 'rat', uc_ozz: 'ger', prop_listar: 'ger', prop_apagar: 'ger', prop_fatura: 'ger', prop_fatura_ler: ['ger', 'ter'], usuarios_nomes: 'cli', ped_abrir: 'ger', ped_listar: 'ger', esp_pedir: 'ger', esp_resolver: 'ger', esp_dados: 'ger', ped_atualizar: 'ter', ped_corrigir: 'ger', ped_alteracao: 'ter', ped_arquivo: 'ger', ped_termo_pdf: 'ter', ped_termo_gerado: 'ter', ped_assinado: 'ger', ped_selfie: 'ger', asaas_agora: ['ana', 'cob'], asaas_diag: ['ana', 'cob'], gdash_importar: ['ana', 'cob'], asaas_resolver: ['ana', 'cob'], rge_pix_resolver: 'ana', asaas_uc_previa: 'tix', asaas_uc_gravar: 'tix', asaas_uc_hist: 'tix', asaas_uc_desfazer: 'tix', leit_avisos: 'tix', leit_marcar: 'tix', leit_config: 'tix', leit_wa_status: 'tix', leit_wa_grupos: 'tix', leit_enviar: 'tix', leit_auto: 'tix', zap_testar: 'tix', zap_previa: 'ger', zap_enviar: 'ger', zap_listar: 'ger', zap_atualizar: 'ger', zap_reenviar: 'ger', zap_cancelar: 'ger', zap_arquivo: 'ter', tarefas_painel: 'ger', tarefas_mover: 'ger', tarefas_salvar: 'ger', tarefas_excluir: 'ger',
   rel_inv_dados: ['ana', 'cob'], rel_inv_salvar: ['ana', 'cob'], rel_inv_excluir: ['ana', 'cob'], rel_inv_ajuste: ['ana', 'cob'] };
 const NOME_AREA_ = { ger: 'Geradores', ter: 'Termo de Adesão', cob: 'Cobranças', lei: 'Leitor de faturas', cad: 'Registrar cliente e Importar contas', pos: 'Pós-venda', ana: 'Análise', cli: 'Clientes', rat: 'Rateio', tix: 'Asaas · UC dos clientes (só TI)' };
 AREA_DA_ACAO_.rat_benef = 'rat';   // beneficiárias pela tela do Rateio
@@ -230,8 +230,11 @@ function doGet() {
 function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return json({ ok: false, erro: 'pedido inválido' }); }
-  // aviso da Asten Assinatura (webhook): vem sem login, com a chave da API no corpo (conferida em astenWebhook_)
-  if (req && req.tokenAPI && req.envelope) return json(astenWebhook_(req));
+  // aviso da ZapSign (webhook): vem sem login e é só um toque; o que vale é a consulta feita com o nosso token (ver zapWebhook_)
+  if (req && req.event_type && req.token && !req.acao) {
+    try { zapWebhook_(req); } catch (err) { console.error('Aviso da ZapSign: ' + err.message); }
+    return HtmlService.createHtmlOutput('ok');   // resposta direta (o JSON do Apps Script responde com um desvio, que a ZapSign conta como erro)
+  }
   let usuario;
   try { usuario = autenticar_(req); } catch (err) { return json({ ok: false, erro: String(err.message || err), auth: true }); }
   try {
@@ -482,26 +485,23 @@ function doPost(e) {
       if (req.acao === 'leit_enviar') return json(leitEnviar(req, usuario));
       if (req.acao === 'leit_auto') return json(leitAuto(req));
     }
-    if (/^asten_/.test(req.acao)) {   // Asten Assinatura: o vendedor envia os pedidos dele (quem faz o termo pode enviar qualquer um e os termos avulsos); teste e consulta só o TI
+    if (/^zap_/.test(req.acao)) {   // ZapSign: o vendedor envia e acompanha os pedidos dele; quem faz o termo, todos os pedidos e os termos avulsos; o teste da ligação é só do TI
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
-      const avulso = !!(req.pedido && req.pedido.avulso);
-      if (avulso && usuario.perfil !== 'ti' && !podeTermo_(usuario)) return json({ ok: false, erro: 'só quem faz os termos envia termo avulso pela Asten', perfil: true });
-      const soTI = /^asten_(testar|consultar)$/.test(req.acao) || avulso;
-      if (/^asten_(testar|consultar)$/.test(req.acao) && usuario.perfil !== 'ti') return json({ ok: false, erro: 'só o TI usa esta tela', perfil: true });
-      if (req.acao === 'asten_testar') return json(astenTestar());
-      if (req.acao === 'asten_consultar') return json(astenConsultar(req.servico, req.params));
-      if (/^asten_(previa|enviar|atualizar|link)$/.test(req.acao) && !soTI && !podeTermo_(usuario)) {
-        let id = String(req.pedido && req.pedido.id || '');
-        if (/^asten_(atualizar|link)$/.test(req.acao)) { const e = astenLer_().find(x => x.env === String(req.pedido && req.pedido.env || '')); id = e ? e.pedido : ''; }
+      const d = req.pedido || {};
+      if (req.acao === 'zap_testar') return json(usuario.perfil === 'ti' ? zapTestar(d) : { ok: false, erro: 'só o TI usa esta tela', perfil: true });
+      if (req.acao === 'zap_listar') return json(zapListar(usuario));
+      if (!podeTermo_(usuario)) {
+        if (d.avulso || req.acao === 'zap_arquivo') return json({ ok: false, erro: 'só quem faz os termos usa os termos avulsos', perfil: true });
+        const e = d.env ? zapLer_().find(x => x.id === String(d.env)) : null, id = /^zap_(previa|enviar)$/.test(req.acao) ? String(d.id || '') : e ? e.pedido : '';
         const o = id ? pedLer_().find(x => x.id === id) : null;
-        const meu = o && (normNome_(o.vend) === normNome_(usuario.nome) || (usuario.email && o.email.toLowerCase() === String(usuario.email).toLowerCase()));
-        if (!meu) return json({ ok: false, erro: 'você só mexe na Asten com os pedidos que você fez' });
+        if (!o || !pedMeu_(o, usuario)) return json({ ok: false, erro: 'você só mexe nas assinaturas dos pedidos que você fez' });
       }
-      if (req.acao === 'asten_previa') return json(astenPrevia(req.pedido || {}));
-      if (req.acao === 'asten_enviar') return json(astenEnviar(req.pedido || {}, usuario));
-      if (req.acao === 'asten_listar') return json(astenListar(usuario));
-      if (req.acao === 'asten_atualizar') return json(astenAtualizar(req.pedido || {}));
-      if (req.acao === 'asten_link') return json(astenLinkNovo(req.pedido || {}));
+      if (req.acao === 'zap_previa') return json(zapPrevia(d));
+      if (req.acao === 'zap_enviar') return json(zapEnviar(d, usuario));
+      if (req.acao === 'zap_atualizar') return json(zapAtualizar(d));
+      if (req.acao === 'zap_reenviar') return json(zapReenviar(d, usuario));
+      if (req.acao === 'zap_cancelar') return json(zapCancelar(d, usuario));
+      if (req.acao === 'zap_arquivo') return json(zapArquivo(d));
     }
     if (/^asaas_uc_/.test(req.acao)) {   // só o TI: grava a UC na "Referência externa" do cliente no Asaas
       if (!usuario.email) return json({ ok: false, erro: 'faça login com Google', auth: true });
@@ -840,10 +840,11 @@ const COLS_PEDIDOS = ['ID', 'Aberto em', 'Vendedor', 'E-mail do vendedor', 'Nº 
   // versão 73: assinatura pelo gov.br
   'Termo para assinar (Drive)', 'Termo assinado (Drive)', 'Assinatura conferida', 'Assinado em',
   'Troca de titularidade', 'Energia injetada',   // Sim / Não, o vendedor responde ao pedir o termo
-  'Proposta para assinar (Drive)',   // 12/2026: a proposta (aditivo) em PDF, para ir com o termo na assinatura (ver ASTEN_COM_PROPOSTA)
+  'Proposta para assinar (Drive)',   // 12/2026: a proposta em PDF, que vai com o termo para o cliente assinar (ver zapEnviar)
   'Termo gerado (Drive)',   // 12/2026: o PDF gerado fica guardado no pedido (para conferir e devolver depois, sem gerar de novo)
   'Empresa no local (CNPJ)',   // 12/2026: conta no CPF, mas no local funciona uma empresa: o contrato social é obrigatório (protesto)
-  'Termos das UCs (Drive)'];   // 12/2026: pedido de proposta com várias UCs: o termo gerado de cada UC (uma linha "UC link" por UC)
+  'Termos das UCs (Drive)',   // 12/2026: pedido de proposta com várias UCs: o termo gerado de cada UC (uma linha "UC link" por UC)
+  'Proposta assinada (Drive)'];   // 12/2026: o cliente assina o termo e a proposta, cada um no seu PDF
 const PASTA_PEDIDOS_NOME = 'Pedidos de Termo (portal OZZ)';
 function pastaPedidos_() {
   const props = PropertiesService.getScriptProperties(), id = props.getProperty('PASTA_PEDIDOS');
@@ -891,11 +892,12 @@ function pedLer_() {
     temAssinado: /\/d\//.test(t(o['Termo assinado (Drive)'])), _assinado: t(o['Termo assinado (Drive)']), assinConf: t(o['Assinatura conferida']), assinEm: t(o['Assinado em']),
     troca: t(o['Troca de titularidade']), injetada: t(o['Energia injetada']),
     temPropPdf: /\/d\//.test(t(o['Proposta para assinar (Drive)'])), _propPdf: t(o['Proposta para assinar (Drive)']),
+    temPropAssinada: /\/d\//.test(t(o['Proposta assinada (Drive)'])), _propAssinada: t(o['Proposta assinada (Drive)']),
     temTermoGerado: /\/d\//.test(t(o['Termo gerado (Drive)'])), _termoGerado: t(o['Termo gerado (Drive)']),
     empresa: t(o['Empresa no local (CNPJ)']), _termosUc: pedTermosUcLer_(t(o['Termos das UCs (Drive)'])) })).map(pedUcs_);
 }
 /* 12/2026: pedido MÚLTIPLO = proposta com várias UCs (a coluna UC tem as UCs separadas por vírgula). Um pedido só; o termo é
- * um por UC (gerado na tela do termo, escolhendo a UC) e os termos voltam ao vendedor juntos, num PDF só. Não vai pela Asten:
+ * um por UC (gerado na tela do termo, escolhendo a UC) e os termos voltam ao vendedor juntos, num PDF só. Não vai pela ZapSign:
  * o cliente assina à mão (ou pelo gov.br) e o vendedor devolve em "Assinado manualmente". */
 function pedTermosUcLer_(txt) {
   const m = {}; String(txt || '').split(/\n/).forEach(l => { const x = l.trim().match(/^(\d{5,})\s+(\S+)/); if (x && /\/d\//.test(x[2])) m[x[1]] = x[2]; });
@@ -929,7 +931,7 @@ function pedAbrir(d, usuario) {
   let ja = aberto();
   if (ja) return { ok: false, erro: 'já existe um pedido aberto para essa proposta (aberto em ' + ja.em + ' por ' + ja.vend + ')' };
   if (prop.termo) return { ok: false, erro: 'essa proposta já tem termo gerado em ' + prop.termo.data };
-  // proposta com várias UCs: um pedido só para todas (pedido múltiplo, sem Asten)
+  // proposta com várias UCs: um pedido só para todas (pedido múltiplo, sem a assinatura pela ZapSign)
   const ucsProp = (prop.ucs || []).map(u => String(u).replace(/\D/g, '')).filter(u => u.length >= 5);
   if (ucsProp.length > 1) { const ja = termosDoNumero_(numero); if (ja.length) return { ok: false, erro: 'essa proposta já tem termo gerado (UC ' + ja.join(', ') + ')' }; }
   // o que é obrigatório para pedir o termo: WhatsApp e documento de identificação; CNPJ também contrato social e representante legal
@@ -1105,7 +1107,7 @@ function espUsado_(o, numero) {
 function pedListar(usuario) {
   const eu = normNome_(usuario.nome), meu = x => normNome_(x.vend) === eu || (usuario.email && x.email.toLowerCase() === String(usuario.email).toLowerCase());
   let fat = {}; try { fat = propFaturasPorNumero_(); } catch (e) {}
-  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { x.temFatura = !!fat[x.numero]; delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; delete x._termoPdf; delete x._assinado; delete x._propPdf; delete x._termoGerado; delete x._termosUc; return x; });
+  const l = pedLer_().filter(x => podeTermo_(usuario) || meu(x)).reverse().map(x => { x.temFatura = !!fat[x.numero]; delete x._linha; delete x._doc; delete x._contrato; delete x._selfie; delete x._termoPdf; delete x._assinado; delete x._propAssinada; delete x._propPdf; delete x._termoGerado; delete x._termosUc; return x; });
   // desconto especial: quem libera vê todos; o vendedor, os dele (sem a simulação guardada)
   let esp = []; try { esp = espLer_().filter(x => podeDescEspecial_(usuario) || espMeu_(x, usuario)).reverse().slice(0, 200).map(x => { const y = Object.assign({}, x); delete y._dados; delete y._linha; return y; }); } catch (e) {}
   return { ok: true, pedidos: l, todos: podeTermo_(usuario), esp: esp, liberaEsp: podeDescEspecial_(usuario) };
@@ -1128,11 +1130,12 @@ function pedAtualizar(d, usuario) {
     put('Situação', sit); put('Atendido por', usuario.nome || usuario.email || '');
     put('Atualizado em', Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'));
     if (d.resp != null) put('Resposta', limpa(String(d.resp).trim().slice(0, 500)));
-    var recusado = sit === 'Recusado' && o.sit !== 'Recusado' ? o : null;
+    var recusado = sit === 'Recusado' && o.sit !== 'Recusado' ? o : null, saiu = o.sit === 'Aguardando assinatura' && sit !== 'Aguardando assinatura';
   } finally { lock.releaseLock(); }
+  const envio = saiu ? zapCancelarDoPedido_(id, 'Pedido: ' + sit.toLowerCase(), usuario).txt : '';   // o termo vai mudar (ou não vale mais): o cliente não pode assinar o antigo
   if (recusado) waAvisoTermo_('recusado', recusado, String(d.resp || '').trim().slice(0, 300));
   if (alterar) waAvisoTermo_('alteracao', alterar, String(d.resp || '').trim().slice(0, 300));
-  return pedListar(usuario);
+  return Object.assign(pedListar(usuario), { envio: envio });
 }
 
 /** Tela do termo gerado: pede uma alteração ao vendedor no pedido daquela proposta (o último que não foi recusado).
@@ -1201,10 +1204,10 @@ function pedArquivo(d, usuario) {
   // o vendedor só abre o termo (para assinar e o assinado) dos pedidos dele
   if (o && usuario && !podeTermo_(usuario)) {
     const meu = normNome_(o.vend) === normNome_(usuario.nome) || (usuario.email && o.email.toLowerCase() === String(usuario.email).toLowerCase());
-    if (!meu || ['termo', 'proposta', 'assinado', 'fatura'].indexOf(d.qual) < 0) return { ok: false, erro: 'sem acesso a este arquivo' };
+    if (!meu || ['termo', 'proposta', 'assinado', 'propassinada', 'fatura'].indexOf(d.qual) < 0) return { ok: false, erro: 'sem acesso a este arquivo' };
     if ((d.qual === 'termo' || d.qual === 'proposta') && !o.temSelfie) return { ok: false, erro: 'envie a selfie do cliente no pedido (botão 📷 Enviar selfie) para liberar o PDF do termo' };
   }
-  let url = o ? ({ contrato: o._contrato, selfie: o._selfie, termo: o._termoPdf, proposta: o._propPdf, assinado: o._assinado, gerado: o._termoGerado }[d.qual] || (d.qual === 'doc' ? o._doc : '')) : '';
+  let url = o ? ({ contrato: o._contrato, selfie: o._selfie, termo: o._termoPdf, proposta: o._propPdf, assinado: o._assinado, propassinada: o._propAssinada, gerado: o._termoGerado }[d.qual] || (d.qual === 'doc' ? o._doc : '')) : '';
   if (o && d.qual === 'fatura') url = propFaturasPorNumero_()[o.numero] || '';   // a fatura de energia usada na proposta
   // pedido múltiplo: o termo gerado e a fatura de uma UC
   const ucArq = String(d && d.uc || '').replace(/\D/g, '');
@@ -1232,7 +1235,7 @@ function pastaDoPedido_(o) {
  * 'termo': as linhas da aba Termos e os pedidos de termo daquela proposta (com a pasta do pedido no Drive).
  * 'tudo' : isso + a proposta (aba Propostas) e a fatura guardada com ela no Drive.
  * Os arquivos do Drive vão para a LIXEIRA (dá para recuperar por 30 dias); cada exclusão fica anotada na aba "Apagados (TI)".
- * Não mexe no cadastro de clientes, na planilha de controle nem em envelopes já enviados à Asten. */
+ * O que ainda esperava a assinatura do cliente na ZapSign é cancelado. Não mexe no cadastro de clientes nem na planilha de controle. */
 const ABA_APAGADOS = 'Apagados (TI)';
 function propApagar(d, usuario) {
   const numero = String(d.numero || '').trim(), tudo = d.alcance === 'tudo';
@@ -1252,11 +1255,12 @@ function propApagar(d, usuario) {
   const faturas = [];
   if (tudo && props.l.length) { const cab = props.sh.getRange(1, 1, 1, props.sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), c = cab.indexOf('Fatura (Drive)');
     if (c >= 0) props.l.forEach(n => { const f = id(props.sh.getRange(n, c + 1).getValue()); if (f && faturas.indexOf(f) < 0) faturas.push(f); }); }
-  const asten = (() => { try { return astenLer_().filter(x => peds.some(o => o.id === x.pedido) && /Aguardando|construção/.test(x.sit)).map(x => x.env); } catch (e) { return []; } })();
+  const envios = (() => { try { return zapLer_().filter(x => !x.teste && zapAberto_(x) && peds.some(o => o.id === x.pedido)).length; } catch (e) { return 0; } })();
   const resumo = { numero, alcance: tudo ? 'tudo' : 'termo', propostas: props.l.length, termos: termos.l.length,
-    pedidos: peds.map(o => o.id + ' (' + o.sit + ')'), pastas: pastas.map(f => f.getName()), faturas: faturas.length, astenAbertos: asten };
+    pedidos: peds.map(o => o.id + ' (' + o.sit + ')'), pastas: pastas.map(f => f.getName()), faturas: faturas.length, envios: envios };
   if (!props.l.length && !termos.l.length && !peds.length) return { ok: false, erro: 'nada encontrado com a proposta nº ' + numero + (tudo ? '' : ' (nem termo nem pedido)') };
   if (!d.apagar) return { ok: true, previa: true, resumo };
+  const envio = peds.length ? zapCancelarDoPedido_(peds.map(o => o.id), 'Termo apagado no portal', usuario).txt : '';
 
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
@@ -1273,7 +1277,7 @@ function propApagar(d, usuario) {
     log.appendRow([new Date(), usuario.nome || usuario.email, "'" + numero,
       (tudo ? props.l.length + ' proposta(s), ' : '') + termos.l.length + ' termo(s), ' + peds.length + ' pedido(s)' + (peds.length ? ': ' + peds.map(o => o.id).join(', ') : ''), lixo.join(' · ')]);
   } finally { lock.releaseLock(); }
-  return { ok: true, resumo, lixeira: lixo.length };
+  return { ok: true, resumo, lixeira: lixo.length, envio: envio };
 }
 /** Copia a fatura de energia guardada com a proposta para a pasta do pedido de termo (uma vez só).
     uc: a fatura daquela UC (pedido múltiplo: uma fatura por UC, com a UC no nome do arquivo). */
@@ -1358,12 +1362,23 @@ function pedTermoGerado(d, usuario) {
     return { ok: true, id: o.id, multi: true, ucs: o.ucs, gerados: gerados, faltam: o.ucs.filter(u => !m[u]) };
   } finally { lock.releaseLock(); }
 }
-/** O termo gerado em PDF vai para o pedido daquela proposta (o último que não foi recusado). d = { numero, b64, nome } */
+/** O termo em PDF vai para o pedido daquela proposta (o último que não foi recusado). d = { numero, b64, nome, pos, proposta, posProposta, cancelarEnvio }
+ *  pos: onde ficam as linhas de assinatura (ver zapPosLimpa_). Se o termo anterior já está com o cliente para assinar, responde envioAberto e
+ *  só troca com cancelarEnvio (aí o link antigo deixa de valer). */
 function pedTermoPdf(d, usuario) {
   const numero = String(d && d.numero || '').trim();
   if (!numero || !d.b64) return { ok: false, erro: 'faltou o PDF do termo' };
   const bytes = Utilities.base64Decode(d.b64);
   if (Utilities.newBlob(bytes.slice(0, 5)).getDataAsString() !== '%PDF-') return { ok: false, erro: 'o arquivo não é PDF' };
+  const antes = pedLer_().filter(x => x.numero === numero && x.sit !== 'Recusado').pop();
+  let envio = { txt: '' };
+  if (antes && antes.sit !== 'Assinado') {
+    const ab = zapLer_().filter(x => x.pedido === antes.id && !x.teste && zapAberto_(x)).pop();
+    if (ab && !d.cancelarEnvio) return { ok: false, envioAberto: { em: ab.em, por: ab.por }, erro: 'o termo deste pedido já está com o cliente para assinar (enviado em ' + ab.em + '): cancele o envio antes de trocar o termo' };
+    envio = zapCancelarDoPedido_(antes.id, 'Termo trocado', usuario);
+    if (envio.assinado) return { ok: false, erro: 'o cliente já assinou o termo que estava com ele: atualize a tela para ver' };
+    if (ab && envio.erro) return { ok: false, erro: envio.erro };
+  }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
   try {
@@ -1373,13 +1388,13 @@ function pedTermoPdf(d, usuario) {
     if (o.multi && o.ucsGerado.length < o.ucs.length) return { ok: false, erro: 'falta gerar o termo das UCs ' + o.ucs.filter(u => o.ucsGerado.indexOf(u) < 0).join(', ') + ' (o pedido volta com os termos de todas as UCs juntos)' };
     const f = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, 'application/pdf', String(d.nome || 'Termo de adesão para assinar').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 120).replace(/\.pdf$/i, '') + '.pdf'));
     const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), put = (n, v) => sh.getRange(o._linha, cab.indexOf(n) + 1).setValue(v);
+    zapPosGuarda_(f, d.pos);
     put('Termo para assinar (Drive)', f.getUrl()); put('Situação', 'Aguardando assinatura');
-    // a proposta (aditivo) em PDF separado: vai como 2º documento no mesmo envelope da Asten
+    // a proposta em outro PDF: o cliente assina os dois no mesmo link
     if (d.proposta) {
       const pb = Utilities.base64Decode(d.proposta);
-      if (Utilities.newBlob(pb.slice(0, 5)).getDataAsString() === '%PDF-') {
-        const fp = pastaDoPedido_(o).createFile(Utilities.newBlob(pb, 'application/pdf', ('Proposta ' + o.numero + ' (aditivo) para assinar - ' + String(o.cliente || '')).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 120) + '.pdf'));
-        if (cab.indexOf('Proposta para assinar (Drive)') >= 0) put('Proposta para assinar (Drive)', fp.getUrl());
+      if (Utilities.newBlob(pb.slice(0, 5)).getDataAsString() === '%PDF-' && cab.indexOf('Proposta para assinar (Drive)') >= 0) {
+        put('Proposta para assinar (Drive)', pedPropostaArq_(o, pb, d.posProposta));
         var comProposta = true;
       }
     }
@@ -1388,9 +1403,9 @@ function pedTermoPdf(d, usuario) {
     var devolvido = o;
   } finally { lock.releaseLock(); }
   const wa = waAvisoTermo_('devolvido', devolvido);
-  return { ok: true, id: devolvido.id, whats: wa, proposta: !!comProposta, multi: devolvido.multi, ucs: devolvido.multi ? devolvido.ucs.length : 1 };
+  return { ok: true, id: devolvido.id, whats: wa, proposta: !!comProposta, multi: devolvido.multi, ucs: devolvido.multi ? devolvido.ucs.length : 1, envio: envio.txt };
 }
-/** Selfie do cliente enviada depois do pedido (é opcional ao pedir, mas o termo só é liberado ao vendedor e enviado pela Asten com ela). d = { id, arquivo: { b64, tipo } } */
+/** Selfie do cliente enviada depois do pedido (é opcional ao pedir, mas o vendedor só baixa o termo com ela). d = { id, arquivo: { b64, tipo } } */
 function pedSelfie(d, usuario) {
   const id = String(d && d.id || '').trim(), a = (d && d.arquivo) || {};
   const tipo = String(a.tipo || '').toLowerCase(), ext = PED_TIPOS_ARQ_[tipo];
@@ -1449,10 +1464,11 @@ function pedAssinado(d, usuario) {
     put('Situação', 'Assinado'); put('Atualizado em', agora);
     let controle = ''; try { controle = o.multi ? o.ucs.map(u => 'UC ' + u + ': ' + controleStatus_(u, 'CONTRATO ASSINADO')).join(' · ') : controleStatus_(o.uc, 'CONTRATO ASSINADO'); } catch (e) { console.error('Planilha de controle (assinado): ' + e.message); }
     (o.multi ? o.ucs : [o.uc]).forEach(u => { try { cadastroStatus_(u, 'CONTRATO ASSINADO', usuario, 'termo assinado'); } catch (e) { console.error('Cadastro (assinado): ' + e.message); } });
-    // envelope da Asten ainda aberto para este pedido: avisa para cancelar lá (o cliente não precisa assinar de novo)
-    let astenAberto = ''; try { astenAberto = astenLer_().filter(x => x.pedido === o.id && /Aguardando|construção/i.test(x.sit)).map(x => x.env).join(', '); } catch (e) {}
-    return Object.assign(pedListar(usuario), { conf: conf, controle: controle, astenAberto: astenAberto, faltaSelfie: !o.temSelfie });
+    var feito = { conf: conf, controle: controle, faltaSelfie: !o.temSelfie };
   } finally { lock.releaseLock(); }
+  // o link que estava com o cliente não precisa mais ser assinado: cancela na ZapSign
+  feito.envio = zapCancelarDoPedido_(id, 'O termo voltou assinado de outro jeito', usuario).txt;
+  return Object.assign(pedListar(usuario), feito);
 }
 
 /* ===================== TERMO → ABA CLIENTES DA PLANILHA DE CONTROLE (versão 87) =====================
@@ -3611,418 +3627,574 @@ function asaasTestar() {
   return r;
 }
 
+/* ===================== ZAPSIGN: O CLIENTE ASSINA O TERMO E A PROPOSTA =====================
+ * O cliente recebe UM link e assina de uma vez os dois documentos: o Termo de Adesão (documento principal) e a proposta
+ * (documento extra). Cada um é um PDF e volta assinado no seu PDF. Manual da API: https://docs.zapsign.com.br
+ * Chaves: só em Configurações do projeto → Propriedades do script (nunca no site, no GitHub ou no chat):
+ *   ZAPSIGN_TOKEN        a conta de verdade (app.zapsign.com.br → Configurações → Integrações → API ZAPSIGN)
+ *   ZAPSIGN_TOKEN_TESTE  a conta de testes, grátis e SEM validade jurídica (sandbox.app.zapsign.com.br): só vale enquanto não houver a de verdade
+ * O token vai no cabeçalho Authorization, nunca na URL. Cada PDF enviado conta como 1 documento do plano (termo + proposta = 2).
+ * Tudo fica na aba "ZapSign Envios". Quando alguém abre o link ou assina, a ZapSign avisa este script (webhook); de hora em hora o
+ * script também confere os que faltam. Os PDFs assinados vão para a pasta do pedido no Drive e o pedido vira "Assinado". */
+const ZAP_API = 'https://api.zapsign.com.br/api/v1/', ZAP_API_TESTE = 'https://sandbox.api.zapsign.com.br/api/v1/';
+const ABA_ZAP = 'ZapSign Envios';
+const COLS_ZAP = ['Envio', 'Pedido', 'Cliente', 'Enviado em', 'Enviado por', 'Situação', 'Quem assina', 'Prazo', 'Enviado por onde', 'Link do cliente', 'Link da OZZ',
+  'PDFs', 'PDFs assinados (Drive)', 'Atualizado em', 'Observação', 'Teste', 'Código na ZapSign', 'Dados'];
+const ZAP_PASTA_AVULSOS = 'OZZ · ZapSign · Termos avulsos assinados', ZAP_PASTA_TESTES = 'OZZ · ZapSign · Testes (sem validade)';
+const ZAP_SEM_TOKEN = 'a ZapSign ainda não está ligada: falta a propriedade do script ZAPSIGN_TOKEN (Apps Script → Configurações do projeto → Propriedades do script)';
+const zapHoje_ = dias => Utilities.formatDate(new Date(Date.now() + (dias || 0) * 864e5), 'America/Sao_Paulo', 'yyyy-MM-dd');
+const zapAgora_ = () => Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+/** O prazo quando a API só aceita a data: ela vale até a meia-noite em que o dia começa, então vai o dia seguinte (o cliente assina no último dia). */
+const zapPrazoApi_ = iso => new Date(Date.parse(iso + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+const zapDiaBR_ = iso => String(iso || '').replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, '$3/$2/$1');
+const zapEmail_ = x => { const e = String(x || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : ''; };
+const zapCel_ = x => { let n = String(x || '').replace(/\D/g, ''); if (n.length > 11 && n.slice(0, 2) === '55') n = n.slice(2); return n.length === 10 || n.length === 11 ? n : ''; };
+const pedMeu_ = (o, usuario) => normNome_(o.vend) === normNome_(usuario.nome) || !!(usuario.email && String(o.email).toLowerCase() === String(usuario.email).toLowerCase());
+
+/** A conta da ZapSign em uso. teste: true/false = a daquele envio; vazio = a que vale agora (a de testes só enquanto não houver a de verdade). */
+function zapConta_(teste) {
+  const p = PropertiesService.getScriptProperties();
+  const le = k => String(p.getProperty(k) || '').replace(/[\s"']+/g, '').replace(/^Bearer:?/i, '');   // aceita colado com aspas, espaço ou "Bearer " na frente
+  const real = le('ZAPSIGN_TOKEN'), prova = le('ZAPSIGN_TOKEN_TESTE');
+  if (teste == null) teste = !real && !!prova;
+  return { teste: !!teste, token: teste ? prova : real, api: teste ? ZAP_API_TESTE : ZAP_API };
+}
+
+/** Chama a API. Só repete sozinho (erro da ZapSign ou da rede) o que não cria nada: consulta ou repete = true.
+ *  O erro leva cod (HTTP) e bruto (a resposta), sem o token. */
+function zapApi_(metodo, caminho, corpo, conta, repete) {
+  conta = conta || zapConta_();
+  if (!conta.token) throw new Error(conta.teste ? 'falta a propriedade do script ZAPSIGN_TOKEN_TESTE' : ZAP_SEM_TOKEN);
+  const tira = x => String(x || '').split(conta.token).join('***'), vezes = metodo === 'get' || repete ? 3 : 1;
+  const op = { method: metodo, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + conta.token, Accept: 'application/json' } };
+  if (corpo !== undefined && corpo !== null) { op.contentType = 'application/json'; op.payload = JSON.stringify(corpo); }
+  let r = null;
+  for (let i = 0; i < vezes; i++) {
+    if (i) Utilities.sleep(1000 * Math.pow(2, i - 1));
+    try { r = UrlFetchApp.fetch(conta.api + caminho, op); }
+    catch (e) { r = null; if (i < vezes - 1) continue; const x = new Error('não consegui falar com a ZapSign: ' + tira(e.message)); x.cod = 0; x.bruto = ''; throw x; }
+    if ((r.getResponseCode() >= 500 || r.getResponseCode() === 429) && i < vezes - 1) continue;
+    break;
+  }
+  const cod = r.getResponseCode(), txt = tira(r.getContentText()); let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  if (cod >= 200 && cod < 300) return j || {};
+  const x = new Error(zapErro_(cod, txt, j, conta)); x.cod = cod; x.bruto = txt.slice(0, 1000); throw x;
+}
+/** O erro da ZapSign em português claro (a resposta vem como { detail }, { code, message } ou { campo: [motivos] }). */
+function zapErro_(cod, txt, j, conta) {
+  if (/document_already_signed/.test(txt)) return 'o cliente já assinou';
+  if (/document_already_refused/.test(txt)) return 'este documento já foi cancelado na ZapSign';
+  if (cod === 401 || (cod === 403 && /credential|authenticat|token inv|invalid token/i.test(txt))) return 'a ZapSign não aceitou o token (confira a propriedade do script ' + (conta.teste ? 'ZAPSIGN_TOKEN_TESTE' : 'ZAPSIGN_TOKEN') + ')';
+  const p = [];
+  (function anda(x, nome) {
+    if (x == null || p.length > 5) return;
+    if (typeof x === 'object') { Object.keys(x).forEach(k => anda(x[k], /^\d+$/.test(k) ? nome : k)); return; }
+    const t = String(x).trim(); if (t) p.push((nome && !/^(detail|message|mensagem|errors?|code|non_field_errors)$/.test(nome) ? nome + ': ' : '') + t);
+  })(j, '');
+  const msg = p.filter((x, i, a) => a.indexOf(x) === i).join(' · ') || String(txt || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (cod === 429 || /cooldown|30 min/i.test(txt)) return 'a ZapSign só deixa lembrar o cliente uma vez a cada 30 minutos' + (msg ? ' (' + msg.slice(0, 150) + ')' : '');
+  return 'a ZapSign respondeu: ' + (msg.slice(0, 300) || 'erro') + ' (HTTP ' + cod + ')';
+}
+
+function zapAba_() { return abaCob_(ABA_ZAP, COLS_ZAP); }
+/** Os envios da aba, do mais antigo para o mais novo. "Prazo vencido" sai da data: na ZapSign o documento vencido continua "em curso". */
+function zapLer_() {
+  const t = x => x instanceof Date ? Utilities.formatDate(x, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x).trim(), hoje = zapHoje_();
+  return lerAbaCob_(SpreadsheetApp.getActive().getSheetByName(ABA_ZAP)).filter(o => t(o['Envio'])).map(o => {
+    let d = {}; try { d = JSON.parse(t(o['Dados']) || '{}') || {}; } catch (e) {}
+    if (!Array.isArray(d.docs)) d.docs = [];
+    const x = { id: t(o['Envio']), pedido: t(o['Pedido']), cliente: t(o['Cliente']), em: t(o['Enviado em']), por: t(o['Enviado por']), sit: t(o['Situação']), quem: t(o['Quem assina']),
+      canal: t(o['Enviado por onde']), linkCli: t(o['Link do cliente']), linkOzz: t(o['Link da OZZ']), atual: t(o['Atualizado em']), obs: t(o['Observação']),
+      teste: /^sim/i.test(t(o['Teste'])), token: t(o['Código na ZapSign']), dados: d, prazo: String(d.prazo || '') };
+    if (/^(Aguardando|Prazo)/.test(x.sit)) x.sit = x.prazo && x.prazo < hoje ? 'Prazo vencido' : 'Aguardando assinatura';
+    x.faltaPdf = x.sit === 'Assinado' && d.docs.some(k => !k.u);
+    return x;
+  });
+}
+const zapAberto_ = x => /^(Preparando|Aguardando)/.test(x.sit);
+/** O que vai na célula: data e hora como texto (a planilha não pode trocar o dia pelo mês). */
+const zapCelula_ = (col, v) => /^(Enviado em|Atualizado em|Prazo)$/.test(col) ? "'" + v : limpa(v);
+/** Escreve nas colunas do envio (acha a linha pelo código na hora de gravar). */
+function zapPut_(id, campos) {
+  const sh = zapAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()), cE = cab.indexOf('Envio'), n = sh.getLastRow() - 1;
+  if (cE < 0 || n < 1) return false;
+  const v = sh.getRange(2, cE + 1, n, 1).getValues(); let linha = 0;
+  for (let i = n - 1; i >= 0 && !linha; i--) if (String(v[i][0]).trim() === id) linha = i + 2;
+  if (!linha) return false;
+  Object.keys(campos).forEach(k => { const c = cab.indexOf(k); if (c >= 0) sh.getRange(linha, c + 1).setValue(zapCelula_(k, campos[k])); });
+  return true;
+}
+/** As opções da janela de envio da última vez (só quem faz o termo muda). */
+function zapPadrao_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('ZAPSIGN_PADRAO') || '{}') || {}; } catch (e) { return {}; } }
+
+/* Onde a assinatura entra no PDF: página (a 1ª é 0) e retângulo em % da folha a partir do canto de baixo à esquerda. O navegador de quem devolve
+ * o termo acha as linhas de assinatura e o script guarda na descrição do arquivo no Drive: quem envia não precisa abrir o PDF (o vendedor só
+ * baixa o termo depois da selfie). q: 'cliente' ou 'ozz'. */
+function zapPosLimpa_(l) {
+  if (!Array.isArray(l)) return [];
+  return l.slice(0, 40).map(p => { const n = k => Math.round(Number(p && p[k]) * 100) / 100; return { q: p && p.q === 'ozz' ? 'ozz' : 'cliente', p: Math.round(Number(p && p.p)), l: n('l'), b: n('b'), w: n('w'), h: n('h') }; })
+    .filter(p => p.p >= 0 && p.p < 500 && p.w >= 2 && p.h >= 1 && p.l >= 0 && p.b >= 0 && p.l + p.w <= 100 && p.b + p.h <= 100);
+}
+function zapPosGuarda_(arq, l) {
+  const p = zapPosLimpa_(l); if (!p.length) return;
+  try { arq.setDescription('Linhas de assinatura (uso do portal): ' + JSON.stringify(p)); } catch (e) { console.error('Linhas de assinatura: ' + e.message); }
+}
+function zapPosLe_(arq) {
+  try { const m = String(arq.getDescription() || '').match(/Linhas de assinatura[^:]*:\s*(\[.*\])/); return m ? zapPosLimpa_(JSON.parse(m[1])) : []; } catch (e) { return []; }
+}
+
+/** Por que este pedido não pode ir para a assinatura eletrônica ('' = pode). */
+function zapPedidoErro_(o) {
+  if (!o) return 'pedido não encontrado';
+  if (o.multi) return 'pedido com várias UCs não vai pela ZapSign: o cliente assina o PDF dos termos (à mão ou pelo gov.br) e o vendedor devolve em 🖊️ Assinado manualmente';
+  if (!o.temTermoPdf) return 'o pedido ainda não tem o termo para assinar em PDF (devolva o termo em PDF primeiro)';
+  if (o.sit !== 'Aguardando assinatura') return 'o pedido não está esperando assinatura (situação: ' + o.sit + ')';
+  return '';
+}
+/** Dados para a janela de envio: o pedido, quem assina pelo cliente e as opções da última vez. */
+function zapPrevia(d) {
+  const conta = zapConta_(), base = { ok: true, modo: conta.token ? (conta.teste ? 'teste' : 'real') : '', padrao: zapPadrao_() };
+  if (d && d.avulso) return Object.assign(base, { pedido: {}, cli: {}, vend: {} });
+  const o = pedLer_().find(x => x.id === String(d && d.id || '')), erro = zapPedidoErro_(o);
+  if (erro) return { ok: false, erro: erro };
+  const cnpj = /cnpj/i.test(o.tipo), ja = zapLer_().filter(x => x.pedido === o.id && !x.teste && zapAberto_(x)).pop();
+  const medido = url => { try { return zapPosLe_(DriveApp.getFileById(String(url).match(/\/d\/([\w-]{20,})/)[1])).length > 0; } catch (e) { return false; } };   // já se sabe onde a assinatura entra neste PDF?
+  return Object.assign(base, { pedido: { id: o.id, numero: o.numero, cliente: o.cliente, uc: o.uc, temPropPdf: o.temPropPdf, temPos: medido(o._termoPdf), temPosProp: !!o.temPropPdf && medido(o._propPdf) },
+    cli: { nome: cnpj ? (o.repNome || o.cliente) : o.cliente, email: o.emailCli, cel: zapCel_(o.whats), cnpj: cnpj }, vend: { nome: o.vend, email: o.email },
+    aberto: ja ? { em: ja.em, por: ja.por } : null, antigo: assinAntigos_().filter(x => x.pedido === o.id)[0] || null });
+}
+
+/** A proposta em PDF, guardada na pasta do pedido. Devolve o link do arquivo. */
+function pedPropostaArq_(o, bytes, pos) {
+  const f = pastaDoPedido_(o).createFile(Utilities.newBlob(bytes, 'application/pdf', ('Proposta ' + o.numero + ' para assinar - ' + String(o.cliente || '')).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 120) + '.pdf'));
+  zapPosGuarda_(f, pos);
+  return f.getUrl();
+}
+
+/** Manda para assinar: um link só, com o termo e a proposta (dois PDFs).
+ * Pedido: d = { id, comProposta, proposta: { b64, pos } (se o pedido ainda não tem uma pronta para assinar), pos }.
+ * Termo avulso (sem pedido do vendedor): d = { avulso, titulo, doPortal, docs: [{ t: 'termo'|'proposta', nome, b64, pos }], chave }.
+ * Nos dois: cli { nome, email, cel }, porEmail, porWhats, copiaWhats, dias, lembrete, msg, obsVendedor, obsEmails, ozzAssina, ozz { nome, email, cel };
+ * só quem faz o termo: codigo ('email' | 'sms' | 'whats'), cpf, foto, selfie.
+ * O cliente só é avisado no fim, com os dois PDFs já no envio: se algo falhar antes, o envio é cancelado e ele não recebe nada. */
+function zapEnviar(d, usuario) {
+  d = d || {};
+  const conta = zapConta_(), avulso = !!d.avulso, quemFaz = podeTermo_(usuario);
+  if (!conta.token) return { ok: false, semToken: true, erro: ZAP_SEM_TOKEN };
+  let o;
+  if (avulso) {
+    if (String(d.titulo || '').trim().length < 3) return { ok: false, erro: 'informe o nome do cliente (ou uma descrição) do termo' };
+    o = { id: 'AVULSO-' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMMdd-HHmmss'), cliente: String(d.titulo).trim().slice(0, 120), email: '' };
+  } else {
+    o = pedLer_().find(x => x.id === String(d.id || ''));
+    const erro = zapPedidoErro_(o); if (erro) return { ok: false, erro: erro };
+  }
+  // quem assina
+  const c0 = d.cli || {}, z0 = d.ozz || {}, cli = { nome: String(c0.nome || '').replace(/\s+/g, ' ').trim().slice(0, 120), email: zapEmail_(c0.email), cel: zapCel_(c0.cel) };
+  if (cli.nome.length < 3) return { ok: false, erro: 'informe o nome de quem assina pelo cliente' };
+  if (String(c0.email || '').trim() && !cli.email) return { ok: false, erro: 'o e-mail do cliente não está completo' };
+  if (String(c0.cel || '').replace(/\D/g, '') && !cli.cel) return { ok: false, erro: 'o celular do cliente precisa do DDD e do número completo' };
+  if (!cli.email && !cli.cel) return { ok: false, erro: 'informe o e-mail ou o celular (WhatsApp) de quem assina pelo cliente' };
+  // o termo do portal já sai com a assinatura da OZZ (imagem): a OZZ assinar também é opcional; no termo feito fora do portal é obrigatório
+  const ozzAssina = (avulso && !d.doPortal) || !!d.ozzAssina, pad = zapPadrao_();
+  const ozz = { nome: String(z0.nome || (quemFaz ? '' : pad.nome) || '').replace(/\s+/g, ' ').trim().slice(0, 120), email: zapEmail_(z0.email || (quemFaz ? '' : pad.email)), cel: zapCel_(z0.cel || (quemFaz ? '' : pad.cel)) };
+  if (ozzAssina && (ozz.nome.length < 3 || !ozz.email)) return { ok: false, erro: 'informe o nome e um e-mail válido de quem assina pela OZZ' };
+  if (ozzAssina && cli.email && cli.email === ozz.email) return { ok: false, erro: 'o cliente e a OZZ não podem ter o mesmo e-mail' };
+  const porEmail = d.porEmail !== false && !!cli.email, porWhats = !!d.porWhats;
+  if (porWhats && !cli.cel) return { ok: false, erro: 'para a ZapSign mandar o link pelo WhatsApp, informe o celular do cliente com DDD' };
+  // confirmações extras de quem é o cliente: só quem faz o termo pede (o vendedor manda o padrão: o cliente abre o link, lê e assina)
+  const cod = quemFaz ? String(d.codigo || '') : '', AUT = { '': 'assinaturaTela', email: 'assinaturaTela-tokenEmail', sms: 'assinaturaTela-tokenSms', whats: 'assinaturaTela-tokenWhatsapp' };
+  if (!AUT[cod]) return { ok: false, erro: 'tipo de código inválido' };
+  if (cod === 'email' && !cli.email) return { ok: false, erro: 'para o código por e-mail, informe o e-mail do cliente' };
+  if ((cod === 'sms' || cod === 'whats') && !cli.cel) return { ok: false, erro: 'para o código por ' + (cod === 'sms' ? 'SMS' : 'WhatsApp') + ', informe o celular do cliente com DDD' };
+  const dias = Math.min(30, Math.max(1, Math.round(Number(d.dias)) || 7)), prazo = zapHoje_(dias), lembrete = Math.min(15, Math.max(0, Math.round(Number(d.lembrete)) || 0));
+
+  // os PDFs: o termo primeiro (documento principal), a proposta depois (documento extra)
+  const docs = [], avisos = [], pdfOk = b => /^JVBER/.test(String(b || '')), idArq = u => (String(u || '').match(/\/d\/([\w-]{20,})/) || [])[1] || '';
+  const doDrive = url => { const f = DriveApp.getFileById(idArq(url)); return { b64: Utilities.base64Encode(f.getBlob().getBytes()), pos: zapPosLe_(f) }; };
+  let propNova = null;
+  if (avulso) {
+    const L = [].concat(d.docs || []);
+    if (!L.length || !L.every(x => x && pdfOk(x.b64))) return { ok: false, erro: 'escolha o termo em PDF' };
+    if (L.length > 15) return { ok: false, erro: 'cabem até 15 PDFs num link só: separe em dois envios' };
+    L.forEach((x, i) => docs.push({ t: x.t === 'proposta' ? 'proposta' : 'termo', nome: String(x.nome || '').replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim().slice(0, 150) || 'Documento ' + (i + 1), b64: String(x.b64), pos: zapPosLimpa_(x.pos) }));
+  } else {
+    try { const t = doDrive(o._termoPdf); docs.push({ t: 'termo', nome: 'Termo de Adesão - ' + o.cliente, b64: t.b64, pos: t.pos.length ? t.pos : zapPosLimpa_(d.pos) }); }
+    catch (e) { return { ok: false, erro: 'não consegui abrir o termo no Drive: ' + e.message }; }
+    if (d.comProposta !== false) {
+      const p = d.proposta || {}; let x = null;
+      if (pdfOk(p.b64)) { x = { b64: String(p.b64), pos: zapPosLimpa_(p.pos) }; propNova = x; }   // o navegador gerou agora: o pedido não tinha (ou tinha uma antiga, sem a linha medida)
+      else if (o.temPropPdf) try { x = doDrive(o._propPdf); } catch (e) { x = null; }
+      if (!x) return { ok: false, faltaProposta: true, erro: 'a proposta em PDF não está no pedido: abra a janela de envio de novo para o portal gerar, ou mande só o termo' };
+      docs.push({ t: 'proposta', nome: 'Proposta nº ' + o.numero + ' - ' + o.cliente, b64: x.b64, pos: x.pos });
+    }
+  }
+  const grande = docs.filter(x => x.b64.length * 0.75 > 10 * 1024 * 1024)[0];
+  if (grande) return { ok: false, erro: 'o PDF "' + grande.nome + '" passa de 10 MB, o limite da ZapSign' };
+
+  // um envio de cada vez por pedido (clique dobrado, duas pessoas ao mesmo tempo); o avulso repetido devolve o que já foi feito
+  const cache = CacheService.getScriptCache(), chave = avulso ? (d.chave ? 'zap_a_' + String(d.chave).replace(/[^\w-]/g, '').slice(0, 40) : '') : 'zap_p_' + o.id;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'a planilha está gravando agora; tente de novo em 1 minuto' };
+  try {
+    const ant = chave ? cache.get(chave) : '';
+    if (ant === 'enviando') return { ok: false, erro: 'este envio já está em andamento: espere um minuto e clique em Atualizar' };
+    if (ant) try { return JSON.parse(ant); } catch (e) {}
+    const ja = avulso || conta.teste ? null : zapLer_().filter(x => x.pedido === o.id && !x.teste && zapAberto_(x)).pop();
+    if (ja) return { ok: false, jaEnviado: true, erro: 'este pedido já foi enviado para assinar em ' + ja.em + (ja.por ? ' por ' + ja.por : '') + ': use 🔔 Reenviar, ou ✖️ Cancelar envio para mandar de novo' };
+    if (chave) cache.put(chave, 'enviando', 300);
+  } finally { lock.releaseLock(); }
+  const solta = r => { if (chave) cache.remove(chave); return r; };
+
+  const obs = (d.obsVendedor !== false ? [zapEmail_(o.email)] : []).concat(String(d.obsEmails || '').split(/[;,\s]+/).map(zapEmail_)).filter((e, i, a) => e && a.indexOf(e) === i && e !== cli.email).slice(0, 20);
+  const props = docs.filter(x => x.t === 'proposta').length, comProp = props > 0, termos = docs.length - props;
+  const oque = [termos && (termos > 1 ? 'os Termos de Adesão' : 'o Termo de Adesão'), props && (props > 1 ? 'as propostas' : 'a proposta')].filter(Boolean).join(' e ');
+  let msg = String(d.msg || '').trim().slice(0, 900) || 'Olá! Segue o link para assinar ' + oque + ' da OZZ Energia. Qualquer dúvida, é só chamar.';
+  if (porWhats) msg = msg.replace(/\s+/g, ' ');   // o WhatsApp da ZapSign não aceita quebra de linha
+  const sCli = { name: cli.nome, email: cli.email, phone_country: cli.cel ? '55' : '', phone_number: cli.cel, auth_mode: AUT[cod], lock_name: true, external_id: 'cliente',
+    send_automatic_email: false, send_automatic_whatsapp: false, custom_message: msg };
+  if (d.copiaWhats && cli.cel) sCli.send_automatic_whatsapp_signed_file = true;
+  if (quemFaz && d.cpf) sCli.require_cpf = true;
+  if (quemFaz && d.foto) sCli.require_document_photo = true;
+  if (quemFaz && d.selfie) sCli.require_selfie_photo = true;
+  if (!docs[0].pos.length) sCli.signature_placement = '{{cliente#1}}';   // termo antigo, sem as linhas medidas: a ZapSign procura as marcas do portal
+  const corpo = { name: docs[0].nome.slice(0, 255), base64_pdf: docs[0].b64, lang: 'pt-br', external_id: o.id, folder_path: '/OZZ Energia/Termos de Adesão/', brand_name: 'OZZ Energia',
+    date_limit_to_sign: zapHoje_(dias + 1) + 'T02:59:59.000000Z',   // 23h59 do último dia, no horário de Brasília
+    signature_order_active: ozzAssina, signers: [sCli] };
+  if (obs.length) corpo.observers = obs;   // recebem um e-mail da ZapSign quando todos assinarem
+  if (lembrete) corpo.reminder_every_n_days = lembrete;
+  if (ozzAssina) {   // assina depois do cliente: a ZapSign avisa por e-mail quando chegar a vez dela
+    sCli.order_group = 1;
+    corpo.signers.push({ name: ozz.nome, email: ozz.email, phone_country: ozz.cel ? '55' : '', phone_number: ozz.cel, auth_mode: 'assinaturaTela', lock_name: true, order_group: 2, external_id: 'ozz', send_automatic_email: true });
+  }
+  let r;
+  try {
+    try { r = zapApi_('post', 'docs/', corpo, conta); }
+    catch (e) {   // campo opcional recusado (pasta, marca, prazo com hora…): tenta uma vez sem eles
+      if (e.cod !== 400 || !/brand|folder|date_limit|placement|reminder|observer/i.test(e.bruto)) throw e;
+      delete corpo.brand_name; delete corpo.folder_path; delete corpo.reminder_every_n_days; delete sCli.signature_placement; corpo.date_limit_to_sign = zapPrazoApi_(prazo);
+      if (/observer/i.test(e.bruto)) delete corpo.observers;
+      r = zapApi_('post', 'docs/', corpo, conta);
+    }
+  } catch (e) { return solta({ ok: false, erro: e.message }); }
+  const S = Array.isArray(r.signers) ? r.signers : [], tCli = S.filter(s => s.external_id === 'cliente')[0] || S[0] || {}, tOzz = ozzAssina ? S.filter(s => s.external_id === 'ozz')[0] || S[1] || {} : {};
+  if (!r.token || !tCli.token) return solta({ ok: false, erro: 'a ZapSign não devolveu o link de assinatura: ' + JSON.stringify(r).slice(0, 200) });
+  const link = s => String(s.sign_url || '') || (s.token ? 'https://' + (conta.teste ? 'sandbox.' : '') + 'app.zapsign.com.br/verificar/' + s.token : '');
+  const id = 'ZS-' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyMMddHHmmss') + '-' + Math.floor(Math.random() * 90 + 10);
+  const dados = { docs: docs.map((x, i) => ({ t: x.t, n: x.nome, k: i ? '' : r.token })), cli: Object.assign({ k: tCli.token }, cli), ozz: ozzAssina ? Object.assign({ k: tOzz.token || '' }, ozz) : null, prazo: prazo };
+  const canal = [porEmail && 'e-mail', porWhats && 'WhatsApp'].filter(Boolean).join(' e ') || 'só o link', quem = '1. ' + cli.nome + ' (pendente)' + (ozzAssina ? ' · 2. ' + ozz.nome + ' (pendente)' : '');
+  const linha = { 'Envio': id, 'Pedido': o.id, 'Cliente': o.cliente, 'Enviado em': zapAgora_(), 'Enviado por': usuario.nome || usuario.email || '', 'Situação': 'Preparando', 'Quem assina': quem, 'Prazo': zapDiaBR_(prazo),
+    'Enviado por onde': canal, 'Link do cliente': link(tCli), 'Link da OZZ': ozzAssina ? link(tOzz) : '', 'PDFs': docs.map(x => x.nome).join('\n'), 'Atualizado em': zapAgora_(), 'Teste': conta.teste ? 'Sim' : '', 'Código na ZapSign': r.token, 'Dados': JSON.stringify(dados) };
+  const sh = zapAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+  sh.appendRow(cab.map(c => linha[c] == null || linha[c] === '' ? '' : zapCelula_(c, linha[c])));
+
+  // a proposta (e os outros PDFs) no mesmo envio; se não entrar, cancela: o cliente nunca recebe pela metade
+  try { for (let i = 1; i < docs.length; i++) dados.docs[i].k = zapExtra_(r.token, docs[i], dados.docs.map(x => x.k), conta); }
+  catch (e) {
+    let fim = ''; try { zapCancelarDoc_(r.token, 'Envio incompleto (erro ao anexar um PDF)', conta); } catch (e2) { fim = ' (e não consegui cancelar na ZapSign: ' + e2.message + ')'; }
+    zapPut_(id, { 'Situação': 'Cancelado', 'Atualizado em': zapAgora_(), 'Observação': 'Não consegui anexar todos os PDFs: ' + e.message + '. O cliente não recebeu nada.' + fim, 'Dados': JSON.stringify(dados) });
+    return solta({ ok: false, erro: 'não consegui juntar ' + (comProp ? 'a proposta' : 'todos os PDFs') + ' ao envio: ' + e.message + '. O cliente não recebeu nada; tente de novo.' });
+  }
+  // a assinatura na linha certa de cada PDF (sem isso ela sai na página de assinaturas, no fim do PDF)
+  docs.forEach((x, i) => {
+    const rub = x.pos.map(p => ({ page: p.p, relative_position_bottom: p.b, relative_position_left: p.l, relative_size_x: p.w, relative_size_y: p.h, signer_token: p.q === 'ozz' ? tOzz.token : tCli.token, type: 'signature' })).filter(p => p.signer_token);
+    if (!rub.some(p => p.signer_token === tCli.token)) { if (i || !sCli.signature_placement) avisos.push('Não achei a linha de assinatura em "' + x.nome + '": a assinatura fica na página de assinaturas, no fim do PDF.'); }
+    if (rub.length) try { zapApi_('post', 'docs/' + dados.docs[i].k + '/place-signatures/', { rubricas: rub }, conta, true); }
+      catch (e) { avisos.push('A assinatura em "' + x.nome + '" vai ficar na página de assinaturas, no fim do PDF (' + e.message + ').'); }
+  });
+  if (propNova) try { pedPropostaGuardar_(o, propNova); } catch (e) { console.error('Proposta no pedido: ' + e.message); }
+  // agora sim o cliente é avisado
+  zapPut_(id, { 'Situação': 'Aguardando assinatura', 'Dados': JSON.stringify(dados) });
+  let avisado = porEmail || porWhats;
+  if (avisado) try { zapApi_('post', 'signers/' + tCli.token + '/', { send_automatic_email: porEmail, send_automatic_whatsapp: porWhats }, conta); }
+    catch (e) { avisado = false; avisos.unshift('A ZapSign não mandou o link sozinha (' + e.message + '): mande pelo 📲 WhatsApp ou copie o link.'); zapPut_(id, { 'Enviado por onde': 'só o link', 'Observação': 'O link não saiu sozinho: ' + e.message }); }
+  // envio antigo deste pedido com o prazo vencido: cancela, para não ficarem dois links
+  if (!avulso && !conta.teste) zapLer_().filter(x => x.pedido === o.id && x.id !== id && !x.teste && x.sit === 'Prazo vencido').forEach(x => { try { zapCancelarEnvio_(x, 'Trocado por um envio novo', usuario); } catch (e) {} });
+  if (quemFaz) try {
+    const novo = { porEmail: d.porEmail !== false, porWhats: porWhats, copiaWhats: !!d.copiaWhats, dias: dias, lembrete: lembrete, msg: String(d.msg || '').trim().slice(0, 900), obsVendedor: d.obsVendedor !== false, obsEmails: String(d.obsEmails || '').slice(0, 300),
+      codigo: cod, cpf: !!d.cpf, foto: !!d.foto, selfie: !!d.selfie, ozzAssina: avulso ? !!pad.ozzAssina : ozzAssina };   // o avulso não muda a escolha da OZZ
+    Object.assign(novo, ozzAssina ? { nome: ozz.nome, email: ozz.email, cel: ozz.cel } : { nome: pad.nome || '', email: pad.email || '', cel: pad.cel || '' });
+    PropertiesService.getScriptProperties().setProperty('ZAPSIGN_PADRAO', JSON.stringify(novo));
+  } catch (e) {}
+  try { zapWebhookLigar_(conta, false); } catch (e) { console.error('ZapSign webhook: ' + e.message); }
+  const fim = { ok: true, env: id, pedido: o.id, linkCli: link(tCli), nome: cli.nome, cel: cli.cel, teste: conta.teste, docs: docs.map(x => x.nome), canal: avisado ? canal : '', prazo: zapDiaBR_(prazo), avisos: avisos };
+  if (chave) { if (avulso) cache.put(chave, JSON.stringify(fim), 900); else cache.remove(chave); }
+  return fim;
+}
+/** Guarda no pedido a proposta que o navegador gerou na hora de enviar. */
+function pedPropostaGuardar_(o, p) {
+  const url = pedPropostaArq_(o, Utilities.base64Decode(p.b64), p.pos), lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;
+  try {
+    const a = pedLer_().find(x => x.id === o.id), sh = pedAba_(), c = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim()).indexOf('Proposta para assinar (Drive)');
+    if (a && c >= 0) sh.getRange(a._linha, c + 1).setValue(url);
+  } finally { lock.releaseLock(); }
+}
+/** Mais um PDF no mesmo envio. Se a resposta se perdeu, confere se entrou antes de repetir (documento extra não dá para tirar). Devolve o código dele. */
+function zapExtra_(principal, doc, tenho, conta) {
+  const manda = () => { const r = zapApi_('post', 'docs/' + principal + '/upload-extra-doc/', { name: doc.nome.slice(0, 255), base64_pdf: doc.b64 }, conta); if (!r.token) throw new Error('a ZapSign não devolveu o código do PDF "' + doc.nome + '"'); return r.token; };
+  try { return manda(); }
+  catch (e) {
+    if (e.cod && e.cod < 500 && e.cod !== 429) throw e;
+    Utilities.sleep(2000);
+    const det = zapApi_('get', 'docs/' + principal + '/', null, conta), achou = [].concat(det.extra_docs || []).filter(x => x && x.token && tenho.indexOf(x.token) < 0).pop();
+    return achou ? achou.token : manda();
+  }
+}
+
+/** Cancela um documento na ZapSign: o link do cliente para de valer. Devolve 'cancelado' ou 'assinado' (ele já tinha assinado). */
+function zapCancelarDoc_(token, motivo, conta) {
+  try { zapApi_('post', 'refuse/', { doc_token: token, rejected_reason: String(motivo || 'Cancelado pela OZZ Energia').slice(0, 250), notify_signer: false }, conta); return 'cancelado'; }
+  catch (e) {
+    if (/document_already_signed/.test(e.bruto)) return 'assinado';
+    if (/document_already_refused/.test(e.bruto)) return 'cancelado';
+    if (e.cod !== 403) throw e;
+    // o token não pode cancelar: fecha o prazo e apaga (some da ZapSign e o link não assina mais)
+    try { zapApi_('put', 'docs/' + token + '/', { date_limit_to_sign: zapHoje_(-1) }, conta); } catch (e2) {}
+    zapApi_('delete', 'docs/' + token + '/', null, conta);
+    return 'cancelado';
+  }
+}
+function zapCancelarEnvio_(x, motivo, usuario) {
+  const conta = zapConta_(x.teste), quem = (usuario && (usuario.nome || usuario.email)) || 'portal';
+  if (!conta.token && !x.teste) return { ok: false, erro: ZAP_SEM_TOKEN };
+  if (conta.token) {
+    let r; try { r = zapCancelarDoc_(x.token, motivo, conta); } catch (e) { return { ok: false, erro: 'não consegui cancelar na ZapSign: ' + e.message }; }
+    if (r === 'assinado') { try { zapAtualizar({ env: x.id }); } catch (e) {} return { ok: false, jaAssinado: true, erro: 'o cliente já assinou: não dá mais para cancelar' }; }
+  }
+  zapPut_(x.id, { 'Situação': 'Cancelado', 'Atualizado em': zapAgora_(), 'Observação': 'Cancelado por ' + quem + (motivo ? ': ' + motivo : '') });
+  return { ok: true };
+}
+/** Botão ✖️ Cancelar envio. d = { env, motivo } */
+function zapCancelar(d, usuario) {
+  const x = zapLer_().find(e => e.id === String(d && d.env || ''));
+  if (!x) return { ok: false, erro: 'envio não encontrado na aba ' + ABA_ZAP };
+  if (!/^(Preparando|Aguardando|Prazo)/.test(x.sit)) return { ok: false, erro: 'este envio já está ' + x.sit.toLowerCase() };
+  return zapCancelarEnvio_(x, String(d.motivo || '').trim().slice(0, 200), usuario);
+}
+/** O termo mudou, foi recusado ou voltou assinado de outro jeito: cancela o que ainda está aberto para assinar.
+ *  Devolve { txt: frase para a tela ('' = não havia nada), assinado: o cliente já tinha assinado, erro }. */
+function zapCancelarDoPedido_(ids, motivo, usuario) {
+  ids = [].concat(ids); let n = 0, assinado = false; const erros = [];
+  let l = []; try { l = zapLer_().filter(x => ids.indexOf(x.pedido) >= 0 && /^(Preparando|Aguardando|Prazo)/.test(x.sit)); } catch (e) {}
+  l.forEach(x => { let r; try { r = zapCancelarEnvio_(x, motivo, usuario); } catch (e) { r = { ok: false, erro: e.message }; } if (x.teste) return; if (r.ok) { if (x.sit !== 'Prazo vencido') n++; } else { erros.push(r.erro); if (r.jaAssinado) assinado = true; } });
+  return { assinado: assinado, erro: erros[0] || '', txt: [n ? 'O envio para assinar foi cancelado: o link que o cliente recebeu não vale mais.' : '', erros.length ? '⚠️ Assinatura: ' + erros[0] + '.' : ''].filter(Boolean).join(' ') };
+}
+
+/** 🔔 Reenviar: lembra o cliente, corrige o nome, o e-mail ou o celular e dá mais prazo (é o mesmo envio: não gasta outro documento).
+ *  d = { env, nome, email, cel, porEmail, porWhats, dias } */
+function zapReenviar(d, usuario) {
+  d = d || {};
+  const x = zapLer_().find(e => e.id === String(d.env || ''));
+  if (!x) return { ok: false, erro: 'envio não encontrado na aba ' + ABA_ZAP };
+  if (!/^(Aguardando|Prazo)/.test(x.sit)) return { ok: false, erro: 'este envio já está ' + x.sit.toLowerCase() };
+  const conta = zapConta_(x.teste), venceu = x.sit === 'Prazo vencido', a = x.dados.cli || {};
+  if (!conta.token) return { ok: false, erro: x.teste ? 'era um envio de teste e a conta de testes foi desligada' : ZAP_SEM_TOKEN };
+  if (venceu && !x.teste && !/^AVULSO/.test(x.pedido) && zapLer_().some(e => e.pedido === x.pedido && e.id !== x.id && !e.teste && zapAberto_(e))) return { ok: false, erro: 'este pedido já tem outro envio esperando a assinatura' };
+  const nome = String(d.nome == null ? a.nome : d.nome).replace(/\s+/g, ' ').trim().slice(0, 120), email = d.email == null ? a.email || '' : zapEmail_(d.email), cel = d.cel == null ? a.cel || '' : zapCel_(d.cel);
+  if (nome.length < 3) return { ok: false, erro: 'informe o nome de quem assina pelo cliente' };
+  if (String(d.email || '').trim() && !email) return { ok: false, erro: 'o e-mail do cliente não está completo' };
+  if (String(d.cel || '').replace(/\D/g, '') && !cel) return { ok: false, erro: 'o celular do cliente precisa do DDD e do número completo' };
+  if (!email && !cel) return { ok: false, erro: 'informe o e-mail ou o celular do cliente' };
+  if (d.porEmail && !email) return { ok: false, erro: 'para mandar por e-mail, informe o e-mail do cliente' };
+  if (d.porWhats && !cel) return { ok: false, erro: 'para a ZapSign mandar pelo WhatsApp, informe o celular do cliente com DDD' };
+  if (email && x.dados.ozz && x.dados.ozz.email === email) return { ok: false, erro: 'o cliente e a OZZ não podem ter o mesmo e-mail' };
+  const dias = Math.min(30, Math.max(0, Math.round(Number(d.dias)) || 0)) || (venceu ? 7 : 0), prazo = dias ? zapHoje_(dias) : x.prazo;
+  const mudou = nome !== a.nome || email !== (a.email || '') || cel !== (a.cel || '');
+  try {
+    if (dias) zapApi_('put', 'docs/' + x.token + '/', { date_limit_to_sign: zapPrazoApi_(prazo) }, conta);
+    if (mudou) zapApi_('post', 'signers/' + a.k + '/', { name: nome, email: email, phone_country: cel ? '55' : '', phone_number: cel }, conta);
+  } catch (e) {
+    if (/assinou/.test(e.message)) { try { zapAtualizar({ env: x.id }); } catch (e2) {} }
+    return { ok: false, erro: e.message };
+  }
+  const canal = [d.porEmail && 'e-mail', d.porWhats && 'WhatsApp'].filter(Boolean).join(' e '); let aviso = '';
+  if (canal) try { zapApi_('post', 'signers/' + a.k + '/', { send_automatic_email: !!d.porEmail, send_automatic_whatsapp: !!d.porWhats }, conta); }
+    catch (e) { aviso = 'O link não foi mandado de novo: ' + e.message + '. Mande pelo 📲 WhatsApp, se tiver pressa.'; }
+  const lock = LockService.getScriptLock(), ganhou = lock.tryLock(20000);
+  try {
+    const y = zapLer_().find(e => e.id === x.id) || x, dd = y.dados; dd.cli = Object.assign({}, dd.cli, { nome: nome, email: email, cel: cel }); dd.prazo = prazo; delete dd.voltou;
+    zapPut_(x.id, { 'Situação': 'Aguardando assinatura', 'Quem assina': y.quem.replace(/^1\. .*? \(/, '1. ' + nome.replace(/\$/g, '') + ' ('), 'Prazo': zapDiaBR_(prazo), 'Atualizado em': zapAgora_(), 'Dados': JSON.stringify(dd),
+      'Observação': (canal && !aviso ? 'Reenviado por ' + canal : 'Dados atualizados') + ' em ' + zapAgora_() + ' · ' + (usuario.nome || usuario.email || '') });
+  } finally { if (ganhou) lock.releaseLock(); }
+  return { ok: true, linkCli: x.linkCli, canal: aviso ? '' : canal, prazo: zapDiaBR_(prazo), aviso: aviso };
+}
+
+/** ↻ Atualizar: pergunta à ZapSign como está o envio e, se já assinaram, guarda os PDFs. d = { env } */
+function zapAtualizar(d) {
+  const x = zapLer_().find(e => e.id === String(d && d.env || ''));
+  if (!x) return { ok: false, erro: 'envio não encontrado na aba ' + ABA_ZAP };
+  const conta = zapConta_(x.teste);
+  if (!conta.token) return { ok: false, erro: x.teste ? 'era um envio de teste e a conta de testes foi desligada' : ZAP_SEM_TOKEN };
+  let det; try { det = zapApi_('get', 'docs/' + x.token + '/', null, conta); }
+  catch (e) { return { ok: false, erro: e.cod === 404 ? 'não achei este envio na conta da ZapSign (o token é de outra conta?)' : e.message }; }
+  return zapAplicar_(x, det);
+}
+/** Passa para a aba o que a ZapSign respondeu (quem abriu, quem assinou, cancelado) e, se terminou, guarda os PDFs assinados. */
+function zapAplicar_(x, det) {
+  const S = [].concat(det.signers || []), dt = iso => { const q = iso ? new Date(iso) : null; return q && !isNaN(q) ? Utilities.formatDate(q, 'America/Sao_Paulo', 'dd/MM HH:mm').replace(' ', ' às ') : ''; };
+  const diz = (n, p) => {
+    if (!p || !p.nome) return '';
+    const s = S.filter(k => k && k.token === p.k)[0] || {}; let st = 'pendente';
+    if (s.status === 'signed') st = 'assinou' + (dt(s.signed_at) ? ' em ' + dt(s.signed_at) : '');
+    else if (Number(s.times_viewed) > 0 || /link/.test(String(s.status || ''))) st = 'abriu o link' + (dt(s.last_view_at) ? ' em ' + dt(s.last_view_at) : '') + ', falta assinar';
+    return n + '. ' + p.nome + ' (' + st + ')';
+  };
+  const st = String(det.status || '').toLowerCase(), quem = (S.length && [diz(1, x.dados.cli), diz(2, x.dados.ozz)].filter(Boolean).join(' · ')) || x.quem, campos = {};
+  let sit = x.sit;
+  if (st === 'signed') sit = 'Assinado';
+  else if (/refus|recus/.test(st) || det.deleted) sit = 'Cancelado';
+  if (sit !== x.sit) { campos['Situação'] = sit; if (sit === 'Cancelado') campos['Observação'] = (det.deleted ? 'Apagado' : 'Cancelado') + ' na ZapSign' + (det.rejected_reason ? ': ' + det.rejected_reason : ''); }
+  if (quem !== x.quem) campos['Quem assina'] = quem;
+  if (Object.keys(campos).length) { campos['Atualizado em'] = zapAgora_(); zapPut_(x.id, campos); }
+  let guardou = null;
+  if (sit === 'Assinado' && x.dados.docs.some(k => !k.u)) guardou = zapGuardar_(x, det);
+  return { ok: true, sit: sit, quem: quem, guardou: guardou, erro: guardou && !guardou.ok ? guardou.erro : '' };
+}
+/** Todos assinaram: baixa cada PDF assinado (o termo e a proposta), guarda na pasta do pedido e marca o pedido como Assinado.
+ *  O que não baixar agora fica para a conferência de hora em hora. */
+function zapGuardar_(x, det) {
+  const baixados = {}, erros = [];
+  x.dados.docs.filter(k => !k.u).forEach(k => {
+    const l = k.k === det.token ? det.signed_file : ([].concat(det.extra_docs || []).filter(e => e && e.token === k.k)[0] || {}).signed_file;
+    if (!l) { erros.push('a ZapSign ainda está montando "' + k.n + '"'); return; }
+    try {
+      const r = UrlFetchApp.fetch(l, { muteHttpExceptions: true }), b = r.getResponseCode() === 200 ? r.getBlob().getBytes() : [];   // link temporário (60 min), sem o token
+      if (b.length < 5 || String.fromCharCode(b[0], b[1], b[2], b[3]) !== '%PDF') throw new Error('HTTP ' + r.getResponseCode());
+      baixados[k.k] = b;
+    } catch (e) { erros.push('não baixei "' + k.n + '": ' + String(e.message).slice(0, 120)); }
+  });
+  const falta = () => { const m = 'Assinado; falta guardar PDF: ' + erros.join(' · '); zapPut_(x.id, { 'Observação': m }); return { ok: false, erro: erros.join(' · ') }; };
+  if (!Object.keys(baixados).length) return falta();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, erro: 'planilha ocupada; o botão Atualizar tenta de novo' };
+  try {
+    const y = zapLer_().find(e => e.id === x.id) || x, avulso = /^AVULSO/.test(x.pedido), o = avulso ? null : pedLer_().find(p => p.id === x.pedido);
+    const pasta = () => { if (o && !x.teste) return pastaDoPedido_(o); const n = x.teste ? ZAP_PASTA_TESTES : ZAP_PASTA_AVULSOS, it = DriveApp.getFoldersByName(n); return it.hasNext() ? it.next() : DriveApp.createFolder(n); };
+    let p = null; const novos = {};
+    y.dados.docs.forEach(k => {
+      if (k.u || !baixados[k.k]) return;   // outro aviso já guardou
+      p = p || pasta();
+      const nome = o && !x.teste ? (k.t === 'proposta' ? 'Proposta ASSINADA (ZapSign) - ' : 'Termo de adesão ASSINADO (ZapSign) - ') + String(o.cliente || o.numero).slice(0, 60) : String(k.n).slice(0, 100) + ' - ' + (x.teste ? 'TESTE' : 'ASSINADO') + ' (ZapSign)';
+      k.u = p.createFile(Utilities.newBlob(baixados[k.k], 'application/pdf', nome.replace(/[\\/:*?"<>|]+/g, ' ') + '.pdf')).getUrl(); novos[k.t] = k.u;
+    });
+    zapPut_(x.id, { 'PDFs assinados (Drive)': y.dados.docs.map(k => k.u).filter(Boolean).join('\n'), 'Dados': JSON.stringify(y.dados), 'Atualizado em': zapAgora_(), 'Observação': erros.length ? 'Assinado; falta guardar PDF: ' + erros.join(' · ') : (y.obs.indexOf('Assinado; falta') === 0 ? '' : y.obs) });
+    if (o && !x.teste) {
+      const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(c => String(c).trim()), put = (n, v) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(o._linha, c + 1).setValue(v); };
+      if (novos.proposta) put('Proposta assinada (Drive)', novos.proposta);
+      if (novos.termo && o.sit !== 'Assinado' && o.sit !== 'Aguardando assinatura')   // pediram alteração ou recusaram o pedido: alguém confere
+        zapPut_(x.id, { 'Observação': '⚠️ O cliente assinou, mas o pedido estava "' + o.sit + '": confira (os PDFs assinados estão na pasta do pedido)' });
+      else if (novos.termo && o.sit !== 'Assinado') {
+        const s = [].concat(det.signers || []).filter(k => k && k.token === (y.dados.cli || {}).k)[0] || {}, q = s.signed_at ? new Date(s.signed_at) : null;
+        put('Termo assinado (Drive)', novos.termo); put('Assinatura conferida', 'ZapSign (' + (y.dados.docs.some(k => k.t === 'proposta') ? 'termo e proposta' : 'só o termo') + ')');
+        put('Assinado em', (q && !isNaN(q) ? Utilities.formatDate(q, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : zapAgora_()) + ' · ZapSign'); put('Situação', 'Assinado'); put('Atualizado em', zapAgora_());
+        try { controleStatus_(o.uc, 'CONTRATO ASSINADO'); } catch (e) { console.error('Planilha de controle (ZapSign): ' + e.message); }
+        try { cadastroStatus_(o.uc, 'CONTRATO ASSINADO', { nome: 'ZapSign' }, 'termo assinado na ZapSign'); } catch (e) { console.error('Cadastro (ZapSign): ' + e.message); }
+      }
+    }
+    return erros.length ? { ok: false, erro: erros.join(' · ') } : { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+/** Envios para as telas: quem faz o termo vê todos; o vendedor, só os dos pedidos dele (sem os avulsos). Os códigos da ZapSign não saem daqui. */
+function zapListar(usuario) {
+  const todos = podeTermo_(usuario), meus = {}, conta = zapConta_();
+  if (!todos) pedLer_().filter(o => pedMeu_(o, usuario)).forEach(o => { meus[o.id] = 1; });
+  const limpo = p => p ? { nome: p.nome || '', email: p.email || '', cel: p.cel || '' } : null, meu = x => todos || meus[x.pedido];
+  return { ok: true, modo: conta.token ? (conta.teste ? 'teste' : 'real') : '', antigos: assinAntigos_().filter(meu),
+    envios: zapLer_().filter(meu).map(x => ({ id: x.id, pedido: x.pedido, cliente: x.cliente, em: x.em, por: x.por, sit: x.sit, quem: x.quem, canal: x.canal, linkCli: x.linkCli, linkOzz: x.linkOzz, atual: x.atual, obs: x.obs, teste: x.teste,
+      prazo: zapDiaBR_(x.prazo), cli: limpo(x.dados.cli), ozz: limpo(x.dados.ozz), docs: x.dados.docs.map(k => ({ t: k.t, n: k.n, pdf: !!k.u })), voltou: x.dados.voltou || '' })) };
+}
+/** O PDF assinado de um envio (termo avulso: não tem pedido para abrir). d = { env, i } */
+function zapArquivo(d) {
+  const x = zapLer_().find(e => e.id === String(d && d.env || '')), k = x && x.dados.docs[Number(d.i) || 0], m = String(k && k.u || '').match(/\/d\/([\w-]{20,})/);
+  if (!m) return { ok: false, erro: 'este PDF assinado ainda não foi guardado' };
+  try { const b = DriveApp.getFileById(m[1]).getBlob(); return { ok: true, nome: b.getName(), tipo: 'application/pdf', b64: Utilities.base64Encode(b.getBytes()) }; }
+  catch (e) { return { ok: false, erro: 'não consegui abrir o arquivo no Drive: ' + e.message }; }
+}
+
+/** De hora em hora: confere os envios que ainda esperam alguém (até 25 por vez, em rodízio) e os assinados com PDF faltando. */
+function zapConferirPendentes_() {
+  const tem = { real: !!zapConta_(false).token, prova: !!zapConta_(true).token };
+  if (!tem.real && !tem.prova) return '';
+  const l = zapLer_().filter(x => (x.teste ? tem.prova : tem.real) && (zapAberto_(x) || (x.faltaPdf && x.prazo >= zapHoje_(-30)) || (x.sit === 'Prazo vencido' && x.prazo >= zapHoje_(-3))));
+  if (!l.length) return '';
+  const props = PropertiesService.getScriptProperties(), ini = (Number(props.getProperty('ZAPSIGN_RODIZIO')) || 0) % l.length, vez = l.slice(ini).concat(l.slice(0, ini)).slice(0, 25);
+  props.setProperty('ZAPSIGN_RODIZIO', String((ini + vez.length) % l.length));
+  let ok = 0, erros = 0;
+  vez.forEach(x => {
+    try {
+      if (x.sit === 'Preparando') {   // o script parou no meio do envio (o cliente ainda não tinha sido avisado): cancela
+        const m = x.em.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})/), q = m ? new Date(m[3] + '-' + m[2] + '-' + m[1] + 'T' + m[4] + ':' + m[5] + ':00-03:00').getTime() : 0;
+        if (Date.now() - q > 20 * 60000 && !zapCancelarEnvio_(x, 'o envio foi interrompido antes de o cliente receber; mande de novo', null).ok) erros++;
+        return;
+      }
+      const r = zapAtualizar({ env: x.id }); if (!r.ok || r.erro) erros++; else if (r.sit === 'Assinado') ok++;
+    } catch (e) { erros++; }
+  });
+  return vez.length + ' conferido(s), ' + ok + ' assinado(s) e guardado(s)' + (erros ? ', ' + erros + ' com erro' : '');
+}
+
+/** Aviso da ZapSign (vem sem login): é só um toque. O que vale é a consulta feita com o nosso token; código que não é nosso é ignorado. */
+function zapWebhook_(req) {
+  const tk = String(req.token || '').trim(), ev = String(req.event_type || '');
+  if (tk.length < 20) return 'ignorado';
+  const x = zapLer_().find(e => e.token === tk || e.dados.docs.some(k => k.k === tk) || [e.dados.cli, e.dados.ozz].some(p => p && p.k === tk));
+  if (!x) return 'ignorado';
+  if (ev === 'email_bounce') {   // o e-mail com o link voltou: avisa quem enviou, para corrigir e reenviar
+    const e = zapEmail_(req.email), cli = x.dados.cli || {}, ozz = x.dados.ozz || {};
+    if (!e || (e !== cli.email && e !== ozz.email) || !zapAberto_(x)) return 'ignorado';
+    const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return 'ocupado';
+    try { const y = zapLer_().find(k => k.id === x.id) || x; y.dados.voltou = e; zapPut_(x.id, { 'Dados': JSON.stringify(y.dados), 'Atualizado em': zapAgora_(), 'Observação': '⚠️ O e-mail ' + e + ' voltou (não existe ou recusou): corrija em 🔔 Reenviar' }); }
+    finally { lock.releaseLock(); }
+    return 'ok';
+  }
+  if (ev === 'doc_viewed') { const c = CacheService.getScriptCache(), k = 'zap_v_' + x.id; if (c.get(k)) return 'ok'; c.put(k, '1', 60); }   // abriu várias vezes seguidas: uma consulta por minuto
+  const r = zapAtualizar({ env: x.id });
+  return r.ok ? 'ok' : r.erro;
+}
+/** Pede à ZapSign para avisar este script (webhook). Uma vez por conta; se ela não aceitar, tenta de novo no dia seguinte
+ *  (sem o aviso, a conferência de hora em hora dá conta). Estado na propriedade ZAPSIGN_WEBHOOK. */
+function zapWebhookLigar_(conta, forcar, site) {
+  const props = PropertiesService.getScriptProperties(); let g = {}; try { g = JSON.parse(props.getProperty('ZAPSIGN_WEBHOOK') || '{}') || {}; } catch (e) {}
+  const k = conta.teste ? 'teste' : 'real', a = g[k] || {}, marca = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, conta.token)).slice(0, 10);   // muda se trocarem o token
+  if (!forcar && a.marca === marca && (a.ok || Date.now() - Number(a.quando || 0) < 864e5)) return a;
+  // o endereço publicado: o que o site do TI está usando; senão o que o Apps Script informa (que às vezes é o de outra implantação)
+  let url = /^https:\/\/script\.google\.com\/[\w.\/-]+\/exec$/.test(String(site || '')) ? String(site) : '';
+  if (!url) try { url = String(ScriptApp.getService().getUrl() || ''); } catch (e) {}
+  if (!/\/exec$/.test(url)) return { ok: false, erro: 'o script não está publicado como app da Web' };
+  if (a.marca === marca) (a.ids || []).forEach(id => { try { zapApi_('delete', 'user/company/webhook/delete/', { id: id }, conta); } catch (e) {} });
+  const n = { ok: false, url: url, marca: marca, quando: Date.now(), ids: [], erro: '', voltou: false };
+  try { const r = zapApi_('post', 'user/company/webhook/', { url: url, type: '', headers: [] }, conta); if (r.id) n.ids.push(r.id); n.ok = true; } catch (e) { n.erro = e.message; }
+  if (n.ok) try { const r = zapApi_('post', 'user/company/webhook/', { url: url, type: 'email_bounce', headers: [] }, conta); if (r.id) n.ids.push(r.id); n.voltou = true; } catch (e) {}
+  g[k] = n; props.setProperty('ZAPSIGN_WEBHOOK', JSON.stringify(g));
+  return n;
+}
+/** Tela do TI: confere o token e liga o aviso automático. Não cria documento. d = { site: endereço do script que o site usa } */
+function zapTestar(d) {
+  const conta = zapConta_(), out = { ok: false, modo: conta.token ? (conta.teste ? 'teste' : 'real') : '', temReal: !!zapConta_(false).token, temTeste: !!zapConta_(true).token };
+  if (!conta.token) { out.erro = ZAP_SEM_TOKEN; return out; }
+  try { const r = zapApi_('get', 'docs/?page=1', null, conta); out.ok = true; out.docs = r.count != null ? Number(r.count) : Array.isArray(r.results) ? r.results.length : null; } catch (e) { out.erro = e.message; return out; }
+  let w; try { w = zapWebhookLigar_(conta, true, d && d.site); } catch (e) { w = { ok: false, erro: e.message }; }
+  out.aviso = { ok: !!w.ok, erro: w.erro || '', voltou: !!w.voltou };
+  const l = zapLer_().filter(x => x.teste === conta.teste); out.abertos = l.filter(zapAberto_).length; out.assinados = l.filter(x => x.sit === 'Assinado').length;
+  return out;
+}
+
+/** Até 12/2026 os termos iam pela Asten. O portal não fala mais com ela: só lê a aba antiga, para lembrar dos que ainda estavam esperando a
+ *  assinatura lá (últimos 31 dias; depois disso o aviso some sozinho). */
+function assinAntigos_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName('Asten Envelopes'); if (!sh) return [];
+  const t = x => x instanceof Date ? Utilities.formatDate(x, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x).trim(), desde = zapHoje_(-31);
+  return lerAbaCob_(sh).map(o => ({ pedido: t(o['Pedido']), env: t(o['Envelope']), cliente: t(o['Cliente']), em: t(o['Enviado em']), sit: t(o['Situação']) }))
+    .filter(x => x.pedido && /Aguardando|constru/i.test(x.sit) && x.em.replace(/^(\d{2})\/(\d{2})\/(\d{4}).*$/, '$3-$2-$1') >= desde).map(x => ({ pedido: x.pedido, env: x.env, cliente: x.cliente, em: x.em.slice(0, 10) }));
+}
+
 /* ===================== GDASH: TESTE DA API PÚBLICA (só leitura) =====================
  * Propriedade do script GDASH_API_KEY (GDASH → Configurações → API Keys; nunca no site, no GitHub ou no chat).
  * A chave vai no cabeçalho x-api-key (documentação: https://public-api.gdash.io/llms.txt).
  * Rode a função gdashTestar no editor: lê as cobranças pagas do GDASH dos últimos 60 dias, descobre a UC de cada uma e
  * compara com os pagamentos do Asaas da aba "Asaas Pagamentos" (pelo ID do pagamento no Asaas). NADA é gravado. */
-/* ===================== ASTEN ASSINATURA (só TI, fase de testes) =====================
- * Todas as chamadas são POST em https://plataforma.astenassinatura.com.br/api/<serviço> com { params: {...} };
- * a resposta vem em { response } ou { error }. A chave fica só na propriedade do script ASTEN_API_KEY e vai no
- * cabeçalho x-api-key (nunca na URL). */
-const ASTEN_URL = 'https://plataforma.astenassinatura.com.br/api/';
-
-function astenApi_(servico, params, cru) {
-  if (!/^[A-Za-z][A-Za-z0-9]{2,60}$/.test(String(servico || ''))) throw new Error('nome de serviço inválido');
-  const key = String(PropertiesService.getScriptProperties().getProperty('ASTEN_API_KEY') || '').trim();
-  if (!key) throw new Error('falta a propriedade do script ASTEN_API_KEY (Apps Script → Configurações do projeto → Propriedades do script)');
-  const tira = x => String(x || '').split(key).join('***');
-  let r = null;
-  for (let i = 0; i < 3; i++) {   // só erro 5xx ou de rede tenta de novo
-    try {
-      r = UrlFetchApp.fetch(ASTEN_URL + servico, { method: 'post', muteHttpExceptions: true, contentType: 'application/json',
-        headers: { 'x-api-key': key, Accept: 'application/json' }, payload: JSON.stringify({ params: params || {} }) });
-    } catch (e) { if (i === 2) throw new Error('não consegui falar com a Asten: ' + tira(e.message)); Utilities.sleep(1000 * Math.pow(2, i)); continue; }
-    if (r.getResponseCode() >= 500 && i < 2) { Utilities.sleep(1000 * Math.pow(2, i)); continue; }
-    break;
-  }
-  const cod = r.getResponseCode(), txt = r.getContentText(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
-  if (j && j.error) throw new Error('Asten: ' + tira(typeof j.error === 'string' ? j.error : JSON.stringify(j.error)));
-  if (cod < 200 || cod >= 300 || !j) throw new Error('Asten respondeu HTTP ' + cod + ': ' + tira(txt).slice(0, 300));
-  if (cru) return { http: cod, corpo: tira(txt).slice(0, 20000) };
-  return j.response !== undefined ? j.response : j;
-}
-
-/** Tela do TI: confere a chave e mostra a conta (quem é, saldo, configuração e repositórios). Só leitura. */
-function astenTestar() {
-  const out = { ok: true, itens: [] };
-  // o id do usuário da chave (getIdentificador) é o "idProprietario" que vários serviços pedem
-  const idDe = c => { let j = null; try { j = JSON.parse(c.corpo); } catch (e) { return ''; }
-    const r = j && j.response !== undefined ? j.response : j;
-    if (r == null) return ''; if (typeof r !== 'object') return String(r);
-    return String(r.idUsuario || r.id || r.identificador || (r.Usuario && r.Usuario.id) || ''); };
-  let idUsu = '';
-  [['getIdentificador', 'Conta da chave', () => ({})], ['getSaldoDisponivel', 'Saldo disponível', () => ({})], ['getConfigAmbiente', 'Configuração do ambiente', () => ({})],
-   ['getRepositoriosDoUsuario', 'Repositórios', () => (idUsu ? { idProprietario: idUsu } : {})]]
-    .forEach(([s, nome, p]) => {
-      const params = p();
-      try { const c = astenApi_(s, params, true); if (s === 'getIdentificador') idUsu = idDe(c); out.itens.push({ servico: s, nome: nome, ok: true, params: params, resposta: c }); }
-      catch (e) { out.itens.push({ servico: s, nome: nome, ok: false, params: params, erro: e.message }); if (/ASTEN_API_KEY/.test(e.message)) out.ok = false; }
-    });
-  out.idUsuario = idUsu;
-  if (!out.ok) out.erro = out.itens.map(x => x.erro).filter(Boolean)[0];
-  return out;
-}
-
-/** Tela do TI: chama um serviço de consulta da Asten (get…, obter…, pesquisar…) com os params informados.
-    Serviços que criam, mudam, apagam ou baixam arquivos não passam por aqui. */
-function astenConsultar(servico, params) {
-  servico = String(servico || '').trim();
-  if (!/^(get|pesquisar)[A-Z]/.test(servico) || /^getDocumentosEXMLs/.test(servico)) return { ok: false, erro: 'aqui só rodam serviços de consulta (começam com get ou pesquisar), sem download' };
-  if (params != null && (typeof params !== 'object' || Array.isArray(params))) return { ok: false, erro: 'params precisa ser um objeto JSON, ex.: { "idEnvelope": 123 }' };
-  try {
-    const c = astenApi_(servico, params || {}, true); let r = c.corpo; try { r = JSON.parse(c.corpo); } catch (e) {}
-    const t = 'HTTP ' + c.http + '\n' + (typeof r === 'string' ? r : JSON.stringify(r, null, 2));
-    return { ok: true, resposta: t.length > 60000 ? t.slice(0, 60000) + '\n… (cortado)' : t };
-  } catch (e) { return { ok: false, erro: e.message }; }
-}
-
-/* ----- Asten: enviar o termo do pedido para assinatura (só TI, fase de testes) -----
- * Um envelope por pedido: o PDF "Termo para assinar" do pedido, signatário 1 = cliente (ou o representante, se CNPJ),
- * signatário 2 = quem assina pela OZZ. A Asten manda o link por e-mail (e WhatsApp, se tiver celular).
- * Fica tudo na aba "Asten Envelopes". Quando o envelope é concluído (aviso da Asten ou botão Atualizar),
- * o PDF assinado vai para a pasta do pedido e o pedido vira "Assinado". */
-const ABA_ASTEN = 'Asten Envelopes';
-const COLS_ASTEN = ['Pedido', 'Envelope', 'Cliente', 'Enviado em', 'Enviado por', 'Situação', 'Signatários', 'Link do cliente', 'Link da OZZ', 'Atualizado em', 'PDF assinado (Drive)', 'Observação'];
-const ASTEN_SIT_ = { 1: 'Em construção', 2: 'Aguardando assinaturas', 3: 'Concluído', 4: 'Arquivado', 5: 'Cancelado', 6: 'Expirado' };
-const ASTEN_SIG_ = { 1: 'pendente', 2: 'visualizou', 3: 'assinou', 4: 'recusou', 5: 'ignorado', 6: 'delegou' };
-
-function astenAba_() {
-  const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(ABA_ASTEN);
-  if (!sh) { sh = ss.insertSheet(ABA_ASTEN); sh.getRange(1, 1, 1, COLS_ASTEN.length).setValues([COLS_ASTEN]).setFontWeight('bold').setBackground('#e8f0fe'); sh.setFrozenRows(1); }
-  return sh;
-}
-function astenLer_() {
-  const t = x => x instanceof Date ? Utilities.formatDate(x, 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x).trim();
-  return lerAbaCob_(astenAba_()).filter(o => t(o['Envelope'])).map(o => ({ _linha: o._linha, pedido: t(o['Pedido']), env: t(o['Envelope']), cliente: t(o['Cliente']),
-    em: t(o['Enviado em']), por: t(o['Enviado por']), sit: t(o['Situação']), sig: t(o['Signatários']), linkCli: t(o['Link do cliente']), linkOzz: t(o['Link da OZZ']),
-    atual: t(o['Atualizado em']), pdf: /\/d\//.test(t(o['PDF assinado (Drive)'])), obs: t(o['Observação']) }));
-}
-function astenPut_(linha, campos) {
-  const sh = astenAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
-  Object.keys(campos).forEach(k => { const c = cab.indexOf(k); if (c >= 0) sh.getRange(linha, c + 1).setValue(limpa(campos[k])); });
-}
-/** Assinante da OZZ guardado (nome, e-mail, celular) e as opções usadas da última vez. */
-function astenPadrao_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('ASTEN_PADRAO') || '{}'); } catch (e) { return {}; } }
-
-/** Dados para a janela de envio: o pedido, o cliente e o assinante da OZZ da última vez. */
-/* 12/2026: por enquanto só o TERMO vai para a assinatura na Asten (o envelope não leva mais a proposta, nem nos pedidos que já
- * têm a proposta guardada). true = a proposta (aditivo) volta a ir no mesmo envelope, como 2º documento; no site, PROPOSTA_NA_ASSINATURA. */
-const ASTEN_COM_PROPOSTA = false;
-function astenPrevia(d) {
-  if (d && d.avulso) return { ok: true, pedido: { id: '', cliente: '', uc: '' }, cli: {}, ozz: astenPadrao_(), jaEnviado: null };
-  const o = pedLer_().find(x => x.id === String(d && d.id || ''));
-  if (!o) return { ok: false, erro: 'pedido não encontrado' };
-  if (o.multi) return { ok: false, erro: 'pedido com várias UCs não vai pela Asten: o cliente assina o PDF dos termos (à mão ou pelo gov.br) e o vendedor devolve em 🖊️ Assinado manualmente' };
-  const cnpj = /cnpj/i.test(o.tipo);
-  const ja = astenLer_().filter(x => x.pedido === o.id && !/Cancelado|Expirado/.test(x.sit));
-  return { ok: true, pedido: { id: o.id, cliente: o.cliente, uc: o.uc, sit: o.sit, temTermoPdf: o.temTermoPdf, numero: o.numero, temPropPdf: ASTEN_COM_PROPOSTA && o.temPropPdf },
-    cli: { nome: cnpj ? (o.repNome || o.cliente) : o.cliente, email: o.emailCli, cel: String(o.whats || '').replace(/\D/g, ''), cnpj: cnpj },
-    vend: { nome: o.vend, email: o.email }, ozz: astenPadrao_(), jaEnviado: ja.length ? ja[ja.length - 1] : null };
-}
-
-/** Cria o envelope na Asten e já encaminha para assinar. d = { id, cli: {nome,email,cel}, ozz: {nome,email,cel}, autent, ident, whats, dias } */
-function astenEnviar(d, usuario) {
-  d = d || {};
-  // termo avulso (sem pedido: feito fora do portal, ou gerado no portal sem pedido do vendedor — doPortal): o PDF vem do navegador
-  const avulso = !!d.avulso;
-  let o;
-  if (avulso) {
-    if (String(d.titulo || '').trim().length < 3) return { ok: false, erro: 'informe o nome do cliente (ou uma descrição) do termo' };
-    if (!/^JVBER/.test(String(d.pdf || ''))) return { ok: false, erro: 'escolha o termo em PDF' };
-    o = { id: 'AVULSO-' + Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyyMMdd-HHmmss'), cliente: String(d.titulo).trim().slice(0, 120), email: '', temTermoPdf: true };
-  } else {
-    o = pedLer_().find(x => x.id === String(d.id || ''));
-    if (!o) return { ok: false, erro: 'pedido não encontrado' };
-    if (o.multi) return { ok: false, erro: 'pedido com várias UCs não vai pela Asten: o cliente assina o PDF dos termos (à mão ou pelo gov.br) e o vendedor devolve em 🖊️ Assinado manualmente' };
-    if (!o.temTermoPdf) return { ok: false, erro: 'o pedido ainda não tem o "Termo para assinar" em PDF (devolva o termo em PDF primeiro)' };
-    if (astenLer_().some(x => x.pedido === o.id && /Aguardando|construção/.test(x.sit))) return { ok: false, erro: 'este pedido já tem um envelope aguardando assinaturas na Asten' };
-  }
-  const em = x => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(x || '').trim());
-  const cel = x => { let n = String(x || '').replace(/\D/g, ''); if (n.length === 13 && n.slice(0, 2) === '55') n = n.slice(2); return n.length === 10 || n.length === 11 ? n : ''; };
-  const cli = d.cli || {}, ozz = d.ozz || {};
-  if (String(cli.nome || '').trim().length < 3 || !em(cli.email)) return { ok: false, erro: 'informe o nome e um e-mail válido de quem assina pelo cliente' };
-  // termo do portal já sai com a assinatura da OZZ (imagem): a OZZ assinar na Asten é opcional; no termo avulso é obrigatório
-  const ozzAssina = (avulso && !d.doPortal) || d.ozzAssina !== false;
-  if (ozzAssina && (String(ozz.nome || '').trim().length < 3 || !em(ozz.email))) return { ok: false, erro: 'informe o nome e um e-mail válido de quem assina pela OZZ' };
-  if (ozzAssina && String(cli.email).trim().toLowerCase() === String(ozz.email).trim().toLowerCase()) return { ok: false, erro: 'o cliente e a OZZ não podem ter o mesmo e-mail' };
-  // 7 (código por WhatsApp) e o envio do link por WhatsApp só existem nos "ambientes exclusivos" da Asten: o plano da OZZ não tem
-  // vendedor (quem não faz o termo): o cliente abre o link e já vê o termo (sem pedir nome, CPF e nascimento); SMS, selfie e Pix só quem faz o termo escolhe
-  const soCpf = !avulso && !podeTermo_(usuario);
-  const autent = soCpf ? '' : String(d.autent || '').split(',').filter(a => /^[1-6]$/.test(a)).join(',');
-  const ident = !soCpf && !!d.ident;   // 12/2026: a tela "informe nome, CPF e nascimento" impedia o cliente de ler o termo antes; só quem faz o termo pode pedir
-  if (/(^|,)(4|7)(,|$)/.test(autent) && !cel(cli.cel)) return { ok: false, erro: 'para o código por SMS, informe o celular do cliente com DDD' };
-  const dias = Math.min(30, Math.max(1, Number(d.dias) || 7));
-  let pdf;
-  if (avulso) {
-    try { pdf = Utilities.newBlob(Utilities.base64Decode(String(d.pdf)), 'application/pdf', String(d.nomeArq || 'Termo.pdf').slice(0, 100)); }
-    catch (e) { return { ok: false, erro: 'o PDF não abriu: ' + e.message }; }
-    if (pdf.getBytes().length > 15 * 1024 * 1024) return { ok: false, erro: 'o PDF passa de 15 MB' };
-  } else {
-    const m = String(o._termoPdf).match(/\/d\/([\w-]{20,})/);
-    try { pdf = DriveApp.getFileById(m[1]).getBlob(); } catch (e) { return { ok: false, erro: 'não consegui abrir o termo no Drive: ' + e.message }; }
-  }
-  // a proposta (aditivo) vai como um 2º documento no MESMO envelope: dois PDFs separados, um envelope só (desligado por enquanto: ASTEN_COM_PROPOSTA)
-  let propPdf = null;
-  if (!avulso && ASTEN_COM_PROPOSTA && o.temPropPdf && d.comProposta !== false) {
-    const mp = String(o._propPdf).match(/\/d\/([\w-]{20,})/);
-    try { propPdf = DriveApp.getFileById(mp[1]).getBlob(); } catch (e) { return { ok: false, erro: 'não consegui abrir a proposta no Drive: ' + e.message }; }
-  }
-  const docPdf = (b, padrao) => ({ nomeArquivo: String(b.getName() || '').replace(/[^\w .()-]+/g, ' ').slice(0, 100) || padrao, mimeType: 'application/pdf', conteudo: Utilities.base64Encode(b.getBytes()) });
-  const exp = new Date(Date.now() + dias * 864e5);
-  // documentos que o cliente envia na hora de assinar (foto/PDF), só a OZZ vê
-  const DOCS = { foto: ['Documento com foto (RG ou CNH)', 'Envie uma foto legível da frente e do verso, ou o PDF da CNH digital.'],
-    social: ['Contrato social ou última alteração', 'Envie o PDF do contrato social (ou da última alteração consolidada) da empresa.'],
-    endereco: ['Comprovante de endereço', 'Envie uma conta recente (água, luz, telefone) em nome do titular.'] };
-  // vendedor: o cliente não envia documentos na assinatura (eles já vêm no pedido)
-  const docs = soCpf ? [] : [].concat(d.docs || []).filter(k => DOCS[k]).map(k => DOCS[k]);
-  if (!soCpf && String(d.docOutro || '').trim()) docs.push([String(d.docOutro).trim().slice(0, 100), 'Documento pedido pela OZZ Energia.']);
-  const sig = (p, ordem, tipo, aut, ident, whats, ancora) => ({ ordem: ordem, tagAncoraCampos: ancora || null, urlCallback: null, ConfigAssinatura: {
-    emailSignatario: String(p.email).trim(), nomeSignatario: String(p.nome).trim().slice(0, 120), celularSignatario: cel(p.cel) || null,
-    opcaoAutenticacao: aut || null, tipoAssinatura: tipo, permitirDelegar: 'N', apenasCelular: 'N', exigirLogin: 'N', exigirCodigo: 'N',
-    exigirDadosIdentif: ident ? 'S' : 'N', assinaturaPresencial: 'N', ignorarRecusa: 'N', incluirImagensAutentEnvelope: 'N', analisarFaceImagem: 'N',
-    enviarWhatsapp: 'N' } });
-  const params = {
-    Envelope: {
-      descricao: ('Termo de Adesão' + (propPdf ? ' e proposta' : '') + ' · ' + (o.cliente || '') + (avulso ? ' · avulso' : ' · pedido ' + o.id)).slice(0, 200),
-      Repositorio: { nome: 'OZZ · Termos de Adesão' },
-      mensagem: String(d.msg || '').trim().slice(0, 1000) || 'Olá! Segue o Termo de Adesão da OZZ Energia para a sua assinatura.',
-      dataExpiracao: Utilities.formatDate(exp, 'America/Sao_Paulo', 'yyyy-MM-dd'), horaExpiracao: '23:59:00',
-      usarOrdem: 'S', ConfigAuxiliar: { documentosComXMLs: 'N' },
-      listaDocumentos: { Documento: [docPdf(pdf, 'Termo.pdf')].concat(propPdf ? [docPdf(propPdf, 'Proposta.pdf')] : []) },
-      listaSignatariosEnvelope: { SignatarioEnvelope: [
-        sig(cli, 1, 15, autent, ident, !!d.whats, d.campos !== false ? 'cliente' : null),
-        sig(ozz, 2, 16, null, false, false, avulso && d.ancoraOzz && d.campos !== false ? 'ozz' : null)].slice(0, ozzAssina ? 2 : 1) },
-      incluirHashTodasPaginas: 'S', permitirDespachos: 'N', exigirLeitura: d.leitura ? 'S' : 'N', ignorarNotificacoes: 'N', ignorarNotificacoesPendentes: 'N', confidencial: 'N',
-      bloquearDesenhoPaginas: 'S', idioma: 'pt'
-    },
-    // detectarCampos: a Asten procura no PDF os marcadores invisíveis {{cliente#1}} (postos pelo portal nas linhas de assinatura do cliente)
-    // com documentos exigidos o envelope nasce "em construção": a Asten só aceita documento exigido nessa fase; depois o script encaminha
-    // (com documentos exigidos, os campos são detectados no encaminhamento)
-    gerarTags: 'N', encaminharImediatamente: docs.length ? 'N' : 'S', detectarCampos: d.campos !== false && !docs.length ? 'S' : 'N', verificarDuplicidadeConteudo: 'N', processarImagensEmSegundoPlano: 'S', detectarModeloSimilar: 'N'
-  };
-  // o aviso da Asten (webhook) volta para este mesmo script; a Asten manda a chave (tokenAPI) no corpo e o script confere
-  try { const u = ScriptApp.getService().getUrl(); if (u) params.Envelope.urlCallback = u; } catch (e) {}
-  const AVISO_SEM_CAMPOS = avulso ? 'O PDF não tem as marcas de assinatura do portal: o cliente assina e a assinatura fica na página de certificado no fim do PDF.'
-    : 'Não achei as marcas de assinatura no termo (foi gerado antes desta versão): o cliente assina e a assinatura fica na página de certificado. Gere o termo de novo para a assinatura sair na linha.';
-  let r, semCampos = '', sigsEnv = null;
-  try { r = astenApi_('inserirEnvelope', params); }
-  catch (e) {
-    // termo gerado antes dos marcadores: tenta de novo sem posicionar a assinatura (ela fica na página de certificado)
-    if (params.detectarCampos !== 'S' || !/campo|ancora|âncora|tag/i.test(e.message)) return { ok: false, erro: e.message };
-    params.detectarCampos = 'N'; params.Envelope.listaSignatariosEnvelope.SignatarioEnvelope.forEach(x => { x.tagAncoraCampos = null; });
-    try { r = astenApi_('inserirEnvelope', params); semCampos = AVISO_SEM_CAMPOS; }
-    catch (e2) { return { ok: false, erro: e2.message }; }
-  }
-  const dt = (r && r.data) || (r && r.response && r.response.data) || r || {};
-  const idEnv = String(dt.idEnvelope || '');
-  if (!idEnv) return { ok: false, erro: 'a Asten não devolveu o número do envelope: ' + JSON.stringify(r).slice(0, 300) };
-  const avisos = [];
-  if (docs.length) {  // em construção: pega o id do signatário cliente, pede os documentos e encaminha
-    let idSig = '', erroSig = '';
-    sigsEnv = astenSignatarios_(idEnv);
-    if (sigsEnv.erro) erroSig = sigsEnv.erro; else idSig = astenIdSignatario_(sigsEnv.r, cli.email);
-    if (erroSig) avisos.push('Não consegui ler os signatários do envelope para pedir os documentos: ' + erroSig);
-    if (idSig) docs.forEach(x => {
-      try { astenApi_('inserirDocExigido', { DocExigido: { descrDocumento: x[0], observacoes: x[1], mimeTypeExigido: null, visivelSignatarios: 'N', SignatarioEnvelope: { id: Number(idSig) } } }); }
-      catch (e) { avisos.push('Documento "' + x[0] + '" não foi pedido: ' + e.message); } });
-    else if (!avisos.length) avisos.push('Não achei o signatário cliente no envelope: os documentos não foram pedidos.');
-    // encaminha; aqui a Asten procura as marcas {{cliente#1}} no termo (detectarCampos)
-    const pe = { Envelope: { id: Number(idEnv), urlCallback: params.Envelope.urlCallback || null, urlCallbackHeaderProp: null, urlCallbackHeaderValue: null },
-      agendarEnvio: 'N', detectarCampos: d.campos !== false ? 'S' : 'N', dataEnvioAgendado: null, horaEnvioAgendado: null };
-    let erroEnc = '';
-    try { astenApi_('encaminharEnvelopeParaAssinaturas', pe); }
-    catch (e) {
-      erroEnc = e.message;
-      if (pe.detectarCampos === 'S' && /campo|ancora|âncora|tag/i.test(e.message)) {
-        pe.detectarCampos = 'N';
-        try { astenApi_('encaminharEnvelopeParaAssinaturas', pe); erroEnc = ''; semCampos = AVISO_SEM_CAMPOS; } catch (e2) { erroEnc = e2.message; }
-      }
-    }
-    if (erroEnc) avisos.push('O envelope ' + idEnv + ' foi criado mas NÃO foi encaminhado para assinatura (' + erroEnc + '). Encaminhe pela plataforma da Asten.');
-  }
-  // quem acompanha (recebe os avisos da Asten): o vendedor do pedido e os e-mails a mais
-  const obs = [].concat(d.obsVendedor !== false && em(o.email) ? [String(o.email).trim()] : [])
-    .concat(String(d.obsEmails || '').split(/[;,\s]+/).filter(em)).filter((e, i, a) => a.indexOf(e) === i);
-  if (obs.length) try { astenApi_('inserirObservador', { Observador: { Envelope: { id: String(idEnv) }, emailObservador: obs.join(';') } }); }
-    catch (e) { avisos.push('Não consegui pôr ' + obs.join(', ') + ' para acompanhar: ' + e.message); }
-  let L = (dt.listaDadosSignatarios || {}).DadosSignatarioReenvio || []; if (!Array.isArray(L)) L = [L];
-  const linkDe = e => (L.find(x => String(x.email || '').toLowerCase() === String(e).trim().toLowerCase()) || {}).linkAcesso
-    || (sigsEnv && sigsEnv.r ? (astenSigDe_(sigsEnv.r, e) || {}).linkAcesso || '' : '');
-  // envelope criado sem encaminhar não traz os links: pede depois de encaminhado (obterLinksDeAssinatura)
-  if (docs.length && !linkDe(cli.email)) try { sigsEnv = { r: astenApi_('obterLinksDeAssinatura', { idEnvelope: Number(idEnv) }) }; } catch (e) {}
-  const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
-  const naoEnc = avisos.some(a => /NÃO foi encaminhado/.test(a));
-  astenAba_().appendRow([o.id, idEnv, o.cliente, agora, usuario.nome || usuario.email || '', naoEnc ? 'Em construção' : 'Aguardando assinaturas',
-    '1. ' + cli.nome + ' (pendente)' + (ozzAssina ? ' · 2. ' + ozz.nome + ' (pendente)' : ''), linkDe(cli.email), ozzAssina ? linkDe(ozz.email) : '', agora, '', ['Expira em ' + Utilities.formatDate(exp, 'America/Sao_Paulo', 'dd/MM/yyyy')].concat(docs.length ? ['Documentos: ' + docs.map(x => x[0]).join(', ')] : [], obs.length ? ['Acompanham: ' + obs.join(', ')] : []).join(' · ')].map(limpa));
-  try {
-    // o envio do vendedor não muda a escolha padrão de autenticação de quem faz o termo
-    const ant = astenPadrao_(), novo = { autent: soCpf ? ant.autent : autent, ident: soCpf ? ant.ident : ident, whats: !!d.whats, dias: dias, campos: d.campos !== false, leitura: !!d.leitura, msg: String(d.msg || '').slice(0, 1000),
-      docs: soCpf ? (ant.docs || []) : [].concat(d.docs || []), obsVendedor: d.obsVendedor !== false, obsEmails: String(d.obsEmails || '').slice(0, 300),
-      ozzAssina: avulso ? ant.ozzAssina : ozzAssina };   // o termo avulso não muda a escolha padrão
-    if (ozzAssina) Object.assign(novo, { nome: ozz.nome, email: ozz.email, cel: cel(ozz.cel) }); else Object.assign(novo, { nome: ant.nome, email: ant.email, cel: ant.cel });
-    PropertiesService.getScriptProperties().setProperty('ASTEN_PADRAO', JSON.stringify(novo));
-  } catch (e) {}
-  let av = (dt.listaAvisos || {}).aviso || []; if (!Array.isArray(av)) av = [av];
-  avisos.unshift.apply(avisos, av.filter(a => a && a.tipo && a.tipo !== 'S').map(a => a.mensagem).concat(semCampos ? [semCampos] : []));
-  return { ok: true, envelope: idEnv, linkCli: linkDe(cli.email), avisos: avisos };
-}
-
-/** Signatários de um envelope: getSignatariosPorEnvelope devolve uma lista [{ id, ordem, status, ConfigAssinatura:{ emailSignatario, nomeSignatario } }]. Devolve { r } ou { erro }. */
-function astenSignatarios_(idEnv) {
-  try { return { r: astenApi_('getSignatariosPorEnvelope', { idEnvelope: Number(idEnv) }) }; } catch (e) { return { erro: e.message }; }
-}
-
-/** Procura, na resposta da Asten, o signatário com este e-mail (o formato exato da resposta pode variar). */
-function astenSigDe_(r, email) {
-  const alvo = String(email || '').trim().toLowerCase(); let achou = null;
-  (function anda(x) {
-    if (achou || !x || typeof x !== 'object') return;
-    if (Array.isArray(x)) return x.forEach(anda);
-    const e = String(x.emailSignatario || x.email || (x.ConfigAssinatura || {}).emailSignatario || '').trim().toLowerCase();
-    if (e && e === alvo) { achou = x; return; }
-    Object.keys(x).forEach(k => anda(x[k]));
-  })(r);
-  return achou;
-}
-function astenIdSignatario_(r, email) { const x = astenSigDe_(r, email) || {}; return String(x.id || x.idSignatario || x.idSignatarioEnvelope || ''); }
-
-/** Atualização automática (de hora em hora): confere na Asten os envelopes que ainda esperam assinatura. */
-function astenConferirPendentes_() {
-  if (!String(PropertiesService.getScriptProperties().getProperty('ASTEN_API_KEY') || '').trim()) return '';
-  const pend = astenLer_().filter(x => /Aguardando|construção/.test(x.sit) || (/Conclu/.test(x.sit) && !x.pdf)).slice(-15);
-  let concluidos = 0, erros = 0;
-  pend.forEach(x => { try { const r = astenAtualizar({ env: x.env }); if (r && r.assinado && r.assinado.ok) concluidos++; if (!r || !r.ok) erros++; } catch (e) { erros++; } });
-  return pend.length ? pend.length + ' conferido(s), ' + concluidos + ' concluído(s) e guardado(s)' + (erros ? ', ' + erros + ' com erro' : '') : '';
-}
-
-/** Lista para as telas (pedido → último envelope). */
-/** Envelopes da Asten: quem faz o termo vê todos; o vendedor só os dos pedidos dele (sem os termos avulsos). */
-function astenListar(usuario) {
-  let l = astenLer_();
-  if (usuario && !podeTermo_(usuario)) { const meus = {}; pedListar(usuario).pedidos.forEach(x => { meus[x.id] = 1; }); l = l.filter(x => meus[x.pedido]); }
-  return { ok: true, envelopes: l.map(x => { delete x._linha; return x; }) };
-}
-
-/** Atualiza um envelope pela API (getDadosEnvelope) e, se concluído, guarda o PDF assinado. */
-function astenAtualizar(d) {
-  const x = astenLer_().find(e => e.env === String(d && d.env || ''));
-  if (!x) return { ok: false, erro: 'envelope não encontrado na aba ' + ABA_ASTEN };
-  let r; try { r = astenApi_('getDadosEnvelope', { idEnvelope: Number(x.env), getLobs: 'N' }); } catch (e) { return { ok: false, erro: e.message }; }
-  const env = Object.assign({}, (r && r.Envelope) || (r && r.envelope) || r || {});
-  // getDadosEnvelope não traz os signatários: busca à parte (se falhar, só não atualiza a coluna Signatários)
-  if (!env.listaSignatarios && !env.listaSignatariosEnvelope) {
-    const sg = astenSignatarios_(x.env), lista = [];
-    (function anda(o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(anda);
-      if (o.status != null && (o.emailSignatario || o.nomeSignatario || o.ConfigAssinatura)) { lista.push(Object.assign({ nomeSignatario: (o.ConfigAssinatura || {}).nomeSignatario }, o)); return; }
-      Object.keys(o).forEach(k => anda(o[k])); })(sg.r);
-    if (lista.length) env.listaSignatarios = lista;
-  }
-  return astenAplicar_(x, env);
-}
-
-/** Link de assinatura atual de um envelope (o link de acesso da Asten vence antes do envelope: "O link utilizado para acesso ao documento
- *  expirou"). Pede de novo à Asten (obterLinksDeAssinatura), guarda na aba e devolve { ok, linkCli, linkOzz, mudou }. Só leitura na Asten. */
-function astenLinkNovo(d) {
-  const x = astenLer_().find(e => e.env === String(d && d.env || ''));
-  if (!x) return { ok: false, erro: 'envelope não encontrado na aba ' + ABA_ASTEN };
-  if (/Concluído|Cancelado|Expirado|Arquivado/.test(x.sit)) return { ok: false, erro: 'o envelope está ' + x.sit + (/Expirado/.test(x.sit) ? ': o prazo do envelope acabou, mande o termo de novo' : '') };
-  let r; try { r = astenApi_('obterLinksDeAssinatura', { idEnvelope: Number(x.env) }); } catch (e) { return { ok: false, erro: e.message }; }
-  // os links na resposta (o formato pode variar): { email, link, ordem }
-  const achados = [];
-  (function anda(o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(anda);
-    const lk = String(o.linkAcesso || o.link || o.urlAcesso || '').trim();
-    if (/^https?:\/\//.test(lk)) achados.push({ email: String(o.email || o.emailSignatario || (o.ConfigAssinatura || {}).emailSignatario || '').trim().toLowerCase(), link: lk,
-      ordem: Number(o.ordem || o.ordemAssinatura) || 0, acesso: !!o.linkAcesso });
-    Object.keys(o).forEach(k => anda(o[k])); })(r);
-  const links = achados.some(l => l.acesso) ? achados.filter(l => l.acesso) : achados;   // linkAcesso primeiro (é o que vai para o signatário)
-  if (!links.length) return { ok: false, erro: 'a Asten não devolveu nenhum link para este envelope. Na plataforma da Asten: abra o envelope → Reenviar links de assinatura.' };
-  // quem é o cliente: o signatário de ordem 1 (getSignatariosPorEnvelope); sem isso, o 1º link
-  let emCli = '', emOzz = '';
-  const sg = astenSignatarios_(x.env), sigs = [];
-  (function anda(o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(anda);
-    const em = String((o.ConfigAssinatura || {}).emailSignatario || o.emailSignatario || '').trim().toLowerCase();
-    if (em && o.status != null) { sigs.push({ em: em, ordem: Number(o.ordem) || 0 }); return; }
-    Object.keys(o).forEach(k => anda(o[k])); })(sg.r);
-  sigs.sort((a, b) => a.ordem - b.ordem);
-  if (sigs[0]) emCli = sigs[0].em; if (sigs[1]) emOzz = sigs[1].em;
-  const de = em => (em && links.find(l => l.email === em)) || null;
-  const ord = links.slice().sort((a, b) => a.ordem - b.ordem);
-  const cli = de(emCli) || ord[0], ozz = de(emOzz) || (x.linkOzz && ord[1]) || null;
-  const campos = { 'Link do cliente': cli.link, 'Atualizado em': Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm') };
-  if (ozz && ozz.link !== cli.link) campos['Link da OZZ'] = ozz.link;
-  astenPut_(x._linha, campos);
-  return { ok: true, linkCli: cli.link, linkOzz: ozz ? ozz.link : '', mudou: cli.link !== x.linkCli };
-}
-
-/** Aviso da Asten (webhook): confere a chave e atualiza o envelope. Responde rápido. */
-function astenWebhook_(req) {
-  const key = String(PropertiesService.getScriptProperties().getProperty('ASTEN_API_KEY') || '').trim();
-  if (!key || String(req.tokenAPI || '') !== key) return { ok: false, erro: 'não autorizado' };
-  const env = req.envelope || {}, x = astenLer_().find(e => e.env === String(env.id || ''));
-  if (!x) return { ok: true, ignorado: true };
-  try { return astenAplicar_(x, env); } catch (e) { console.error('Asten webhook: ' + e.message); return { ok: true, erro: e.message }; }
-}
-
-function astenAplicar_(x, env) {
-  const st = Number(env.status) || 0, agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
-  let L = env.listaSignatarios || (env.listaSignatariosEnvelope || {}).SignatarioEnvelope || []; if (!Array.isArray(L)) L = [L];
-  const sigs = L.map(s => (s.ordem || '?') + '. ' + (s.nomeSignatario || (s.ConfigAssinatura || {}).nomeSignatario || s.emailSignatario || '') + ' (' + (ASTEN_SIG_[Number(s.status)] || 'situação ' + s.status) + ')'
-    + (s.motivoCancelamento ? ' motivo: ' + s.motivoCancelamento : '')).join(' · ');
-  const campos = { 'Situação': ASTEN_SIT_[st] || x.sit, 'Atualizado em': agora };
-  if (sigs) campos['Signatários'] = sigs;
-  if (env.motivoCancelamento) campos['Observação'] = 'Cancelado: ' + env.motivoCancelamento;
-  astenPut_(x._linha, campos);
-  let assinado = null;
-  if (st === 3 && !x.pdf) assinado = astenGuardarAssinado_(x);
-  return { ok: true, sit: campos['Situação'], sig: sigs, assinado: assinado };
-}
-
-/** Envelope concluído: baixa o PDF assinado, guarda na pasta do pedido e marca o pedido como Assinado. */
-const ASTEN_PASTA_AVULSOS = 'OZZ · Asten · Termos avulsos assinados';
-function astenGuardarAssinado_(x) {
-  // incluirDocs N = um PDF só (termo + página de certificado da Asten); com S viria um ZIP
-  let r; try { r = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env), incluirDocs: 'N', versaoSemCertificado: 'N' }); }
-  catch (e) { astenPut_(x._linha, { 'Observação': 'Não baixei o PDF: ' + e.message }); return { ok: false, erro: e.message }; }
-  let b64 = String((r && r.envelopeContent) || '').replace(/\s+/g, ''), extras = [];
-  if (!/^JVBER/.test(b64)) {   // envelope com 2 documentos (termo + proposta): a Asten pode mandar um ZIP com um PDF de cada
-    try {
-      const z = astenApi_('downloadPDFEnvelopeDocs', { idEnvelope: Number(x.env), incluirDocs: 'S', versaoSemCertificado: 'N' });
-      const zb = String((z && z.envelopeContent) || '').replace(/\s+/g, '');
-      const pdfs = zb ? Utilities.unzip(Utilities.newBlob(Utilities.base64Decode(zb), 'application/zip')).filter(f => /\.pdf$/i.test(f.getName())) : [];
-      if (pdfs.length) { b64 = Utilities.base64Encode(pdfs[0].getBytes()); extras = pdfs.slice(1); }
-    } catch (e) { console.error('Asten ZIP: ' + e.message); }
-  }
-  if (!/^JVBER/.test(b64)) {
-    const msg = b64 ? 'a Asten devolveu ' + ((r && r.mimeType) || 'outro tipo de arquivo') + ', não um PDF' : 'resposta sem envelopeContent: ' + JSON.stringify(r).slice(0, 200);
-    astenPut_(x._linha, { 'Observação': 'Não guardei o PDF assinado: ' + msg }); return { ok: false, erro: msg };
-  }
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { ok: false, erro: 'planilha ocupada; o botão Atualizar tenta de novo' };
-  try {
-    if (/^AVULSO/.test(x.pedido)) {   // termo avulso: guarda numa pasta própria no Drive, sem mexer em pedido nem na planilha de controle
-      const it = DriveApp.getFoldersByName(ASTEN_PASTA_AVULSOS), pasta = it.hasNext() ? it.next() : DriveApp.createFolder(ASTEN_PASTA_AVULSOS);
-      const fa = pasta.createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'application/pdf', 'Termo ASSINADO (Asten) - ' + String(x.cliente || x.env).slice(0, 60) + '.pdf'));
-      astenPut_(x._linha, { 'PDF assinado (Drive)': fa.getUrl() });
-      return { ok: true, url: fa.getUrl(), avulso: true };
-    }
-    const o = pedLer_().find(p => p.id === x.pedido);
-    if (!o) return { ok: false, erro: 'pedido ' + x.pedido + ' não encontrado' };
-    const f = pastaDoPedido_(o).createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'application/pdf', 'Termo de adesão ASSINADO (Asten) - ' + String(o.cliente || o.numero).slice(0, 60) + '.pdf'));
-    extras.forEach(e => pastaDoPedido_(o).createFile(e.setName('ASSINADO (Asten) - ' + String(e.getName()).slice(0, 100))));
-    astenPut_(x._linha, { 'PDF assinado (Drive)': f.getUrl() });
-    if (o.sit !== 'Assinado') {
-      const sh = pedAba_(), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(c => String(c).trim()), put = (n, v) => { const c = cab.indexOf(n); if (c >= 0) sh.getRange(o._linha, c + 1).setValue(v); };
-      const agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
-      put('Termo assinado (Drive)', f.getUrl()); put('Assinatura conferida', 'Asten Assinatura (envelope ' + x.env + ')');
-      put('Assinado em', agora + ' · Asten'); put('Situação', 'Assinado'); put('Atualizado em', agora);
-      try { controleStatus_(o.uc, 'CONTRATO ASSINADO'); } catch (e) { console.error('Planilha de controle (Asten): ' + e.message); }
-      try { cadastroStatus_(o.uc, 'CONTRATO ASSINADO', { nome: 'Asten' }, 'termo assinado na Asten'); } catch (e) { console.error('Cadastro (Asten): ' + e.message); }
-    }
-    return { ok: true };
-  } finally { lock.releaseLock(); }
-}
-
 const GDASH_URL = 'https://public-api.gdash.io/api/v1';
 function gdashGet_(caminho, q) {
   const key = String(PropertiesService.getScriptProperties().getProperty('GDASH_API_KEY') || '').trim();
@@ -8264,7 +8436,8 @@ function waTermoTexto_(tipo, u, x, motivo) {
   if (tipo === 'alteracao') return { p: [prim, x.cliente || '—', x.numero, motivo || '—'],
     t: '✏️ Olá, ' + prim + '! O termo de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') precisa de uma alteração.\nO que alterar: ' + (motivo || '—') + '\n\nNo portal, em *Pedidos de termo*, clique em *Corrigir e reenviar*: os dados e os documentos do pedido continuam lá.' };
   if (tipo === 'devolvido') return { p: [prim, x.cliente || '—', x.numero],
-    t: '✅ Olá, ' + prim + '! O Termo de Adesão de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') está pronto para assinar.\n\nNo portal, em *Pedidos de termo*, clique em *Enviar pela Asten*: o cliente recebe o link de assinatura por e-mail e você também pode mandar o link pelo WhatsApp. Quando ele assinar, o pedido fica *Assinado* sozinho.' + (x.temSelfie === false ? '\n\n⚠️ Para baixar o termo em PDF, envie antes a selfie do cliente no pedido (botão *Enviar selfie*).' : '') + '' };
+    t: '✅ Olá, ' + prim + '! O Termo de Adesão de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') está pronto para assinar.\n\nNo portal, em *Pedidos de termo*, ' + (x.multi ? 'baixe o PDF com os termos das UCs para o cliente assinar e devolva em *Assinado manualmente*.'
+      : 'clique em *Enviar para assinar*: o cliente recebe um link só, por e-mail, e assina o termo e a proposta. Você também pode mandar o link pelo WhatsApp. Quando ele assinar, o pedido fica *Assinado* sozinho.') + (x.temSelfie === false ? '\n\n⚠️ Para baixar o termo em PDF, envie antes a selfie do cliente no pedido (botão *Enviar selfie*).' : '') + '' };
   return { p: [prim, x.cliente || '—', x.numero, motivo || '—'],
     t: '⚠️ Olá, ' + prim + '! O pedido de termo de *' + (x.cliente || '—') + '* (proposta nº ' + x.numero + ') foi recusado.\nMotivo: ' + (motivo || '—') + '\n\nVeja no portal em *Pedidos de termo*.' };
 }
@@ -8463,8 +8636,8 @@ function atualizarCacheProgramacao(e) {
     if (asaasChave_()) { try { const r = asaasSincronizar_(false); Logger.log('Asaas: ' + (r.ok ? r.lidos + ' lido(s), ' + JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Asaas: ' + err.message); } }
     // Pix para a RGE feitos no Asaas: a conta paga fica PAGO na PROGRAMAÇÃO e "RGE paga" na cobrança do cliente
     if (asaasChaveTransf_() && Date.now() - t0 < 3 * 60000) { try { const r = rgePixSincronizar_(false); Logger.log('Pix para a RGE: ' + (r.ok ? JSON.stringify(r.res) : r.erro)); } catch (err) { Logger.log('Pix para a RGE: ' + err.message); } }
-    // Asten: envelopes esperando assinatura → se concluiu, guarda o PDF assinado no Drive e marca o pedido (sem precisar do botão ↻ Asten)
-    try { const r = astenConferirPendentes_(); if (r) Logger.log('Asten: ' + r); } catch (err) { Logger.log('Asten: ' + err.message); }
+    // ZapSign: envios esperando assinatura → quando todos assinaram, guarda os PDFs assinados no Drive e marca o pedido (caso o aviso dela não tenha chegado)
+    try { const r = zapConferirPendentes_(); if (r) Logger.log('ZapSign: ' + r); } catch (err) { Logger.log('ZapSign: ' + err.message); }
     // GDASH: faturas novas da distribuidora entram sozinhas na Faturas Lidas (no máximo a cada 3 h; leva 1 a 2 min)
     if (Date.now() - t0 < 2.5 * 60000) try { const r = gdashFaturasAuto_(); if (r) Logger.log('Faturas do GDASH: ' + r); } catch (err) { Logger.log('Faturas do GDASH: ' + err.message); }
     // relatórios dos investidores pagos × PGTO do Controle do mês (em dia, só lê)
@@ -11390,7 +11563,7 @@ function fatDestinoMenu() {
 
 /* ===================== Quadro da equipe (versão 89) =====================
    Ninguém cria tarefa à mão: o portal gera cada uma a partir do que está pendente nas abas daqui (pedidos de termo,
-   Asten, cobranças, Asaas, faturas, rateio) e ela fecha sozinha quando o trabalho é feito no portal.
+   assinaturas, cobranças, Asaas, faturas, rateio) e ela fecha sozinha quando o trabalho é feito no portal.
    Cada categoria tem um código (T1, A2…), quem faz, o prazo em dias úteis e a tela do portal onde se resolve.
    A aba Tarefas guarda o histórico (aberta em, fechada em, por quem) e o que a equipe mexe no quadro (dono, coluna, dia).
    Categoria nova: acrescente em TAREFA_CATS_ e escreva a regra em tarefasGerar_().
@@ -11404,7 +11577,7 @@ const TAREFA_CATS_ = [
   { id: 'T2', linha: 'T', nome: 'Corrigir o pedido', papel: 'vendas', prazo: 1, tela: 'ger/pedidos', faz: 'Quem faz o termo pediu alteração: corrigir no mesmo pedido e reenviar.' },
   { id: 'T3', linha: 'T', nome: 'Devolver o termo em PDF', papel: 'termo', prazo: 1, tela: 'ger/pedidos', faz: 'O termo foi feito: conferir e devolver o PDF ao pedido para ir à assinatura.' },
   { id: 'A1', linha: 'A', nome: 'Enviar a selfie do cliente', papel: 'vendas', prazo: 2, tela: 'ger/pedidos', faz: 'O vendedor só baixa o PDF do termo depois de enviar a selfie do cliente no pedido. No termo assinado manualmente, a selfie pode vir depois da assinatura, mas continua pendente até ser enviada.' },
-  { id: 'A2', linha: 'A', nome: 'Enviar pela Asten', papel: 'vendas', prazo: 1, tela: 'ger/pedidos', faz: 'O termo está pronto: o vendedor envia pela Asten para o cliente assinar.' },
+  { id: 'A2', linha: 'A', nome: 'Enviar para assinar', papel: 'vendas', prazo: 1, tela: 'ger/pedidos', faz: 'O termo está pronto: o vendedor manda ao cliente o link para assinar o termo e a proposta.' },
   { id: 'A3', linha: 'A', nome: 'Acompanhar a assinatura', papel: 'vendas', prazo: 3, tela: 'ger/pedidos', espera: true, faz: 'O link de assinatura foi para o cliente. Se não assinar no prazo, cobrar pelo WhatsApp.' },
   { id: 'C1', linha: 'C', nome: 'Emitir e enviar a cobrança', papel: 'financeiro', prazo: 2, tela: 'cli/cobrancas', faz: 'A fatura da RGE chegou (ou o portal já calculou): emitir no Asaas e mandar ao cliente.' },
   { id: 'C2', linha: 'C', nome: 'Enviar a cobrança emitida', papel: 'financeiro', prazo: 1, tela: 'cli/cobrancas', faz: 'A cobrança foi emitida, mas ainda não foi marcada como enviada ao cliente.' },
@@ -11451,20 +11624,22 @@ function tarefasGerar_() {
   const L = [], ok = {}, dica = {}, t = x => String(x == null ? '' : x).trim();
   const add = (cat, ref, tit, det, o) => L.push(Object.assign({ id: cat + ':' + ref, cat: cat, tit: t(tit).slice(0, 120) || '(sem nome)', det: t(det).slice(0, 220), resp: '', desde: null, col: '' }, o || {}));
   const marca = cats => cats.forEach(c => { ok[c] = true; });
-  // 1) pedidos de termo e envelopes da Asten
+  // 1) pedidos de termo e envios para assinar
   try {
     const peds = pedLer_(), envDe = {};
-    astenLer_().forEach(e => { envDe[e.pedido] = e; });   // a aba é cronológica: fica o último envelope de cada pedido
+    zapLer_().forEach(e => { if (!e.teste) envDe[e.pedido] = e; });   // a aba é cronológica: fica o último envio de cada pedido
+    const antigos = {}; assinAntigos_().forEach(e => { antigos[e.pedido] = e; });
     peds.forEach(p => {
-      const det = 'proposta nº ' + p.numero + (p.multi ? ' · ' + p.ucs.length + ' UCs' : p.uc ? ' · UC ' + p.uc : ''), e = envDe[p.id], ativo = e && /Aguardando|constru/i.test(e.sit);
+      const det = 'proposta nº ' + p.numero + (p.multi ? ' · ' + p.ucs.length + ' UCs' : p.uc ? ' · UC ' + p.uc : ''), e = envDe[p.id], ativo = e && zapAberto_(e), an = e ? null : antigos[p.id];
       dica['T1:' + p.id] = p.por; dica['T2:' + p.id] = p.vend; dica['T3:' + p.id] = p.por; dica['A1:' + p.id] = p.vend; dica['A2:' + p.id] = e ? e.por : p.vend; dica['A3:' + p.id] = p.vend;
       if (p.sit === 'Aberto' || p.sit === 'Em andamento') add('T1', p.id, p.cliente, det + ' · pedido por ' + p.vend, { resp: p.sit === 'Em andamento' ? p.por : '', desde: tqData_(p.em), col: p.sit === 'Em andamento' ? 'fazendo' : '' });
       else if (p.sit === 'Alteração pedida') add('T2', p.id, p.cliente, det + (p.resp ? ' · alterar: ' + p.resp : ''), { resp: p.vend, desde: tqData_(p.atual) });
       else if (p.sit === 'Termo feito') add('T3', p.id, p.cliente, det, { resp: p.por, desde: tqData_(p.atual) });
       else if (p.sit === 'Aguardando assinatura') {
-        if (p.multi) add('A3', p.id, p.cliente, det + ' · várias UCs: assinatura sem a Asten (à mão ou gov.br)', { resp: p.vend, desde: tqData_(p.atual), col: 'esperando' });
-        else if (ativo) add('A3', p.id, p.cliente, det + ' · envelope nº ' + e.env + (e.sig ? ' · ' + e.sig : ''), { resp: p.vend, desde: tqData_(e.em), col: 'esperando' });
-        else add('A2', p.id, p.cliente, det + (e ? ' · último envelope: ' + e.sit.toLowerCase() : ''), { resp: p.vend, desde: tqData_(p.atual) });
+        if (p.multi) add('A3', p.id, p.cliente, det + ' · várias UCs: assinatura à mão ou pelo gov.br', { resp: p.vend, desde: tqData_(p.atual), col: 'esperando' });
+        else if (ativo) add('A3', p.id, p.cliente, det + (e.dados.voltou ? ' · ⚠️ o e-mail do cliente voltou' : e.quem ? ' · ' + e.quem : ''), { resp: p.vend, desde: tqData_(e.em), col: 'esperando' });
+        else if (an) add('A3', p.id, p.cliente, det + ' · enviado pela Asten em ' + an.em + ': se o cliente assinou lá, baixe o PDF e devolva em Assinado manualmente', { resp: p.vend, desde: tqData_(an.em), col: 'esperando' });
+        else add('A2', p.id, p.cliente, det + (e ? ' · último envio: ' + e.sit.toLowerCase() : ''), { resp: p.vend, desde: tqData_(p.atual) });
         if (!p.temSelfie) add('A1', p.id, p.cliente, det, { resp: p.vend, desde: tqData_(p.atual) });
       } else if (p.sit === 'Assinado' && !p.temSelfie) add('A1', p.id, p.cliente, det + ' · assinado manualmente, falta a selfie', { resp: p.vend, desde: tqData_(p.atual) });
     });
@@ -11823,11 +11998,11 @@ function tarefasExcluir(d, usuario) {
 }
 
 /** Produção da equipe, por semana (segunda-feira), pessoa e tipo, das últimas 12 semanas.
-    Vem das abas que já registram quem fez e quando: propostas, termos, pedidos, Asten, cobranças, faturas lidas, cadastro e rateio.
+    Vem das abas que já registram quem fez e quando: propostas, termos, pedidos, envios para assinar, cobranças, faturas lidas, cadastro e rateio.
     Fica 10 minutos no cache. */
 function tqProducao_() {
   const cache = CacheService.getScriptCache();
-  try { const c = cache.get('TQ_PROD_v1'); if (c) return JSON.parse(c); } catch (e) {}
+  try { const c = cache.get('TQ_PROD_v2'); if (c) return JSON.parse(c); } catch (e) {}
   const ss = SpreadsheetApp.getActive(), t = x => String(x == null ? '' : x).trim(), desde = new Date(Date.now() - 84 * 864e5);
   desde.setHours(0, 0, 0, 0); desde.setDate(desde.getDate() - ((desde.getDay() + 6) % 7));
   // nomes: o e-mail vira o nome da aba Usuários; o resto fica como está escrito
@@ -11849,7 +12024,8 @@ function tqProducao_() {
   cols(ABA_PROPOSTAS, ['Data/hora', 'Consultor', 'Nº proposta']).forEach(r => { const n = t(r[2]); if (n && propVistas[n]) return; if (n) propVistas[n] = true; conta(r[0], r[1], 'proposta'); });
   cols(ABA_TERMOS, ['Data/hora', 'Consultor']).forEach(r => conta(r[0], r[1], 'termo'));
   cols(ABA_PEDIDOS, ['Aberto em', 'Vendedor', 'Assinado em']).forEach(r => { conta(r[0], r[1], 'pedido'); conta(r[2], r[1], 'assinado'); });
-  cols(ABA_ASTEN, ['Enviado em', 'Enviado por']).forEach(r => conta(r[0], r[1], 'asten'));
+  cols(ABA_ZAP, ['Enviado em', 'Enviado por', 'Teste']).forEach(r => { if (!/^sim/i.test(t(r[2]))) conta(r[0], r[1], 'envio'); });
+  cols('Asten Envelopes', ['Enviado em', 'Enviado por']).forEach(r => conta(r[0], r[1], 'envio'));   // os de antes de 12/2026
   cols(ABA_COB_AND, ['Emitida em', 'Emitida por', 'Enviada em', 'Enviada por', 'Paga em', 'Paga por', 'Conferido em', 'Conferido por']).forEach(r => {
     conta(r[0], r[1], 'emitida'); conta(r[2], r[3], 'enviada');
     if (!/^Asaas/i.test(t(r[5]))) conta(r[4], r[5], 'paga');   // baixa automática do Asaas não é trabalho de ninguém
@@ -11864,7 +12040,7 @@ function tqProducao_() {
     const m = t(r[3]).match(/^ENVIADO.*?(\d{2}\/\d{2}\/\d{4}).*\(([^)]+)\)\s*$/i); if (m) conta(m[1], m[2], 'anexo');
   });
   const out = Object.keys(agg).map(k => { const p = k.split('|'); return { s: p[0], p: p[1], t: p[2], n: agg[k] }; });
-  try { cache.put('TQ_PROD_v1', JSON.stringify(out), 600); } catch (e) {}
+  try { cache.put('TQ_PROD_v2', JSON.stringify(out), 600); } catch (e) {}
   return out;
 }
 
